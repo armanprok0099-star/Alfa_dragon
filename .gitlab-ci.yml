@@ -1,0 +1,14 @@
+stages:
+  - validate
+
+validate-demo-fixture:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - python scripts/validate_demo.py
+  rules:
+    - changes:
+        - demo/**/*
+        - schema/**/*
+        - scripts/validate_demo.py
+        - .gitlab-ci.yml
