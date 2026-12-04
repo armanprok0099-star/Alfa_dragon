@@ -42,10 +42,8 @@ function showApp(session) {
 }
 function showLogin() {
   state.session = null;
-  $("recovery-view").classList.add("hidden");
   $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
-  $("login-view").classList.remove("hidden");
   $("logout").classList.add("hidden");
   setConnection("در انتظار ورود");
 }
@@ -116,62 +114,31 @@ async function loadModules() {
   setConnection("اتصال زنده برقرار", true);
 }
 
-$("forgot-password").addEventListener("click", async () => {
-  const email = $("email").value.trim();
-  const message = $("login-message");
-  if (!email) { message.textContent = "ابتدا ایمیل حساب را وارد کن."; $("email").focus(); return; }
-  const button = $("forgot-password");
-  button.disabled = true; message.textContent = "در حال ارسال لینک بازیابی…";
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + "/"
-    });
-    if (error) throw error;
-    message.textContent = "اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و پوشه هرزنامه را بررسی کن.";
-  } catch (error) {
-    message.textContent = "ارسال لینک ناموفق بود: " + (error.message || "خطای ناشناخته");
-  } finally { button.disabled = false; }
-});
-
-$("recovery-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const password = $("new-password").value;
-  const confirm = $("confirm-password").value;
-  const message = $("recovery-message");
-  if (password.length < 8) { message.textContent = "رمز باید حداقل ۸ نویسه باشد."; return; }
-  if (password !== confirm) { message.textContent = "دو رمز واردشده یکسان نیستند."; return; }
-  const button = $("recovery-form").querySelector('button[type="submit"]');
-  button.disabled = true; message.textContent = "در حال ذخیره رمز جدید…";
-  try {
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) throw error;
-    message.textContent = "رمز جدید ذخیره شد. اکنون می‌توانی وارد شوی.";
-    await supabase.auth.signOut();
-    showLogin();
-    $("login-message").textContent = "رمز جدید ثبت شد؛ با رمز تازه وارد شو.";
-  } catch (error) {
-    message.textContent = "ثبت رمز ناموفق بود: " + (error.message || "خطای ناشناخته");
-  } finally { button.disabled = false; }
-});
-
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("login-form").querySelector("button[type=submit]");
   const message = $("login-message");
-  button.disabled = true; button.textContent = "در حال بررسی…"; message.textContent = "";
+  const email = $("email").value.trim();
+  if (!email) { message.textContent = "ایمیل حساب را وارد کن."; $("email").focus(); return; }
+  button.disabled = true;
+  button.textContent = "در حال ارسال لینک…";
+  message.textContent = "";
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: $("email").value.trim(),
-      password: $("password").value
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: window.location.origin + "/",
+        shouldCreateUser: false
+      }
     });
     if (error) throw error;
-    showApp(data.session);
-    await loadModules();
+    message.textContent = "لینک ورود به ایمیل ارسال شد. صندوق ورودی و پوشه هرزنامه را بررسی کن؛ لینک فقط برای ورود به حساب موجود است.";
   } catch (error) {
-    message.textContent = "ورود یا دریافت اطلاعات ناموفق بود: " + (error.message || "خطای ناشناخته");
-    setConnection("اتصال برقرار نیست");
+    message.textContent = "ارسال لینک ورود ناموفق بود: " + (error.message || "خطای ناشناخته");
+    setConnection("ارسال لینک ناموفق");
   } finally {
-    button.disabled = false; button.innerHTML = 'ورود امن <span>←</span>';
+    button.disabled = false;
+    button.innerHTML = 'ارسال لینک ورود <span>←</span>';
   }
 });
 
@@ -185,13 +152,6 @@ $("back-home").addEventListener("click", () => {
 });
 
 supabase.auth.onAuthStateChange((event, session) => {
-  if (event === "PASSWORD_RECOVERY" && session) {
-    $("login-view").classList.add("hidden");
-    $("app-view").classList.add("hidden");
-    $("recovery-view").classList.remove("hidden");
-    setConnection("بازیابی رمز");
-    return;
-  }
   if (!session) { showLogin(); return; }
   showApp(session);
 });
@@ -204,6 +164,6 @@ if (initial.session) {
   showLogin();
 }
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
