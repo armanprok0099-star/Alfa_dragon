@@ -1,0 +1,19 @@
+{
+  "record_id": "DEMO-0001",
+  "record_type": "visit",
+  "created_at": "2026-12-02T00:00:00Z",
+  "event_date": "2026-12-02",
+  "data_class": "DEMO",
+  "schema_version": "1.0.0",
+  "source": "demo",
+  "payload": {
+    "cafe_name": "کافه آزمایشی (ساختگی)",
+    "contact": "اطلاعات ساختگی",
+    "visit_result": "تست ساختار ثبت گزارش",
+    "next_step": "حذف از محیط واقعی؛ این رکورد صرفاً نمونه است"
+  },
+  "integrity": {
+    "sha256": "",
+    "previous_record_id": null
+  }
+}
