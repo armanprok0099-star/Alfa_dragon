@@ -1,0 +1,197 @@
+# ALFA DRAGON — ChatGPT UI Shell & Bootstrap Specification
+
+- Spec ID: `alfa_dragon_chat_shell`
+- Version: `1.2.0`
+- Canonical runtime source: Supabase project `lfzpyxfpktkpoemsivyj`, `dashboard_modules` and `dashboard_workflows`.
+- This repository copy is a versioned specification/backup reference, not a deployed frontend or an automatic runtime hook.
+
+## Approved root navigation
+
+Only these three root panels may exist:
+
+1. `taj` — TAJ
+2. `alfa` — ALFA
+3. `growth` — GROWTH
+
+## Complete module registry
+
+### TAJ (5)
+- `taj.products` — محصولات
+- `taj.crm` — مشتریان و CRM
+- `taj.sales` — فروش و سفارش
+- `taj.missions` — مأموریت و ویزیت روزانه
+- `taj.reports` — گزارش مدیریتی
+
+### ALFA (9)
+- `alfa.accounts` — سازمان‌ها و پیمانکاران
+- `alfa.opportunities` — فرصت‌های قرارداد
+- `alfa.requirements` — نیازسنجی و برآورد مصرف
+- `alfa.evidence` — سوابق خرید و اسناد تأمین
+- `alfa.suppliers` — تأمین‌کنندگان و شبکه تأمین
+- `alfa.quotes` — قیمت‌گیری و پیشنهاد تأمین
+- `alfa.proposals` — پیشنهادهای تجاری و قراردادها
+- `alfa.followups` — مذاکرات و پیگیری‌ها
+- `alfa.analytics` — تحلیل و اولویت‌بندی
+
+### GROWTH (6)
+- `growth.health` — سلامت و انرژی روزانه
+- `growth.fitness` — ورزش و آمادگی جسمانی
+- `growth.routine` — برنامه روزانه و نظم شخصی
+- `growth.finance` — امور مالی و پس‌انداز
+- `growth.learning` — یادگیری و توسعه مهارت
+- `growth.habits` — عادت‌ها و پیگیری پیشرفت
+
+Total: 3 root panels + 20 child modules = 23 navigation entries.
+
+## Interaction rules
+
+- All 23 workflows use `navigation_mode=in_place`.
+- Root-to-module navigation and one-level back navigation are local UI state transitions.
+- Root/module shortcut clicks use `GenUI.issueNewTurn` with a canonical module command; users do not need to type navigation messages. Local view changes may remain in-message where supported.
+- Drafts are not persisted until the final confirmation step.
+- History is read-only by default.
+- 18 workflows use `write_policy=confirm`; 5 workflows are read-only.
+- Delete operations remain disabled.
+- Existing module keys, workflow definitions, business records, and other projects must be preserved.
+
+## Startup / bootstrap contract (required on every dashboard-open request)
+
+The dashboard must not render a data-dependent operational view until a fresh bootstrap read has completed.
+
+1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly three root keys (`taj`, `alfa`, `growth`) and the expected 20 child module keys.
+2. Read all enabled rows from `dashboard_workflows`; require one workflow for every enabled module, validate `module_key`, `navigation_mode`, `write_policy`, `entry_stage`, `stages`, and `source_tables`.
+3. Resolve the selected root panel and its enabled children from the database registry; do not reconstruct a stale hard-coded navigation list when the live registry is available.
+4. On module entry, read only the module's declared `source_tables` through the authenticated user-scoped client. RLS must remain in force. Never use service-role access to return customer/business rows to the UI.
+5. For the TAJ CRM module, load `cafes`, `customer_contacts`, `customer_followups`, `visit_reports`, and `territories`; apply user-selected area/customer filters to those live results.
+6. Return a bootstrap receipt containing timestamp, module-registry count, workflow count, selected module, per-table result counts, and validation errors/warnings.
+7. If registry validation fails, show a safe diagnostic state; do not silently fall back to fabricated data or overwrite records.
+8. Do not restore ZIP snapshots during ordinary dashboard opening. Supabase is the live source of truth. ZIP restore is a separate recovery workflow requiring archive checksum/manifest validation, a restore preview, and explicit confirmation.
+9. A successful write must be followed by a fresh read of the affected record/table before reporting it as saved.
+10. No deletion is permitted through the dashboard.
+
+### Bootstrap API contract
+
+The authenticated backend should expose a bootstrap/read flow that:
+- requires a valid user JWT;
+- reads the navigation catalog and workflow definitions using a narrowly scoped server-side administrative read only where needed;
+- reads business records with the caller's JWT so existing RLS and organization membership checks apply;
+- returns only records declared by the selected workflow's `source_tables`;
+- never returns secrets, service-role keys, backup tokens, OAuth refresh tokens, or internal setup metadata;
+- distinguishes empty tables from inaccessible tables and query failures;
+- supports pagination and stable ordering for large datasets.
+
+The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`, and confirmed `write` actions, but does not yet implement a single bootstrap response/receipt. Existing reads are user-scoped; module/workflow metadata is read through the server admin client. Do not claim the bootstrap flow is deployed until a new version is implemented and tested with a real authenticated user session.
+
+## Visual system
+
+- Mood: cinematic dark executive workspace.
+- Palette: royal blue `#142B55`, charcoal `#17191D`, graphite `#34383F`, matte bronze `#A47C45`, warm ivory `#E8E1D5`.
+- Materials: dark marble, dark wood, brushed matte metal.
+- Lighting: controlled cinematic low-key lighting.
+- Typography: clean, legible Persian.
+- Layout: one consistent shell with panel-specific content.
+
+### Panel art direction
+
+- TAJ: photorealistic premium coffee roastery, roasting machine, beans, professional barista, V60 brewing.
+- ALFA: photorealistic B2B negotiation, contract documents, supplier dossiers, formal historic executive room.
+- GROWTH: photorealistic focused workspace, planning, learning and restrained fitness cues.
+
+## Runtime limitations — do not misrepresent
+
+- ChatGPT DIL can provide local in-message navigation and local view state.
+- DIL click callbacks cannot directly invoke arbitrary Supabase, Dropbox, or GitLab backend functions.
+- Direct authenticated backend execution still requires an assistant/tool turn or a supported ChatGPT App/MCP interaction.
+- A single interactive message cannot guarantee a persistent global panel across all future chat messages or conversations.
+- On ChatGPT Free, the supported low-cost pattern is a chat-native command launcher: each shortcut click submits a canonical assistant turn, and the assistant reconstructs the requested module view from this versioned specification. This is not a persistent embedded app or direct backend callback.
+- This specification is the persistent reference; the rendered chat UI must be reconstructed from it when requested.
+- The bootstrap contract is a target implementation contract, not proof that ChatGPT automatically executes it before every UI render.
+
+## Verified infrastructure state — 2026-12-03
+
+- Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.
+- `dashboard_modules`: 23 rows; all 23 are enabled.
+- `dashboard_workflows`: 23 rows; all 23 are enabled and use in-place navigation.
+- Workflow write policies: 18 confirm / 5 read-only.
+- The shared `ui_shell` specification version 1.0.0 exists on the three root workflows.
+- `alfa-dragon-api` v3 is active and requires JWT validation. Its current code has no unified `bootstrap` action.
+- `cafes`, `customer_contacts`, `visit_reports`, `mission_stops`, and `customer_followups` currently report zero live rows. This means prior chat-entered cafe records have not been proven to exist in these live CRM tables.
+- Backup catalog currently contains 12 archive records and 12 Dropbox external-copy records. The latest logical database snapshot is marked verified and reports 45 tables / 417 rows. The latest operational-events archive reports zero events. Archive manifests indicate that the existing snapshot contains a database snapshot, but does not by itself prove that missing CRM rows exist.
+- Storage backup contains 88 document objects in its latest verified archive.
+- All 42+ exposed business tables observed in the project have RLS enabled. The Supabase security advisor currently reports 8 RLS-enabled/no-policy findings in private backup/OAuth tables and `public.dashboard_workflows`; these are not to be “fixed” by granting public access.
+- Supabase Auth leaked-password protection is disabled; this requires a separate security setting change and is not part of bootstrap implementation.
+
+## Current implementation status and gates
+
+- Persistent navigation registry: implemented in Supabase.
+- Per-module workflow registry: implemented in Supabase.
+- Persistent ChatGPT-rendered panel: not guaranteed by ordinary DIL.
+- Live customer data in CRM tables: currently empty; recovery from older sources has not been completed.
+- Unified bootstrap endpoint: specified, not deployed.
+- Authenticated end-to-end bootstrap test: pending a supported authenticated ChatGPT App/MCP client session.
+- No separate website or frontend hosting project is authorized by this specification.
+- Do not modify the separate ALFA BUSINESS / ALFA COMPANY / Floot projects.
+
+
+## Free ChatGPT runtime plan — v1.2.0
+
+### Purpose
+Deliver one-click access to every approved panel without requiring the user to type navigation commands, while keeping the ChatGPT conversation as the primary interface and avoiding a separate hosted dashboard.
+
+### Supported interaction model
+1. Render exactly three root shortcuts: TAJ, ALFA, GROWTH.
+2. Render the approved child-module shortcuts under the selected root.
+3. Each shortcut invokes `GenUI.issueNewTurn` with a stable canonical command such as `Open ALFA DRAGON module: alfa.crm`.
+4. The assistant responds by reconstructing the requested module panel in the chat. The user does not need to type a command.
+5. A module panel exposes consistent actions: Overview, Records, New draft, History, and Report where relevant. Module-specific fields and stages come from this specification and the workflow registry.
+6. A draft remains conversational/temporary until an authenticated backend write path is available and a final write is explicitly confirmed.
+7. Never report a record as saved unless a permitted write has succeeded and a fresh read confirms it.
+
+### Standard module panel contract
+Every module view should contain:
+- Module title and stable module key.
+- Current data-connection status (Live / Not connected / Read-only / Error); never infer Live.
+- Primary action area and module-specific fields.
+- Workflow stages with current stage clearly indicated.
+- Temporary draft area, with edit/review before finalization.
+- History area, read-only unless a permitted action is explicitly supported.
+- A clear diagnostic if required source data cannot be read.
+
+### Module operation templates
+- `taj.products`: product catalog, roast/profile details, pack sizes, price list, samples, product status.
+- `taj.crm`: customer/cafe directory, contact, area, current supplier, consumption, product line, visit notes, follow-up.
+- `taj.sales`: sales opportunity, requested products/quantity, quote, order status, delivery and payment follow-up.
+- `taj.missions`: daily route, stops, visit objective, visit outcome, next action, completion status.
+- `taj.reports`: date range, visits, qualified leads, follow-ups, sales outcomes, exceptions and summary.
+- `alfa.accounts`: organization/contractor profile, relationship owner, contact channels, account status.
+- `alfa.opportunities`: opportunity, contracting entity, scope, estimated value, stage, next milestone.
+- `alfa.requirements`: requested goods/services, quantities, technical specifications, delivery location and timing.
+- `alfa.evidence`: purchase records, tender documents, source, date, verification status and file references.
+- `alfa.suppliers`: supplier profile, capability, coverage, lead time, reliability and contact.
+- `alfa.quotes`: supplier, item, quantity, unit price, validity, delivery and payment terms.
+- `alfa.proposals`: commercial offer, scope, pricing, assumptions, exclusions, validity and approval stage.
+- `alfa.followups`: contact log, last discussion, objection, commitment, next contact date and owner.
+- `alfa.analytics`: pipeline stage, weighted/unweighted value, bottlenecks, evidence gaps and priority.
+- `growth.health`: energy, sleep, hydration, symptoms/notes and daily health check.
+- `growth.fitness`: session plan, mobility, strength/cardio, sets/reps/time, effort and recovery.
+- `growth.routine`: time blocks, priorities, work schedule, completion and rollover.
+- `growth.finance`: income, expenses, liabilities, savings, targets and period summary.
+- `growth.learning`: topic, learning objective, material, session, practice and review.
+- `growth.habits`: habit, target frequency, daily completion, streak and review.
+
+### Backend and security boundary on the Free path
+- ChatGPT Free does not provide the custom MCP connection needed for a persistent, directly embedded Supabase application.
+- DIL shortcut callbacks can submit assistant turns; they cannot directly call Supabase, Dropbox or GitLab tools from the client.
+- The connected Supabase management tools can inspect project metadata and infrastructure, but privileged SQL must not be used as a substitute for a user-scoped operational data API.
+- The existing `alfa-dragon-api` requires JWT validation, but this ChatGPT runtime does not currently provide a verified end-user JWT to invoke its operational read/write actions.
+- Therefore the Free path can complete the click-to-open navigation and standardized module panels, but live customer-row reads and durable operational writes remain blocked until a supported user-authenticated tool path exists.
+- Do not use a service-role key in client code, do not weaken RLS, do not create public policies to bypass missing auth, and do not move customer data into GitLab as a workaround.
+- No schema, auth-signing-key, OAuth, RLS, or existing edge-function changes are authorized by this Free-path implementation.
+
+### Completion criteria for the Free path
+- Exactly 3 root panels and 20 child modules are represented.
+- Every root/module shortcut has a canonical click action.
+- Every module has a defined operation template.
+- The assistant can reconstruct the selected module from the canonical command without requiring typed navigation.
+- UI labels distinguish temporary drafts from confirmed persistent records.
+- No action falsely claims live data access or persistence.
