@@ -144,10 +144,9 @@ $("back-home").addEventListener("click", () => {
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-supabase.auth.onAuthStateChange(async (_event, session) => {
+supabase.auth.onAuthStateChange((_event, session) => {
   if (!session) { showLogin(); return; }
   showApp(session);
-  try { await loadModules(); } catch (error) { showMessage("اتصال به API: " + error.message); setConnection("خطای API"); }
 });
 
 const { data: initial } = await supabase.auth.getSession();
