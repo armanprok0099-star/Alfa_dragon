@@ -1,0 +1,14 @@
+{
+  "name": "ALFA DRAGON",
+  "short_name": "ALFA",
+  "description": "فضای کاری عملیاتی ALFA DRAGON",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101319",
+  "theme_color": "#142b55",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
