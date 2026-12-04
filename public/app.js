@@ -42,6 +42,8 @@ function showApp(session) {
 }
 function showLogin() {
   state.session = null;
+  $("recovery-view").classList.add("hidden");
+  $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
   $("login-view").classList.remove("hidden");
   $("logout").classList.add("hidden");
@@ -114,6 +116,44 @@ async function loadModules() {
   setConnection("اتصال زنده برقرار", true);
 }
 
+$("forgot-password").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const message = $("login-message");
+  if (!email) { message.textContent = "ابتدا ایمیل حساب را وارد کن."; $("email").focus(); return; }
+  const button = $("forgot-password");
+  button.disabled = true; message.textContent = "در حال ارسال لینک بازیابی…";
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + "/"
+    });
+    if (error) throw error;
+    message.textContent = "اگر این ایمیل در سامانه ثبت شده باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و پوشه هرزنامه را بررسی کن.";
+  } catch (error) {
+    message.textContent = "ارسال لینک ناموفق بود: " + (error.message || "خطای ناشناخته");
+  } finally { button.disabled = false; }
+});
+
+$("recovery-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = $("new-password").value;
+  const confirm = $("confirm-password").value;
+  const message = $("recovery-message");
+  if (password.length < 8) { message.textContent = "رمز باید حداقل ۸ نویسه باشد."; return; }
+  if (password !== confirm) { message.textContent = "دو رمز واردشده یکسان نیستند."; return; }
+  const button = $("recovery-form").querySelector('button[type="submit"]');
+  button.disabled = true; message.textContent = "در حال ذخیره رمز جدید…";
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    message.textContent = "رمز جدید ذخیره شد. اکنون می‌توانی وارد شوی.";
+    await supabase.auth.signOut();
+    showLogin();
+    $("login-message").textContent = "رمز جدید ثبت شد؛ با رمز تازه وارد شو.";
+  } catch (error) {
+    message.textContent = "ثبت رمز ناموفق بود: " + (error.message || "خطای ناشناخته");
+  } finally { button.disabled = false; }
+});
+
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("login-form").querySelector("button[type=submit]");
@@ -144,7 +184,14 @@ $("back-home").addEventListener("click", () => {
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY" && session) {
+    $("login-view").classList.add("hidden");
+    $("app-view").classList.add("hidden");
+    $("recovery-view").classList.remove("hidden");
+    setConnection("بازیابی رمز");
+    return;
+  }
   if (!session) { showLogin(); return; }
   showApp(session);
 });
