@@ -1,0 +1,12 @@
+# Netlify deployment for ALFA DRAGON
+# Static PWA: publish the existing public/ directory without a build step.
+[build]
+  publish = "public"
+
+[build.processing]
+  skip_processing = true
+
+# Keep preview deploys isolated from production behavior; no secrets are required
+# for the current static shell. Supabase public URL/key are intentionally client-side.
+[context.production]
+  command = ""
