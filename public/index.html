@@ -25,25 +25,13 @@
         <div class="pill-row"><span>TAJ</span><span>ALFA</span><span>GROWTH</span></div>
       </div>
       <form id="login-form" class="login-card">
-        <div class="card-kicker">SECURE ACCESS</div><h2>ورود به سامانه</h2>
-        <p class="muted">با حساب کاربری موجود وارد شوید.</p>
-        <label for="email">ایمیل</label><input id="email" name="email" type="email" autocomplete="username" required placeholder="name@example.com">
-        <label for="password">رمز عبور</label><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="رمز عبور">
-        <button class="primary" type="submit">ورود امن <span>←</span></button>
-        <button id="forgot-password" class="ghost" type="button">فراموشی رمز عبور</button>
-        <p id="login-message" class="message" role="status"></p>
-        <small class="footnote">ثبت‌نام عمومی غیرفعال است. دسترسی فقط از طریق حساب تأییدشده Supabase انجام می‌شود.</small>
+        <div class="card-kicker">PASSWORDLESS SECURE ACCESS</div><h2>ورود به سامانه</h2>
+        <p class="muted">برای ورود، لینک یک‌بارمصرف به ایمیل حساب موجود ارسال می‌شود.</p>
+        <label for="email">ایمیل حساب</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="name@example.com">
+        <button class="primary" type="submit">ارسال لینک ورود <span>←</span></button>
+        <p id="login-message" class="message" role="status" aria-live="polite"></p>
+        <small class="footnote">ثبت‌نام عمومی غیرفعال است. فقط ایمیل حساب تأییدشده و موجود اجازه ورود دارد. لینک ورود یک‌بارمصرف است.</small>
       </form>
-    </section>
-    <section id="recovery-view" class="login-card hidden">
-      <div class="card-kicker">ACCOUNT RECOVERY</div><h2>تعیین رمز جدید</h2>
-      <p class="muted">رمز جدید حساب مدیر را وارد کن.</p>
-      <form id="recovery-form">
-        <label for="new-password">رمز جدید</label><input id="new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="حداقل ۸ نویسه">
-        <label for="confirm-password">تکرار رمز جدید</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required placeholder="تکرار رمز جدید">
-        <button class="primary" type="submit">ذخیره رمز جدید</button>
-      </form>
-      <p id="recovery-message" class="message" role="status"></p>
     </section>
     <section id="app-view" class="hidden">
       <div class="welcome-row"><div><div class="eyebrow">OPERATIONAL CONSOLE</div><h1>داشبورد <em>اصلی</em></h1><p class="muted">سه حوزه اصلی؛ یک ساختار اجرایی.</p></div><div class="session-chip"><span class="pulse"></span><span id="user-label">کاربر واردشده</span></div></div>
