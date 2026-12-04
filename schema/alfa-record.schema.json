@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://alfa-dragon.local/schema/alfa-record.schema.json",
+  "title": "ALFA DRAGON record",
+  "type": "object",
+  "required": [
+    "record_id",
+    "record_type",
+    "created_at",
+    "data_class",
+    "schema_version",
+    "payload"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "customer",
+        "follow_up",
+        "plan",
+        "daily_review",
+        "goal",
+        "other"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "data_class": {
+      "type": "string",
+      "enum": [
+        "REAL",
+        "DEMO"
+      ]
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "chatgpt_dashboard",
+        "chatgpt_export",
+        "manual_import",
+        "demo"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "integrity": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string"
+        },
+        "previous_record_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
