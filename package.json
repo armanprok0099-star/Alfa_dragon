@@ -1,0 +1,7 @@
+{
+  "name": "alfa-dragon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ALFA DRAGON static PWA shell"
+}
