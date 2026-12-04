@@ -6,12 +6,14 @@ on:
     paths:
       - "public/**"
       - "package.json"
+      - "netlify.toml"
       - "scripts/validate_pwa.py"
       - ".github/workflows/validate-pwa.yml"
   pull_request:
     paths:
       - "public/**"
       - "package.json"
+      - "netlify.toml"
       - "scripts/validate_pwa.py"
       - ".github/workflows/validate-pwa.yml"
   workflow_dispatch:
