@@ -86,6 +86,7 @@ function renderRoots() {
 }
 
 function renderModules(root) {
+  state.requestId++;
   $("module-panel").classList.remove("hidden");
   $("module-title").textContent = root.title || root.module_key;
   $("module-subtitle").textContent = "زیرپنل را انتخاب کن؛ داده‌ها هنگام ورود دوباره از API خوانده می‌شوند.";
@@ -161,15 +162,20 @@ async function openModule(module) {
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
   content.append(loading);
   $("module-title").textContent = module.title || module.module_key;
+  const parent = state.modules.find(m => m.module_key === module.parent_key);
+  const backButton = make("button", "ghost", "بازگشت به زیرپنل‌ها");
+  backButton.type = "button";
+  backButton.addEventListener("click", () => { state.requestId++; if (parent) renderModules(parent); });
+  content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow) {
-    content.replaceChildren(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
+    content.append(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
     return;
   }
   $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • سیاست نوشتن: " + workflow.write_policy + " • فقط خواندن";
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
   if (!sourceTables.length) {
-    content.replaceChildren(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است."));
+    content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است."));
     return;
   }
   const requestId = ++state.requestId;
@@ -182,7 +188,7 @@ async function openModule(module) {
     }
   }));
   if (requestId !== state.requestId) return;
-  content.replaceChildren();
+  content.replaceChildren(backButton);
   const summary = make("div", "read-summary");
   const okCount = results.filter(x => !x.result.error).length;
   const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
