@@ -3,17 +3,13 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
+const EXPECTED_ROOTS = ["taj", "alfa", "growth"];
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], session: null };
-const roots = [
-  { key: "taj", code: "TAJ", title: "تاج", description: "محصولات، مشتریان، فروش و مأموریت‌های روزانه" },
-  { key: "alfa", code: "ALFA", title: "ALFA", description: "سازمان‌ها، فرصت‌ها، تأمین، پیشنهاد و پیگیری" },
-  { key: "growth", code: "GROWTH", title: "رشد", description: "سلامت، آمادگی جسمانی، نظم، مالی و یادگیری" }
-];
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0 };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -21,14 +17,25 @@ function setConnection(label, ok = false) {
 }
 function showMessage(message) { $("global-message").textContent = message || ""; }
 function safeText(value) { return typeof value === "string" ? value : ""; }
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = String(text);
+  return el;
+}
 
 async function api(body) {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(sessionError.message);
   const token = sessionData.session?.access_token;
-  if (!token) throw new Error("برای ادامه باید وارد حساب شوید.");
+  if (!token) throw new Error("نشست معتبر پیدا نشد؛ دوباره وارد شو.");
   const { data, error } = await supabase.functions.invoke(API_FUNCTION, { body });
   if (error) throw new Error(error.message || "خطا در ارتباط با API");
-  if (data?.error) throw new Error(data.error);
+  if (data?.error) {
+    const err = new Error(data.error);
+    err.code = data.code || data.error;
+    throw err;
+  }
   return data;
 }
 
@@ -38,27 +45,40 @@ function showApp(session) {
   $("app-view").classList.remove("hidden");
   $("logout").classList.remove("hidden");
   $("user-label").textContent = session.user?.email || "کاربر تأییدشده";
-  setConnection("احراز هویت شد", true);
+  setConnection("نشست احراز هویت‌شده", true);
 }
 function showLogin() {
   state.session = null;
+  state.modules = [];
+  state.workflows = [];
+  state.bootstrap = null;
   $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
   $("logout").classList.add("hidden");
   setConnection("در انتظار ورود");
 }
 
+function rootModules() {
+  return state.modules
+    .filter(m => EXPECTED_ROOTS.includes(m.module_key) && m.is_enabled && !m.parent_key)
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
 function renderRoots() {
+  const roots = rootModules();
   const grid = $("root-grid");
   grid.replaceChildren();
   for (const root of roots) {
-    const count = state.modules.filter(m => m.parent_key === root.key).length;
-    const button = document.createElement("button");
+    const count = state.modules.filter(m => m.parent_key === root.module_key && m.is_enabled).length;
+    const button = make("button", "root-card");
     button.type = "button";
-    button.className = "root-card";
-    const code = document.createElement("span"); code.className = "code"; code.textContent = root.code;
-    const title = document.createElement("h2"); title.textContent = root.title;
-    const desc = document.createElement("p"); desc.textContent = root.description + " • " + count + " ماژول";
+    const code = make("span", "code", root.module_key.toUpperCase());
+    const title = make("h2", "", root.title || root.module_key);
+    const descText = {
+      taj: "محصولات، مشتریان، فروش و مأموریت‌های روزانه",
+      alfa: "سازمان‌ها، فرصت‌ها، تأمین و قراردادها",
+      growth: "سلامت، آمادگی جسمانی و توسعه فردی"
+    }[root.module_key];
+    const desc = make("p", "", descText + " • " + count + " زیرپنل");
     button.append(code, title, desc);
     button.addEventListener("click", () => renderModules(root));
     grid.append(button);
@@ -67,51 +87,139 @@ function renderRoots() {
 
 function renderModules(root) {
   $("module-panel").classList.remove("hidden");
-  $("module-title").textContent = root.title;
-  $("module-subtitle").textContent = "ماژول موردنظر را انتخاب کن.";
+  $("module-title").textContent = root.title || root.module_key;
+  $("module-subtitle").textContent = "زیرپنل را انتخاب کن؛ داده‌ها هنگام ورود دوباره از API خوانده می‌شوند.";
   const content = $("module-content");
   content.replaceChildren();
-  const children = state.modules.filter(m => m.parent_key === root.key);
+  const children = state.modules
+    .filter(m => m.parent_key === root.module_key && m.is_enabled)
+    .sort((a, b) => a.sort_order - b.sort_order);
   for (const module of children) {
-    const button = document.createElement("button");
-    button.type = "button"; button.className = "module-card";
-    const code = document.createElement("small"); code.textContent = module.module_key;
-    const title = document.createElement("b"); title.textContent = safeText(module.title) || module.module_key;
-    button.append(code, title);
+    const button = make("button", "module-card");
+    button.type = "button";
+    const code = make("small", "", module.module_key);
+    const title = make("b", "", module.title || module.module_key);
+    const wf = state.workflows.find(w => w.module_key === module.module_key);
+    const meta = make("small", "module-meta", wf ? "گردش‌کار نسخه " + wf.workflow_version : "گردش‌کار در دسترس نیست");
+    button.append(code, title, meta);
     button.addEventListener("click", () => openModule(module));
     content.append(button);
   }
   $("module-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function renderReadTable(tableName, result) {
+  const card = make("section", "data-table-card");
+  const head = make("div", "data-table-head");
+  head.append(make("h3", "", tableName));
+  if (result.error) {
+    head.append(make("span", "data-status status-error", "خطای دسترسی/خواندن"));
+    card.append(head, make("p", "message", result.error + (result.code ? " • " + result.code : "")));
+    return card;
+  }
+  const rows = Array.isArray(result.rows) ? result.rows : [];
+  const status = rows.length === 0
+    ? make("span", "data-status status-empty", "جدول خالی")
+    : make("span", "data-status status-ok", "خواندن موفق");
+  head.append(status);
+  const meta = make("p", "data-meta", "تعداد کل: " + (result.total_count ?? rows.length) + " • دریافت‌شده: " + rows.length + " • زمان: " + new Date().toLocaleString("fa-IR"));
+  card.append(head, meta);
+  if (!rows.length) {
+    card.append(make("p", "empty-state", "در این جدول رکوردی برای نمایش وجود ندارد."));
+    return card;
+  }
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))].slice(0, 8);
+  const wrap = make("div", "table-scroll");
+  const table = make("table", "live-table");
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+  for (const key of keys) trh.append(make("th", "", key));
+  thead.append(trh);
+  const tbody = document.createElement("tbody");
+  for (const row of rows.slice(0, 20)) {
+    const tr = document.createElement("tr");
+    for (const key of keys) {
+      let value = row[key];
+      if (value && typeof value === "object") value = JSON.stringify(value);
+      if (typeof value === "string" && value.length > 180) value = value.slice(0, 177) + "…";
+      tr.append(make("td", "", value === null || value === undefined ? "—" : String(value)));
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+  card.append(wrap);
+  if ((result.total_count ?? rows.length) > rows.length) {
+    card.append(make("p", "data-meta", "برای جلوگیری از بارگذاری حجیم، فعلاً ۵۰ رکورد اول خوانده شده‌اند."));
+  }
+  return card;
+}
+
 async function openModule(module) {
   const content = $("module-content");
   content.replaceChildren();
-  const loading = document.createElement("div"); loading.className = "loading"; loading.textContent = "در حال دریافت گردش‌کار از Supabase…"; content.append(loading);
-  $("module-title").textContent = safeText(module.title) || module.module_key;
-  $("module-subtitle").textContent = module.module_key;
-  try {
-    const result = await api({ action: "workflow", module_key: module.module_key });
-    content.replaceChildren();
-    const box = document.createElement("div"); box.className = "workflow-box";
-    const heading = document.createElement("h3"); heading.textContent = "گردش‌کار ثبت‌شده";
-    const pre = document.createElement("pre");
-    pre.textContent = JSON.stringify(result.workflow, null, 2);
-    box.append(heading, pre); content.append(box);
-  } catch (error) {
-    content.replaceChildren();
-    const message = document.createElement("p"); message.className = "message"; message.textContent = "دریافت گردش‌کار ناموفق بود: " + error.message;
-    content.append(message);
+  const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
+  content.append(loading);
+  $("module-title").textContent = module.title || module.module_key;
+  const workflow = state.workflows.find(w => w.module_key === module.module_key);
+  if (!workflow) {
+    content.replaceChildren(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
+    return;
   }
+  $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • سیاست نوشتن: " + workflow.write_policy + " • فقط خواندن";
+  const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
+  if (!sourceTables.length) {
+    content.replaceChildren(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است."));
+    return;
+  }
+  const requestId = ++state.requestId;
+  const results = await Promise.all(sourceTables.map(async table => {
+    try {
+      const result = await api({ action: "read", module_key: module.module_key, table, limit: 50, offset: 0 });
+      return { table, result };
+    } catch (error) {
+      return { table, result: { error: error.message, code: error.code || "" } };
+    }
+  }));
+  if (requestId !== state.requestId) return;
+  content.replaceChildren();
+  const summary = make("div", "read-summary");
+  const okCount = results.filter(x => !x.result.error).length;
+  const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
+  const errorCount = results.filter(x => x.result.error).length;
+  summary.append(
+    make("b", "", "نتیجه خواندن زنده"),
+    make("span", "", "موفق: " + okCount + " • خالی: " + emptyCount + " • خطا: " + errorCount),
+    make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
+  );
+  content.append(summary);
+  for (const item of results) content.append(renderReadTable(item.table, item.result));
+  if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
+  else showMessage("");
 }
 
-async function loadModules() {
-  setConnection("در حال اتصال به Supabase");
-  const result = await api({ action: "modules" });
-  if (!Array.isArray(result.modules)) throw new Error("ساختار فهرست ماژول‌ها معتبر نیست.");
-  state.modules = result.modules;
+async function loadDashboard() {
+  setConnection("در حال بررسی نشست و ساختار");
+  showMessage("");
+  const result = await api({ action: "bootstrap" });
+  if (!Array.isArray(result.modules) || !Array.isArray(result.workflows)) {
+    throw new Error("پاسخ bootstrap ناقص است.");
+  }
+  state.bootstrap = result;
+  state.modules = result.modules.filter(m => m.is_enabled);
+  state.workflows = result.workflows.filter(w => w.is_enabled);
+  const roots = rootModules().map(m => m.module_key);
+  const validRoots = roots.length === 3 && EXPECTED_ROOTS.every(k => roots.includes(k));
+  if (!validRoots) throw new Error("ساختار ریشه با سه ماژول TAJ، ALFA و GROWTH تطبیق ندارد.");
   renderRoots();
-  setConnection("اتصال زنده برقرار", true);
+  const tableErrors = (result.table_checks || []).filter(t => t.status !== "ok");
+  if (result.ready === true && tableErrors.length === 0) {
+    setConnection("Bootstrap و بررسی جداول موفق", true);
+    showMessage("ساختار و دسترسی خواندن جداول منبع بررسی شد. داده‌ها هنگام ورود به هر زیرپنل مجدداً خوانده می‌شوند.");
+  } else {
+    setConnection("اتصال برقرار؛ ساختار/دسترسی ناقص", false);
+    showMessage("Bootstrap دریافت شد، اما " + (result.validation_errors || []).length + " خطای اعتبارسنجی و " + tableErrors.length + " خطای جدول وجود دارد. وضعیت هر جدول هنگام ورود مشخص می‌شود.");
+  }
 }
 
 $("login-form").addEventListener("submit", async (event) => {
@@ -126,13 +234,10 @@ $("login-form").addEventListener("submit", async (event) => {
   try {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: {
-        emailRedirectTo: window.location.origin + "/",
-        shouldCreateUser: false
-      }
+      options: { emailRedirectTo: window.location.origin + "/", shouldCreateUser: false }
     });
     if (error) throw error;
-    message.textContent = "لینک ورود به ایمیل ارسال شد. صندوق ورودی و پوشه هرزنامه را بررسی کن؛ لینک فقط برای ورود به حساب موجود است.";
+    message.textContent = "لینک ورود به ایمیل ارسال شد. صندوق ورودی و پوشه هرزنامه را بررسی کن؛ لینک فقط برای حساب موجود است.";
   } catch (error) {
     message.textContent = "ارسال لینک ورود ناموفق بود: " + (error.message || "خطای ناشناخته");
     setConnection("ارسال لینک ناموفق");
@@ -147,6 +252,7 @@ $("logout").addEventListener("click", async () => {
   showLogin();
 });
 $("back-home").addEventListener("click", () => {
+  state.requestId++;
   $("module-panel").classList.add("hidden");
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
 });
@@ -156,10 +262,14 @@ supabase.auth.onAuthStateChange((event, session) => {
   showApp(session);
 });
 
-const { data: initial } = await supabase.auth.getSession();
-if (initial.session) {
+const { data: initial, error: initialError } = await supabase.auth.getSession();
+if (initialError) {
+  showLogin();
+  showMessage("خواندن نشست ناموفق بود: " + initialError.message);
+} else if (initial.session) {
   showApp(initial.session);
-  try { await loadModules(); } catch (error) { showMessage("اتصال به API: " + error.message); setConnection("خطای API"); }
+  try { await loadDashboard(); }
+  catch (error) { showMessage("بارگذاری داشبورد ناموفق بود: " + error.message); setConnection("خطای API / Bootstrap"); }
 } else {
   showLogin();
 }
