@@ -298,3 +298,6 @@ This document combines repository documentation, code inspection and live Supaba
 - Security advisor currently reports leaked-password protection disabled and 10 RLS-enabled/no-policy findings in private backup/OAuth tables plus `public.alfa_password_recovery`, `public.alfa_password_recovery_attempts`, and `public.dashboard_workflows`. Do not add public policies as a shortcut; the API reads registry metadata server-side and private infrastructure tables are not meant for client access.
 
 - API v15 removes the legacy `*.floot.app` CORS allowlist entries. The project no longer grants browser-origin CORS access to Floot hosts; JWT and RLS remain required.
+
+- The ANALYSIS root currently declares 38 source objects; all exist. The three source views used by this workflow have `security_invoker=true`, preserving caller RLS.
+- The PWA source now labels globally empty tables separately from RLS-filtered empty results. This final small UI patch is committed; a new GitHub Actions run for that commit was not returned by the connected GitHub tool, so do not claim that specific patch passed CI yet.
