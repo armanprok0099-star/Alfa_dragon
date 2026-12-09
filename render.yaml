@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: alfa-dragon
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./public
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
