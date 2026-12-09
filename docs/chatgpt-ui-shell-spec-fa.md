@@ -86,7 +86,7 @@ The authenticated backend should expose a bootstrap/read flow that:
 - distinguishes empty tables from inaccessible tables and query failures;
 - supports pagination and stable ordering for large datasets.
 
-The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`, and confirmed `write` actions, but does not yet implement a single bootstrap response/receipt. Existing reads are user-scoped; module/workflow metadata is read through the server admin client. Do not claim the bootstrap flow is deployed until a new version is implemented and tested with a real authenticated user session.
+The current `alfa-dragon-api` v14 has authenticated `modules`, `bootstrap`, `workflow`, `read`, and confirmed `write` actions. Bootstrap validates the four root modules and workflow registry; business rows are read with the caller JWT and existing RLS. Do not claim end-to-end operational access until tested with a real authenticated user session.
 
 ## Visual system
 
@@ -107,24 +107,24 @@ The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`
 
 - ChatGPT DIL can provide local in-message navigation and local view state.
 - DIL click callbacks cannot directly invoke arbitrary Supabase, Dropbox, or GitLab backend functions.
-- Direct authenticated backend execution still requires an assistant/tool turn or a supported ChatGPT App/MCP interaction.
+- Direct authenticated backend execution still requires an assistant/tool turn or a supported authenticated client that can provide a verified user JWT. The retired MCP endpoints are not an available execution path.
 - A single interactive message cannot guarantee a persistent global panel across all future chat messages or conversations.
 - On ChatGPT Free, the supported low-cost pattern is a chat-native command launcher: each shortcut click submits a canonical assistant turn, and the assistant reconstructs the requested module view from this versioned specification. This is not a persistent embedded app or direct backend callback.
 - This specification is the persistent reference; the rendered chat UI must be reconstructed from it when requested.
-- The bootstrap contract is a target implementation contract, not proof that ChatGPT automatically executes it before every UI render.
+- The bootstrap endpoint is implemented in API v14, but ChatGPT does not automatically execute it before every UI render; an authenticated tool/client turn is still required.
 
-## Verified infrastructure state — 2026-12-03
+## Verified infrastructure state — 2026-12-09
 
 - Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.
-- `dashboard_modules`: 23 rows; all 23 are enabled.
-- `dashboard_workflows`: 23 rows; all 23 are enabled and use in-place navigation.
-- Workflow write policies: 18 confirm / 5 read-only.
-- The shared `ui_shell` specification version 1.0.0 exists on the three root workflows.
+- `dashboard_modules`: 24 rows; all 24 are enabled (4 roots + 20 children).
+- `dashboard_workflows`: 24 rows; all 24 are enabled and use in-place navigation.
+- Workflow write policies: 18 confirm / 6 read-only.
+- The shared `ui_shell` specification version 1.3.0 is registered on all four root workflows.
 - `alfa-dragon-api` v14 is active, requires JWT validation, and implements the unified `bootstrap` action. Registry metadata is read server-side; business rows are queried with the caller JWT and existing RLS.
 - Latest live check: `cafes` 5, `customer_contacts` 4, `visit_reports` 10, `daily_missions` 1; `alfa_accounts` and `growth_days` currently 0. These counts do not prove that every historical chat-entered record has been reconciled.
 - Backup catalog currently contains 12 archive records and 12 Dropbox external-copy records. The latest logical database snapshot is marked verified and reports 45 tables / 417 rows. The latest operational-events archive reports zero events. Archive manifests indicate that the existing snapshot contains a database snapshot, but does not by itself prove that missing CRM rows exist.
 - Storage backup contains 88 document objects in its latest verified archive.
-- All 42+ exposed business tables observed in the project have RLS enabled. The Supabase security advisor currently reports 8 RLS-enabled/no-policy findings in private backup/OAuth tables and `public.dashboard_workflows`; these are not to be “fixed” by granting public access.
+- All 48 public tables inspected in the project have RLS enabled. The Supabase security advisor currently reports 8 RLS-enabled/no-policy findings in private backup/OAuth tables and `public.dashboard_workflows`; these are not to be “fixed” by granting public access.
 - Supabase Auth leaked-password protection is disabled; this requires a separate security setting change and is not part of bootstrap implementation.
 
 ## Current implementation status and gates
@@ -132,9 +132,9 @@ The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`
 - Persistent navigation registry: implemented in Supabase.
 - Per-module workflow registry: implemented in Supabase.
 - Persistent ChatGPT-rendered panel: not guaranteed by ordinary DIL.
-- Live customer data in CRM tables: currently empty; recovery from older sources has not been completed.
+- Live customer data is present: 5 cafes, 4 contacts and 10 visit reports; reconciliation of all historical chat-entered records remains incomplete.
 - Unified bootstrap endpoint: implemented in `alfa-dragon-api` v14; authenticated end-to-end execution with a real user JWT remains pending.
-- Authenticated end-to-end bootstrap test: pending a supported authenticated ChatGPT App/MCP client session.
+- Authenticated end-to-end bootstrap test: pending a real user session/client that supplies a verified JWT; no token should be pasted into chat.
 - No separate website or frontend hosting project is authorized by this specification.
 - Do not modify the separate ALFA BUSINESS / ALFA COMPANY / Floot projects.
 
