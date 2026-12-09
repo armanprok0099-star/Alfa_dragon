@@ -371,26 +371,28 @@ function createCrmWorkspace(content, module, results) {
   });
   confirm.addEventListener("click", async () => {
     if (!pending || confirm.disabled) return;
+    const payload = pending;
+    pending = null;
     confirm.disabled = true;
     submit.disabled = true;
     formMessage.textContent = "در حال ثبت با JWT کاربر و RLS…";
     try {
-      const result = await api(pending);
+      const result = await api(payload);
       const cafeId = result.data?.cafe_id;
       const visitId = result.data?.visit_report_id;
-      if (!cafeId || !visitId) throw new Error("شناسه مشتری یا گزارش از API برنگشت؛ وضعیت ثبت را باید بررسی کرد.");
+      if (!cafeId || !visitId) throw new Error("API درخواست را پذیرفت اما شناسه رکوردها برنگشت؛ نتیجه نیازمند بررسی است.");
       const [cafeCheck, visitCheck] = await Promise.all([
         api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:cafeId},limit:1}),
         api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:visitId},limit:1})
       ]);
-      if (!cafeCheck.rows?.length || !visitCheck.rows?.length) throw new Error("ثبت پاسخ داده شد اما بازخوانی رکوردها تأیید نشد؛ لطفاً وضعیت را دوباره بررسی کن.");
-      formMessage.textContent = "ثبت و بازخوانی مجدد موفق بود؛ پرونده مشتری و گزارش بازدید تأیید شدند.";
-      showMessage("CRM: ثبت نهایی و بازخوانی رکوردها موفق بود.");
+      if (!cafeCheck.rows?.length || !visitCheck.rows?.length) throw new Error("پاسخ ثبت دریافت شد اما بازخوانی هر دو رکورد تأیید نشد.");
       await openModule(module);
+      showMessage("CRM: ثبت نهایی و بازخوانی مجدد پرونده و گزارش با موفقیت تأیید شد.");
     } catch (error) {
-      formMessage.textContent = "ثبت انجام/تأیید نشد: " + error.message;
-      confirm.disabled = false;
-      submit.disabled = false;
+      formMessage.textContent = "نتیجه درخواست قطعی نیست: " + error.message + "؛ برای جلوگیری از ثبت تکراری، دوباره ارسال نکن. ابتدا فهرست را بازخوانی و وضعیت مشتری را بررسی کن.";
+      showMessage("وضعیت ثبت CRM نیازمند بررسی مجدد است؛ درخواست را تکرار نکن.");
+      await openModule(module).catch(() => {});
+      showMessage("نتیجه ثبت CRM قطعی نیست؛ درخواست را تکرار نکن و ابتدا رکوردهای تازه‌خوانده‌شده را بررسی کن.");
     }
   });
   section.append(form);
