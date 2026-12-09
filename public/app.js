@@ -34,6 +34,7 @@ async function api(body) {
   if (data?.error) {
     const err = new Error(data.error);
     err.code = data.code || data.error;
+    err.details = data;
     throw err;
   }
   return data;
@@ -402,6 +403,45 @@ function createCrmWorkspace(content, module, results) {
       await openModule(module);
       showMessage("CRM: ثبت نهایی و بازخوانی مجدد پرونده و گزارش با موفقیت تأیید شد.");
     } catch (error) {
+      if (error.code === "CAFE_MATCH_REQUIRES_SELECTION" && Array.isArray(error.details?.candidates)) {
+        const candidates = error.details.candidates;
+        const chooser = make("section", "crm-review");
+        chooser.append(make("h4", "", "احتمال ثبت تکراری؛ مشتری موجود را انتخاب کن"));
+        const select = document.createElement("select");
+        select.append(new Option("انتخاب مشتری موجود", ""));
+        for (const candidate of candidates) {
+          select.append(new Option(
+            (candidate.cafe_name || "بدون نام") + (candidate.address ? " — " + candidate.address : "") + (candidate.phone ? " — " + candidate.phone : ""),
+            candidate.cafe_id
+          ));
+        }
+        const continueButton = make("button", "ghost", "بازبینی دوباره با مشتری انتخاب‌شده");
+        continueButton.type = "button";
+        continueButton.disabled = true;
+        select.addEventListener("change", () => { continueButton.disabled = !select.value; });
+        continueButton.addEventListener("click", () => {
+          const selected = candidates.find(x => x.cafe_id === select.value);
+          if (!selected) return;
+          pending.cafe_id = selected.cafe_id;
+          pending.cafe.name = selected.cafe_name || pending.cafe.name;
+          pending.visit.visit_type = "existing";
+          pending.contact_id = null;
+          pending.update_profile = false;
+          reviewText.textContent += "\n\nمشتری موجود انتخاب‌شده: " + pending.cafe.name + "\nشناسه: " + selected.cafe_id + "\nاطلاعات پروفایل تغییر نمی‌کند.";
+          chooser.remove();
+          draftBox.classList.remove("hidden");
+          pending.confirm_final_write = true;
+          pending.operation_id = crypto.randomUUID();
+          confirm.disabled = false;
+          formMessage.textContent = "مشتری موجود انتخاب شد؛ پیش‌نمایش را دوباره بررسی و تأیید نهایی کن.";
+          submit.disabled = false;
+        });
+        chooser.append(select, continueButton);
+        draftBox.append(chooser);
+        formMessage.textContent = "هیچ رکوردی در این مرحله ثبت نشد. برای جلوگیری از مشتری تکراری، یک مورد موجود را انتخاب کن یا از ادامه صرف‌نظر کن.";
+        submit.disabled = false;
+        return;
+      }
       formMessage.textContent = "نتیجه درخواست قطعی نیست: " + error.message + "؛ برای جلوگیری از ثبت تکراری، دوباره ارسال نکن. ابتدا فهرست را بازخوانی و وضعیت مشتری را بررسی کن.";
       showMessage("وضعیت ثبت CRM نیازمند بررسی مجدد است؛ درخواست را تکرار نکن.");
       await openModule(module).catch(() => {});
