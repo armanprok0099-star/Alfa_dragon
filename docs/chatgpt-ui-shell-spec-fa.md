@@ -201,3 +201,9 @@ Every module view should contain:
 - The assistant can reconstruct the selected module from the canonical command without requiring typed navigation.
 - UI labels distinguish temporary drafts from confirmed persistent records.
 - No action falsely claims live data access or persistence.
+
+
+### ANALYSIS source and access validation — 2026-12-09
+- The `smart` workflow declares 38 source objects; all declared names exist in the live public schema.
+- Every view referenced by the ANALYSIS source contract has `security_invoker=true`; underlying RLS remains in effect for caller-JWT reads.
+- ANALYSIS is read-only. It may summarize only rows returned through the authenticated user-scoped API and must cite the underlying records in each recommendation.
