@@ -122,3 +122,6 @@ Dropbox هنگام تولید لینک دانلود موقت، این content_ha
 - در سه حساب Netlify متصل، سایت ALFA DRAGON پیدا نشد. سورس PWA اصلاح شده و تست GitHub موفق است؛ استقرار تولیدی تأیید نشده است.
 
 - API v15 removes legacy Floot CORS origins; no Floot frontend dependency remains in the API allowlist. JWT verification remains enabled.
+
+- ماژول ANALYSIS در گردش‌کار خود ۳۸ منبع داده دارد؛ نام همه منابع در schema زنده وجود دارد. هر سه view استفاده‌شده دارای `security_invoker=true` هستند و RLS کاربر فراخواننده حفظ می‌شود.
+- رابط PWA اکنون وضعیت جدول خالی واقعی را از حالت بدون ردیف قابل‌دسترسی به علت RLS تفکیک می‌کند. این اصلاح آخر ثبت شده، اما برای همین commit اجرای تازه CI از ابزار GitHub برنگشت؛ بنابراین نتیجه تست آن را تأییدشده اعلام نمی‌کنیم.
