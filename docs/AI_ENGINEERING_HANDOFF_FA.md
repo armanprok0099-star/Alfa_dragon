@@ -44,7 +44,7 @@ Live schema is authoritative for actual tables, columns, constraints, views, tri
 Active Edge Functions observed on 2026-12-09:
 | Function | Version | JWT verification | Purpose/status |
 |---|---:|---|---|
-| alfa-dragon-api | 14 | true | Authenticated operational API + four-root bootstrap |
+| alfa-dragon-api | 15 | true | Authenticated operational API + four-root bootstrap |
 | alfa-dragon-backup | 20 | false | Backup orchestration; function-level authorization required |
 | alfa-dragon-dropbox-oauth | 2 | false | Dropbox OAuth callback; token stored in Vault |
 | alfa-dragon-oauth-consent | 3 | false | Retired stub; returns HTTP 410 |
@@ -186,7 +186,7 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 - Views provide pipeline, priority, progress and TAJ summary projections; do not write to views.
 
 ## 7. Authentication, authorization and safety
-- alfa-dragon-api v14 requires a valid user JWT. Reads of operational records must be user-scoped and obey RLS; registry validation now recognizes four root modules.
+- alfa-dragon-api v15 requires a valid user JWT. Reads of operational records must be user-scoped and obey RLS; registry validation now recognizes four root modules.
 - API writes require the workflow's confirmation policy and explicit final confirmation flag; inspect current function code before changing its contract.
 - The ChatGPT runtime does not automatically possess an end-user Supabase JWT. Do not pretend that privileged SQL is an acceptable substitute for a user-scoped operational API.
 - Never expose Supabase service_role keys, OAuth refresh tokens, setup tokens, secrets, or credentials in browser code, Git, documentation, logs or chat.
@@ -199,8 +199,8 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 - Supabase project was ACTIVE_HEALTHY on last check; PostgreSQL 17.
 - Latest live verification (2026-12-09): 24 enabled modules and 24 enabled workflows; 4 roots + 20 children; 18 confirm / 6 read-only; 0 orphan child modules.
 - Latest live counts: 29 products, 5 cafes, 4 contacts, 10 visit reports, 1 daily mission, 0 ALFA accounts and 0 GROWTH days. Chat-entered records are not automatically database rows; reconcile only with evidence.
-- alfa-dragon-api v14 is active and JWT-protected; it implements the unified bootstrap action with four-root validation. A real authenticated user-session end-to-end test is still pending.
-- The unified bootstrap response is implemented in API v14. It validates the four-root module/workflow registry, checks declared source tables, and returns a receipt. Its end-to-end behavior with a real user JWT remains untested because this chat tool context does not hold the user's Supabase session.
+- alfa-dragon-api v15 is active and JWT-protected; it implements the unified bootstrap action with four-root validation. A real authenticated user-session end-to-end test is still pending.
+- The unified bootstrap response is implemented in API v15. It validates the four-root module/workflow registry, checks declared source tables, and returns a receipt. Its end-to-end behavior with a real user JWT remains untested because this chat tool context does not hold the user's Supabase session.
 - GitHub Actions validation checks JS syntax and PWA guardrails only; the latest PWA validation run #17 passed. It does not deploy Cloudflare.
 - No Netlify ALFA DRAGON site was found in the three currently connected Netlify accounts. The previously observed Cloudflare URL could not be verified with the currently connected tools. PWA source is updated in GitHub but no production deployment is claimed.
 - Latest Dropbox copies and recorded remote hashes match; the database snapshot manifest and extracted snapshot report 51 tables / 892 rows, and the storage archive manifest reports 107 objects. No isolated restore test has been performed.
@@ -283,7 +283,7 @@ This document combines repository documentation, code inspection and live Supaba
 - Root order: `taj`, `alfa`, `growth`, `smart`; 24 enabled modules = 4 roots + 20 children; 24 enabled workflows; 0 orphan child modules.
 - All four root workflow UI shells now advertise `root_panels=[taj,alfa,growth,smart]` and spec version `1.3.0`.
 - The `smart` workflow is read-only and uses its existing cross-module source-table contract. `alfa.analytics` remains a child of ALFA.
-- `alfa-dragon-api` deployed as version 14 with JWT verification enabled. Its bootstrap validator expects the four roots and validates child parents. Real-user JWT execution has not yet been tested in this session.
+- `alfa-dragon-api` deployed as version 15 with JWT verification enabled. Its bootstrap validator expects the four roots and validates child parents. Real-user JWT execution has not yet been tested in this session.
 - `alfa-dragon-mcp` and `alfa-dragon-oauth-consent` currently return HTTP 410 `ENDPOINT_RETIRED`; they are nonfunctional endpoints. Their deployed stubs have not been physically deleted.
 - Dropbox archive integrity and isolated restore testing remain pending; do not describe backup recovery as proven.
 
@@ -296,3 +296,5 @@ This document combines repository documentation, code inspection and live Supaba
 - Supabase daily backup health for 2026-12-08 is `complete`, with no missing archive types. Seven cron jobs are active; backup sequence runs at 20:25–20:30 UTC (23:55–00:00 Asia/Tehran).
 - The only existing Supabase branch is `main`. A separate restore-test branch would cost USD 0.01344/hour; do not create it without explicit user agreement.
 - Security advisor currently reports leaked-password protection disabled and 10 RLS-enabled/no-policy findings in private backup/OAuth tables plus `public.alfa_password_recovery`, `public.alfa_password_recovery_attempts`, and `public.dashboard_workflows`. Do not add public policies as a shortcut; the API reads registry metadata server-side and private infrastructure tables are not meant for client access.
+
+- API v15 removes the legacy `*.floot.app` CORS allowlist entries. The project no longer grants browser-origin CORS access to Floot hosts; JWT and RLS remain required.
