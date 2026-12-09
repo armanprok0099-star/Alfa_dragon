@@ -41,14 +41,18 @@ The repository is a versioned source/specification repository. Do not assume tha
 Project ref: lfzpyxfpktkpoemsivyj; PostgreSQL 17; previously observed state ACTIVE_HEALTHY.
 Live schema is authoritative for actual tables, columns, constraints, views, triggers and RLS. Always introspect before schema changes.
 
-Active Edge Functions observed on 2026-12-04:
+Active Edge Functions observed on 2026-12-09:
 | Function | Version | JWT verification | Purpose/status |
 |---|---:|---|---|
-| alfa-dragon-api | 14 | true | Authenticated operational API + unified bootstrap |
-| alfa-dragon-backup | 13 | false | Backup orchestration; inspect auth inside function |
-| alfa-dragon-dropbox-oauth | 1 | false | Dropbox OAuth callback/workflow |
-| alfa-owner-invite | 2 | false | Owner invitation bootstrap; inspect before use |
-| taj-pdf-worker | 7 | false | PDF generation worker |
+| alfa-dragon-api | 14 | true | Authenticated operational API + four-root bootstrap |
+| alfa-dragon-backup | 20 | false | Backup orchestration; function-level authorization required |
+| alfa-dragon-dropbox-oauth | 2 | false | Dropbox OAuth callback; token stored in Vault |
+| alfa-dragon-oauth-consent | 3 | false | Retired stub; returns HTTP 410 |
+| alfa-dragon-mcp | 3 | false | Retired stub; returns HTTP 410 |
+| alfa-owner-invite | 3 | false | Owner invitation bootstrap; inspect before use |
+| alfa-dragon-operational-report | 3 | false | Operational report worker |
+| alfa-password-recovery | 2 | false | Password recovery worker; inspect before use |
+| taj-pdf-worker | 8 | false | PDF generation worker |
 
 Do not infer that verify_jwt=false means public business-data access is safe; inspect function-level authorization and token validation.
 
@@ -57,7 +61,7 @@ A Workers URL was previously observed: https://alfa-dragon.armanprok0099.workers
 Cloudflare project alfa-dragon exists per prior review. Latest production deployment/runtime was not independently verified in this snapshot. GitHub validation success does not equal deployment success. No Cloudflare deployment credentials belong in Git.
 
 ### Dropbox backups
-Dropbox is the external archive destination. Backups are separate from source repository. Previously observed archive set for 2026-12-04 included database, storage and events ZIPs. Metadata was checked, but independent checksum verification and restore testing were not completed. Never call a backup restore-tested unless an isolated restore test has succeeded.
+Dropbox is connected; the existing connection was last updated 2026-12-08. On 2026-12-08, database, storage and operational-event archives were marked verified in Supabase and copied to Dropbox. The database archive contains 51 tables / 892 rows; the storage archive contains 107 objects. The latest Dropbox content hashes match the recorded remote hashes. Seven daily cron jobs are active, including backup, health-check, database, storage, Dropbox and report jobs. Archive integrity and remote-copy presence are verified; isolated restore testing is still pending. Never call a backup restore-tested unless an isolated restore test has succeeded.
 
 ## 4. Approved navigation catalog
 ### TAJ (5)
@@ -196,11 +200,11 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 - Latest live verification (2026-12-09): 24 enabled modules and 24 enabled workflows; 4 roots + 20 children; 18 confirm / 6 read-only; 0 orphan child modules.
 - Latest live counts: 29 products, 5 cafes, 4 contacts, 10 visit reports, 1 daily mission, 0 ALFA accounts and 0 GROWTH days. Chat-entered records are not automatically database rows; reconcile only with evidence.
 - alfa-dragon-api v14 is active and JWT-protected; it implements the unified bootstrap action with four-root validation. A real authenticated user-session end-to-end test is still pending.
-- A single fresh bootstrap response is specified but not confirmed implemented. Required bootstrap should validate module/workflow registry, load only declared source_tables with caller JWT, distinguish empty vs inaccessible/error, and return a receipt with timestamp/counts/warnings.
-- Existing GitHub Actions validation checks syntax/static guardrails only. It does not deploy Cloudflare.
-- Cloudflare production deployment is not confirmed by the GitHub test.
-- Dropbox archives have not passed independent restore testing.
-- Supabase Auth leaked-password protection was previously reported disabled; address separately through Supabase settings after risk review.
+- The unified bootstrap response is implemented in API v14. It validates the four-root module/workflow registry, checks declared source tables, and returns a receipt. Its end-to-end behavior with a real user JWT remains untested because this chat tool context does not hold the user's Supabase session.
+- GitHub Actions validation checks JS syntax and PWA guardrails only; the latest PWA validation run #17 passed. It does not deploy Cloudflare.
+- No Netlify ALFA DRAGON site was found in the three currently connected Netlify accounts. The previously observed Cloudflare URL could not be verified with the currently connected tools. PWA source is updated in GitHub but no production deployment is claimed.
+- Latest Dropbox copies and recorded remote hashes match; the database snapshot manifest and extracted snapshot report 51 tables / 892 rows, and the storage archive manifest reports 107 objects. No isolated restore test has been performed.
+- Supabase Auth leaked-password protection is currently disabled (confirmed by the live security advisor). The connected Supabase tools do not expose an Auth-settings write operation; the owner must enable it in Supabase Dashboard > Authentication security settings.
 - A prior owner bootstrap configuration was changed during account troubleshooting. Verify current private.bootstrap_owner and auth membership state before any owner invite/reset operation. Never assume email/password state from an earlier chat.
 
 ## 9. Priority execution order for a new AI agent
@@ -239,7 +243,7 @@ P4 — Restore and protect business data
 1. Reconcile chat records and source documents against actual CRM rows; do not invent or auto-import uncertain records.
 2. Preview proposed imports and duplicates before writing.
 3. Validate backup manifests and checksums.
-4. Restore only into an isolated test project and record proof.
+4. Restore only into an isolated test project/branch and record proof. The only existing Supabase branch is `main`; a new restore-test branch costs USD 0.01344/hour and requires explicit user approval before creation.
 5. Only after successful test restore, document RPO/RTO and backup health.
 
 P5 — Feature delivery
@@ -282,3 +286,13 @@ This document combines repository documentation, code inspection and live Supaba
 - `alfa-dragon-api` deployed as version 14 with JWT verification enabled. Its bootstrap validator expects the four roots and validates child parents. Real-user JWT execution has not yet been tested in this session.
 - `alfa-dragon-mcp` and `alfa-dragon-oauth-consent` currently return HTTP 410 `ENDPOINT_RETIRED`; they are nonfunctional endpoints. Their deployed stubs have not been physically deleted.
 - Dropbox archive integrity and isolated restore testing remain pending; do not describe backup recovery as proven.
+
+
+## 14. Backup and access verification — 2026-12-09
+- Dropbox connection exists and is active; no new Dropbox authorization is required for the current backup workflow.
+- Latest 2026-12-08 database/storage/events ZIPs exist in Dropbox. Their current Dropbox `content_hash` values exactly match `private.backup_external_copies.remote_content_hash`.
+- Database ZIP manifest: 51 tables, 892 rows; the extracted `database_snapshot.json` contains 51 table objects whose row counts sum to 892.
+- Storage ZIP manifest: 107 file objects. Latest event ZIP: 0 events for its time window; an earlier 2026-12-08 event archive contains 144 events.
+- Supabase daily backup health for 2026-12-08 is `complete`, with no missing archive types. Seven cron jobs are active; backup sequence runs at 20:25–20:30 UTC (23:55–00:00 Asia/Tehran).
+- The only existing Supabase branch is `main`. A separate restore-test branch would cost USD 0.01344/hour; do not create it without explicit user agreement.
+- Security advisor currently reports leaked-password protection disabled and 10 RLS-enabled/no-policy findings in private backup/OAuth tables plus `public.alfa_password_recovery`, `public.alfa_password_recovery_attempts`, and `public.dashboard_workflows`. Do not add public policies as a shortcut; the API reads registry metadata server-side and private infrastructure tables are not meant for client access.
