@@ -4,7 +4,9 @@
 This bridge uses a private GitHub issue as a relay between the ChatGPT GitHub connector and the existing Supabase Edge Function. It does not use a browser session and does not change Supabase RLS.
 
 ## Current phase
-Read-only prototype. The workflow accepts only an issue opened by the repository owner account `armanprok0099-star` with a title beginning `[ALFA-DRAGON]`. The issue body must be a strict JSON read request. Writes, SQL, arbitrary URLs, arbitrary code, and arbitrary API routes are rejected.
+Read-only prototype. The workflow accepts only an issue opened by the repository owner account `armanprok0099-star` with a title matching `[ALFA-DRAGON] READ <request-name>`. The issue body must be a strict JSON read request. Writes, SQL, arbitrary URLs, arbitrary code, and arbitrary API routes are rejected.
+
+**Activation constraint:** GitHub only runs an `issues` workflow from the repository's default branch. This PR must be reviewed and merged before opening a test issue can trigger the workflow. It has not been merged or deployed.
 
 ## Required repository configuration
 Set these GitHub Actions values in the private repository:
@@ -12,13 +14,13 @@ Set these GitHub Actions values in the private repository:
 - Repository secret `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key
 - Repository secret `SUPABASE_USER_ACCESS_TOKEN`: a short-lived access token issued to the user's own Supabase session
 
-Never put tokens in issue titles/bodies, comments, source files, commit messages, or logs.
+Never put tokens in issue titles/bodies, comments, source files, commit messages, or logs. Do not send a token to ChatGPT.
 
 ## Important token lifecycle limitation
 A Supabase access token expires. This prototype deliberately does not collect refresh tokens or store them. Therefore it is suitable only for a short controlled test after the secret is populated, not as a durable always-on connection. A production bridge needs a dedicated OAuth authorization-code + PKCE callback and a server-side token broker that securely stores and rotates the user's refresh token. That broker is not implemented in this phase.
 
 ## Test request
-Create a GitHub issue titled `[ALFA-DRAGON] READ taj.crm cafes` and use this exact JSON body:
+After the PR is merged and repository configuration is complete, create a GitHub issue titled `[ALFA-DRAGON] READ taj.crm cafes` and use this exact JSON body:
 
 ```json
 {
