@@ -3,46 +3,55 @@ const required = ["GITHUB_TOKEN","GITHUB_REPOSITORY","ISSUE_NUMBER","ISSUE_BODY"
 for (const key of required) if (!process.env[key]) fail(`Missing required configuration: ${key}`);
 
 if (process.env.ISSUE_AUTHOR !== "armanprok0099-star") fail("Unauthorized GitHub issue author");
-if (!/^\[ALFA-DRAGON\]\s+READ\s+/i.test(process.env.GITHUB_EVENT_NAME === "issues" ? (process.env.ISSUE_TITLE || "") : "")) {
-  // The workflow title gate is authoritative; body validation below remains strict.
-}
+if (!/^\\[ALFA-DRAGON\\]\\s+READ\\s+[a-z0-9_.-]+$/i.test(process.env.ISSUE_TITLE)) fail("Issue title must use [ALFA-DRAGON] READ <request-name>.");
+if (!/^\\d+$/.test(process.env.ISSUE_NUMBER)) fail("Invalid issue number.");
 
 let request;
 try { request = JSON.parse(process.env.ISSUE_BODY); }
 catch { fail("Issue body must contain a JSON request."); }
 
-const allowedKeys = new Set(["action","module_key","table","limit","offset","filters"]);
+const allowedKeys = new Set(["action","module_key","table","limit","offset","filters","range_filters","order_by","ascending"]);
 if (!request || typeof request !== "object" || Array.isArray(request)) fail("Request must be a JSON object.");
 for (const key of Object.keys(request)) if (!allowedKeys.has(key)) fail(`Unsupported request field: ${key}`);
 if (request.action !== "read") fail("Only read-only requests are enabled in this bridge phase.");
-if (typeof request.module_key !== "string" || !/^[a-z]+(?:\.[a-z]+)?$/.test(request.module_key)) fail("Invalid module_key.");
+if (typeof request.module_key !== "string" || !/^[a-z]+(?:\\.[a-z]+)?$/.test(request.module_key)) fail("Invalid module_key.");
 if (typeof request.table !== "string" || !/^[a-z_]+$/.test(request.table)) fail("Invalid table.");
 const limit = request.limit ?? 20;
 const offset = request.offset ?? 0;
 if (!Number.isInteger(limit) || limit < 1 || limit > 50) fail("limit must be an integer from 1 to 50.");
 if (!Number.isInteger(offset) || offset < 0 || offset > 5000) fail("offset must be an integer from 0 to 5000.");
-if (request.filters !== undefined && (!request.filters || typeof request.filters !== "object" || Array.isArray(request.filters))) fail("filters must be a JSON object.");
 const filters = request.filters ?? {};
-if (Object.keys(filters).length > 8) fail("Too many filters.");
+if (!filters || typeof filters !== "object" || Array.isArray(filters) || Object.keys(filters).length > 8) fail("filters must be an object with at most 8 entries.");
 for (const [key,value] of Object.entries(filters)) {
-  if (!/^[a-z_]+$/.test(key) || !["string","number","boolean"].includes(typeof value)) fail("Invalid filter.");
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key) || value === null || !["string","number","boolean"].includes(typeof value)) fail("Invalid filter.");
 }
+const rangeFilters = request.range_filters ?? {};
+const allowedOperators = new Set(["gt","gte","lt","lte","neq"]);
+if (!rangeFilters || typeof rangeFilters !== "object" || Array.isArray(rangeFilters) || Object.keys(rangeFilters).length > 8) fail("range_filters must be an object with at most 8 entries.");
+for (const [field,ops] of Object.entries(rangeFilters)) {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(field) || !ops || typeof ops !== "object" || Array.isArray(ops)) fail("Invalid range filter.");
+  for (const [operator,value] of Object.entries(ops)) {
+    if (!allowedOperators.has(operator) || value === null || !["string","number","boolean"].includes(typeof value)) fail("Invalid range operator.");
+  }
+}
+if (request.order_by !== undefined && (typeof request.order_by !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(request.order_by))) fail("Invalid order_by.");
+if (request.ascending !== undefined && typeof request.ascending !== "boolean") fail("ascending must be boolean.");
 
-const base = process.env.SUPABASE_URL.replace(/\/$/, "");
-const response = await fetch(`${base}/functions/v1/alfa-dragon-api`, {
+const baseUrl = new URL(process.env.SUPABASE_URL);
+if (baseUrl.origin !== "https://lfzpyxfpktkpoemsivyj.supabase.co") fail("Unexpected Supabase project URL.");
+const response = await fetch(`${baseUrl.origin}/functions/v1/alfa-dragon-api`, {
   method: "POST",
   headers: {
     "content-type": "application/json",
     "apikey": process.env.SUPABASE_PUBLISHABLE_KEY,
     "authorization": `Bearer ${process.env.SUPABASE_USER_ACCESS_TOKEN}`
   },
-  body: JSON.stringify({action:"read",module_key:request.module_key,table:request.table,limit,offset,filters})
+  body: JSON.stringify({action:"read",module_key:request.module_key,table:request.table,limit,offset,filters,range_filters:rangeFilters,order_by:request.order_by,ascending:request.ascending})
 });
 const raw = await response.text();
 let result;
 try { result = JSON.parse(raw); } catch { result = { error: "API returned a non-JSON response", status: response.status }; }
-if (!response.ok) result = { error: result.error || "Supabase API request failed", code: result.code || response.status, details: result.details || null };
-
+if (!response.ok) result = { error: result.error || "Supabase API request failed", code: result.code || response.status };
 const safeResult = JSON.stringify(result, (key,value) => {
   if (/token|secret|password|authorization|cookie/i.test(key)) return "[REDACTED]";
   return value;
