@@ -86,7 +86,7 @@ The authenticated backend should expose a bootstrap/read flow that:
 - distinguishes empty tables from inaccessible tables and query failures;
 - supports pagination and stable ordering for large datasets.
 
-The current `alfa-dragon-api` v14 has authenticated `modules`, `bootstrap`, `workflow`, `read`, and confirmed `write` actions. Bootstrap validates the four root modules and workflow registry; business rows are read with the caller JWT and existing RLS. Do not claim end-to-end operational access until tested with a real authenticated user session.
+The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `workflow`, `read`, and confirmed `write` actions. Bootstrap validates the four root modules and workflow registry; business rows are read with the caller JWT and existing RLS. Do not claim end-to-end operational access until tested with a real authenticated user session.
 
 ## Visual system
 
@@ -111,7 +111,7 @@ The current `alfa-dragon-api` v14 has authenticated `modules`, `bootstrap`, `wor
 - A single interactive message cannot guarantee a persistent global panel across all future chat messages or conversations.
 - On ChatGPT Free, the supported low-cost pattern is a chat-native command launcher: each shortcut click submits a canonical assistant turn, and the assistant reconstructs the requested module view from this versioned specification. This is not a persistent embedded app or direct backend callback.
 - This specification is the persistent reference; the rendered chat UI must be reconstructed from it when requested.
-- The bootstrap endpoint is implemented in API v14, but ChatGPT does not automatically execute it before every UI render; an authenticated tool/client turn is still required.
+- The bootstrap endpoint is implemented in API v15, but ChatGPT does not automatically execute it before every UI render; an authenticated tool/client turn is still required.
 
 ## Verified infrastructure state — 2026-12-09
 
@@ -120,7 +120,7 @@ The current `alfa-dragon-api` v14 has authenticated `modules`, `bootstrap`, `wor
 - `dashboard_workflows`: 24 rows; all 24 are enabled and use in-place navigation.
 - Workflow write policies: 18 confirm / 6 read-only.
 - The shared `ui_shell` specification version 1.3.0 is registered on all four root workflows.
-- `alfa-dragon-api` v14 is active, requires JWT validation, and implements the unified `bootstrap` action. Registry metadata is read server-side; business rows are queried with the caller JWT and existing RLS.
+- `alfa-dragon-api` v15 is active, requires JWT validation, and implements the unified `bootstrap` action. Registry metadata is read server-side; business rows are queried with the caller JWT and existing RLS.
 - Latest live check: `cafes` 5, `customer_contacts` 4, `visit_reports` 10, `daily_missions` 1; `alfa_accounts` and `growth_days` currently 0. These counts do not prove that every historical chat-entered record has been reconciled.
 - Backup catalog currently contains 12 archive records and 12 Dropbox external-copy records. The latest logical database snapshot is marked verified and reports 45 tables / 417 rows. The latest operational-events archive reports zero events. Archive manifests indicate that the existing snapshot contains a database snapshot, but does not by itself prove that missing CRM rows exist.
 - Storage backup contains 88 document objects in its latest verified archive.
@@ -133,7 +133,7 @@ The current `alfa-dragon-api` v14 has authenticated `modules`, `bootstrap`, `wor
 - Per-module workflow registry: implemented in Supabase.
 - Persistent ChatGPT-rendered panel: not guaranteed by ordinary DIL.
 - Live customer data is present: 5 cafes, 4 contacts and 10 visit reports; reconciliation of all historical chat-entered records remains incomplete.
-- Unified bootstrap endpoint: implemented in `alfa-dragon-api` v14; authenticated end-to-end execution with a real user JWT remains pending.
+- Unified bootstrap endpoint: implemented in `alfa-dragon-api` v15; authenticated end-to-end execution with a real user JWT remains pending.
 - Authenticated end-to-end bootstrap test: pending a real user session/client that supplies a verified JWT; no token should be pasted into chat.
 - No separate website or frontend hosting project is authorized by this specification.
 - Do not modify the separate ALFA BUSINESS / ALFA COMPANY / Floot projects.
