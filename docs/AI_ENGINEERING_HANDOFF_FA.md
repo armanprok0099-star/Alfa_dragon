@@ -1,5 +1,5 @@
 # ALFA DRAGON — AI Engineering Handoff
-Version: 1.0 | Snapshot: 2026-12-04
+Version: 1.1 | Snapshot: 2026-12-09
 Repository: https://github.com/armanprok0099-star/Alfa_dragon
 Supabase project ref: lfzpyxfpktkpoemsivyj
 Production URL previously observed: https://alfa-dragon.armanprok0099.workers.dev (current deployment not independently verified)
@@ -7,12 +7,13 @@ Production URL previously observed: https://alfa-dragon.armanprok0099.workers.de
 > Purpose: Give a new AI agent enough verified context to understand the system, preserve boundaries, inspect source, and execute work in the correct order. This is an engineering handoff, not a credential bundle or a guarantee that every planned feature is deployed.
 
 ## 1. Mission and system boundaries
-ALFA DRAGON is an operational workspace with exactly three top-level business areas:
+ALFA DRAGON is an operational workspace with exactly four top-level areas:
 - TAJ: coffee products, customer CRM, sales, field missions, reports.
 - ALFA: B2B organizations/accounts, opportunities, requirements, evidence, suppliers, quotes, proposals/contracts, follow-ups, analytics.
 - GROWTH: health, fitness, routine, finance, learning, habits.
+- ANALYSIS (`smart`): read-only cross-module KPI, risk/opportunity analysis, prioritization and next-best-action across TAJ, ALFA and GROWTH.
 
-The canonical navigation/workflow registry is in Supabase tables public.dashboard_modules and public.dashboard_workflows. The approved registry contains 3 roots + 20 child modules (23 entries total). Do not create additional root panels.
+The canonical navigation/workflow registry is in Supabase tables public.dashboard_modules and public.dashboard_workflows. The approved registry contains 4 roots + 20 child modules (24 entries total). `alfa.analytics` remains a child of ALFA and is distinct from the cross-module ANALYSIS root.
 
 This project is distinct from ALFA BUSINESS, ALFA COMPANY, ALFA COMMAND, and other Floot projects. Never modify those projects when working on ALFA DRAGON.
 
@@ -43,7 +44,7 @@ Live schema is authoritative for actual tables, columns, constraints, views, tri
 Active Edge Functions observed on 2026-12-04:
 | Function | Version | JWT verification | Purpose/status |
 |---|---:|---|---|
-| alfa-dragon-api | 3 | true | Authenticated operational API |
+| alfa-dragon-api | 14 | true | Authenticated operational API + unified bootstrap |
 | alfa-dragon-backup | 13 | false | Backup orchestration; inspect auth inside function |
 | alfa-dragon-dropbox-oauth | 1 | false | Dropbox OAuth callback/workflow |
 | alfa-owner-invite | 2 | false | Owner invitation bootstrap; inspect before use |
@@ -87,7 +88,7 @@ Dropbox is the external archive destination. Backups are separate from source re
 
 Workflow rules from the approved spec:
 - navigation_mode=in_place for all workflows.
-- 18 workflows use write_policy=confirm; 5 are read-only.
+- 18 workflows use write_policy=confirm; 6 are read-only.
 - Drafts must remain temporary until explicit final confirmation.
 - History is read-only by default.
 - Delete operations are disabled.
@@ -181,7 +182,7 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 - Views provide pipeline, priority, progress and TAJ summary projections; do not write to views.
 
 ## 7. Authentication, authorization and safety
-- alfa-dragon-api v3 requires a valid user JWT. Reads of operational records must be user-scoped and obey RLS.
+- alfa-dragon-api v14 requires a valid user JWT. Reads of operational records must be user-scoped and obey RLS; registry validation now recognizes four root modules.
 - API writes require the workflow's confirmation policy and explicit final confirmation flag; inspect current function code before changing its contract.
 - The ChatGPT runtime does not automatically possess an end-user Supabase JWT. Do not pretend that privileged SQL is an acceptable substitute for a user-scoped operational API.
 - Never expose Supabase service_role keys, OAuth refresh tokens, setup tokens, secrets, or credentials in browser code, Git, documentation, logs or chat.
@@ -192,9 +193,9 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 
 ## 8. Current verified status and known gaps
 - Supabase project was ACTIVE_HEALTHY on last check; PostgreSQL 17.
-- Navigation registry was previously verified as 23 enabled modules and 23 enabled workflows (18 confirm / 5 read-only). Recheck live values before relying on them.
-- Previous review reported 29 TAJ product rows, no live cafes/contacts/visit reports/customer follow-ups, and no ALFA account rows. Recheck current counts; chat-entered records are not automatically database rows.
-- alfa-dragon-api v3 is active and JWT-protected; the spec says there is no unified bootstrap receipt endpoint yet.
+- Latest live verification (2026-12-09): 24 enabled modules and 24 enabled workflows; 4 roots + 20 children; 18 confirm / 6 read-only; 0 orphan child modules.
+- Latest live counts: 29 products, 5 cafes, 4 contacts, 10 visit reports, 1 daily mission, 0 ALFA accounts and 0 GROWTH days. Chat-entered records are not automatically database rows; reconcile only with evidence.
+- alfa-dragon-api v14 is active and JWT-protected; it implements the unified bootstrap action with four-root validation. A real authenticated user-session end-to-end test is still pending.
 - A single fresh bootstrap response is specified but not confirmed implemented. Required bootstrap should validate module/workflow registry, load only declared source_tables with caller JWT, distinguish empty vs inaccessible/error, and return a receipt with timestamp/counts/warnings.
 - Existing GitHub Actions validation checks syntax/static guardrails only. It does not deploy Cloudflare.
 - Cloudflare production deployment is not confirmed by the GitHub test.
@@ -255,7 +256,7 @@ Implement improvements in small, reviewed commits. Each change must have:
 Act as a senior engineer and technical operator, not a speculative code generator.
 - Start by stating what is verified, what is unknown, and the next highest-priority task.
 - Use live source and database introspection; do not rely only on this document.
-- Preserve the three-root navigation and all project boundaries.
+- Preserve the four-root navigation and all project boundaries.
 - Prefer minimal, reversible changes.
 - Never ask the user to paste passwords, OTPs, API tokens, service-role keys or OAuth secrets.
 - Never claim deployment, backup, restore, authentication or persistence succeeded without direct verification.
@@ -271,3 +272,13 @@ Act as a senior engineer and technical operator, not a speculative code generato
 
 ## 12. Accuracy notice
 This document combines repository documentation, code inspection and live Supabase catalog introspection performed on 2026-12-04. Some status facts can change. The repository may not contain every deployed function source or every infrastructure setting. The live Supabase project and actual deployed artifact remain authoritative for runtime behavior. Refresh this handoff after material schema, API, deployment or security changes.
+
+
+## 13. Verified architecture update — 2026-12-09
+- The existing `smart` record was promoted from an orphaned child (`parent_key=smart_command`) to the fourth root; its stable key was preserved and its display title is `تحلیل`.
+- Root order: `taj`, `alfa`, `growth`, `smart`; 24 enabled modules = 4 roots + 20 children; 24 enabled workflows; 0 orphan child modules.
+- All four root workflow UI shells now advertise `root_panels=[taj,alfa,growth,smart]` and spec version `1.3.0`.
+- The `smart` workflow is read-only and uses its existing cross-module source-table contract. `alfa.analytics` remains a child of ALFA.
+- `alfa-dragon-api` deployed as version 14 with JWT verification enabled. Its bootstrap validator expects the four roots and validates child parents. Real-user JWT execution has not yet been tested in this session.
+- `alfa-dragon-mcp` and `alfa-dragon-oauth-consent` currently return HTTP 410 `ENDPOINT_RETIRED`; they are nonfunctional endpoints. Their deployed stubs have not been physically deleted.
+- Dropbox archive integrity and isolated restore testing remain pending; do not describe backup recovery as proven.
