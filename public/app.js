@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
-const EXPECTED_ROOTS = ["taj", "alfa", "growth"];
+const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -76,9 +76,10 @@ function renderRoots() {
     const descText = {
       taj: "محصولات، مشتریان، فروش و مأموریت‌های روزانه",
       alfa: "سازمان‌ها، فرصت‌ها، تأمین و قراردادها",
-      growth: "سلامت، آمادگی جسمانی و توسعه فردی"
+      growth: "سلامت، آمادگی جسمانی و توسعه فردی",
+      smart: "تحلیل یکپارچه KPI، ریسک‌ها، فرصت‌ها و اولویت‌های سه ماژول اصلی"
     }[root.module_key];
-    const desc = make("p", "", descText + " • " + count + " زیرپنل");
+    const desc = make("p", "", root.module_key === "smart" ? descText + " • فقط خواندنی" : descText + " • " + count + " زیرپنل");
     button.append(code, title, desc);
     button.addEventListener("click", () => renderModules(root));
     grid.append(button);
@@ -95,6 +96,10 @@ function renderModules(root) {
   const children = state.modules
     .filter(m => m.parent_key === root.module_key && m.is_enabled)
     .sort((a, b) => a.sort_order - b.sort_order);
+  if (children.length === 0) {
+    openModule(root);
+    return;
+  }
   for (const module of children) {
     const button = make("button", "module-card");
     button.type = "button";
@@ -163,9 +168,16 @@ async function openModule(module) {
   content.append(loading);
   $("module-title").textContent = module.title || module.module_key;
   const parent = state.modules.find(m => m.module_key === module.parent_key);
-  const backButton = make("button", "ghost", "بازگشت به زیرپنل‌ها");
+  const backButton = make("button", "ghost", parent ? "بازگشت به زیرپنل‌ها" : "بازگشت به ماژول‌ها");
   backButton.type = "button";
-  backButton.addEventListener("click", () => { state.requestId++; if (parent) renderModules(parent); });
+  backButton.addEventListener("click", () => {
+    state.requestId++;
+    if (parent) renderModules(parent);
+    else {
+      $("module-panel").classList.add("hidden");
+      $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
   content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow) {
@@ -179,14 +191,18 @@ async function openModule(module) {
     return;
   }
   const requestId = ++state.requestId;
-  const results = await Promise.all(sourceTables.map(async table => {
-    try {
-      const result = await api({ action: "read", module_key: module.module_key, table, limit: 50, offset: 0 });
-      return { table, result };
-    } catch (error) {
-      return { table, result: { error: error.message, code: error.code || "" } };
-    }
-  }));
+  const results = [];
+  for (let offset = 0; offset < sourceTables.length; offset += 6) {
+    const batch = await Promise.all(sourceTables.slice(offset, offset + 6).map(async table => {
+      try {
+        const result = await api({ action: "read", module_key: module.module_key, table, limit: 50, offset: 0 });
+        return { table, result };
+      } catch (error) {
+        return { table, result: { error: error.message, code: error.code || "" } };
+      }
+    }));
+    results.push(...batch);
+  }
   if (requestId !== state.requestId) return;
   content.replaceChildren(backButton);
   const summary = make("div", "read-summary");
@@ -215,8 +231,8 @@ async function loadDashboard() {
   state.modules = result.modules.filter(m => m.is_enabled);
   state.workflows = result.workflows.filter(w => w.is_enabled);
   const roots = rootModules().map(m => m.module_key);
-  const validRoots = roots.length === 3 && EXPECTED_ROOTS.every(k => roots.includes(k));
-  if (!validRoots) throw new Error("ساختار ریشه با سه ماژول TAJ، ALFA و GROWTH تطبیق ندارد.");
+  const validRoots = roots.length === 4 && EXPECTED_ROOTS.every(k => roots.includes(k));
+  if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و ANALYSIS تطبیق ندارد.");
   renderRoots();
   const tableErrors = (result.table_checks || []).filter(t => t.status !== "ok");
   if (result.ready === true && tableErrors.length === 0) {
