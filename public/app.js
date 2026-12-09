@@ -214,6 +214,7 @@ function createCrmWorkspace(content, module, results) {
     {value:"new",label:"مشتری جدید"},{value:"existing",label:"مشتری قبلی"}
   ]);
   const existingCafe = addField(form, "مشتری قبلی", "cafe_id", "select", false, []);
+  const existingContact = addField(form, "مخاطب ثبت‌شده (اختیاری)", "existing_contact_id", "select", false, []);
   const name = addField(form, "نام کافه", "cafe_name", "text", true);
   const address = addField(form, "نشانی", "cafe_address");
   const phone = addField(form, "تلفن", "cafe_phone", "tel");
@@ -277,8 +278,9 @@ function createCrmWorkspace(content, module, results) {
   cafeMode.addEventListener("change", () => {
     const isExisting = cafeMode.value === "existing";
     existingCafe.closest("label").classList.toggle("hidden", !isExisting);
+    existingContact.closest("label").classList.toggle("hidden", !isExisting);
     name.readOnly = isExisting;
-    if (!isExisting) existingCafe.value = "";
+    if (!isExisting) { existingCafe.value = ""; existingContact.value = ""; }
   });
   existingCafe.addEventListener("change", () => {
     const c = cafes.find(x => x.id === existingCafe.value);
@@ -290,9 +292,20 @@ function createCrmWorkspace(content, module, results) {
     supplier.value = c.current_supplier || "";
     needs.value = c.needs_summary || "";
     territory.value = c.territory_id || "";
+    const cafeContacts = contacts.filter(x => x.cafe_id === c.id);
+    existingContact.replaceChildren(new Option("مخاطب جدید / انتخاب نکن", ""));
+    for (const person of cafeContacts) existingContact.append(new Option(person.full_name + (person.phone ? " — " + person.phone : ""), person.id));
+  });
+  existingContact.addEventListener("change", () => {
+    const person = contacts.find(x => x.id === existingContact.value);
+    if (!person) return;
+    contactName.value = person.full_name || "";
+    contactPhone.value = person.phone || "";
+    contactRole.value = person.role_title || "";
   });
   cafeMode.value = "new";
   existingCafe.closest("label").classList.add("hidden");
+  existingContact.closest("label").classList.add("hidden");
   name.readOnly = false;
   const draftBox = make("div", "crm-review hidden");
   const reviewText = make("pre", "", "");
@@ -340,7 +353,7 @@ function createCrmWorkspace(content, module, results) {
         role_title:String(fd.get("contact_role") || "").trim(),
         contact_role:"purchasing"
       } : null,
-      contact_id:null,
+      contact_id:existingContact.value || null,
       update_profile:updateProfile.checked,
       visit:{
         visit_type:cafeId ? "existing" : "new",
