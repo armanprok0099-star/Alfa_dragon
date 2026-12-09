@@ -1,17 +1,18 @@
 # ALFA DRAGON — ChatGPT UI Shell & Bootstrap Specification
 
 - Spec ID: `alfa_dragon_chat_shell`
-- Version: `1.2.0`
+- Version: `1.3.0`
 - Canonical runtime source: Supabase project `lfzpyxfpktkpoemsivyj`, `dashboard_modules` and `dashboard_workflows`.
 - This repository copy is a versioned specification/backup reference, not a deployed frontend or an automatic runtime hook.
 
 ## Approved root navigation
 
-Only these three root panels may exist:
+Exactly four root panels are approved:
 
 1. `taj` — TAJ
 2. `alfa` — ALFA
 3. `growth` — GROWTH
+4. `smart` — ANALYSIS (تحلیل یکپارچه؛ مرکز تحلیل بین‌ماژولی و فرماندهی)
 
 ## Complete module registry
 
@@ -41,16 +42,21 @@ Only these three root panels may exist:
 - `growth.learning` — یادگیری و توسعه مهارت
 - `growth.habits` — عادت‌ها و پیگیری پیشرفت
 
-Total: 3 root panels + 20 child modules = 23 navigation entries.
+Total: 4 root panels + 20 child modules = 24 navigation entries.
+
+### ANALYSIS (1)
+- `smart` — تحلیل یکپارچه، KPI بین‌ماژولی، ریسک‌ها، فرصت‌ها، اولویت‌بندی و مأموریت بعدی؛ فقط خواندنی و مستند به ردیف‌های منبع.
+
+`alfa.analytics` remains the ALFA business-analysis child module; it is not the cross-module ANALYSIS root.
 
 ## Interaction rules
 
-- All 23 workflows use `navigation_mode=in_place`.
+- All 24 workflows use `navigation_mode=in_place`.
 - Root-to-module navigation and one-level back navigation are local UI state transitions.
 - Root/module shortcut clicks use `GenUI.issueNewTurn` with a canonical module command; users do not need to type navigation messages. Local view changes may remain in-message where supported.
 - Drafts are not persisted until the final confirmation step.
 - History is read-only by default.
-- 18 workflows use `write_policy=confirm`; 5 workflows are read-only.
+- 18 workflows use `write_policy=confirm`; 6 workflows are read-only.
 - Delete operations remain disabled.
 - Existing module keys, workflow definitions, business records, and other projects must be preserved.
 
@@ -58,7 +64,7 @@ Total: 3 root panels + 20 child modules = 23 navigation entries.
 
 The dashboard must not render a data-dependent operational view until a fresh bootstrap read has completed.
 
-1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly three root keys (`taj`, `alfa`, `growth`) and the expected 20 child module keys.
+1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly four root keys (`taj`, `alfa`, `growth`, `smart`) and the expected 20 child module keys.
 2. Read all enabled rows from `dashboard_workflows`; require one workflow for every enabled module, validate `module_key`, `navigation_mode`, `write_policy`, `entry_stage`, `stages`, and `source_tables`.
 3. Resolve the selected root panel and its enabled children from the database registry; do not reconstruct a stale hard-coded navigation list when the live registry is available.
 4. On module entry, read only the module's declared `source_tables` through the authenticated user-scoped client. RLS must remain in force. Never use service-role access to return customer/business rows to the UI.
@@ -114,8 +120,8 @@ The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`
 - `dashboard_workflows`: 23 rows; all 23 are enabled and use in-place navigation.
 - Workflow write policies: 18 confirm / 5 read-only.
 - The shared `ui_shell` specification version 1.0.0 exists on the three root workflows.
-- `alfa-dragon-api` v3 is active and requires JWT validation. Its current code has no unified `bootstrap` action.
-- `cafes`, `customer_contacts`, `visit_reports`, `mission_stops`, and `customer_followups` currently report zero live rows. This means prior chat-entered cafe records have not been proven to exist in these live CRM tables.
+- `alfa-dragon-api` v14 is active, requires JWT validation, and implements the unified `bootstrap` action. Registry metadata is read server-side; business rows are queried with the caller JWT and existing RLS.
+- Latest live check: `cafes` 5, `customer_contacts` 4, `visit_reports` 10, `daily_missions` 1; `alfa_accounts` and `growth_days` currently 0. These counts do not prove that every historical chat-entered record has been reconciled.
 - Backup catalog currently contains 12 archive records and 12 Dropbox external-copy records. The latest logical database snapshot is marked verified and reports 45 tables / 417 rows. The latest operational-events archive reports zero events. Archive manifests indicate that the existing snapshot contains a database snapshot, but does not by itself prove that missing CRM rows exist.
 - Storage backup contains 88 document objects in its latest verified archive.
 - All 42+ exposed business tables observed in the project have RLS enabled. The Supabase security advisor currently reports 8 RLS-enabled/no-policy findings in private backup/OAuth tables and `public.dashboard_workflows`; these are not to be “fixed” by granting public access.
@@ -127,7 +133,7 @@ The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`
 - Per-module workflow registry: implemented in Supabase.
 - Persistent ChatGPT-rendered panel: not guaranteed by ordinary DIL.
 - Live customer data in CRM tables: currently empty; recovery from older sources has not been completed.
-- Unified bootstrap endpoint: specified, not deployed.
+- Unified bootstrap endpoint: implemented in `alfa-dragon-api` v14; authenticated end-to-end execution with a real user JWT remains pending.
 - Authenticated end-to-end bootstrap test: pending a supported authenticated ChatGPT App/MCP client session.
 - No separate website or frontend hosting project is authorized by this specification.
 - Do not modify the separate ALFA BUSINESS / ALFA COMPANY / Floot projects.
@@ -139,7 +145,7 @@ The current `alfa-dragon-api` v3 has authenticated `modules`, `workflow`, `read`
 Deliver one-click access to every approved panel without requiring the user to type navigation commands, while keeping the ChatGPT conversation as the primary interface and avoiding a separate hosted dashboard.
 
 ### Supported interaction model
-1. Render exactly three root shortcuts: TAJ, ALFA, GROWTH.
+1. Render exactly four root shortcuts: TAJ, ALFA, GROWTH, ANALYSIS (`smart`).
 2. Render the approved child-module shortcuts under the selected root.
 3. Each shortcut invokes `GenUI.issueNewTurn` with a stable canonical command such as `Open ALFA DRAGON module: alfa.crm`.
 4. The assistant responds by reconstructing the requested module panel in the chat. The user does not need to type a command.
@@ -186,10 +192,10 @@ Every module view should contain:
 - The existing `alfa-dragon-api` requires JWT validation, but this ChatGPT runtime does not currently provide a verified end-user JWT to invoke its operational read/write actions.
 - Therefore the Free path can complete the click-to-open navigation and standardized module panels, but live customer-row reads and durable operational writes remain blocked until a supported user-authenticated tool path exists.
 - Do not use a service-role key in client code, do not weaken RLS, do not create public policies to bypass missing auth, and do not move customer data into GitLab as a workaround.
-- No schema, auth-signing-key, OAuth, RLS, or existing edge-function changes are authorized by this Free-path implementation.
+- No security weakening, unauthenticated business-data access, or service-role exposure is allowed. Business reads and writes require a caller JWT and existing RLS.
 
 ### Completion criteria for the Free path
-- Exactly 3 root panels and 20 child modules are represented.
+- Exactly 4 root panels and 20 child modules are represented.
 - Every root/module shortcut has a canonical click action.
 - Every module has a defined operation template.
 - The assistant can reconstruct the selected module from the canonical command without requiring typed navigation.
