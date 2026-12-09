@@ -404,6 +404,7 @@ function createCrmWorkspace(content, module, results) {
       showMessage("CRM: ثبت نهایی و بازخوانی مجدد پرونده و گزارش با موفقیت تأیید شد.");
     } catch (error) {
       if (error.code === "CAFE_MATCH_REQUIRES_SELECTION" && Array.isArray(error.details?.candidates)) {
+        pending = payload;
         const candidates = error.details.candidates;
         const chooser = make("section", "crm-review");
         chooser.append(make("h4", "", "احتمال ثبت تکراری؛ مشتری موجود را انتخاب کن"));
