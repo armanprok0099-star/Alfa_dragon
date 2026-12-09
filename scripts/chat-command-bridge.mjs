@@ -1,5 +1,5 @@
 const fail = (message) => { throw new Error(message); };
-const required = ["GITHUB_TOKEN","GITHUB_REPOSITORY","ISSUE_NUMBER","ISSUE_BODY","ISSUE_AUTHOR","SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY","SUPABASE_USER_ACCESS_TOKEN"];
+const required = ["GITHUB_TOKEN","GITHUB_REPOSITORY","ISSUE_NUMBER","ISSUE_BODY","ISSUE_AUTHOR","ISSUE_TITLE","SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY","SUPABASE_USER_ACCESS_TOKEN"];
 for (const key of required) if (!process.env[key]) fail(`Missing required configuration: ${key}`);
 
 if (process.env.ISSUE_AUTHOR !== "armanprok0099-star") fail("Unauthorized GitHub issue author");
