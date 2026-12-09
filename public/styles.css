@@ -18,3 +18,20 @@
 .live-table th{color:#d9bd92;background:#ffffff08;font-weight:700}
 .live-table td{color:#c4cad3;line-height:1.7}
 @media(max-width:760px){.data-table-head{align-items:flex-start;flex-direction:column}.read-summary{align-items:flex-start;flex-direction:column}.data-table-card{padding:12px}}
+
+/* Controlled CRM entry workflow */
+.crm-workspace{grid-column:1/-1;margin-top:12px;padding:22px;border:1px solid rgba(181,139,82,.35);background:linear-gradient(145deg,#1b2431,#111720);border-radius:4px}
+.crm-workspace h3{margin:10px 0;font-size:18px}
+.crm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.crm-field{display:flex;flex-direction:column;gap:7px;color:#d7d3cc;font-size:12px}
+.crm-field input,.crm-field select,.crm-field textarea{width:100%;min-width:0;border:1px solid #394354;background:#111720;color:var(--ivory);border-radius:3px;padding:12px;font:12px Tahoma,sans-serif}
+.crm-field textarea{resize:vertical;line-height:1.8}
+.crm-field input:focus,.crm-field select:focus,.crm-field textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+.crm-check{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:#d8c6a8;font-size:12px}
+.crm-territory,.crm-review{grid-column:1/-1;padding:15px;border:1px solid var(--line);background:#0e131b;border-radius:3px}
+.crm-territory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crm-review pre{white-space:pre-wrap;line-height:2;color:#d2d5db;font:12px/2 Tahoma,sans-serif}
+.crm-form>.primary,.crm-form>.ghost{width:auto;align-self:center;margin-top:0}
+.crm-form .message{grid-column:1/-1}
+.crm-review .primary{max-width:360px}
+@media(max-width:760px){.crm-form,.crm-territory{grid-template-columns:1fr}.crm-workspace{padding:15px}}
