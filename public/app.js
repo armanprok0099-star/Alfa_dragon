@@ -194,7 +194,8 @@ function addField(parent, labelText, name, type = "text", required = false, opti
 
 function createCrmWorkspace(content, module, results) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
-  const orgs = tables.organizations || [];
+  const orgIds = [...new Set([...cafes, ...territories].map(row => row.organization_id).filter(Boolean))];
+  const orgs = orgIds.map(id => ({ id, name: "سازمان " + id.slice(0, 8) }));
   const cafes = tables.cafes || [];
   const territories = tables.territories || [];
   const contacts = tables.customer_contacts || [];
@@ -360,9 +361,9 @@ function createCrmWorkspace(content, module, results) {
         visit_type:cafeId ? "existing" : "new",
         report_text:String(fd.get("report_text") || "").trim(),
         cooperation_status:String(fd.get("cooperation_status") || "negotiation"),
-        follow_up_at:toIso(String(fd.get("follow_up_at") || ""))
+        follow_up_at:toIso(String(fd.get("followup_at") || ""))
       },
-      followup:String(fd.get("follow_up_at") || "") ? {
+      followup:String(fd.get("followup_at") || "") ? {
         due_at:toIso(String(fd.get("follow_up_at") || "")),
         title:String(fd.get("followup_title") || "").trim() || "پیگیری مشتری",
         details:String(fd.get("followup_details") || "").trim()
