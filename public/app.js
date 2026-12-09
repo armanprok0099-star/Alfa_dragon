@@ -266,9 +266,12 @@ function createCrmWorkspace(content, module, results) {
     const filtered = cafes.filter(c => c.organization_id === orgId);
     existingCafe.replaceChildren(new Option("انتخاب مشتری قبلی", ""));
     for (const c of filtered) existingCafe.append(new Option((c.name || "بدون نام") + (c.address ? " — " + c.address : ""), c.id));
-    const current = existingCafe.value;
-    const selected = filtered.find(c => c.id === current);
-    if (selected) name.value = selected.name || "";
+    const scopedTerritories = territories.filter(t => t.organization_id === orgId);
+    const selectedTerritory = territory.value;
+    territory.replaceChildren(new Option("انتخاب محدوده", ""));
+    for (const t of scopedTerritories) territory.append(new Option(t.name || t.id, t.id));
+    territory.append(new Option("＋ تعریف محدوده جدید", "__new__"));
+    if (scopedTerritories.some(t => t.id === selectedTerritory)) territory.value = selectedTerritory;
   };
   org.addEventListener("change", refreshCafes);
   cafeMode.addEventListener("change", () => {
