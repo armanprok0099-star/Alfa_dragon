@@ -195,264 +195,303 @@ function addField(parent, labelText, name, type = "text", required = false, opti
 function createCrmWorkspace(content, module, results) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
-  const territories = tables.territories || [];
   const contacts = tables.customer_contacts || [];
-  const orgIds = [...new Set([...cafes, ...territories].map(row => row.organization_id).filter(Boolean))];
-  const orgs = orgIds.map(id => ({ id, name: "سازمان " + id.slice(0, 8) }));
-  if (!orgs.length) {
-    content.append(make("section", "workflow-box", "برای حساب فعلی سازمان قابل‌دسترسی پیدا نشد؛ ثبت CRM تا زمان تأیید دسترسی سازمان فعال نمی‌شود."));
+  const allReports = tables.visit_reports || [];
+  const finalReports = (tables.taj_crm_visit_reports_default || allReports.filter(r => r.status === "final"))
+    .filter(r => r.status === undefined || r.status === "final");
+  const neighborhoods = tables.taj_neighborhood_catalog || [];
+  const territories = tables.territories || [];
+  const organizations = tables.organizations || [];
+  const orgIds = [...new Set(cafes.map(c => c.organization_id).filter(Boolean))];
+  const orgId = orgIds[0] || organizations[0]?.id;
+  if (!orgId) {
+    content.append(make("section", "workflow-box", "سازمان قابل‌دسترسی در داده‌های احراز هویت‌شده پیدا نشد؛ CRM در حالت فقط‌خواندنی باقی ماند."));
     return;
   }
-  const section = make("section", "crm-workspace");
-  section.append(make("div", "card-kicker", "TAJ CRM • CONTROLLED ENTRY"));
-  section.append(make("h3", "", "ثبت گزارش بازدید"));
-  section.append(make("p", "muted", "ابتدا سازمان و محدوده را انتخاب کن. اطلاعات مشتری قبلی فقط با انتخاب صریح ویرایش می‌شود؛ پیش‌فرض، عدم تغییر پرونده قبلی است."));
-  const form = document.createElement("form");
-  form.className = "crm-form";
-  const org = addField(form, "سازمان", "organization_id", "select", true, orgs.map(x => ({value:x.id,label:x.name || x.title || x.id})));
-  const territoryOptions = territories.map(x => ({value:x.id,label:x.name || x.id}));
-  const territory = addField(form, "محدوده", "territory_id", "select", true, territoryOptions);
-  const cafeMode = addField(form, "نوع مشتری", "customer_mode", "select", true, [
-    {value:"new",label:"مشتری جدید"},{value:"existing",label:"مشتری قبلی"}
-  ]);
-  const existingCafe = addField(form, "مشتری قبلی", "cafe_id", "select", false, []);
-  const existingContact = addField(form, "مخاطب ثبت‌شده (اختیاری)", "existing_contact_id", "select", false, []);
-  const name = addField(form, "نام کافه", "cafe_name", "text", true);
-  const address = addField(form, "نشانی", "cafe_address");
-  const phone = addField(form, "تلفن", "cafe_phone", "tel");
-  const consumption = addField(form, "مصرف ماهانه (کیلوگرم)", "monthly_consumption_kg", "number");
-  consumption.min = "0";
-  consumption.step = "0.1";
-  const supplier = addField(form, "تأمین‌کننده فعلی", "current_supplier");
-  const needs = addField(form, "نیاز و محصول موردنظر", "needs_summary", "textarea");
-  const contactName = addField(form, "نام مدیر / مخاطب", "contact_name");
-  const contactPhone = addField(form, "تلفن مخاطب", "contact_phone", "tel");
-  const contactRole = addField(form, "سمت مخاطب", "contact_role");
-  const report = addField(form, "شرح کامل بازدید و نتیجه", "report_text", "textarea", true);
-  const status = addField(form, "وضعیت همکاری", "cooperation_status", "select", true, [
-    {value:"negotiation",label:"در حال مذاکره"},{value:"near_purchase",label:"نزدیک به خرید"},
-    {value:"active",label:"مشتری فعال"},{value:"temporarily_paused",label:"متوقف موقت"},{value:"unsuccessful",label:"ناموفق"}
-  ]);
-  const followupDate = addField(form, "زمان پیگیری (اختیاری)", "followup_at", "datetime-local");
-  const followupTitle = addField(form, "عنوان پیگیری", "followup_title");
-  const followupDetails = addField(form, "جزئیات پیگیری", "followup_details", "textarea");
-  const updateProfileWrap = make("label", "crm-check");
-  const updateProfile = document.createElement("input");
-  updateProfile.type = "checkbox";
-  updateProfile.name = "update_profile";
-  updateProfileWrap.append(updateProfile, make("span", "", "در صورت انتخاب مشتری قبلی، تغییرات اطلاعات پرونده نیز ذخیره شود."));
-  form.append(updateProfileWrap);
-  const territoryDetails = make("div", "crm-territory hidden");
-  territoryDetails.append(make("b", "", "تعریف محدوده جدید"));
-  const territoryName = addField(territoryDetails, "نام محدوده جدید", "territory_name");
-  const north = addField(territoryDetails, "مرز شمالی", "north_boundary");
-  const south = addField(territoryDetails, "مرز جنوبی", "south_boundary");
-  const east = addField(territoryDetails, "مرز شرقی", "east_boundary");
-  const west = addField(territoryDetails, "مرز غربی", "west_boundary");
-  const newTerritoryButton = make("button", "ghost", "تعریف محدوده جدید");
-  newTerritoryButton.type = "button";
-  newTerritoryButton.addEventListener("click", () => {
-    territory.value = "__new__";
-    territoryDetails.classList.remove("hidden");
-    territoryName.required = true;
-  });
-  territory.addEventListener("change", () => {
-    if (territory.value !== "__new__") {
-      territoryDetails.classList.add("hidden");
-      territoryName.required = false;
+  const org = organizations.find(x => x.id === orgId);
+  const section = make("section", "crm-workspace crm-three-section");
+  section.append(make("div", "card-kicker", "TAJ CRM • LIVE WORKSPACE"));
+  section.append(make("h3", "", "مشتریان و گزارش‌های ویزیت"));
+  section.append(make("p", "muted", "گزارش‌های نهایی در ابتدای پنل نمایش داده می‌شوند. پیش‌نویس‌ها در فهرست عادی پنهان‌اند. هیچ اطلاعاتی بدون تأیید نهایی ثبت نمی‌شود."));
+  const meta = make("div", "crm-live-meta");
+  meta.append(make("span", "", "خواندن زنده: " + new Date().toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })));
+  meta.append(make("span", "", "مشتری: " + cafes.length));
+  meta.append(make("span", "", "گزارش نهایی: " + finalReports.length));
+  section.append(meta);
+
+  // Section 1 — finalized report history, grouped by the persisted customer classification.
+  const history = make("section", "crm-history-panel");
+  history.append(make("h4", "", "۱. مشاهده گزارشات قبلی"));
+  const filterRow = make("div", "crm-history-filters");
+  const category = document.createElement("select");
+  category.append(new Option("همه دسته‌ها", "all"));
+  category.append(new Option("مشتریان فعال", "active"));
+  category.append(new Option("همکاری‌نشده / در مذاکره", "cooperation_pending"));
+  category.append(new Option("کافه‌های غیرفعال", "inactive"));
+  const month = document.createElement("select");
+  month.append(new Option("همه تاریخ‌ها", "all"));
+  const monthKeys = [...new Set(finalReports.map(r => String(r.created_at || "").slice(0, 7)).filter(Boolean))].sort().reverse();
+  for (const key of monthKeys) month.append(new Option(key, key));
+  filterRow.append(category, month);
+  history.append(filterRow);
+  const historyList = make("div", "crm-history-list");
+  history.append(historyList);
+  const bucketFor = cafe => cafe?.cooperation_status === "active" ? "active"
+    : cafe?.cooperation_status === "temporarily_paused" ? "inactive" : "cooperation_pending";
+  const renderHistory = () => {
+    historyList.replaceChildren();
+    const filtered = finalReports.filter(r => {
+      const cafe = cafes.find(c => c.id === r.cafe_id);
+      return (category.value === "all" || bucketFor(cafe) === category.value)
+        && (month.value === "all" || String(r.created_at || "").slice(0, 7) === month.value);
+    }).sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    if (!filtered.length) {
+      historyList.append(make("p", "empty-state", "برای این دسته‌بندی و بازه، گزارش نهایی قابل‌نمایشی وجود ندارد."));
+      return;
     }
-  });
-  territory.append(new Option("＋ تعریف محدوده جدید", "__new__"));
-  form.append(newTerritoryButton, territoryDetails);
-  const refreshCafes = () => {
-    const orgId = org.value;
-    const filtered = cafes.filter(c => c.organization_id === orgId);
-    existingCafe.replaceChildren(new Option("انتخاب مشتری قبلی", ""));
-    for (const c of filtered) existingCafe.append(new Option((c.name || "بدون نام") + (c.address ? " — " + c.address : ""), c.id));
-    const scopedTerritories = territories.filter(t => t.organization_id === orgId);
-    const selectedTerritory = territory.value;
-    territory.replaceChildren(new Option("انتخاب محدوده", ""));
-    for (const t of scopedTerritories) territory.append(new Option(t.name || t.id, t.id));
-    territory.append(new Option("＋ تعریف محدوده جدید", "__new__"));
-    if (scopedTerritories.some(t => t.id === selectedTerritory)) territory.value = selectedTerritory;
+    for (const r of filtered) {
+      const cafe = cafes.find(c => c.id === r.cafe_id);
+      const card = make("article", "crm-history-item");
+      const top = make("div", "crm-history-item-head");
+      top.append(make("b", "", r.cafe_name_snapshot || cafe?.name || "کافه بدون نام"));
+      top.append(make("small", "", r.created_at ? new Date(r.created_at).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "تاریخ نامشخص"));
+      card.append(top);
+      const labels = {active:"مشتری فعال",negotiation:"در مذاکره",near_purchase:"نزدیک به خرید",temporarily_paused:"توقف موقت",unsuccessful:"همکاری ناموفق"};
+      card.append(make("small", "muted", labels[cafe?.cooperation_status || r.cooperation_status] || "وضعیت همکاری ثبت‌نشده"));
+      if (r.manager_name_snapshot) card.append(make("p", "muted", "مخاطب: " + r.manager_name_snapshot));
+      if (r.needs_snapshot) card.append(make("p", "", "نکته کلیدی: " + r.needs_snapshot));
+      card.append(make("p", "", r.report_text || "شرح گزارش ثبت نشده است."));
+      historyList.append(card);
+    }
   };
-  org.addEventListener("change", refreshCafes);
-  cafeMode.addEventListener("change", () => {
-    const isExisting = cafeMode.value === "existing";
-    existingCafe.closest("label").classList.toggle("hidden", !isExisting);
-    existingContact.closest("label").classList.toggle("hidden", !isExisting);
-    name.readOnly = isExisting;
-    if (!isExisting) { existingCafe.value = ""; existingContact.value = ""; }
+  category.addEventListener("change", renderHistory);
+  month.addEventListener("change", renderHistory);
+  const historyRefresh = make("button", "ghost", "بازخوانی دوباره گزارشات");
+  historyRefresh.type = "button";
+  historyRefresh.addEventListener("click", () => openModule(module));
+  filterRow.append(historyRefresh);
+  renderHistory();
+  section.append(history);
+
+  // Section 2 — area name and always-empty user-entered boundaries.
+  const areaPanel = make("section", "crm-area-panel");
+  areaPanel.append(make("h4", "", "۲. محدوده ویزیت جدید"));
+  const today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  const dateLine = make("div", "crm-live-meta");
+  dateLine.append(make("span", "", "تاریخ امروز: " + today));
+  dateLine.append(make("span", "", "منطقه زمانی: تهران"));
+  areaPanel.append(dateLine);
+  const areaName = addField(areaPanel, "نام محدوده / محله", "crm_area_name", "text", true);
+  areaName.placeholder = "نام محله را تایپ کن؛ پیشنهادها با هر حرف فیلتر می‌شوند";
+  const areaSuggestions = make("div", "crm-suggestions");
+  areaPanel.append(areaSuggestions);
+  const boundaryGrid = make("div", "crm-boundary-grid");
+  const north = addField(boundaryGrid, "مرز شمالی", "north_boundary");
+  const south = addField(boundaryGrid, "مرز جنوبی", "south_boundary");
+  const east = addField(boundaryGrid, "مرز شرقی", "east_boundary");
+  const west = addField(boundaryGrid, "مرز غربی", "west_boundary");
+  for (const field of [north,south,east,west]) field.value = "";
+  areaPanel.append(boundaryGrid);
+  const areaHint = make("small", "muted", "چهار مرز عمداً خالی‌اند و فقط با ورود دستی تو تکمیل می‌شوند؛ انتخاب محله هیچ مرزی را پر نمی‌کند.");
+  areaPanel.append(areaHint);
+  areaName.addEventListener("input", () => {
+    const q = areaName.value.trim().replace(/[يى]/g,"ی").replace(/ك/g,"ک");
+    areaSuggestions.replaceChildren();
+    if (!q) return;
+    const matches = neighborhoods.filter(n => (n.canonical_name || "").includes(q) || (n.normalized_name || "").includes(q))
+      .slice(0, 12);
+    for (const n of matches) {
+      const b = make("button", "crm-suggestion", n.canonical_name + " • منطقه " + (n.municipality_district ?? "نامشخص") + " • " + (n.validation_status || "وضعیت نامشخص"));
+      b.type = "button";
+      b.addEventListener("click", () => { areaName.value = n.canonical_name; areaSuggestions.replaceChildren(); });
+      areaSuggestions.append(b);
+    }
+    if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
   });
-  existingCafe.addEventListener("change", () => {
-    const c = cafes.find(x => x.id === existingCafe.value);
-    if (!c) return;
-    name.value = c.name || "";
-    address.value = c.address || "";
-    phone.value = c.phone || "";
-    consumption.value = c.monthly_consumption_kg ?? "";
-    supplier.value = c.current_supplier || "";
-    needs.value = c.needs_summary || "";
-    territory.value = c.territory_id || "";
-    const cafeContacts = contacts.filter(x => x.cafe_id === c.id);
-    existingContact.replaceChildren(new Option("مخاطب جدید / انتخاب نکن", ""));
-    for (const person of cafeContacts) existingContact.append(new Option(person.full_name + (person.phone ? " — " + person.phone : ""), person.id));
-  });
-  existingContact.addEventListener("change", () => {
-    const person = contacts.find(x => x.id === existingContact.value);
-    if (!person) return;
-    contactName.value = person.full_name || "";
-    contactPhone.value = person.phone || "";
-    contactRole.value = person.role_title || "";
-  });
-  cafeMode.value = "new";
-  existingCafe.closest("label").classList.add("hidden");
-  existingContact.closest("label").classList.add("hidden");
-  name.readOnly = false;
-  const draftBox = make("div", "crm-review hidden");
-  const reviewText = make("pre", "", "");
-  const confirm = make("button", "primary", "تأیید نهایی و ثبت در پایگاه داده");
+  section.append(areaPanel);
+
+  // Section 3 — twenty independent profile + visit-report rows.
+  const listPanel = make("section", "crm-rows-panel");
+  listPanel.append(make("h4", "", "۳. فهرست ثبت گزارشات — ۲۰ ردیف"));
+  listPanel.append(make("p", "muted", "هر ردیف یک پروفایل مشتری و گزارش همان ویزیت دارد. نام مشتری با داده‌های بازیابی‌شده تطبیق داده می‌شود؛ انتخاب مشتری موجود الزامی است تا شناسه اشتباه متصل نشود."));
+  const form = document.createElement("form");
+  form.className = "crm-form crm-twenty-form";
+  const rowStates = [];
+  const statusOptions = [
+    ["active","در حال همکاری"],["negotiation","در حال مذاکره"],["near_purchase","نزدیک به خرید"],
+    ["temporarily_paused","توقف موقت"],["unsuccessful","همکاری ناموفق"]
+  ];
+  const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
+    .sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+  const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
+  for (let i=0;i<20;i++) {
+    const card = make("section", "crm-row-card");
+    card.append(make("div", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0")));
+    const name = addField(card, "نام کافه", "cafe_name_" + i, "text", false);
+    name.placeholder = "نام مشتری را وارد کن";
+    const suggestions = make("div", "crm-suggestions");
+    card.append(suggestions);
+    const profile = make("div", "crm-profile-preview");
+    const profileTitle = make("b", "", "پروفایل مشتری");
+    const profileMeta = make("p", "muted", "هنوز مشتری انتخاب نشده است.");
+    const address = addField(profile, "آدرس", "address_" + i);
+    const phone = addField(profile, "شماره موبایل / تماس", "phone_" + i, "tel");
+    const consumption = addField(profile, "مصرف ماهانه (کیلوگرم)", "consumption_" + i, "number");
+    const supplier = addField(profile, "تأمین‌کننده فعلی", "supplier_" + i);
+    const needs = addField(profile, "لاین / نیاز مصرفی", "needs_" + i, "textarea");
+    const contactName = addField(profile, "مدیر / مخاطب", "manager_" + i);
+    const contactPhone = addField(profile, "شماره مخاطب", "manager_phone_" + i, "tel");
+    const keyInsight = make("p", "crm-key-insight", "نکته کلیدی از سوابق: —");
+    profile.prepend(profileTitle, profileMeta);
+    profile.append(keyInsight);
+    card.append(profile);
+    const reportBox = make("div", "crm-report-entry");
+    reportBox.append(make("b", "", "ثبت گزارش ویزیت"));
+    const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
+    report.rows = 4;
+    const cooperation = addField(reportBox, "وضعیت همکاری پس از ویزیت", "cooperation_" + i, "select", false, statusOptions.map(([value,label])=>({value,label})));
+    const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
+    const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
+    card.append(reportBox);
+    const row = { index:i, card, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cooperation, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
+    rowStates.push(row);
+    const setNew = () => {
+      row.cafe = null; row.contact = null;
+      if (!row.temporaryId) row.temporaryId = crypto.randomUUID();
+      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • شناسه دائمی پس از ثبت نهایی توسط پایگاه داده ساخته می‌شود.";
+      for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) { f.value = ""; f.readOnly = false; }
+      keyInsight.textContent = "نکته کلیدی از سوابق: سابقه‌ای در پایگاه داده برای این مشتری انتخاب نشده است.";
+    };
+    name.addEventListener("input", () => {
+      row.cafe = null; row.contact = null; row.temporaryId = null;
+      const q = name.value.trim().toLocaleLowerCase("fa");
+      suggestions.replaceChildren();
+      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; return; }
+      const matches = cafes.filter(c => (c.name || "").toLocaleLowerCase("fa").includes(q) || (c.cafe_code || "").toLowerCase().includes(q)).slice(0,8);
+      for (const c of matches) {
+        const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
+        b.type = "button";
+        b.addEventListener("click", () => {
+          row.cafe = c;
+          row.contact = primaryContact(c.id);
+          row.temporaryId = null;
+          name.value = c.name || "";
+          suggestions.replaceChildren();
+          profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
+          address.value = c.address || ""; phone.value = c.phone || "";
+          consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
+          needs.value = c.needs_summary || "";
+          contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
+          for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
+          const last = latestReport(c.id);
+          keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
+        });
+        suggestions.append(b);
+      }
+      if (matches.length) suggestions.append(make("small", "muted", "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
+      else { setNew(); suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود.")); }
+    });
+    card.append(make("div", "crm-row-footnote", "پروفایل موجود فقط خواندنی است؛ برای مشتری جدید فیلدهای هویتی را خودت تکمیل کن."));
+    form.append(card);
+  }
+  const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
+  previewButton.type = "submit";
+  const formMessage = make("p", "message", "");
+  const preview = make("section", "crm-review hidden");
+  const previewText = make("pre", "", "");
+  const confirm = make("button", "primary", "تأیید نهایی و ثبت گزارش‌ها");
   confirm.type = "button";
   confirm.disabled = true;
-  const submit = make("button", "ghost", "بازبینی اطلاعات");
-  submit.type = "submit";
-  const formMessage = make("p", "message", "");
-  form.append(submit, formMessage, draftBox);
-  draftBox.append(make("h4", "", "پیش‌نمایش قبل از ثبت"), reviewText, confirm);
-  let pending = null;
+  preview.append(make("h4", "", "پیش‌نمایش نهایی"), previewText, confirm);
+  form.append(previewButton, formMessage, preview);
+  let pendingRows = [];
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
-    const fd = new FormData(form);
-    const orgId = String(fd.get("organization_id") || "");
-    const cafeId = cafeMode.value === "existing" ? String(fd.get("cafe_id") || "") : "";
-    if (cafeMode.value === "existing" && !cafeId) { formMessage.textContent = "یک مشتری قبلی انتخاب کن."; return; }
-    if (territory.value === "__new__" && !String(fd.get("territory_name") || "").trim()) { formMessage.textContent = "نام محدوده جدید لازم است."; return; }
-    const toIso = value => value ? new Date(value).toISOString() : null;
-    pending = {
-      action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
-      organization_id:orgId, operation_id:crypto.randomUUID(),
-      territory_id:territory.value && territory.value !== "__new__" ? territory.value : null,
-      territory:territory.value === "__new__" ? {
-        name:String(fd.get("territory_name") || "").trim(),
-        north_boundary:String(fd.get("north_boundary") || "").trim(),
-        south_boundary:String(fd.get("south_boundary") || "").trim(),
-        east_boundary:String(fd.get("east_boundary") || "").trim(),
-        west_boundary:String(fd.get("west_boundary") || "").trim()
-      } : {},
-      cafe_id:cafeId || null,
+    const area = areaName.value.trim();
+    if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
+    const active = rowStates.filter(r => r.name.value.trim() || r.report.value.trim());
+    if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
+    const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.cooperation.value);
+    if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، گزارش و وضعیت همکاری را تکمیل کن."; return; }
+    pendingRows = active.map(r => ({
+      row:r,
+      cafe_id:r.cafe?.id || null,
       cafe:{
-        name:String(fd.get("cafe_name") || "").trim(),
-        address:String(fd.get("cafe_address") || "").trim(),
-        phone:String(fd.get("cafe_phone") || "").trim(),
-        monthly_consumption_kg:String(fd.get("monthly_consumption_kg") || "").trim(),
-        current_supplier:String(fd.get("current_supplier") || "").trim(),
-        needs_summary:String(fd.get("needs_summary") || "").trim()
+        name:r.name.value.trim(), address:r.address.value.trim(), phone:r.phone.value.trim(),
+        monthly_consumption_kg:r.consumption.value.trim(), current_supplier:r.supplier.value.trim(),
+        needs_summary:r.needs.value.trim(), neighborhood:area, city:"تهران"
       },
-      contact:String(fd.get("contact_name") || "").trim() ? {
-        full_name:String(fd.get("contact_name") || "").trim(),
-        phone:String(fd.get("contact_phone") || "").trim(),
-        role_title:String(fd.get("contact_role") || "").trim(),
-        contact_role:"purchasing"
+      contact:!r.cafe && r.contactName.value.trim() ? {
+        full_name:r.contactName.value.trim(), phone:r.contactPhone.value.trim(),
+        role_title:"مدیر / مخاطب", contact_role:"manager", is_decision_maker:false
       } : null,
-      contact_id:existingContact.value || null,
-      update_profile:updateProfile.checked,
+      contact_id:r.cafe ? r.contact?.id || null : null,
       visit:{
-        visit_type:cafeId ? "existing" : "new",
-        report_text:String(fd.get("report_text") || "").trim(),
-        cooperation_status:String(fd.get("cooperation_status") || "negotiation"),
-        follow_up_at:toIso(String(fd.get("followup_at") || ""))
+        visit_type:r.cafe ? "existing" : "new",
+        report_text:r.report.value.trim(),
+        cooperation_status:r.cooperation.value,
+        follow_up_at:r.followupDate.value ? new Date(r.followupDate.value).toISOString() : null
       },
-      followup:String(fd.get("followup_at") || "") ? {
-        due_at:toIso(String(fd.get("followup_at") || "")),
-        title:String(fd.get("followup_title") || "").trim() || "پیگیری مشتری",
-        details:String(fd.get("followup_details") || "").trim()
-      } : null,
-      events:[{stage_key:"confirm",event_type:"crm_visit_committed",result_status:"succeeded",payload:{source:"dashboard"}}]
-    };
-    const summary = [
-      "سازمان: " + (orgs.find(x=>x.id===orgId)?.name || orgId),
-      "نوع پرونده: " + (cafeId ? "مشتری قبلی" : "مشتری جدید"),
-      "مشتری: " + pending.cafe.name,
-      "محدوده: " + (territory.value === "__new__" ? pending.territory.name : (territories.find(x=>x.id===territory.value)?.name || "انتخاب‌شده")),
-      "گزارش: " + pending.visit.report_text,
-      "تغییر پروفایل قبلی: " + (updateProfile.checked ? "بله" : "خیر"),
-      "ثبت گزارش نهایی و هر پیگیری واردشده"
-    ].join("\n");
-    reviewText.textContent = summary;
-    draftBox.classList.remove("hidden");
+      followup:r.followupDate.value ? {
+        due_at:new Date(r.followupDate.value).toISOString(),
+        title:"پیگیری " + r.name.value.trim(),
+        details:r.followupDetails.value.trim()
+      } : null
+    }));
+    const boundaryText = "شمال: " + north.value + " | جنوب: " + south.value + " | شرق: " + east.value + " | غرب: " + west.value;
+    previewText.textContent = "سازمان: " + (org?.name || orgId) + "\nمحدوده: " + area + "\n" + boundaryText +
+      "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
+      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\n"+p.visit.report_text).join("\n\n");
+    preview.classList.remove("hidden");
     confirm.disabled = false;
-    formMessage.textContent = "این پیش‌نمایش هنوز ذخیره نشده است.";
+    formMessage.textContent = "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است.";
   });
   confirm.addEventListener("click", async () => {
-    if (!pending || confirm.disabled) return;
-    const payload = pending;
-    pending = null;
-    confirm.disabled = true;
-    submit.disabled = true;
-    formMessage.textContent = "در حال ثبت با JWT کاربر و RLS…";
-    try {
-      const result = await api(payload);
-      const cafeId = result.data?.cafe_id;
-      const visitId = result.data?.visit_report_id;
-      if (!cafeId || !visitId) throw new Error("API درخواست را پذیرفت اما شناسه رکوردها برنگشت؛ نتیجه نیازمند بررسی است.");
-      const [cafeCheck, visitCheck] = await Promise.all([
-        api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:cafeId},limit:1}),
-        api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:visitId},limit:1})
-      ]);
-      if (!cafeCheck.rows?.length || !visitCheck.rows?.length) throw new Error("پاسخ ثبت دریافت شد اما بازخوانی هر دو رکورد تأیید نشد.");
-      await openModule(module);
-      showMessage("CRM: ثبت نهایی و بازخوانی مجدد پرونده و گزارش با موفقیت تأیید شد.");
-    } catch (error) {
-      if (error.code === "CAFE_MATCH_REQUIRES_SELECTION" && Array.isArray(error.details?.candidates)) {
-        pending = payload;
-        const candidates = error.details.candidates;
-        const chooser = make("section", "crm-review");
-        chooser.append(make("h4", "", "احتمال ثبت تکراری؛ مشتری موجود را انتخاب کن"));
-        const select = document.createElement("select");
-        select.append(new Option("انتخاب مشتری موجود", ""));
-        for (const candidate of candidates) {
-          select.append(new Option(
-            (candidate.cafe_name || "بدون نام") + (candidate.address ? " — " + candidate.address : "") + (candidate.phone ? " — " + candidate.phone : ""),
-            candidate.cafe_id
-          ));
-        }
-        const continueButton = make("button", "ghost", "بازبینی دوباره با مشتری انتخاب‌شده");
-        continueButton.type = "button";
-        continueButton.disabled = true;
-        select.addEventListener("change", () => { continueButton.disabled = !select.value; });
-        continueButton.addEventListener("click", () => {
-          const selected = candidates.find(x => x.cafe_id === select.value);
-          if (!selected) return;
-          pending.cafe_id = selected.cafe_id;
-          pending.cafe.name = selected.cafe_name || pending.cafe.name;
-          pending.visit.visit_type = "existing";
-          pending.contact_id = null;
-          pending.update_profile = false;
-          reviewText.textContent += "\n\nمشتری موجود انتخاب‌شده: " + pending.cafe.name + "\nشناسه: " + selected.cafe_id + "\nاطلاعات پروفایل تغییر نمی‌کند.";
-          chooser.remove();
-          draftBox.classList.remove("hidden");
-          pending.confirm_final_write = true;
-          pending.operation_id = crypto.randomUUID();
-          confirm.disabled = false;
-          formMessage.textContent = "مشتری موجود انتخاب شد؛ پیش‌نمایش را دوباره بررسی و تأیید نهایی کن.";
-          submit.disabled = false;
-        });
-        chooser.append(select, continueButton);
-        draftBox.append(chooser);
-        formMessage.textContent = "هیچ رکوردی در این مرحله ثبت نشد. برای جلوگیری از مشتری تکراری، یک مورد موجود را انتخاب کن یا از ادامه صرف‌نظر کن.";
-        submit.disabled = false;
+    if (!pendingRows.length || confirm.disabled) return;
+    confirm.disabled = true; previewButton.disabled = true;
+    formMessage.textContent = "ثبت ردیف‌ها به‌ترتیب با نشست کاربر و RLS آغاز شد؛ با اولین خطا متوقف می‌شود.";
+    let territoryId = territories.find(t => t.name === areaName.value.trim() && t.organization_id === orgId)?.id || null;
+    let saved = 0;
+    for (const p of pendingRows) {
+      try {
+        const payload = {
+          action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
+          organization_id:orgId, operation_id:crypto.randomUUID(),
+          territory_id:territoryId,
+          territory:territoryId ? {} : {
+            name:areaName.value.trim(),
+            north_boundary:north.value.trim(), south_boundary:south.value.trim(),
+            east_boundary:east.value.trim(), west_boundary:west.value.trim()
+          },
+          cafe_id:p.cafe_id, cafe:p.cafe, contact_id:p.contact_id, contact:p.contact,
+          update_profile:false, visit:p.visit, followup:p.followup,
+          events:[{stage_key:"confirm",event_type:"crm_visit_committed",result_status:"succeeded",payload:{source:"crm_three_section_workspace",row:p.row.index+1}}]
+        };
+        const result = await api(payload);
+        const ids = result.data || {};
+        if (!ids.cafe_id || !ids.visit_report_id) throw new Error("شناسه کافه یا گزارش از API برنگشت.");
+        territoryId = ids.territory_id || territoryId;
+        const [cafeCheck, reportCheck] = await Promise.all([
+          api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:ids.cafe_id},limit:1}),
+          api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:ids.visit_report_id},limit:1})
+        ]);
+        if (!cafeCheck.rows?.length || !reportCheck.rows?.length) throw new Error("بازخوانی رکورد ثبت‌شده تأیید نشد.");
+        saved++;
+      } catch (error) {
+        formMessage.textContent = "ثبت پس از " + saved + " ردیف متوقف شد. ردیف " + (p.row.index+1) + ": " + error.message + ". برای جلوگیری از ثبت تکراری، دوباره تأیید نکن؛ ابتدا گزارشات را بازخوانی کن.";
+        showMessage("CRM: بخشی از ثبت‌ها موفق شد و ادامه به علت خطا متوقف شد؛ وضعیت با بازخوانی بررسی شود.");
+        await openModule(module).catch(()=>{});
         return;
       }
-      formMessage.textContent = "نتیجه درخواست قطعی نیست: " + error.message + "؛ برای جلوگیری از ثبت تکراری، دوباره ارسال نکن. ابتدا فهرست را بازخوانی و وضعیت مشتری را بررسی کن.";
-      showMessage("وضعیت ثبت CRM نیازمند بررسی مجدد است؛ درخواست را تکرار نکن.");
-      await openModule(module).catch(() => {});
-      showMessage("نتیجه ثبت CRM قطعی نیست؛ درخواست را تکرار نکن و ابتدا رکوردهای تازه‌خوانده‌شده را بررسی کن.");
     }
+    formMessage.textContent = saved + " گزارش با موفقیت ثبت و هر کدام از همان شناسه‌ها دوباره از Supabase خوانده شدند.";
+    pendingRows = [];
+    await openModule(module);
+    showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
-  section.append(form);
+  section.append(listPanel);
+  listPanel.append(form);
   content.append(section);
-  refreshCafes();
 }
 
 async function openModule(module) {
@@ -489,7 +528,7 @@ async function openModule(module) {
   for (let offset = 0; offset < sourceTables.length; offset += 6) {
     const batch = await Promise.all(sourceTables.slice(offset, offset + 6).map(async table => {
       try {
-        const result = await api({ action: "read", module_key: module.module_key, table, limit: 50, offset: 0 });
+        const result = await api({ action: "read", module_key: module.module_key, table, limit: table === "taj_neighborhood_catalog" ? 500 : 50, offset: 0, order_by: table === "taj_neighborhood_catalog" ? "canonical_name" : undefined });
         return { table, result };
       } catch (error) {
         return { table, result: { error: error.message, code: error.code || "" } };
@@ -509,8 +548,8 @@ async function openModule(module) {
     make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
   );
   content.append(summary);
-  for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
+  else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
