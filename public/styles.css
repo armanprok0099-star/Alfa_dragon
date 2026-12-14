@@ -35,3 +35,31 @@
 .crm-form .message{grid-column:1/-1}
 .crm-review .primary{max-width:360px}
 @media(max-width:760px){.crm-form,.crm-territory{grid-template-columns:1fr}.crm-workspace{padding:15px}}
+
+
+/* TAJ CRM three-section workspace */
+.crm-three-section { display:grid; gap:18px; }
+.crm-live-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; color:var(--muted,#9ba5b5); font-size:.82rem; margin:10px 0 14px; }
+.crm-live-meta span { border:1px solid var(--line,#343a45); border-radius:9px; padding:6px 9px; }
+.crm-history-panel,.crm-area-panel,.crm-rows-panel,.crm-row-card { border:1px solid var(--line,#343a45); border-radius:14px; padding:14px; background:rgba(255,255,255,.025); }
+.crm-history-filters { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.crm-history-filters select { flex:1; min-width:140px; }
+.crm-history-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+.crm-history-item { border:1px solid var(--line,#343a45); border-radius:11px; padding:12px; background:rgba(0,0,0,.12); }
+.crm-history-item-head { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.crm-history-item p { white-space:pre-wrap; line-height:1.7; margin:8px 0; }
+.crm-boundary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.crm-suggestions { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+.crm-suggestion { border:1px solid var(--line,#343a45); border-radius:9px; padding:7px 10px; background:rgba(40,70,120,.2); color:inherit; cursor:pointer; text-align:right; }
+.crm-twenty-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
+.crm-row-card { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.crm-row-heading { font-weight:700; color:var(--accent,#c7a56a); }
+.crm-profile-preview,.crm-report-entry { border-top:1px solid var(--line,#343a45); padding-top:10px; display:grid; gap:8px; }
+.crm-key-insight { border-right:3px solid var(--accent,#c7a56a); padding:7px 9px; margin:0; background:rgba(164,124,69,.08); line-height:1.65; }
+.crm-row-footnote { color:var(--muted,#9ba5b5); font-size:.78rem; }
+.crm-review pre { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; }
+@media(max-width:600px) {
+ .crm-boundary-grid { grid-template-columns:1fr; }
+ .crm-twenty-form { grid-template-columns:1fr; }
+ .crm-history-item-head { align-items:flex-start; flex-direction:column; }
+}
