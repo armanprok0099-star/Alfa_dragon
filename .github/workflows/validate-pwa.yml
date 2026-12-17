@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "public/**"
+      - "supabase/functions/alfa-dragon-chat/**"
+      - "supabase/config.toml"
+      - "docs/chat-interface-setup-fa.md"
       - "package.json"
       - "netlify.toml"
       - "scripts/validate_pwa.py"
@@ -38,5 +41,7 @@ jobs:
           python-version: "3.12"
       - name: Check JavaScript syntax
         run: node --check public/app.js
+      - name: Check chat JavaScript syntax
+        run: node --check public/chat.js
       - name: Validate PWA assets and security guardrails
         run: python scripts/validate_pwa.py
