@@ -146,10 +146,12 @@ async function confirmPending(event) {
     $("pending-preview").classList.add("hidden");
     setStatus("ثبت انجام شد", "ok");
   } catch (error) {
-    button.disabled = false;
-    button.textContent = "تلاش دوباره برای تأیید";
-    addMessage("assistant", "ثبت یا بازخوانی ناموفق بود: " + error.message);
-    setStatus("خطای ثبت", "error");
+    button.disabled = true;
+    button.textContent = "ثبت مجدد متوقف شد";
+    state.pending = null;
+    $("pending-preview").classList.add("hidden");
+    addMessage("assistant", "پاسخ ثبت قطعی دریافت نشد: " + error.message + " برای جلوگیری از ثبت تکراری، این پیش‌نمایش دوباره قابل ارسال نیست. ابتدا تاریخچه CRM را تازه‌خوانی کن؛ اگر گزارشی ثبت نشده بود، پیش‌نمایش جدید بساز.");
+    setStatus("نیازمند بررسی تاریخچه", "error");
   } finally {
     state.busy = false;
     setComposerEnabled(Boolean(state.session));
