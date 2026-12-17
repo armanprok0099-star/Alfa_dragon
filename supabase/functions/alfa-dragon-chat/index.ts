@@ -304,7 +304,8 @@ Deno.serve(async (req: Request) => {
       });
       response = await aiResponse.json();
       if (!aiResponse.ok) return json(req, 502, { error: "OPENAI_API_ERROR", details: (response as Record<string, unknown>).error || null });
-      const output = Array.isArray(response.output) ? response.output as Array<Record<string, unknown>> : [];
+      const currentResponse = response || {};
+      const output = Array.isArray(currentResponse.output) ? currentResponse.output as Array<Record<string, unknown>> : [];
       const calls = output.filter(item => item.type === "function_call");
       if (!calls.length) break;
       input = [...input, ...output];
