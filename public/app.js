@@ -45,6 +45,7 @@ function showApp(session) {
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("logout").classList.remove("hidden");
+  $("chat-link").classList.remove("hidden");
   $("user-label").textContent = session.user?.email || "کاربر تأییدشده";
   setConnection("نشست احراز هویت‌شده", true);
 }
