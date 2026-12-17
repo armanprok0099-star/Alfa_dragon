@@ -57,6 +57,7 @@ function showLogin() {
   $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
   $("logout").classList.add("hidden");
+  $("chat-link").classList.add("hidden");
   setConnection("در انتظار ورود");
 }
 
