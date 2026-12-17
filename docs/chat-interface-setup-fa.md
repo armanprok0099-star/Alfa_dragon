@@ -35,7 +35,7 @@
 supabase functions deploy alfa-dragon-chat --project-ref lfzpyxfpktkpoemsivyj --use-api
 ```
 
-یا فایل `supabase/functions/alfa-dragon-chat/index.ts` را با ابزار انتشار Edge Function بارگذاری کن و گزینه JWT verification را روشن نگه دار.
+یا هر دو فایل `index.ts` و `deno.json` از مسیر `supabase/functions/alfa-dragon-chat/` را با ابزار انتشار Edge Function بارگذاری کن و گزینه JWT verification را روشن نگه دار.
 
 ## هزینه و محدودیت
 
