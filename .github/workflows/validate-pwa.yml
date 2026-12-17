@@ -44,7 +44,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Check Edge Function types
-        run: deno check supabase/functions/alfa-dragon-chat/index.ts
+        run: deno check --config supabase/functions/alfa-dragon-chat/deno.json supabase/functions/alfa-dragon-chat/index.ts
       - name: Check JavaScript syntax
         run: node --check public/app.js
       - name: Check chat JavaScript syntax
