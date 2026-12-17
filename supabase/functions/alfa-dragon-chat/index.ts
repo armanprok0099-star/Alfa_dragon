@@ -257,16 +257,23 @@ Deno.serve(async (req: Request) => {
         update_profile: draft.update_profile, visit: draft.visit, followup: draft.followup, events: draft.events,
       });
       const saved = committed.data || {};
-      const [cafeRead, reportRead] = await Promise.all([
-        callOperationalApi(apiBase, anonKey, userToken, { action: "read", module_key: "taj.crm", table: "cafes", filters: { id: saved.cafe_id }, limit: 1, offset: 0 }),
-        callOperationalApi(apiBase, anonKey, userToken, { action: "read", module_key: "taj.crm", table: "visit_reports", filters: { id: saved.visit_report_id }, limit: 1, offset: 0 }),
-      ]);
-      return json(req, 200, {
-        saved: true, verified: (cafeRead.rows || []).length === 1 && (reportRead.rows || []).length === 1,
-        cafe: cafeRead.rows?.[0] ?? null, visit_report: reportRead.rows?.[0] ?? null, result: saved,
-      });
+      try {
+        const [cafeRead, reportRead] = await Promise.all([
+          callOperationalApi(apiBase, anonKey, userToken, { action: "read", module_key: "taj.crm", table: "cafes", filters: { id: saved.cafe_id }, limit: 1, offset: 0 }),
+          callOperationalApi(apiBase, anonKey, userToken, { action: "read", module_key: "taj.crm", table: "visit_reports", filters: { id: saved.visit_report_id }, limit: 1, offset: 0 }),
+        ]);
+        return json(req, 200, {
+          saved: true, verified: (cafeRead.rows || []).length === 1 && (reportRead.rows || []).length === 1,
+          cafe: cafeRead.rows?.[0] ?? null, visit_report: reportRead.rows?.[0] ?? null, result: saved,
+        });
+      } catch (verificationError) {
+        return json(req, 200, {
+          saved: true, verified: false, result: saved,
+          verification_error: String((verificationError as Error).message || "FRESH_READ_FAILED"),
+        });
+      }
     } catch (e) {
-      return json(req, 400, { error: "CRM_COMMIT_OR_VERIFICATION_FAILED", message: String((e as Error).message || "UNKNOWN") });
+      return json(req, 400, { error: "CRM_COMMIT_FAILED", message: String((e as Error).message || "UNKNOWN") });
     }
   }
 
