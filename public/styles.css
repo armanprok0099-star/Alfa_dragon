@@ -307,3 +307,6 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 }
 
 /* Orbit animation final pass: keep all navigation layers on the same cinematic timing curve. */
+
+.module-orbit-circle{will-change:transform,opacity}
+.orbit-center-node{will-change:transform,opacity}
