@@ -443,7 +443,7 @@ function createCrmWorkspace(content, module, results) {
     let profile=cafe, reports=finalReports.filter(r=>r.cafe_id===cafe.id);
     try{
       const detail=await api({action:"crm_profile_history",module_key:"taj.crm",organization_id:orgId,cafe_id:cafe.id});
-      profile=detail.cafe||cafe; reports=detail.reports||reports;
+      profile=detail.cafe||cafe; reports=(detail.reports||reports).filter(r=>r.status==="final");
     }catch(error){historyBody.append(make("p","message","دریافت تاریخچه کامل ممکن نشد؛ گزارش‌های بارگذاری‌شده نمایش داده می‌شوند. "+error.message));}
     const contact=primaryForHistory(cafe.id);
     const profileCard=make("section","history-profile-card");
@@ -457,11 +457,63 @@ function createCrmWorkspace(content, module, results) {
     const selectedArea=territoryFor(selected);
     reportCard.append(make("p","", "محدوده: "+(selectedArea?.name||area)));
     reportCard.append(make("p","",selected.report_text||"شرح گزارش ثبت نشده است."));
+    const reportBody=make("p","","");
+    reportBody.textContent=selected.report_text||"شرح گزارش ثبت نشده است.";
+    reportCard.append(reportBody);
     reportCard.append(make("p","muted","وضعیت پیگیری: "+(selected.cooperation_status||"ثبت نشده")));
     const edit=make("button","ghost history-edit-button","ویرایش گزارش");
     edit.type="button";
-    edit.addEventListener("click",()=>showMessage("ویرایش امن سوابق هنوز به عملیات اختصاصی و کنترل‌شدهٔ ویرایش در API نیاز دارد؛ در این نسخه هیچ داده‌ای تغییر نمی‌کند."));
-    reportCard.append(edit);
+    const editPanel=make("section","history-edit-panel hidden");
+    const editText=addField(editPanel,"شرح گزارش","history_edit_report","textarea");
+    editText.value=selected.report_text||"";
+    const editStatus=addField(editPanel,"وضعیت پیگیری","history_edit_status","select",true,[
+      {value:"active",label:"مشتری فعال"},
+      {value:"near_purchase",label:"نزدیک به خرید • پیگیری خیلی جدی"},
+      {value:"negotiation",label:"در حال مذاکره • پیگیری نامشخص"},
+      {value:"unsuccessful",label:"عدم همکاری"}
+    ]);
+    editStatus.value=selected.cooperation_status||"negotiation";
+    const editNote=addField(editPanel,"یادداشت وضعیت / زمان پیگیری بعدی","history_edit_note","textarea");
+    editNote.value=selected.cooperation_status_note||"";
+    const previewEdit=make("button","ghost","پیش‌نمایش ویرایش");
+    previewEdit.type="button";
+    const editPreview=make("pre","history-edit-preview hidden","");
+    const confirmEdit=make("button","primary","تأیید نهایی و ذخیره ویرایش");
+    confirmEdit.type="button";confirmEdit.disabled=true;
+    const editMessage=make("p","message","");
+    previewEdit.addEventListener("click",()=>{
+      editPreview.textContent="گزارش قبلی:\n"+(selected.report_text||"—")+"\n\nگزارش جدید:\n"+editText.value+"\n\nوضعیت جدید: "+editStatus.value+"\nیادداشت: "+editNote.value+"\n\nفقط همین گزارش ویرایش می‌شود؛ هیچ رکورد دیگری تغییر نمی‌کند.";
+      editPreview.classList.remove("hidden");confirmEdit.disabled=false;
+      editMessage.textContent="پیش‌نمایش آماده است. برای ذخیره باید دکمه تأیید نهایی را بزنی.";
+    });
+    confirmEdit.addEventListener("click",async()=>{
+      if(confirmEdit.disabled||!editText.value.trim())return;
+      confirmEdit.disabled=true;previewEdit.disabled=true;
+      editMessage.textContent="در حال ذخیره با نشست کاربر و سیاست RLS…";
+      const {data,error}=await supabase.from("visit_reports").update({
+        report_text:editText.value.trim(),
+        cooperation_status:editStatus.value,
+        cooperation_status_note:editNote.value.trim()||null,
+        updated_at:new Date().toISOString(),
+        updated_by:state.session?.user?.id
+      }).eq("id",selected.id).eq("organization_id",orgId).select("id").single();
+      if(error||!data){
+        editMessage.textContent="ذخیره انجام نشد: "+(error?.message||"گزارش قابل‌ویرایش پیدا نشد.");
+        confirmEdit.disabled=false;previewEdit.disabled=false;return;
+      }
+      selected.report_text=editText.value.trim();selected.cooperation_status=editStatus.value;selected.cooperation_status_note=editNote.value.trim()||null;
+      reportBody.textContent=selected.report_text;
+      editMessage.textContent="ویرایش با موفقیت ذخیره شد.";
+      edit.classList.add("hidden");
+      editPanel.classList.add("hidden");
+      showMessage("ویرایش گزارش با RLS ذخیره شد.");
+    });
+    edit.addEventListener("click",()=>{editPanel.classList.toggle("hidden");edit.scrollIntoView({behavior:"smooth",block:"center"});});
+    editPanel.append(previewEdit,previewEdit,confirmEdit,editMessage);
+    editPanel.insertBefore(previewEdit,confirmEdit);
+    editPanel.insertBefore(previewEdit,confirmEdit);
+    editPanel.prepend(editText,editStatus,editNote,previewEdit);
+    reportCard.append(edit,editPanel);
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
     olderNewer.append(make("h6","","سوابق دیگر همین کافه"));
