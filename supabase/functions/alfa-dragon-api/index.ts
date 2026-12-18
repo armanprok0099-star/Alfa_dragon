@@ -390,6 +390,7 @@ Deno.serve(async (req: Request) => {
   if (workflow.write_policy !== "confirm") return json(req, 403, { error: "MODULE_IS_READ_ONLY" });
   if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
   if (body.operation === "delete") return json(req, 403, { error: "DELETE_DISABLED" });
+  if (relation === "visit_reports") return json(req, 403, { error: "CRM_VISIT_RPC_REQUIRED" });
   const operationalContract = workflow.workflow?.operational_contract;
   const allowedWriteTables = Array.isArray(operationalContract?.write_tables) ? operationalContract.write_tables : [];
   if (operationalContract?.mode !== "confirm_write" || !allowedWriteTables.includes(relation)) {
