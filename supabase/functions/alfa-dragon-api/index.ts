@@ -390,6 +390,12 @@ Deno.serve(async (req: Request) => {
   if (workflow.write_policy !== "confirm") return json(req, 403, { error: "MODULE_IS_READ_ONLY" });
   if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
   if (body.operation === "delete") return json(req, 403, { error: "DELETE_DISABLED" });
+  const operationalContract = workflow.workflow?.operational_contract;
+  const allowedWriteTables = Array.isArray(operationalContract?.write_tables) ? operationalContract.write_tables : [];
+  if (operationalContract?.mode !== "confirm_write" || !allowedWriteTables.includes(relation)) {
+    return json(req, 403, { error: "TABLE_NOT_APPROVED_FOR_WRITE" });
+  }
+  if (body.operation !== "insert" && body.operation !== "update") return json(req, 400, { error: "INVALID_WRITE_OPERATION" });
   if (!body.record || typeof body.record !== "object" || Array.isArray(body.record)) return json(req, 400, { error: "RECORD_REQUIRED" });
   let result: any;
   if (body.operation === "insert") result = await userDb.from(relation).insert(body.record).select("*").single();
