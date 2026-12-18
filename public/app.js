@@ -173,7 +173,11 @@ function renderModules(root) {
   state.requestId++;
   $("root-grid").classList.remove("hidden");
   $("root-grid").classList.add("root-focused");
-  $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>{\n    const selected=el.dataset.moduleKey===root.module_key;\n    el.classList.toggle("orbit-selected",selected);\n    el.classList.toggle("orbit-muted",!selected);\n  });
+  $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>{
+    const selected=el.dataset.moduleKey===root.module_key;
+    el.classList.toggle("orbit-selected",selected);
+    el.classList.toggle("orbit-muted",!selected);
+  });
   $("module-panel").classList.remove("hidden");
   $("module-title").textContent = root.title || root.module_key;
   $("module-subtitle").textContent = "برای ورود، دایرهٔ هر بخش را لمس کن.";
