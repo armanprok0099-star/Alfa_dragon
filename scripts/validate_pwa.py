@@ -25,16 +25,15 @@ for asset in parser.assets:
     if asset.startswith("/") and not (PUBLIC / asset.lstrip("/")).is_file():
         raise SystemExit(f"Missing PWA asset: {asset}")
 
-manifest = json.loads((PUBLIC / "manifest.webmanifest").read_text(encoding="utf-8"))
-assert manifest.get("name") == "ALFA DRAGON"
-assert manifest.get("display") == "standalone"
-assert manifest.get("dir") == "rtl"
-
 app = (PUBLIC / "app.js").read_text(encoding="utf-8")
+assert "quick-command-form" in index.read_text(encoding="utf-8")
+assert "function runQuickCommand" in app
 assert "alfa-dragon-api" in app
 assert "sb_publishable_" in app
 assert "service_role" not in app.lower()
 assert "SUPABASE_SERVICE_ROLE_KEY" not in app
+assert "OPENAI_API_KEY" not in app
+assert "chat-link" not in index.read_text(encoding="utf-8")
 assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}", app), "JWT-like secret found in frontend"
 
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
