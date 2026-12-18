@@ -291,9 +291,9 @@ Deno.serve(async (req: Request) => {
     if (body.cafe_id == null) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
-      p_name: typeof body.cafe?.name === "string" ? body.cafe.name : null,
-      p_phone: typeof body.cafe?.phone === "string" ? body.cafe.phone : null,
-      p_address: typeof body.cafe?.address === "string" ? body.cafe.address : null,
+      p_name: typeof (body.cafe as Record<string, unknown> | undefined)?.name === "string" ? body.cafe.name : null,
+      p_phone: typeof (body.cafe as Record<string, unknown> | undefined)?.phone === "string" ? body.cafe.phone : null,
+      p_address: typeof (body.cafe as Record<string, unknown> | undefined)?.address === "string" ? body.cafe.address : null,
       p_territory_id: typeof body.territory_id === "string" ? body.territory_id : null
     });
     if (lookup.error) return json(req, 400, { error: "CRM_LOOKUP_FAILED", code: lookup.error.code });
@@ -323,9 +323,9 @@ Deno.serve(async (req: Request) => {
     if (body.cafe_id == null) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
-      p_name: typeof body.cafe?.name === "string" ? body.cafe.name : null,
-      p_phone: typeof body.cafe?.phone === "string" ? body.cafe.phone : null,
-      p_address: typeof body.cafe?.address === "string" ? body.cafe.address : null,
+      p_name: typeof (body.cafe as Record<string, unknown> | undefined)?.name === "string" ? body.cafe.name : null,
+      p_phone: typeof (body.cafe as Record<string, unknown> | undefined)?.phone === "string" ? body.cafe.phone : null,
+      p_address: typeof (body.cafe as Record<string, unknown> | undefined)?.address === "string" ? body.cafe.address : null,
       p_territory_id: typeof body.territory_id === "string" ? body.territory_id : null
     });
     if (lookup.error) return json(req, 400, { error: "CRM_LOOKUP_FAILED", code: lookup.error.code });
@@ -370,7 +370,7 @@ Deno.serve(async (req: Request) => {
     const orderBy = body.order_by;
     if (orderBy !== undefined && (typeof orderBy !== "string" || !keyPattern.test(orderBy))) return json(req, 400, { error: "INVALID_ORDER_BY" });
     if (body.ascending !== undefined && typeof body.ascending !== "boolean") return json(req, 400, { error: "INVALID_SORT_DIRECTION" });
-    let query = userDb.from(relation).select("*", { count: "exact" });
+    let query: any = userDb.from(relation).select("*", { count: "exact" });
     for (const [field, value] of Object.entries(filters)) query = query.eq(field, value as string | number | boolean);
     for (const [field, operators] of Object.entries(rangeFilters)) for (const [operator, value] of Object.entries(operators as Record<string, unknown>)) query = query[operator as "gt" | "gte" | "lt" | "lte" | "neq"](field, value as string | number | boolean);
     if (typeof orderBy === "string") query = query.order(orderBy, { ascending: body.ascending !== false });

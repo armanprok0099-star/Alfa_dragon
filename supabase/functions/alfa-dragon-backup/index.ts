@@ -1,8 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { strToU8, zipSync, unzipSync, strFromU8 } from "npm:fflate@0.8.2";
 const headers = { "content-type": "application/json" };
-const digest=async(data:Uint8Array)=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",data))].map(b=>b.toString(16).padStart(2,"0")).join("");
-const dropboxContentHash=async(data:Uint8Array)=>{const blockSize=4*1024*1024;const hashes:Uint8Array[]=[];for(let offset=0;offset<data.length;offset+=blockSize){hashes.push(new Uint8Array(await crypto.subtle.digest("SHA-256",data.subarray(offset,Math.min(offset+blockSize,data.length)))));}const joined=new Uint8Array(hashes.length*32);hashes.forEach((h,i)=>joined.set(h,i*32));return digest(joined);};
+const sha256Bytes=async(data:Uint8Array)=>{
+  const copy=new Uint8Array(data);
+  return new Uint8Array(await crypto.subtle.digest("SHA-256",copy.buffer as ArrayBuffer));
+};
+const digest=async(data:Uint8Array)=>[...await sha256Bytes(data)].map(b=>b.toString(16).padStart(2,"0")).join("");
+const dropboxContentHash=async(data:Uint8Array)=>{const blockSize=4*1024*1024;const hashes:Uint8Array[]=[];for(let offset=0;offset<data.length;offset+=blockSize){hashes.push(await sha256Bytes(data.subarray(offset,Math.min(offset+blockSize,data.length))));}const joined=new Uint8Array(hashes.length*32);hashes.forEach((h,i)=>joined.set(h,i*32));return digest(joined);};
 const tehranDay=(now:Date)=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);const get=(t:string)=>parts.find(p=>p.type===t)?.value||"00";return `${get("year")}-${get("month")}-${get("day")}`;};
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status:405 });
