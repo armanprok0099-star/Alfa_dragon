@@ -602,6 +602,8 @@ function createCrmWorkspace(content, module, results) {
     const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
     report.rows = 4;
     const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
+    const gradeNotice=make("small","muted","این انتخاب فعلاً در پیش‌نمایش دیده می‌شود؛ برای ذخیره دائمی باید ستون اختصاصی پایگاه داده اضافه شود.");
+    cafeGrade.parentElement.append(gradeNotice);
     const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
       {value:"active",label:"مشتری فعال"},
       {value:"near_purchase",label:"نزدیک به خرید • پیگیری خیلی جدی"},
@@ -708,6 +710,8 @@ function createCrmWorkspace(content, module, results) {
         visit_type:r.cafe ? "existing" : "new",
         report_text:r.report.value.trim(),
         cooperation_status:r.cooperation.value,
+        cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
+        cafe_grade:r.cafeGrade.value||null,
         follow_up_at:r.followupDate.value ? new Date(r.followupDate.value).toISOString() : null
       },
       followup:r.followupDate.value ? {
@@ -719,7 +723,7 @@ function createCrmWorkspace(content, module, results) {
     const boundaryText = "شمال: " + north.value + " | جنوب: " + south.value + " | شرق: " + east.value + " | غرب: " + west.value;
     previewText.textContent = "سازمان: " + (org?.name || orgId) + "\nمحدوده: " + area + "\n" + boundaryText +
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
-      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\n"+p.visit.report_text).join("\n\n");
+      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
     confirm.disabled = false;
     formMessage.textContent = "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است.";
