@@ -93,12 +93,8 @@ async function runQuickCommand(raw) {
   try {
     if (action === "home") {
       state.requestId++;
-      $("module-panel").classList.add("hidden");
-      document.querySelector(".command-dock")?.classList.remove("hidden");
-      $("root-grid").classList.remove("hidden","root-focused");
-      $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
-      $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
-      result.textContent = "داشبورد اصلی باز شد.";
+      renderRoots();
+      result.textContent = "صفحه آغازین ALFA DRAGON باز شد.";
       return;
     }
     if (action === "refresh") {
@@ -173,7 +169,16 @@ const MODULE_ART = {
 function moduleArt(module) {
   const key = module.module_key.split(".").pop().toLowerCase();
   const match = Object.keys(MODULE_ART).find(k=>key===k||key.includes(k));
-  return MODULE_ART[match||"default"];
+  const art = MODULE_ART[match||"default"];
+  const palettes = [
+    "linear-gradient(145deg,#292727,#77716a)",
+    "linear-gradient(145deg,#40272d,#89505a)",
+    "linear-gradient(145deg,#203b32,#527b68)",
+    "linear-gradient(145deg,#3b3528,#8b7954)",
+    "linear-gradient(145deg,#303238,#666a70)"
+  ];
+  const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
+  return [palettes[score%palettes.length],art[1]];
 }
 function makeModuleCircle(module, root=false) {
   const [gradient,svg] = moduleArt(module);
