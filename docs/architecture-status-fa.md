@@ -131,7 +131,7 @@ Dropbox هنگام تولید لینک دانلود موقت، این content_ha
 
 - Registry زنده: ۴ ریشه رسمی، ۲۴ زیرماژول و ۲۸ workflow فعال.
 - فهرست دقیق ماژول‌ها و سیاست‌های نوشتن در `docs/module-registry-contract-fa.md` ثبت شده است.
-- سه workflow ریشه هنوز کلید تصویری `smart_command` را به‌عنوان نام صحنهٔ SMART داشتند و config نیز `section_key=smart_command` و یک شیء سطح‌بالای `smart_command` داشت. migration آزمایشی این ارجاع‌های ساختاری را به `smart` تبدیل می‌کند؛ هیچ ماژول جدیدی اضافه نمی‌کند.
+- سه workflow ریشه هنوز کلید تصویری `smart_command` و `command_center.section_key=smart_command` را داشتند؛ config نیز `section_key=smart_command` و یک شیء سطح‌بالای `smart_command` داشت. migration آزمایشی این ارجاع‌های ساختاری را به `smart` تبدیل می‌کند؛ هیچ ماژول جدیدی اضافه نمی‌کند.
 - API مستقر v21 یک alias قدیمی `smart_command -> smart` می‌پذیرفت. سورس نسخه‌بندی‌شدهٔ اصلاح‌شده فقط کلید canonical `smart` را می‌پذیرد؛ deploy آن هنوز انجام نشده است.
 - snapshot دیتابیس همهٔ جدول‌های عمومی را شامل می‌شود؛ در manifest قدیمی شمارش registry ماژول‌ها صریح نبود. سورس backup v23 در شاخهٔ آزمایشی، سه جدول registry و ۲۸ workflow را به manifest پوشش اضافه می‌کند؛ deploy آن هنوز انجام نشده است.
 - برنامه زمان‌بندی بکاپ در Supabase فعال است: رویداد 23:55، گزارش 23:56، دیتابیس 23:57، Storage 23:58، Dropbox 23:59 و health check در 00:00 به وقت تهران.
