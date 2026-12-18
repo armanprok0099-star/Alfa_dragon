@@ -63,6 +63,7 @@ function showLogin() {
 function normalizeCommand(value) {
   return String(value || "")
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+    .replace(/[\u200c\u200d\u200e\u200f]/g, "")
     .replace(/[ًٌٍَُِّْـ]/g, "")
     .replace(/[،؛.!؟?]/g, " ")
     .replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
@@ -74,9 +75,9 @@ async function runQuickCommand(raw) {
   if (!command) { result.textContent = "یک فرمان از فهرست تعریف‌شده وارد کن."; return; }
   const aliases = new Map([
     ["داشبورد", "home"], ["خانه", "home"], ["بازگشت به داشبورد", "home"],
-    ["تازه سازی", "refresh"], ["بروزرسانی", "refresh"], ["به روز رسانی", "refresh"], ["رفرش", "refresh"],
+    ["تازه سازی", "refresh"], ["تازهسازی", "refresh"], ["بروزرسانی", "refresh"], ["به روز رسانی", "refresh"], ["رفرش", "refresh"],
     ["taj", "taj"], ["تاج", "taj"], ["باز کردن تاج", "taj"],
-    ["crm", "crm"], ["باز کردن crm", "crm"], ["تاج crm", "crm"], ["مدیریت مشتریان", "crm"],
+    ["crm", "crm"], ["باز کردن crm", "crm"], ["بازکردن crm", "crm"], ["تاج crm", "crm"], ["مدیریت مشتریان", "crm"],
     ["تاریخچه بازدید", "history"], ["نمایش تاریخچه بازدید", "history"],
     ["گزارش بازدید جدید", "newvisit"], ["ثبت گزارش بازدید جدید", "newvisit"],
     ["alfa", "alfa"], ["باز کردن alfa", "alfa"], ["آلفا", "alfa"],
