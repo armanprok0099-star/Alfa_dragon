@@ -332,6 +332,8 @@ function createCrmWorkspace(content, module, results) {
   const allReports = tables.visit_reports || [];
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
+  const historySchemaReady = allReports.length > 0
+    && ["cafe_grade_snapshot","territory_name_snapshot","north_boundary_snapshot","south_boundary_snapshot","east_boundary_snapshot","west_boundary_snapshot","no_cooperation_followup_days"].every(key=>Object.prototype.hasOwnProperty.call(allReports[0],key));
   const neighborhoods = tables.taj_neighborhood_catalog || [];
   const territories = tables.territories || [];
   const organizations = tables.organizations || [];
@@ -351,6 +353,9 @@ function createCrmWorkspace(content, module, results) {
   meta.append(make("span", "", "مشتری: " + cafes.length));
   meta.append(make("span", "", "گزارش نهایی: " + finalReports.length));
   section.append(meta);
+  if(!historySchemaReady){
+    section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
+  }
 
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
   const history = make("section","crm-history-panel crm-history-navigation");
@@ -760,8 +765,10 @@ function createCrmWorkspace(content, module, results) {
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = false;
-    formMessage.textContent = "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است.";
+    confirm.disabled = !historySchemaReady;
+    formMessage.textContent = historySchemaReady
+      ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
+      : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled) return;
