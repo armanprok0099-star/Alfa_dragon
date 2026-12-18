@@ -214,3 +214,5 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 .history-launch-circle,.history-choice{background:linear-gradient(145deg,#292727,#151515);border-color:#8e7655}
 @media(max-width:600px){.orbit-app .wrap{padding-top:8px}.orbit-root-grid{width:100%;height:min(72dvh,470px);min-height:340px}.orbit-home-center{width:132px;height:132px;font-size:15px}.orbit-center-node{width:108px;height:108px}.module-orbit-circle.root-orbit{width:98px;height:98px}.module-orbit-circle.child-orbit{width:88px;height:88px}.orbit-title{font-size:11px}.orbit-art-img{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.module-orbit-circle,.orbit-home-center{animation:none!important;transition:none!important;opacity:1!important;transform:translate(-50%,-50%)!important}}
+.orbit-root-grid.orbit-level .root-orbit{left:var(--orbit-x)!important;top:var(--orbit-y)!important}
+.orbit-art-img{filter:grayscale(.72) drop-shadow(0 4px 8px #0008)}
