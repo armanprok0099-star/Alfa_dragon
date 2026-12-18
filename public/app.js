@@ -853,6 +853,111 @@ function createCrmWorkspace(content, module, results) {
   content.append(section);
 }
 
+
+function createProductsWorkspace(content, module, results) {
+  const productResult = results.find(item => item.table === "products")?.result;
+  const priceResult = results.find(item => item.table === "product_price_versions")?.result;
+  const products = Array.isArray(productResult?.rows) ? productResult.rows : [];
+  const orgIds = [...new Set(products.map(row => row.organization_id).filter(Boolean))];
+  const section = make("section", "operational-workspace");
+  section.append(make("h3", "", "مدیریت محصولات — ثبت محصول جدید"));
+  section.append(make("p", "message", "فرم فقط پیش‌نویس محلی می‌سازد. تا پیش‌نمایش و فشردن دکمه تأیید نهایی، هیچ داده‌ای در پایگاه ثبت نمی‌شود."));
+  if (orgIds.length !== 1) {
+    section.append(make("p", "empty-state", orgIds.length ? "چند سازمان در داده‌های قابل مشاهده وجود دارد؛ برای جلوگیری از ثبت در سازمان اشتباه، انتخاب سازمان باید جداگانه اضافه شود." : "شناسه سازمان از داده‌های قابل مشاهده قابل تعیین نیست؛ ثبت محصول غیرفعال است."));
+    content.append(section);
+    return;
+  }
+  const orgId = orgIds[0];
+  const form = make("form", "operational-form");
+  const fields = {};
+  const addField = (key, label, type="text", options=null, required=false) => {
+    const wrap = make("label", "form-field");
+    wrap.append(make("span", "", label));
+    let input;
+    if (options) {
+      input = make("select", "");
+      input.append(new Option("انتخاب…", ""));
+      options.forEach(([value,text]) => input.append(new Option(text,value)));
+    } else {
+      input = make(type === "textarea" ? "textarea" : "input", "");
+      if (type !== "textarea") input.type = type;
+    }
+    input.name = key;
+    input.required = required;
+    if (type === "number") { input.step = "any"; input.min = "0"; }
+    wrap.append(input);
+    form.append(wrap);
+    fields[key] = input;
+  };
+  addField("name","نام محصول","text",null,true);
+  addField("group_code","گروه محصول",null,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]],true);
+  addField("product_type","نوع محصول",null,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]],true);
+  addField("sku","کد محصول");
+  addField("species","گونه",null,[["","بدون تعیین"],["arabica","عربیکا"],["robusta","روبوستا"]]);
+  addField("origin_name","نام خاستگاه");
+  addField("origin_country","کشور مبدأ");
+  addField("arabica_percent","درصد عربیکا","number");
+  addField("robusta_percent","درصد روبوستا","number");
+  addField("grade","درجه",null,[["","بدون تعیین"],["A","A"],["B","B"],["AB","AB"]]);
+  addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]],true);
+  addField("description","توضیحات","textarea");
+  const message = make("p","message","");
+  const preview = make("pre","operational-preview hidden","");
+  const previewButton = make("button","ghost","پیش‌نمایش محصول");
+  previewButton.type = "submit";
+  const confirmButton = make("button","primary","تأیید نهایی و ثبت محصول");
+  confirmButton.type = "button";
+  confirmButton.disabled = true;
+  form.append(previewButton,message,preview,confirmButton);
+  let pending = null;
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const name=fields.name.value.trim(), group=fields.group_code.value, type=fields.product_type.value;
+    if (!name || !group || !type) { message.textContent="نام، گروه و نوع محصول الزامی است."; return; }
+    if ((group==="coffee" && !["single_origin","blend"].includes(type)) || (group==="powder" && type!=="powder") || (group==="tea" && type!=="tea")) {
+      message.textContent="ترکیب گروه و نوع محصول معتبر نیست."; return;
+    }
+    const a=fields.arabica_percent.value===""?null:Number(fields.arabica_percent.value);
+    const r=fields.robusta_percent.value===""?null:Number(fields.robusta_percent.value);
+    if ((a===null)!==(r===null) || (a!==null && (a+r!==100 || a<0 || r<0))) {
+      message.textContent="برای ترکیب قهوه، هر دو درصد باید وارد شوند و مجموع آن‌ها دقیقاً ۱۰۰ باشد."; return;
+    }
+    if (type==="blend" && a===null) { message.textContent="برای محصول ترکیبی، درصد عربیکا و روبوستا الزامی است."; return; }
+    pending={
+      organization_id:orgId,name,group_code:group,product_type:type,
+      sku:fields.sku.value.trim()||null,species:fields.species.value||null,
+      origin_name:fields.origin_name.value.trim()||null,origin_country:fields.origin_country.value.trim()||null,
+      arabica_percent:a,robusta_percent:r,grade:fields.grade.value||null,
+      default_unit:fields.default_unit.value,description:fields.description.value.trim()||null,
+      is_active:true
+    };
+    preview.textContent=Object.entries(pending).filter(([k,v])=>v!==null && v!=="").map(([k,v])=>k+": "+v).join("\n");
+    preview.classList.remove("hidden");
+    confirmButton.disabled=false;
+    message.textContent="پیش‌نمایش آماده است. هنوز هیچ تغییری در Supabase انجام نشده است.";
+  });
+  confirmButton.addEventListener("click",async()=>{
+    if(!pending || confirmButton.disabled) return;
+    confirmButton.disabled=true; previewButton.disabled=true;
+    message.textContent="در حال ثبت با نشست احراز هویت‌شده و RLS…";
+    try{
+      const saved=await api({action:"write",module_key:module.module_key,table:"products",operation:"insert",record:pending,confirm_final_write:true});
+      const id=saved.data?.id;
+      if(!id) throw new Error("شناسه محصول از API دریافت نشد.");
+      const check=await api({action:"read",module_key:module.module_key,table:"products",filters:{id},limit:1});
+      if(!check.rows?.length) throw new Error("بازخوانی محصول ثبت‌شده تأیید نشد.");
+      message.textContent="محصول ثبت و با همان شناسه از Supabase بازخوانی شد.";
+      showMessage("محصول جدید ثبت و صحت آن بازخوانی شد.");
+      await openModule(module);
+    }catch(error){
+      message.textContent="ثبت انجام نشد یا بازخوانی قابل تأیید نیست: "+error.message;
+      confirmButton.disabled=false; previewButton.disabled=false;
+    }
+  });
+  section.append(form);
+  content.append(section);
+}
+
 function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.specialized_flow;
   if (!flow || flow.contract_version !== "1.0.0") return;
@@ -984,6 +1089,7 @@ async function openModule(module) {
   );
   content.append(summary);
   if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
+  else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) createProductsWorkspace(content, module, results);
   else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
