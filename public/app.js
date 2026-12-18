@@ -188,7 +188,12 @@ function makeModuleCircle(module, root=false) {
   const img=make("img","orbit-art-img");
   img.alt="";
   img.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
-  button.append(img, make("b","orbit-title",module.title || module.module_key), make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
+  const key=module.module_key.split(".").pop().toLowerCase();
+  const markers={taj:"☕",alfa:"◇",growth:"✦",smart:"⌘",crm:"◎",products:"◈",sales:"↗",missions:"⌖",reports:"▤",accounts:"⌂",opportunities:"◇",requirements:"◌",evidence:"▧",suppliers:"⇄",quotes:"◈",proposals:"✧",followups:"↻",analytics:"⌁",health:"♡",fitness:"✚",routine:"◷",finance:"◉",learning:"⌑",habits:"✦",overview:"◉",cross_analysis:"⟷",risks:"△",priorities:"◎"};
+  const marker=markers[key]||"✧";
+  const title=make("b","orbit-title");
+  title.append(make("span","orbit-title-mark",marker),document.createTextNode(module.title || module.module_key),make("span","orbit-title-mark",marker));
+  button.append(img,title,make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
   return button;
 }
 function renderRoots() {
@@ -207,13 +212,12 @@ function renderRoots() {
 }
 
 function orbitCoordinates(count) {
-  const rings = [
-    [{x:25,y:25},{x:75,y:25},{x:25,y:75},{x:75,y:75}],
-    [{x:12,y:42},{x:88,y:42},{x:12,y:58},{x:88,y:58}],
-    [{x:42,y:12},{x:58,y:12},{x:42,y:88},{x:58,y:88}],
-    [{x:8,y:25},{x:92,y:25},{x:8,y:75},{x:92,y:75}]
-  ];
-  return Array.from({length:count},(_,i)=>rings[Math.floor(i/4)]?.[i%4]||rings[3][i%4]);
+  if (!count) return [];
+  const radius = count <= 4 ? 35 : count <= 6 ? 36 : 39;
+  return Array.from({length:count},(_,i)=>{
+    const angle = -Math.PI/2 + (Math.PI*2*i/count);
+    return {x:50+radius*Math.cos(angle),y:50+radius*Math.sin(angle)};
+  });
 }
 function animateOrbitIn(button,x,y,delay=0) {
   button.style.setProperty("--orbit-x",x+"%");
@@ -296,7 +300,7 @@ function renderModules(module) {
   children.forEach((child,i)=>{
     const button = makeModuleCircle(child,false);
     button.dataset.moduleKey = child.module_key;
-    if(children.length>4){button.style.width="clamp(72px,18vw,88px)";button.style.height="clamp(72px,18vw,88px)";}
+    if(children.length>4){button.style.width="clamp(76px,16vw,96px)";button.style.height="clamp(76px,16vw,96px)";}
     button.addEventListener("click",()=>{
       const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
       if (hasChildren) moveSelectedToCenter(button,()=>renderModules(child)); else openModule(child);
