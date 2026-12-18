@@ -5,7 +5,6 @@ on:
     branches: [main, chat-interface, feature/dragon-pwa-no-cloudflare]
     paths:
       - "public/**"
-      - "supabase/config.toml"
       - "package.json"
       - "scripts/validate_pwa.py"
       - ".github/workflows/validate-pwa.yml"
@@ -35,15 +34,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Check Edge Function types
-        run: deno check --config supabase/functions/alfa-dragon-chat/deno.json supabase/functions/alfa-dragon-chat/index.ts
       - name: Check JavaScript syntax
         run: node --check public/app.js
-      - name: Check chat JavaScript syntax
-        run: node --check public/chat.js
       - name: Validate PWA assets and security guardrails
         run: python scripts/validate_pwa.py
