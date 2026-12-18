@@ -519,11 +519,37 @@ function createCrmWorkspace(content, module, results) {
     reportBox.append(make("b", "", "ثبت گزارش ویزیت"));
     const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
     report.rows = 4;
-    const cooperation = addField(reportBox, "وضعیت همکاری پس از ویزیت", "cooperation_" + i, "select", false, statusOptions.map(([value,label])=>({value,label})));
+    const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
+    const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
+      {value:"active",label:"مشتری فعال"},
+      {value:"near_purchase",label:"نزدیک به خرید • پیگیری خیلی جدی"},
+      {value:"negotiation",label:"در حال مذاکره • پیگیری نامشخص"},
+      {value:"unsuccessful",label:"عدم همکاری"}
+    ]);
+    const noCooperationDelay = addField(reportBox,"فاصله پیگیری بعدی در صورت عدم همکاری","no_cooperation_delay_"+i,"select",false,[
+      {value:"30",label:"۱ ماه • ۳۰ روز"},{value:"90",label:"۳ ماه • ۹۰ روز"},{value:"180",label:"۶ ماه • ۱۸۰ روز"}
+    ]);
+    noCooperationDelay.classList.add("crm-no-cooperation-delay");
+    noCooperationDelay.disabled = true;
+    cooperation.addEventListener("change",()=>{
+      const inactive=cooperation.value==="unsuccessful";
+      noCooperationDelay.disabled=!inactive;
+      if(inactive&&!followupDate.value){
+        const d=new Date();d.setDate(d.getDate()+Number(noCooperationDelay.value||30));
+        const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+        followupDate.value=local.toISOString().slice(0,16);
+      }
+    });
+    noCooperationDelay.addEventListener("change",()=>{
+      if(cooperation.value!=="unsuccessful")return;
+      const d=new Date();d.setDate(d.getDate()+Number(noCooperationDelay.value||30));
+      const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+      followupDate.value=local.toISOString().slice(0,16);
+    });
     const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
     card.append(reportBox);
-    const row = { index:i, card, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cooperation, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
+    const row = { index:i, card, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
     rowStates.push(row);
     const setNew = () => {
       row.cafe = null; row.contact = null;
