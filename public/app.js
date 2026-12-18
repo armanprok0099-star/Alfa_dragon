@@ -1076,7 +1076,7 @@ function tehranDateValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p
 function tehranDateTimeValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
 function tehranDateTimeFromIso(value){if(!value)return "";const p=tehranParts(new Date(value));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
 function tehranInputToIso(value){
-  const m=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+  const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
   if(!m)throw new Error("تاریخ و ساعت نامعتبر است.");
   return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4])-3,Number(m[5])-30)).toISOString();
 }
