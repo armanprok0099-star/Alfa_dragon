@@ -283,7 +283,59 @@ function renderModules(module) {
   document.querySelector(".command-dock")?.classList.add("hidden");
   grid.scrollIntoView({behavior:"smooth",block:"center"});
 }
-function renderReadTable(tableName, result) {
+function createOperationalEditor(card,module,tableName,row,allResults){
+  const config=OPERATIONAL_FORMS[tableName];if(!config||!row?.id)return;
+  card.querySelector(".operational-editor")?.remove();
+  const rows=Object.fromEntries(allResults.map(x=>[x.table,x.result.rows||[]]));
+  const panel=make("section","operational-workspace operational-editor");
+  panel.append(make("h3","","ویرایش رکورد — "+config.title));
+  panel.append(make("p","message","تغییرات فقط پس از پیش‌نمایش و تأیید نهایی اعمال می‌شوند؛ حذف غیرفعال است."));
+  const form=make("form","operational-form"),fields={};
+  config.fields.forEach(spec=>{
+    const [key,label,type="text",required=false,opts,display]=spec;
+    const wrap=make("label","form-field");wrap.append(make("span","",label));let input;
+    if(type==="select"||type==="relation"){
+      input=make("select","");input.append(new Option("انتخاب…",""));
+      const choices=type==="select"?(opts||[]):(rows[opts]||[]).map(r=>[r.id,r[display]||r.name||r.title||r.id]);
+      choices.forEach(([v,l])=>input.append(new Option(l,v)));
+    }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
+    else{input=make("input","");input.type=type==="array"?"text":type;}
+    input.name=key;input.required=!!required;
+    const v=row[key];
+    if(type==="checkbox")input.checked=!!v;
+    else if(v!==null&&v!==undefined)input.value=type==="array"&&Array.isArray(v)?v.join(", "):type==="json"?JSON.stringify(v):type==="datetime-local"?new Date(v).toISOString().slice(0,16):String(v);
+    wrap.append(input);form.append(wrap);fields[key]={input,type};
+  });
+  const msg=make("p","message",""),preview=make("pre","operational-preview hidden","");
+  const review=make("button","ghost","پیش‌نمایش تغییرات");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ذخیره تغییرات");confirm.type="button";confirm.disabled=true;
+  form.append(review,msg,preview,confirm);let pending=null;
+  form.addEventListener("submit",e=>{
+    e.preventDefault();const record={organization_id:row.organization_id};
+    try{for(const [key,meta] of Object.entries(fields)){
+      const {input,type}=meta;let v=type==="checkbox"?input.checked:input.value.trim();
+      if(v===""){if(input.required){msg.textContent="فیلد الزامی خالی است: "+key;return;}record[key]=null;continue;}
+      if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){msg.textContent="عدد نامعتبر: "+key;return;}}
+      if(type==="array")v=v.split(",").map(x=>x.trim()).filter(Boolean);
+      if(type==="json")v=JSON.parse(v);
+      if(type==="datetime-local")v=new Date(v).toISOString();
+      record[key]=v;
+    }}catch(err){msg.textContent="مقدار نامعتبر: "+err.message;return;}
+    pending=record;preview.textContent=JSON.stringify(record,null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending)return;confirm.disabled=true;review.disabled=true;msg.textContent="در حال ذخیره و بازخوانی…";
+    try{
+      await api({action:"write",module_key:module.module_key,table:tableName,operation:"update",filters:{id:row.id},record:pending,confirm_final_write:true});
+      const check=await api({action:"read",module_key:module.module_key,table:tableName,filters:{id:row.id},limit:1});
+      if(!check.rows?.length)throw new Error("بازخوانی رکورد ویرایش‌شده ناموفق بود.");
+      msg.textContent="ویرایش و بازخوانی تأیید شد.";await openModule(module);
+    }catch(err){msg.textContent="ویرایش انجام نشد: "+err.message;confirm.disabled=false;review.disabled=false;}
+  });
+  panel.append(form);card.append(panel);panel.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function renderReadTable(tableName, result, module=null, workflow=null, allResults=[]) {
   const card = make("section", "data-table-card");
   const head = make("div", "data-table-head");
   head.append(make("h3", "", tableName));
@@ -331,6 +383,13 @@ function renderReadTable(tableName, result) {
   table.append(thead, tbody);
   wrap.append(table);
   card.append(wrap);
+  if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && tableName!=="visit_reports" && OPERATIONAL_FORMS[tableName]){
+    rows.slice(0,20).forEach((row,index)=>{
+      const edit=make("button","ghost","ویرایش ردیف "+(index+1));edit.type="button";
+      edit.addEventListener("click",()=>createOperationalEditor(card,module,tableName,row,allResults));
+      card.append(edit);
+    });
+  }
   if ((result.total_count ?? rows.length) > rows.length) {
     card.append(make("p", "data-meta", "برای جلوگیری از بارگذاری حجیم، فعلاً ۵۰ رکورد اول خوانده شده‌اند."));
   }
@@ -1010,6 +1069,9 @@ function createProductsWorkspace(content, module, results) {
 
 
 const OPERATIONAL_FORMS = {
+  products:{title:"ویرایش مشخصات محصول",fields:[
+    ["name","نام محصول","text",true],["group_code","گروه محصول","select",true,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]]],["product_type","نوع محصول","select",true,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]]],["sku","کد محصول","text"],["species","گونه","select",false,[["arabica","عربیکا"],["robusta","روبوستا"]]],["origin_name","خاستگاه","text"],["origin_country","کشور مبدأ","text"],["arabica_percent","درصد عربیکا","number"],["robusta_percent","درصد روبوستا","number"],["grade","درجه","select",false,[["A","A"],["B","B"],["AB","AB"]]],["default_unit","واحد","select",true,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]],["description","توضیحات","textarea"],["is_active","فعال","checkbox"]
+  ]},
   alfa_accounts: {title:"پرونده سازمان",fields:[
     ["account_name","نام سازمان","text",true],["account_type","نوع سازمان","select",true,[["organization","سازمان"],["company","شرکت"],["contractor","پیمانکار"],["individual","شخص"]]],
     ["industry","صنعت","text"],["national_id","شناسه ملی","text"],["website","وب‌سایت","url"],["province","استان","text"],["city","شهر","text"],["address","نشانی","textarea"],
@@ -1320,8 +1382,8 @@ async function openModule(module) {
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
       rendered=createOperationalWorkspace(content,module,scoped,results)||rendered;
     }
-    if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result));
-    else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result));
+    if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
