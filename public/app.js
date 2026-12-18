@@ -94,6 +94,7 @@ async function runQuickCommand(raw) {
     if (action === "home") {
       state.requestId++;
       $("module-panel").classList.add("hidden");
+      $("root-grid").classList.remove("hidden");
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
       result.textContent = "داشبورد اصلی باز شد.";
       return;
