@@ -181,3 +181,7 @@
  .orbit-root-grid .root-orbit:nth-of-type(3){left:50%;top:86%}
  .orbit-root-grid .root-orbit:nth-of-type(4){left:18%;top:50%}
 }
+
+
+/* Navigation is controlled by the one-level back control inside the active page. */
+#back-home{display:none!important}
