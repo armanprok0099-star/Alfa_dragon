@@ -14,7 +14,7 @@
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <header class="topbar">
     <a class="brand" href="/" aria-label="ALFA DRAGON home"><span class="brand-mark">A</span><span><b>ALFA DRAGON</b><small>EXECUTIVE WORKSPACE</small></span></a>
-    <div class="top-actions"><span id="connection" class="connection"><i></i> آماده اتصال</span><a id="chat-link" class="ghost hidden" href="/chat.html">چت اختصاصی</a><button id="logout" class="ghost hidden" type="button">خروج</button></div>
+    <div class="top-actions"><span id="connection" class="connection"><i></i> آماده اتصال</span><button id="logout" class="ghost hidden" type="button">خروج</button></div>
   </header>
   <main class="wrap">
     <section id="login-view" class="login-layout">
@@ -36,6 +36,16 @@
     <section id="app-view" class="hidden">
       <div class="welcome-row"><div><div class="eyebrow">OPERATIONAL CONSOLE</div><h1>داشبورد <em>اصلی</em></h1><p class="muted">چهار حوزه اصلی؛ یک ساختار اجرایی.</p></div><div class="session-chip"><span class="pulse"></span><span id="user-label">کاربر واردشده</span></div></div>
       <div id="root-grid" class="root-grid" aria-label="بخش‌های اصلی"></div>
+      <section class="command-dock" aria-label="فرمان‌های از پیش تعریف‌شده">
+        <div class="command-dock-head"><div><div class="eyebrow">FIXED COMMANDS</div><h2>اجرای فرمان فارسی</h2><p class="muted">فقط فرمان‌های تعریف‌شده اجرا می‌شوند؛ هیچ پردازش هوش مصنوعی یا اجرای متن آزاد وجود ندارد.</p></div></div>
+        <form id="quick-command-form" class="quick-command-form">
+          <label class="sr-only" for="quick-command">فرمان فارسی</label>
+          <input id="quick-command" name="command" type="text" autocomplete="off" placeholder="مثلاً: باز کردن CRM یا تاریخچه بازدید">
+          <button class="primary" type="submit">اجرا</button>
+        </form>
+        <p class="command-examples">فرمان‌ها: داشبورد • تازه‌سازی • TAJ • CRM • تاریخچه بازدید • گزارش بازدید جدید • ALFA • GROWTH • SMART</p>
+        <p id="command-result" class="message" role="status" aria-live="polite"></p>
+      </section>
       <section id="module-panel" class="module-panel hidden">
         <div class="panel-head"><div><div class="eyebrow">MODULE WORKSPACE</div><h2 id="module-title">ماژول</h2><p id="module-subtitle" class="muted"></p></div><button id="back-home" class="ghost" type="button">بازگشت به بخش‌ها</button></div>
         <div id="module-content" class="module-content"><div class="loading">در حال دریافت گردش‌کار…</div></div>
