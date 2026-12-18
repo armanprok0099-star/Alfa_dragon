@@ -27,4 +27,5 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check authenticated API and backup worker
-        run: deno check supabase/functions/alfa-dragon-api/index.ts supabase/functions/alfa-dragon-backup/index.ts
+        working-directory: supabase/functions
+        run: deno check alfa-dragon-api/index.ts alfa-dragon-backup/index.ts
