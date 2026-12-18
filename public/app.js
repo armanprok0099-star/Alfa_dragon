@@ -222,7 +222,8 @@ function makeModuleCircle(module, root=false) {
   const img=make("img","orbit-art-img");
   img.alt="";
   img.dataset.fallback="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
-  img.onerror=()=>{img.onerror=null;img.src=img.dataset.fallback;};
+  img.classList.add("orbit-photo");
+  img.onerror=()=>{img.onerror=null;img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
   img.loading="lazy";
   img.decoding="async";
   img.src=photo;
