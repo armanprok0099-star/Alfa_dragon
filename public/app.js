@@ -271,9 +271,9 @@ function showRootChoices() {
   roots.forEach((root,i)=>{
     const button = makeModuleCircle(root,true);
     button.dataset.moduleKey = root.module_key;
-    animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
     button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
     grid.append(button);
+    animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
   });
   const back = make("button","ghost orbit-nav-back","بازگشت");
   back.type = "button";
@@ -298,12 +298,12 @@ function renderModules(module) {
   children.forEach((child,i)=>{
     const button = makeModuleCircle(child,false);
     button.dataset.moduleKey = child.module_key;
-    animateOrbitIn(button,positions[i].x,positions[i].y,i*55);
     button.addEventListener("click",()=>{
       const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
       if (hasChildren) moveSelectedToCenter(button,()=>renderModules(child)); else openModule(child);
     });
     grid.append(button);
+    animateOrbitIn(button,positions[i].x,positions[i].y,i*55);
   });
   const back = make("button","ghost orbit-nav-back","← بازگشت یک مرحله");
   back.type = "button";
