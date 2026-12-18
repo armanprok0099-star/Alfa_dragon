@@ -248,3 +248,60 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 .operational-form button,.operational-form .message,.operational-preview{grid-column:1/-1}
 .operational-preview{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid rgba(190,180,160,.22);border-radius:12px;background:#111314;color:#e9dfd0;line-height:1.8}
 @media(max-width:620px){.operational-form{grid-template-columns:1fr}.operational-form button{width:100%}}
+
+
+/* Cinematic executive navigation — responsive touch targets and restrained motion */
+:root{
+  --cinema-display:"Cinzel","Trajan Pro","Bank Gothic","Eurostile","Times New Roman",serif;
+  --cinema-ui:"Avenir Next","Segoe UI",Tahoma,sans-serif;
+}
+.orbit-home-center,.orbit-center-node,.orbit-title,.orbit-code,
+.brand b,.brand small,.eyebrow,.specialized-flow-kicker{
+  font-family:var(--cinema-display);
+}
+.orbit-home-center,.orbit-center-node{
+  letter-spacing:.13em;
+  text-transform:uppercase;
+}
+.orbit-title{
+  font-size:clamp(10px,1.45vw,13px);
+  letter-spacing:.055em;
+  line-height:1.35;
+  font-weight:600;
+}
+.orbit-code{
+  font-size:9px;
+  letter-spacing:.16em;
+}
+.module-orbit-circle{
+  border:1px solid #c8ad7870;
+  outline:1px solid #ffffff08;
+  outline-offset:-5px;
+  backdrop-filter:blur(8px);
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  transition:border-color .24s ease,box-shadow .24s ease,filter .24s ease;
+}
+.module-orbit-circle:focus-visible,.orbit-home-center:focus-visible{
+  outline:2px solid #e1c48b;
+  outline-offset:5px;
+}
+.module-orbit-circle:active{filter:brightness(1.2)}
+.orbit-nav-back{
+  font-family:var(--cinema-ui);
+  letter-spacing:.04em;
+  min-height:42px;
+  padding-inline:16px;
+  backdrop-filter:blur(12px);
+}
+@media(max-width:600px){
+  .orbit-root-grid{height:min(76dvh,520px);min-height:390px}
+  .orbit-home-center{width:128px;height:128px}
+  .module-orbit-circle.root-orbit{width:clamp(88px,25vw,108px);height:clamp(88px,25vw,108px)}
+  .module-orbit-circle.child-orbit{width:clamp(82px,23vw,100px);height:clamp(82px,23vw,100px)}
+  .orbit-title{font-size:10px;max-width:84%;text-align:center;overflow-wrap:anywhere}
+  .orbit-code{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .module-orbit-circle,.orbit-home-center{animation:none!important;transition:none!important}
+}
