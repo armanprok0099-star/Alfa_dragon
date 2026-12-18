@@ -225,13 +225,16 @@ function orbitCoordinates(count) {
 function animateOrbitIn(button,x,y,delay=0) {
   button.style.setProperty("--orbit-x",x+"%");
   button.style.setProperty("--orbit-y",y+"%");
-  button.style.left="50%";
-  button.style.top="50%";
-  button.style.opacity="0";
+  button.style.left=x+"%";
+  button.style.top=y+"%";
+  const rect=button.getBoundingClientRect();
+  const gridRect=$("root-grid").getBoundingClientRect();
+  const dx=gridRect.left+gridRect.width/2-(rect.left+rect.width/2);
+  const dy=gridRect.top+gridRect.height/2-(rect.top+rect.height/2);
   button.animate([
-    {left:"50%",top:"50%",opacity:0,transform:"translate(-50%,-50%) scale(.22)"},
-    {left:x+"%",top:y+"%",opacity:1,transform:"translate(-50%,-50%) scale(1.045)",offset:.82},
-    {left:x+"%",top:y+"%",opacity:1,transform:"translate(-50%,-50%) scale(1)"}
+    {opacity:0,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.2)`},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1.045)",offset:.82},
+    {opacity:1,transform:"translate(-50%,-50%) scale(1)"}
   ],{duration:760,delay,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"});
 }
 function moveSelectedToCenter(source,render) {
