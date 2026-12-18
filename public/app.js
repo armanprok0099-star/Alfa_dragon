@@ -1321,6 +1321,7 @@ async function openModule(module) {
       rendered=createOperationalWorkspace(content,module,scoped,results)||rendered;
     }
     if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result));
+    else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
