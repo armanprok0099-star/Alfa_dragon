@@ -1072,6 +1072,27 @@ const OPERATIONAL_FORMS = {
   ]},
   daily_tasks:{title:"افزودن وظیفه روزانه",fields:[
     ["task_date","تاریخ","date",true],["title","عنوان وظیفه","text",true],["description","شرح","textarea"],["category","دسته‌بندی","text"],["sort_order","ترتیب","number"]
+  ]},
+  alfa_contracts:{title:"ثبت قرارداد",fields:[
+    ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["contract_code","کد قرارداد","text"],["contract_title","عنوان قرارداد","text",true],["counterparty_reference","شناسه طرف قرارداد","text"],["status","وضعیت","select",true,[["draft","پیش‌نویس"],["review","در بررسی"],["signed","امضاشده"],["active","فعال"],["expired","منقضی"]]],["contract_value","ارزش قرارداد","number"],["currency","واحد پول","text"],["signed_at","تاریخ امضا","date"],["starts_at","شروع","date"],["ends_at","پایان","date"],["renewal_notice_days","مهلت اعلام تمدید (روز)","number"],["delivery_schedule","برنامه تحویل","textarea"],["payment_schedule","برنامه پرداخت","textarea"],["performance_guarantee","ضمانت اجرا","number"],["penalty_terms","شرایط جریمه","textarea"],["document_ref","مرجع سند","text"],["owner_notes","یادداشت","textarea"]
+  ]},
+  daily_missions:{title:"ایجاد مأموریت روزانه",fields:[
+    ["mission_date","تاریخ مأموریت","date",true],["territory_id","محدوده","relation",false,"territories","name"],["territory_name_snapshot","نام محدوده","text"],["north_boundary","مرز شمالی","text"],["south_boundary","مرز جنوبی","text"],["east_boundary","مرز شرقی","text"],["west_boundary","مرز غربی","text"],["route_notes","یادداشت مسیر","textarea"],["status","وضعیت","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال اجرا"],["completed","تکمیل‌شده"],["cancelled","لغوشده"]]]
+  ]},
+  mission_stops:{title:"افزودن توقف به مأموریت",fields:[
+    ["mission_id","مأموریت","relation",true,"daily_missions","mission_date"],["stop_number","شماره توقف (۱ تا ۲۰)","number",true],["cafe_id","مشتری","relation",false,"cafes","name"],["stop_type","نوع مشتری","select",true,[["new","جدید"],["existing","قبلی"]]],["status","وضعیت توقف","select",true,[["pending","در انتظار"],["visited","ویزیت شد"],["skipped","رد شد"]]],["notes","یادداشت","textarea"]
+  ]},
+  customer_followups:{title:"زمان‌بندی پیگیری مشتری",fields:[
+    ["cafe_id","مشتری","relation",false,"cafes","name"],["visit_report_id","گزارش ویزیت مرتبط","relation",false,"visit_reports","cafe_name_snapshot"],["due_at","زمان پیگیری","datetime-local",true],["title","عنوان پیگیری","text",true],["details","جزئیات","textarea"],["status","وضعیت","select",true,[["open","باز"],["completed","تکمیل‌شده"],["cancelled","لغوشده"]]]
+  ]},
+  growth_actions:{title:"افزودن اقدام به روز رشد",fields:[
+    ["growth_day_id","روز برنامه","relation",true,"growth_days","growth_date"],["title","عنوان اقدام","text",true],["details","جزئیات","textarea"],["sort_order","ترتیب","number"],["scheduled_at","زمان‌بندی","datetime-local"]
+  ]},
+  invoices:{title:"ایجاد پیش‌نویس فاکتور",fields:[
+    ["invoice_number","شماره فاکتور","number",true],["cafe_id","مشتری","relation",false,"cafes","name"],["customer_name_snapshot","نام مشتری","text",true],["manager_name_snapshot","نام مدیر","text"],["phone_snapshot","تلفن","tel"],["issue_date","تاریخ صدور","date",true],["delivery_date","تاریخ تحویل","date",true],["status","وضعیت","select",true,[["draft","پیش‌نویس"]]],["currency","واحد پول","text"],["discount","تخفیف","number"],["tax","مالیات","number"],["notes","یادداشت","textarea"]
+  ]},
+  invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
+    ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
   ]}
 };
 
@@ -1292,7 +1313,15 @@ async function openModule(module) {
   content.append(summary);
   if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
   else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) createProductsWorkspace(content, module, results);
-  else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) { if (!createOperationalWorkspace(content,module,workflow,results)) for (const item of results) content.append(renderReadTable(item.table,item.result)); }
+  else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
+    const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
+    let rendered=false;
+    for(const table of allowedForms){
+      const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
+      rendered=createOperationalWorkspace(content,module,scoped,results)||rendered;
+    }
+    if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result));
+  }
   else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
