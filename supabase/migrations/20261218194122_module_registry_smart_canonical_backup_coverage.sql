@@ -1,5 +1,5 @@
 -- ALFA DRAGON canonical module registry alignment.
--- Staged for review: do not apply until the owner approves the exact SQL preview.
+-- Applied to the live Supabase project; this file mirrors the recorded migration version.
 -- Keeps the four roots exactly: taj, alfa, growth, smart.
 -- Renames the legacy fifth "command overlay" representation into the existing SMART root.
 -- No operational customer, sales, finance, or mission rows are modified.
