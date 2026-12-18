@@ -45,7 +45,6 @@ function showApp(session) {
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("logout").classList.remove("hidden");
-  $("chat-link").classList.remove("hidden");
   $("user-label").textContent = session.user?.email || "کاربر تأییدشده";
   setConnection("نشست احراز هویت‌شده", true);
 }
@@ -57,9 +56,77 @@ function showLogin() {
   $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
   $("logout").classList.add("hidden");
-  $("chat-link").classList.add("hidden");
   setConnection("در انتظار ورود");
 }
+
+
+function normalizeCommand(value) {
+  return String(value || "")
+    .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[،؛.!؟?]/g, " ")
+    .replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
+}
+async function runQuickCommand(raw) {
+  const command = normalizeCommand(raw);
+  const result = $("command-result");
+  if (!state.session) { result.textContent = "برای اجرای فرمان ابتدا وارد سامانه شو."; return; }
+  if (!command) { result.textContent = "یک فرمان از فهرست تعریف‌شده وارد کن."; return; }
+  const aliases = new Map([
+    ["داشبورد", "home"], ["خانه", "home"], ["بازگشت به داشبورد", "home"],
+    ["تازه سازی", "refresh"], ["بروزرسانی", "refresh"], ["به روز رسانی", "refresh"], ["رفرش", "refresh"],
+    ["taj", "taj"], ["تاج", "taj"], ["باز کردن تاج", "taj"],
+    ["crm", "crm"], ["باز کردن crm", "crm"], ["تاج crm", "crm"], ["مدیریت مشتریان", "crm"],
+    ["تاریخچه بازدید", "history"], ["نمایش تاریخچه بازدید", "history"],
+    ["گزارش بازدید جدید", "newvisit"], ["ثبت گزارش بازدید جدید", "newvisit"],
+    ["alfa", "alfa"], ["باز کردن alfa", "alfa"], ["آلفا", "alfa"],
+    ["growth", "growth"], ["باز کردن growth", "growth"], ["رشد", "growth"],
+    ["smart", "smart"], ["باز کردن smart", "smart"], ["تحلیل", "smart"]
+  ]);
+  const action = aliases.get(command);
+  if (!action) {
+    result.textContent = "این فرمان تعریف نشده است. فرمان‌های مجاز: داشبورد، تازه‌سازی، TAJ، CRM، تاریخچه بازدید، گزارش بازدید جدید، ALFA، GROWTH و SMART.";
+    return;
+  }
+  result.textContent = "در حال اجرای فرمان…";
+  try {
+    if (action === "home") {
+      state.requestId++;
+      $("module-panel").classList.add("hidden");
+      $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+      result.textContent = "داشبورد اصلی باز شد.";
+      return;
+    }
+    if (action === "refresh") {
+      await loadDashboard();
+      result.textContent = "ساختار داشبورد و دسترسی‌ها دوباره از Supabase خوانده شد.";
+      return;
+    }
+    if (action === "crm" || action === "history" || action === "newvisit") {
+      const crm = state.modules.find(m => m.module_key === "taj.crm" && m.is_enabled);
+      if (!crm) throw new Error("زیرپنل taj.crm در ساختار زنده پیدا نشد.");
+      await openModule(crm);
+      if (action === "history") document.querySelector(".crm-history-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (action === "newvisit") document.querySelector(".crm-area-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      result.textContent = action === "history" ? "تاریخچه بازدید در CRM بارگذاری شد." : action === "newvisit" ? "فرم گزارش بازدید جدید در CRM باز شد." : "فضای CRM باز شد.";
+      return;
+    }
+    const rootKey = action;
+    const root = rootModules().find(m => m.module_key === rootKey);
+    if (!root) throw new Error("ماژول " + rootKey.toUpperCase() + " در ساختار زنده فعال نیست.");
+    renderModules(root);
+    result.textContent = "ماژول " + rootKey.toUpperCase() + " باز شد.";
+  } catch (error) {
+    result.textContent = "اجرای فرمان ناموفق بود: " + error.message;
+  }
+}
+$("quick-command-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = $("quick-command");
+  const command = input.value;
+  input.value = "";
+  runQuickCommand(command);
+});
 
 function rootModules() {
   return state.modules
