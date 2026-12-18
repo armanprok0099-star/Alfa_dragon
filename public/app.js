@@ -202,6 +202,7 @@ function renderRoots() {
 
 function renderModules(root) {
   state.requestId++;
+  document.querySelector(".command-dock")?.classList.remove("hidden");
   $("root-grid").classList.remove("hidden");
   $("root-grid").classList.add("root-focused");
   $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>{
@@ -222,6 +223,7 @@ function renderModules(root) {
       if(parent) renderModules(parent);
     } else {
       $("module-panel").classList.add("hidden");
+      document.querySelector(".command-dock")?.classList.remove("hidden");
       $("root-grid").classList.remove("root-focused");
       $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
       $("root-grid").classList.remove("hidden");
@@ -809,6 +811,7 @@ function createCrmWorkspace(content, module, results) {
 }
 
 async function openModule(module) {
+  document.querySelector(".command-dock")?.classList.add("hidden");
   $("root-grid").classList.add("hidden");
   $("module-panel").classList.remove("hidden");
   const content = $("module-content");
@@ -824,6 +827,7 @@ async function openModule(module) {
     if (parent) renderModules(parent);
     else {
       $("module-panel").classList.add("hidden");
+      document.querySelector(".command-dock")?.classList.remove("hidden");
       $("root-grid").classList.remove("hidden","selected-root-view","root-focused");
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
     }
