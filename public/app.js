@@ -134,57 +134,72 @@ function rootModules() {
     .filter(m => EXPECTED_ROOTS.includes(m.module_key) && m.is_enabled && !m.parent_key)
     .sort((a, b) => a.sort_order - b.sort_order);
 }
+const MODULE_ART = {
+  taj:["☕","linear-gradient(145deg,#5b321e,#c18a51)"],
+  alfa:["◆","linear-gradient(145deg,#183d58,#5798b5)"],
+  growth:["✦","linear-gradient(145deg,#254c3d,#8cb98b)"],
+  smart:["◈","linear-gradient(145deg,#34245f,#9581d8)"],
+  crm:["♟","linear-gradient(145deg,#263b55,#7e9fbd)"],
+  default:["✧","linear-gradient(145deg,#283344,#8c9aaa)"]
+};
+function moduleArt(module) {
+  const key = module.module_key.split(".").pop();
+  return MODULE_ART[key] || MODULE_ART.default;
+}
+function makeModuleCircle(module, root=false) {
+  const [symbol, gradient] = moduleArt(module);
+  const button = make("button", root ? "module-orbit-circle root-orbit" : "module-orbit-circle child-orbit");
+  button.type = "button";
+  button.style.setProperty("--orbit-art", gradient);
+  button.append(make("span","orbit-symbol",symbol), make("b","orbit-title",module.title || module.module_key), make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
+  return button;
+}
 function renderRoots() {
-  const roots = rootModules();
-  const grid = $("root-grid");
+  const roots = rootModules(), grid = $("root-grid");
   grid.replaceChildren();
-  for (const root of roots) {
-    const count = state.modules.filter(m => m.parent_key === root.module_key && m.is_enabled).length;
-    const button = make("button", "root-card");
-    button.type = "button";
-    const code = make("span", "code", root.module_key.toUpperCase());
-    const title = make("h2", "", root.title || root.module_key);
-    const descText = {
-      taj: "محصولات، مشتریان، فروش و مأموریت‌های روزانه",
-      alfa: "سازمان‌ها، فرصت‌ها، تأمین و قراردادها",
-      growth: "سلامت، آمادگی جسمانی و توسعه فردی",
-      smart: "تحلیل یکپارچه KPI، ریسک‌ها، فرصت‌ها و اولویت‌های سه ماژول اصلی"
-    }[root.module_key];
-    const desc = make("p", "", root.module_key === "smart" ? descText + " • فقط خواندنی" : descText + " • " + count + " زیرپنل");
-    button.append(code, title, desc);
-    button.addEventListener("click", () => renderModules(root));
+  grid.className = "root-grid orbit-root-grid";
+  grid.append(make("div","orbit-center","ALFA"));
+  roots.forEach((root,i)=>{
+    const button=makeModuleCircle(root,true);
+    button.style.setProperty("--orbit-index",i);
+    button.addEventListener("click",()=>renderModules(root));
     grid.append(button);
-  }
+  });
 }
 
 function renderModules(root) {
   state.requestId++;
+  $("root-grid").classList.add("hidden");
   $("module-panel").classList.remove("hidden");
   $("module-title").textContent = root.title || root.module_key;
-  $("module-subtitle").textContent = "زیرپنل را انتخاب کن؛ داده‌ها هنگام ورود دوباره از API خوانده می‌شوند.";
+  $("module-subtitle").textContent = "برای ورود، دایرهٔ هر بخش را لمس کن.";
   const content = $("module-content");
   content.replaceChildren();
-  const children = state.modules
-    .filter(m => m.parent_key === root.module_key && m.is_enabled)
-    .sort((a, b) => a.sort_order - b.sort_order);
-  if (children.length === 0) {
-    openModule(root);
-    return;
-  }
-  for (const module of children) {
-    const button = make("button", "module-card");
-    button.type = "button";
-    const code = make("small", "", module.module_key);
-    const title = make("b", "", module.title || module.module_key);
-    const wf = state.workflows.find(w => w.module_key === module.module_key);
-    const meta = make("small", "module-meta", wf ? "گردش‌کار نسخه " + wf.workflow_version : "گردش‌کار در دسترس نیست");
-    button.append(code, title, meta);
-    button.addEventListener("click", () => openModule(module));
-    content.append(button);
-  }
-  $("module-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  const back = make("button","ghost orbit-back","← بازگشت یک مرحله");
+  back.type="button";
+  back.addEventListener("click",()=>{
+    if(root.parent_key){
+      const parent=state.modules.find(m=>m.module_key===root.parent_key);
+      if(parent) renderModules(parent);
+    } else {
+      $("module-panel").classList.add("hidden");
+      $("root-grid").classList.remove("hidden");
+      $("root-grid").scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  });
+  content.append(back);
+  const children=state.modules.filter(m=>m.parent_key===root.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
+  if(!children.length){openModule(root);return;}
+  const orbit=make("div","module-orbit-grid");
+  children.forEach((module,i)=>{
+    const button=makeModuleCircle(module,false);
+    button.style.setProperty("--orbit-index",i);
+    button.addEventListener("click",()=>openModule(module));
+    orbit.append(button);
+  });
+  content.append(orbit);
+  $("module-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
-
 function renderReadTable(tableName, result) {
   const card = make("section", "data-table-card");
   const head = make("div", "data-table-head");
@@ -571,7 +586,7 @@ async function openModule(module) {
   content.append(loading);
   $("module-title").textContent = module.title || module.module_key;
   const parent = state.modules.find(m => m.module_key === module.parent_key);
-  const backButton = make("button", "ghost", parent ? "بازگشت به زیرپنل‌ها" : "بازگشت به ماژول‌ها");
+  const backButton = make("button", "ghost orbit-back", "← بازگشت یک مرحله");
   backButton.type = "button";
   backButton.addEventListener("click", () => {
     state.requestId++;
