@@ -509,10 +509,8 @@ function createCrmWorkspace(content, module, results) {
       showMessage("ویرایش گزارش با RLS ذخیره شد.");
     });
     edit.addEventListener("click",()=>{editPanel.classList.toggle("hidden");edit.scrollIntoView({behavior:"smooth",block:"center"});});
-    editPanel.append(previewEdit,previewEdit,confirmEdit,editMessage);
-    editPanel.insertBefore(previewEdit,confirmEdit);
-    editPanel.insertBefore(previewEdit,confirmEdit);
-    editPanel.prepend(editText,editStatus,editNote,previewEdit);
+    editPanel.append(previewEdit,editPreview,confirmEdit,editMessage);
+    editPanel.prepend(editText,editStatus,editNote);
     reportCard.append(edit,editPanel);
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
