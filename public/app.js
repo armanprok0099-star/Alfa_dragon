@@ -136,46 +136,29 @@ function rootModules() {
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 const MODULE_ART = {
-  taj:["☕","linear-gradient(145deg,#5b321e,#c18a51)"],
-  alfa:["◆","linear-gradient(145deg,#183d58,#5798b5)"],
-  growth:["✦","linear-gradient(145deg,#254c3d,#8cb98b)"],
-  smart:["◈","linear-gradient(145deg,#34245f,#9581d8)"],
-  crm:["♟","linear-gradient(145deg,#263b55,#7e9fbd)"],
-  products:["☕","linear-gradient(145deg,#49351e,#b38a4c)"],
-  sales:["↗","linear-gradient(145deg,#16465a,#4c9cb5)"],
-  missions:["⌖","linear-gradient(145deg,#263e58,#83a6bf)"],
-  reports:["▤","linear-gradient(145deg,#3b315a,#9784be)"],
-  accounts:["▦","linear-gradient(145deg,#1d4050,#6d9daa)"],
-  opportunities:["◎","linear-gradient(145deg,#49334f,#b17aa4)"],
-  requirements:["☷","linear-gradient(145deg,#34485a,#91a8b8)"],
-  evidence:["▣","linear-gradient(145deg,#41404c,#a3a0ad)"],
-  suppliers:["⇄","linear-gradient(145deg,#314a3c,#82a98d)"],
-  quotes:["≋","linear-gradient(145deg,#51422c,#b9a06b)"],
-  proposals:["✉","linear-gradient(145deg,#3d3454,#9c8ac0)"],
-  followups:["◷","linear-gradient(145deg,#4c3b2a,#b99468)"],
-  analytics:["⌁","linear-gradient(145deg,#203f62,#739bc9)"],
-  health:["✚","linear-gradient(145deg,#264b42,#79ae91)"],
-  fitness:["➤","linear-gradient(145deg,#3d4730,#9ba76d)"],
-  routine:["◫","linear-gradient(145deg,#3e4655,#929fb5)"],
-  finance:["◉","linear-gradient(145deg,#514326,#bba05e)"],
-  learning:["✎","linear-gradient(145deg,#3c3858,#9a8acb)"],
-  habits:["❋","linear-gradient(145deg,#2c4d39,#8caf7c)"],
-  overview:["◈","linear-gradient(145deg,#34245f,#9581d8)"],
-  cross_analysis:["⌘","linear-gradient(145deg,#263d61,#839ac7)"],
-  risks:["⚖","linear-gradient(145deg,#51313b,#b87b82)"],
-  priorities:["★","linear-gradient(145deg,#514326,#c5a15e)"],
-  default:["✧","linear-gradient(145deg,#283344,#8c9aaa)"]
+  taj:["linear-gradient(145deg,#5b321e,#c18a51)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="44" fill="#ffffff" opacity=".12"/><path d="M22 35h43v27a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14z" fill="#f3e7d4"/><path d="M65 42h7a10 10 0 0 1 0 20h-8" fill="none" stroke="#f3e7d4" stroke-width="6"/><path d="M33 25c-5-7 6-8 1-15m17 15c-5-7 6-8 1-15" fill="none" stroke="#fff1d9" stroke-width="4" stroke-linecap="round"/></svg>'],
+  alfa:["linear-gradient(145deg,#183d58,#5798b5)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="M48 8 87 48 48 88 9 48z" fill="#d8eaf2"/><path d="m48 24 24 24-24 24-24-24z" fill="#3c718e"/><path d="m48 36 12 12-12 12-12-12z" fill="#f4f8fa"/></svg>'],
+  growth:["linear-gradient(145deg,#254c3d,#8cb98b)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="M76 13C40 13 19 29 18 55c0 16 11 27 26 25 27-3 33-37 32-67Z" fill="#d8edcf"/><path d="M19 80c13-23 27-36 48-54" fill="none" stroke="#396b4c" stroke-width="5" stroke-linecap="round"/><path d="M42 54 32 41m23 0 12-13" stroke="#396b4c" stroke-width="4" stroke-linecap="round"/></svg>'],
+  smart:["linear-gradient(145deg,#34245f,#9581d8)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="31" fill="#e5ddff"/><circle cx="48" cy="48" r="10" fill="#5b4b96"/><g stroke="#e5ddff" stroke-width="5" stroke-linecap="round"><path d="M48 8v14M48 74v14M8 48h14M74 48h14M20 20l10 10m36 36 10 10M76 20 66 30M30 66 20 76"/></g></svg>'],
+  crm:["linear-gradient(145deg,#263b55,#7e9fbd)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="17" y="13" width="62" height="70" rx="12" fill="#edf4fb"/><circle cx="48" cy="36" r="12" fill="#7293b4"/><path d="M28 70c2-13 12-19 20-19s18 6 20 19" fill="#7293b4"/><path d="M25 22h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'],
+  history:["linear-gradient(145deg,#34445b,#92a6bd)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="34" fill="#eaf1f8"/><path d="M48 26v23l16 10" fill="none" stroke="#45617f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 8v8M88 48h-8" stroke="#eaf1f8" stroke-width="5" stroke-linecap="round"/></svg>'],
+  newvisit:["linear-gradient(145deg,#31564c,#83b8a0)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="M48 10c-17 0-29 13-29 29 0 21 29 49 29 49s29-28 29-49C77 23 65 10 48 10Z" fill="#e5f5ec"/><circle cx="48" cy="39" r="10" fill="#538b72"/></svg>'],
+  default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 function moduleArt(module) {
-  const key = module.module_key.split(".").pop();
-  return MODULE_ART[key] || MODULE_ART.default;
+  const key = module.module_key.split(".").pop().toLowerCase();
+  const match = Object.keys(MODULE_ART).find(k=>key===k||key.includes(k));
+  return MODULE_ART[match||"default"];
 }
 function makeModuleCircle(module, root=false) {
-  const [symbol, gradient] = moduleArt(module);
+  const [gradient,svg] = moduleArt(module);
   const button = make("button", root ? "module-orbit-circle root-orbit" : "module-orbit-circle child-orbit");
   button.type = "button";
   button.style.setProperty("--orbit-art", gradient);
-  button.append(make("span","orbit-symbol",symbol), make("b","orbit-title",module.title || module.module_key), make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
+  const img=make("img","orbit-art-img");
+  img.alt="";
+  img.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+  button.append(img, make("b","orbit-title",module.title || module.module_key), make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
   return button;
 }
 function renderRoots() {
