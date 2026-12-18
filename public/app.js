@@ -421,6 +421,7 @@ function createCrmWorkspace(content, module, results) {
     const bounds=make("div","history-territory");
     bounds.append(make("b","","محدوده: "+area));
     bounds.append(make("p","",["شمال: "+(territory?.north_boundary||"—"),"جنوب: "+(territory?.south_boundary||"—"),"شرق: "+(territory?.east_boundary||"—"),"غرب: "+(territory?.west_boundary||"—")].join("  |  ")));
+    bounds.append(make("small","muted","توجه: چون نسخه فعلی گزارش، محدوده را به‌صورت تاریخی ذخیره نکرده، این مرزها از پرونده فعلی کافه خوانده می‌شوند."));
     historyBody.append(bounds);
     const list=make("div","history-cafe-list");
     rows.slice().sort((x,y)=>String(x.cafe_name_snapshot||"").localeCompare(String(y.cafe_name_snapshot||""),"fa")).forEach(r=>{
