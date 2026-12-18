@@ -786,7 +786,24 @@ function createCrmWorkspace(content, module, results) {
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
-    card.append(make("div", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0")));
+    const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
+    rowToggle.type = "button";
+    rowToggle.setAttribute("aria-expanded", "false");
+    const rowBody = make("div", "crm-row-body hidden");
+    rowToggle.addEventListener("click", () => {
+      const shouldOpen = rowBody.classList.contains("hidden");
+      rowStates.forEach(other => {
+        other.body.classList.add("hidden");
+        other.toggle.setAttribute("aria-expanded", "false");
+        other.toggle.textContent = "ردیف " + String(other.index+1).padStart(2,"0") + "  ▾";
+      });
+      if (shouldOpen) {
+        rowBody.classList.remove("hidden");
+        rowToggle.setAttribute("aria-expanded", "true");
+        rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▴";
+      }
+    });
+    card.append(rowToggle, rowBody);
     const name = addField(card, "نام کافه", "cafe_name_" + i, "text", false);
     name.placeholder = "نام مشتری را وارد کن";
     const suggestions = make("div", "crm-suggestions");
@@ -804,7 +821,7 @@ function createCrmWorkspace(content, module, results) {
     const keyInsight = make("p", "crm-key-insight", "نکته کلیدی از سوابق: —");
     profile.prepend(profileTitle, profileMeta);
     profile.append(keyInsight);
-    card.append(profile);
+    rowBody.append(profile);
     const reportBox = make("div", "crm-report-entry");
     reportBox.append(make("b", "", "ثبت گزارش ویزیت"));
     const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
@@ -842,8 +859,8 @@ function createCrmWorkspace(content, module, results) {
     });
     const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
-    card.append(reportBox);
-    const row = { index:i, card, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
+    rowBody.append(reportBox);
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
     rowStates.push(row);
     const setNew = () => {
       row.cafe = null; row.contact = null;
@@ -881,7 +898,7 @@ function createCrmWorkspace(content, module, results) {
       if (matches.length) suggestions.append(make("small", "muted", "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
       else { setNew(); suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود.")); }
     });
-    card.append(make("div", "crm-row-footnote", "پروفایل موجود فقط خواندنی است؛ برای مشتری جدید فیلدهای هویتی را خودت تکمیل کن."));
+    rowBody.append(make("div", "crm-row-footnote", "پروفایل موجود فقط خواندنی است؛ برای مشتری جدید فیلدهای هویتی را خودت تکمیل کن."));
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
