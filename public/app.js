@@ -948,7 +948,8 @@ async function openModule(module) {
     return;
   }
   const policyLabel = workflow.write_policy === "read_only" ? "فقط خواندنی" : "ثبت با تأیید نهایی";
-  $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • سیاست: " + policyLabel;
+  const contractVersion = workflow.specialized_flow?.contract_version || "بدون قرارداد تخصصی";
+  $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • قرارداد " + contractVersion + " • سیاست: " + policyLabel;
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
