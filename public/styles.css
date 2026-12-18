@@ -168,3 +168,16 @@
  .orbit-root-grid .root-orbit:nth-of-type(5){left:18%}
  .orbit-root-grid.root-focused .root-orbit.orbit-selected{width:116px;height:116px}
 }
+
+
+/* Exact four-position orbit (button nth-of-type counts only root buttons). */
+.orbit-root-grid .root-orbit:nth-of-type(1){left:50%;top:9%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(2){left:88%;top:50%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(3){left:50%;top:91%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(4){left:12%;top:50%;transform:translate(-50%,-50%)}
+@media(max-width:600px){
+ .orbit-root-grid .root-orbit:nth-of-type(1){left:50%;top:14%}
+ .orbit-root-grid .root-orbit:nth-of-type(2){left:82%;top:50%}
+ .orbit-root-grid .root-orbit:nth-of-type(3){left:50%;top:86%}
+ .orbit-root-grid .root-orbit:nth-of-type(4){left:18%;top:50%}
+}
