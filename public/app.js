@@ -319,7 +319,7 @@ function createCrmWorkspace(content, module, results) {
     const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
     return {year:p.year||"",month:p.month||"",day:p.day||"",label:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric"}).format(d)};
   };
-  const territoryFor = r => territories.find(t=>t.id===r.territory_id) || null;
+  const territoryFor = r => { const cafe=cafes.find(c=>c.id===r.cafe_id); return territories.find(t=>t.id===r.territory_id || t.id===cafe?.territory_id) || null; };
   const reportDateKey = r => {
     const d=new Date(r.created_at||r.visit_date||0);
     return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
