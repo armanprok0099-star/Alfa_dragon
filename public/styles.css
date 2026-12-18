@@ -128,3 +128,9 @@
 .root-focused .root-orbit.orbit-selected{width:clamp(126px,19vw,158px);height:clamp(126px,19vw,158px);opacity:1;filter:none;transform:scale(1.08);box-shadow:0 0 0 3px #d4b37b44,0 18px 48px #0009}
 .root-focused .orbit-center{opacity:.55;transform:scale(.8)}
 @media(max-width:600px){.root-focused .root-orbit{width:76px;height:76px}.root-focused .root-orbit.orbit-selected{width:116px;height:116px}}
+
+
+.history-edit-panel{display:grid;gap:11px;margin-top:12px;padding:13px;border:1px solid #b58b5255;border-radius:12px;background:#111923}
+.history-edit-preview{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;color:#e3d3b9;background:#080e16;border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.9 Tahoma,sans-serif}
+.history-edit-panel .primary{max-width:320px;width:100%;margin:0}
+.history-edit-panel .ghost{justify-self:start}
