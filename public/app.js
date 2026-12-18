@@ -663,7 +663,7 @@ $("login-form").addEventListener("submit", async (event) => {
   try {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin + "/", shouldCreateUser: false }
+      options: { emailRedirectTo: new URL("./", window.location.href).href, shouldCreateUser: false }
     });
     if (error) throw error;
     message.textContent = "لینک ورود به ایمیل ارسال شد. صندوق ورودی و پوشه هرزنامه را بررسی کن؛ لینک فقط برای حساب موجود است.";
@@ -712,5 +712,5 @@ if (initialError) {
 }
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
