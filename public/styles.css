@@ -503,3 +503,11 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 .google-login span{font-size:17px}
 .login-divider{display:flex;align-items:center;gap:12px;margin:18px 0 2px;color:var(--muted);font-size:11px}
 .login-divider:before,.login-divider:after{content:"";height:1px;flex:1;background:var(--line)}
+
+
+/* Compact, touch-friendly CRM report accordion */
+.crm-twenty-form .crm-row-card{padding:10px 12px;margin:10px 0;border:1px solid rgba(190,180,160,.2);border-radius:14px;background:rgba(255,255,255,.025)}
+.crm-twenty-form .crm-row-heading{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 14px;border:1px solid rgba(190,170,135,.35);border-radius:11px;background:linear-gradient(145deg,#242321,#151515);color:#e9dfd0;text-align:right;font:600 14px Tahoma,sans-serif;cursor:pointer;touch-action:manipulation}
+.crm-twenty-form .crm-row-heading[aria-expanded="true"]{border-color:#c8ad78;background:linear-gradient(145deg,#302a20,#191817);color:#f3dfb7}
+.crm-twenty-form .crm-row-body{padding-top:12px}
+.crm-twenty-form .crm-row-body.hidden{display:none!important}
