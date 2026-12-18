@@ -48,4 +48,4 @@
 - بازیابی خودکار ممنوع است؛ فقط پس از اعتبارسنجی manifest/hash، پیش‌نمایش دامنهٔ بازیابی و تأیید صریح.
 
 ## مرز انتشار
-این قرارداد و migration در شاخهٔ آزمایشی آمادهٔ بازبینی‌اند. migration کلیدهای تصویری، `ui_shell.command_center.section_key`، metadataهای قدیمی و پورتال `command_overlay` را در هر سه workflow ریشه به یک پورتال رسمی `smart` تبدیل می‌کند. اعمال migration روی دیتابیس زنده و جایگزینی Edge Functionهای فعال، انتشار production محسوب می‌شود و تا تأیید نهاییِ preview تغییرات انجام نمی‌شود.
+این قرارداد و migration در شاخهٔ آزمایشی آمادهٔ بازبینی‌اند. migration کلیدهای تصویری، `ui_shell.command_center.section_key` و metadataهای قدیمی را در سه workflow ریشه به `smart` تغییر می‌دهد؛ پورتال `command_overlay` موجود در workflow ریشهٔ ALFA نیز به پورتال رسمی `smart` تبدیل می‌شود. اعمال migration روی دیتابیس زنده و جایگزینی Edge Functionهای فعال، انتشار production محسوب می‌شود و تا تأیید نهاییِ preview تغییرات انجام نمی‌شود.

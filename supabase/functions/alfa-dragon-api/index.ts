@@ -56,6 +56,7 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json(req, 400, { error: "INVALID_JSON" }); }
   if (JSON.stringify(body).length > 1000000) return json(req, 413, { error: "REQUEST_TOO_LARGE" });
   const action = body.action;
+  const cafeInput = body.cafe && typeof body.cafe === "object" && !Array.isArray(body.cafe) ? body.cafe as Record<string, unknown> : {};
   if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED" });
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
@@ -291,9 +292,9 @@ Deno.serve(async (req: Request) => {
     if (body.cafe_id == null) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
-      p_name: typeof (body.cafe as Record<string, unknown> | undefined)?.name === "string" ? body.cafe.name : null,
-      p_phone: typeof (body.cafe as Record<string, unknown> | undefined)?.phone === "string" ? body.cafe.phone : null,
-      p_address: typeof (body.cafe as Record<string, unknown> | undefined)?.address === "string" ? body.cafe.address : null,
+      p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
+      p_phone: typeof cafeInput.phone === "string" ? cafeInput.phone : null,
+      p_address: typeof cafeInput.address === "string" ? cafeInput.address : null,
       p_territory_id: typeof body.territory_id === "string" ? body.territory_id : null
     });
     if (lookup.error) return json(req, 400, { error: "CRM_LOOKUP_FAILED", code: lookup.error.code });
@@ -323,9 +324,9 @@ Deno.serve(async (req: Request) => {
     if (body.cafe_id == null) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
-      p_name: typeof (body.cafe as Record<string, unknown> | undefined)?.name === "string" ? body.cafe.name : null,
-      p_phone: typeof (body.cafe as Record<string, unknown> | undefined)?.phone === "string" ? body.cafe.phone : null,
-      p_address: typeof (body.cafe as Record<string, unknown> | undefined)?.address === "string" ? body.cafe.address : null,
+      p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
+      p_phone: typeof cafeInput.phone === "string" ? cafeInput.phone : null,
+      p_address: typeof cafeInput.address === "string" ? cafeInput.address : null,
       p_territory_id: typeof body.territory_id === "string" ? body.territory_id : null
     });
     if (lookup.error) return json(req, 400, { error: "CRM_LOOKUP_FAILED", code: lookup.error.code });
