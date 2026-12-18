@@ -341,6 +341,8 @@ function createCrmWorkspace(content, module, results) {
     return {year:p.year||"",month:p.month||"",day:p.day||"",label:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric"}).format(d)};
   };
   const territoryFor = r => { const cafe=cafes.find(c=>c.id===r.cafe_id); return territories.find(t=>t.id===r.territory_id || t.id===cafe?.territory_id) || null; };
+  const territoryNameFor = r => r.territory_name_snapshot || territoryFor(r)?.name || r.neighborhood_snapshot || cafes.find(c=>c.id===r.cafe_id)?.neighborhood || "محدوده ثبت‌نشده";
+  const boundaryFor = (r,side) => r[side+"_boundary_snapshot"] || territoryFor(r)?.[side+"_boundary"] || null;
   const reportDateKey = r => {
     const d=new Date(r.created_at||r.visit_date||0);
     return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
@@ -383,19 +385,17 @@ function createCrmWorkspace(content, module, results) {
     historyBody.append(back,make("h5","","ماه "+group.month+" "+group.year));
     const days=new Map();
     group.reports.forEach(r=>{
-      const key=reportDateKey(r);
-      if(!days.has(key)) days.set(key,[]);
-      days.get(key).push(r);
+      const dateKey=reportDateKey(r), area=territoryNameFor(r), key=dateKey+"|"+area;
+      if(!days.has(key)) days.set(key,{dateKey,area,reports:[]});
+      days.get(key).reports.push(r);
     });
     const grid=make("div","history-choice-grid");
-    [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,rows])=>{
-      const t=territoryFor(rows[0]);
-      const area=t?.name||rows[0].territory_name_snapshot||rows[0].neighborhood_snapshot||"محدوده ثبت‌نشده";
-      const date=jalali(rows[0].created_at||rows[0].visit_date);
+    [...days.entries()].sort((a,b)=>b[1].dateKey.localeCompare(a[1].dateKey)||a[1].area.localeCompare(b[1].area,"fa")).forEach(([key,g])=>{
+      const date=jalali(g.reports[0].finalized_at||g.reports[0].created_at||g.reports[0].visit_date);
       const btn=make("button","history-choice history-day-choice");
       btn.type="button";
-      btn.append(make("b","","روز "+date.day+" "+date.month),make("small","",area+" • "+rows.length+" کافه"));
-      btn.addEventListener("click",()=>showHistoryDay(rows,key,area,monthKey,group));
+      btn.append(make("b","","روز "+date.day+" "+date.month),make("small","",g.area+" • "+g.reports.length+" کافه"));
+      btn.addEventListener("click",()=>showHistoryDay(g.reports,g.dateKey,g.area,monthKey,group));
       grid.append(btn);
     });
     historyBody.append(grid);
@@ -404,12 +404,13 @@ function createCrmWorkspace(content, module, results) {
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به روزها");
     back.type="button";back.addEventListener("click",()=>showHistoryDays(monthKey,group));
-    const territory=territoryFor(rows[0]);
-    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].created_at||rows[0].visit_date).label));
+    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].finalized_at||rows[0].created_at||rows[0].visit_date).label));
     const bounds=make("div","history-territory");
     bounds.append(make("b","","محدوده: "+area));
-    bounds.append(make("p","",["شمال: "+(territory?.north_boundary||"—"),"جنوب: "+(territory?.south_boundary||"—"),"شرق: "+(territory?.east_boundary||"—"),"غرب: "+(territory?.west_boundary||"—")].join("  |  ")));
-    bounds.append(make("small","muted","توجه: چون نسخه فعلی گزارش، محدوده را به‌صورت تاریخی ذخیره نکرده، این مرزها از پرونده فعلی کافه خوانده می‌شوند."));
+    const sides=["north","south","east","west"];
+    const labels={north:"شمال",south:"جنوب",east:"شرق",west:"غرب"};
+    bounds.append(make("p","",sides.map(side=>labels[side]+": "+(boundaryFor(rows[0],side)||"ثبت نشده")).join("  |  ")));
+    if(!rows[0].territory_name_snapshot) bounds.append(make("small","muted","مرزهای تاریخی این گزارش در ساختار فعلی ذخیره نشده‌اند؛ پس از تکمیل مهاجرت CRM، مرزها برای گزارش‌های جدید ثابت می‌مانند."));
     historyBody.append(bounds);
     const list=make("div","history-cafe-list");
     rows.slice().sort((x,y)=>String(x.cafe_name_snapshot||"").localeCompare(String(y.cafe_name_snapshot||""),"fa")).forEach(r=>{
@@ -440,6 +441,8 @@ function createCrmWorkspace(content, module, results) {
     profileCard.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • تماس: "+(contact?.phone||profile.phone||"ثبت نشده")));
     profileCard.append(make("p","", "آدرس: "+(profile.address||"ثبت نشده")+" • مصرف ماهانه: "+(profile.monthly_consumption_kg??"—")+" کیلو"));
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
+    const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
+    profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
     reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
@@ -701,6 +704,7 @@ function createCrmWorkspace(content, module, results) {
         cooperation_status:r.cooperation.value,
         cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
         cafe_grade:r.cafeGrade.value||null,
+        no_cooperation_followup_days:r.cooperation.value==="unsuccessful" ? Number(r.noCooperationDelay.value||30) : null,
         follow_up_at:r.followupDate.value ? new Date(r.followupDate.value).toISOString() : null
       },
       followup:r.followupDate.value ? {
