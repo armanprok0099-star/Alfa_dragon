@@ -957,6 +957,55 @@ function createProductsWorkspace(content, module, results) {
   });
   section.append(form);
   content.append(section);
+
+  const priceRows=Array.isArray(priceResult?.rows)?priceResult.rows:[];
+  const priceSection=make("section","operational-workspace");
+  priceSection.append(make("h3","","ثبت قیمت اولیه محصول"));
+  priceSection.append(make("p","message","این فرم فقط قیمت اولیه با ترکیب جدیدِ محصول/برچسب/واحد/ارز را ثبت می‌کند. جایگزینی قیمت جاری تا زمان فراهم شدن عملیات اتمیکِ حفظ تاریخچه غیرفعال است."));
+  if(!products.length){
+    priceSection.append(make("p","empty-state","برای ثبت قیمت ابتدا یک محصول ایجاد کن."));
+  }else{
+    const pf=make("form","operational-form"), pfv={};
+    const pfield=(key,label,type="text",opts=null,required=false)=>{
+      const w=make("label","form-field");w.append(make("span","",label));let el;
+      if(opts){el=make("select","");el.append(new Option("انتخاب…",""));opts.forEach(([v,l])=>el.append(new Option(l,v)));}
+      else{el=make("input","");el.type=type;}
+      el.name=key;el.required=required;if(type==="number"){el.min="0";el.step="any";}
+      if(type==="date")el.value=new Date().toISOString().slice(0,10);
+      w.append(el);pf.append(w);pfv[key]=el;
+    };
+    pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
+    pfield("price_label","عنوان قیمت","text",null,true);
+    pfield("unit","واحد","text",[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]],true);
+    pfield("currency","ارز","text",[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]],true);
+    pfield("price","قیمت","number",null,true);
+    pfield("effective_from","شروع اعتبار","date",null,true);
+    pfield("notes","توضیحات","text");
+    const pm=make("p","message",""), pp=make("pre","operational-preview hidden","");
+    const pr=make("button","ghost","پیش‌نمایش قیمت");pr.type="submit";
+    const pc=make("button","primary","تأیید نهایی و ثبت قیمت");pc.type="button";pc.disabled=true;
+    pf.append(pr,pm,pp,pc);let pricePending=null;
+    pf.addEventListener("submit",e=>{
+      e.preventDefault();
+      const record={organization_id:orgId,product_id:pfv.product_id.value,price_label:pfv.price_label.value.trim(),unit:pfv.unit.value,currency:pfv.currency.value,price:Number(pfv.price.value),effective_from:pfv.effective_from.value,is_current:true,notes:pfv.notes.value.trim()||null};
+      if(!record.product_id||!record.price_label||!record.unit||!record.currency||!pfv.price.value||!record.effective_from||!Number.isFinite(record.price)||record.price<0){pm.textContent="همه فیلدهای الزامی را با مقدار معتبر تکمیل کن.";return;}
+      const duplicate=priceRows.some(x=>x.product_id===record.product_id&&x.price_label===record.price_label&&x.unit===record.unit&&(x.currency||"")===record.currency&&x.is_current);
+      if(duplicate){pm.textContent="برای این ترکیب محصول/عنوان/واحد/ارز قیمت جاری وجود دارد. تغییر قیمت جاری فعلاً برای حفظ تاریخچه غیرفعال است.";return;}
+      pricePending=record;pp.textContent=JSON.stringify(record,null,2);pp.classList.remove("hidden");pc.disabled=false;pm.textContent="پیش‌نمایش آماده است؛ هنوز ذخیره نشده است.";
+    });
+    pc.addEventListener("click",async()=>{
+      if(!pricePending)return;pc.disabled=true;pr.disabled=true;pm.textContent="در حال ثبت و بازخوانی قیمت…";
+      try{
+        const saved=await api({action:"write",module_key:module.module_key,table:"product_price_versions",operation:"insert",record:pricePending,confirm_final_write:true});
+        const id=saved.data?.id;if(!id)throw new Error("شناسه قیمت برنگشت.");
+        const check=await api({action:"read",module_key:module.module_key,table:"product_price_versions",filters:{id},limit:1});
+        if(!check.rows?.length)throw new Error("بازخوانی قیمت تأیید نشد.");
+        pm.textContent="قیمت ثبت و بازخوانی شد.";await openModule(module);
+      }catch(err){pm.textContent="ثبت قیمت ناموفق بود: "+err.message;pc.disabled=false;pr.disabled=false;}
+    });
+    priceSection.append(pf);
+  }
+  content.append(priceSection);
 }
 
 
