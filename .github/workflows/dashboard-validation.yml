@@ -16,13 +16,13 @@ jobs:
           node-version: 22
       - name: Check dashboard JavaScript syntax
         run: node --input-type=module --check < public/app.js
-      - name: Verify PWA and security files
+      - name: Verify GitHub Pages PWA and security files
         shell: bash
         run: |
+          set -e
           test -s public/index.html
           test -s public/styles.css
           test -s public/manifest.webmanifest
           test -s public/sw.js
           test -s public/_headers
-          test -s netlify.toml
           grep -q 'verify_jwt' docs/architecture-status-fa.md || true
