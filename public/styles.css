@@ -237,3 +237,14 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 .workflow-link{border:1px solid #8f795066;border-radius:999px;background:#ffffff08;color:#dfd2bd;padding:7px 12px;font:inherit;font-size:11px;cursor:pointer}
 .workflow-link:hover{background:#c8ad7818;border-color:#c8ad78}
 @media(max-width:600px){.specialized-flow{padding:14px;border-radius:16px}.specialized-flow-grid{grid-template-columns:1fr}.specialized-flow-title{font-size:17px}.specialized-flow-purpose{font-size:12px}}
+
+
+.operational-workspace{margin:18px 0;padding:18px;border:1px solid rgba(185,170,145,.24);border-radius:18px;background:rgba(20,21,22,.72);direction:rtl}
+.operational-workspace h3{margin:0 0 10px;color:#e8dfd1;font-size:1.05rem}
+.operational-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.operational-form .form-field{display:flex;flex-direction:column;gap:6px;color:#c9c1b6;font-size:.88rem}
+.operational-form input,.operational-form select,.operational-form textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(190,180,160,.25);border-radius:10px;background:#171819;color:#f2eee7;font:inherit}
+.operational-form textarea{min-height:88px;resize:vertical}
+.operational-form button,.operational-form .message,.operational-preview{grid-column:1/-1}
+.operational-preview{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:1px solid rgba(190,180,160,.22);border-radius:12px;background:#111314;color:#e9dfd0;line-height:1.8}
+@media(max-width:620px){.operational-form{grid-template-columns:1fr}.operational-form button{width:100%}}
