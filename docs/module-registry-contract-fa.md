@@ -48,4 +48,4 @@
 - بازیابی خودکار ممنوع است؛ فقط پس از اعتبارسنجی manifest/hash، پیش‌نمایش دامنهٔ بازیابی و تأیید صریح.
 
 ## مرز انتشار
-این قرارداد و migration در شاخهٔ آزمایشی آمادهٔ بازبینی‌اند. migration علاوه بر کلید صحنه، `command_center.section_key` را نیز در هر سه workflow ریشه به `smart` تغییر می‌دهد. اعمال migration روی دیتابیس زنده و جایگزینی Edge Functionهای فعال، انتشار production محسوب می‌شود و تا تأیید نهاییِ preview تغییرات انجام نمی‌شود.
+این قرارداد و migration در شاخهٔ آزمایشی آمادهٔ بازبینی‌اند. migration علاوه بر کلید صحنه، `ui_shell.command_center.section_key` را نیز در هر سه workflow ریشه به `smart` تغییر می‌دهد. اعمال migration روی دیتابیس زنده و جایگزینی Edge Functionهای فعال، انتشار production محسوب می‌شود و تا تأیید نهاییِ preview تغییرات انجام نمی‌شود.

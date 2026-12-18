@@ -44,7 +44,7 @@ set workflow = jsonb_set(
     ),
     true
   ),
-  '{command_center,section_key}',
+  '{ui_shell,command_center,section_key}',
   to_jsonb('smart'::text),
   true
 ),
@@ -52,7 +52,7 @@ workflow_version = workflow_version + 1
 where module_key in ('taj','alfa','growth')
   and (
     (workflow #> '{ui_shell,panel_visuals}') ? 'smart_command'
-    or workflow #>> '{command_center,section_key}' = 'smart_command'
+    or workflow #>> '{ui_shell,command_center,section_key}' = 'smart_command'
   );
 
 update public.dashboard_workflows
@@ -89,7 +89,7 @@ begin
   if exists (
     select 1 from public.dashboard_workflows
     where (workflow #> '{ui_shell,panel_visuals}') ? 'smart_command'
-       or workflow #>> '{command_center,section_key}' = 'smart_command'
+       or workflow #>> '{ui_shell,command_center,section_key}' = 'smart_command'
        or workflow #>> '{operational_contract,mode}' = 'cross_module_smart_command'
   ) then
     raise exception 'LEGACY_SMART_WORKFLOW_REFERENCE_REMAINS';
