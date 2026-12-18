@@ -166,6 +166,39 @@ const MODULE_ART = {
   priorities:["linear-gradient(145deg,#4b3b56,#a38ab7)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="34" fill="none" stroke="#f1e8f7" stroke-width="8"/><circle cx="48" cy="48" r="21" fill="none" stroke="#f1e8f7" stroke-width="6"/><circle cx="48" cy="48" r="7" fill="#f1e8f7"/></svg>'],
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
+const MODULE_PHOTOS = {
+  taj:"https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=480&h=480&q=78",
+  alfa:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=480&h=480&q=78",
+  growth:"https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=480&h=480&q=78",
+  smart:"https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=480&h=480&q=78",
+  crm:"https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=480&h=480&q=78",
+  history:"https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=480&h=480&q=78",
+  newvisit:"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=480&h=480&q=78",
+  products:"https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=480&h=480&q=78",
+  sales:"https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=480&h=480&q=78",
+  missions:"https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=480&h=480&q=78",
+  reports:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&h=480&q=78",
+  accounts:"https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=480&h=480&q=78",
+  opportunities:"https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=480&h=480&q=78",
+  requirements:"https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=480&h=480&q=78",
+  evidence:"https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=480&h=480&q=78",
+  suppliers:"https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=480&h=480&q=78",
+  quotes:"https://images.unsplash.com/photo-1554224154-22dec7ec8818?auto=format&fit=crop&w=480&h=480&q=78",
+  proposals:"https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=480&h=480&q=78",
+  followups:"https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=480&h=480&q=78",
+  analytics:"https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=480&h=480&q=78",
+  health:"https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=480&h=480&q=78",
+  fitness:"https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=480&h=480&q=78",
+  routine:"https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=480&h=480&q=78",
+  finance:"https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=480&h=480&q=78",
+  learning:"https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=480&h=480&q=78",
+  habits:"https://images.unsplash.com/photo-1499209974431-9dddcece7f88?auto=format&fit=crop&w=480&h=480&q=78",
+  overview:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&h=480&q=78",
+  cross_analysis:"https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=480&h=480&q=78",
+  risks:"https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=480&h=480&q=78",
+  priorities:"https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=480&h=480&q=78",
+  default:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=480&h=480&q=78"
+};
 function moduleArt(module) {
   const key = module.module_key.split(".").pop().toLowerCase();
   const match = Object.keys(MODULE_ART).find(k=>key===k||key.includes(k));
@@ -178,16 +211,21 @@ function moduleArt(module) {
     "linear-gradient(145deg,#303238,#666a70)"
   ];
   const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
-  return [palettes[score%palettes.length],art[1]];
+  const photo = MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
+  return [palettes[score%palettes.length],art[1],photo];
 }
 function makeModuleCircle(module, root=false) {
-  const [gradient,svg] = moduleArt(module);
+  const [gradient,svg,photo] = moduleArt(module);
   const button = make("button", root ? "module-orbit-circle root-orbit" : "module-orbit-circle child-orbit");
   button.type = "button";
   button.style.setProperty("--orbit-art", gradient);
   const img=make("img","orbit-art-img");
   img.alt="";
-  img.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+  img.dataset.fallback="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+  img.onerror=()=>{img.onerror=null;img.src=img.dataset.fallback;};
+  img.loading="lazy";
+  img.decoding="async";
+  img.src=photo;
   const key=module.module_key.split(".").pop().toLowerCase();
   const markers={taj:"☕",alfa:"◇",growth:"✦",smart:"⌘",crm:"◎",products:"◈",sales:"↗",missions:"⌖",reports:"▤",accounts:"⌂",opportunities:"◇",requirements:"◌",evidence:"▧",suppliers:"⇄",quotes:"◈",proposals:"✧",followups:"↻",analytics:"⌁",health:"♡",fitness:"✚",routine:"◷",finance:"◉",learning:"⌑",habits:"✦",overview:"◉",cross_analysis:"⟷",risks:"△",priorities:"◎"};
   const marker=markers[key]||"✧";
