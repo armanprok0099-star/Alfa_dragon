@@ -94,7 +94,8 @@ async function runQuickCommand(raw) {
     if (action === "home") {
       state.requestId++;
       $("module-panel").classList.add("hidden");
-      $("root-grid").classList.remove("hidden");
+      $("root-grid").classList.remove("hidden","root-focused");
+      $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
       result.textContent = "داشبورد اصلی باز شد.";
       return;
@@ -808,7 +809,7 @@ async function openModule(module) {
     if (parent) renderModules(parent);
     else {
       $("module-panel").classList.add("hidden");
-      $("root-grid").classList.remove("hidden","selected-root-view");
+      $("root-grid").classList.remove("hidden","selected-root-view","root-focused");
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
