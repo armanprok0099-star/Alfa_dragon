@@ -207,18 +207,54 @@ function renderRoots() {
 }
 
 function orbitCoordinates(count) {
-  const points = [];
-  const firstRing = Math.min(count, 8);
-  const secondRing = Math.max(0, count - firstRing);
-  for (let i=0;i<firstRing;i++) {
-    const angle = (-Math.PI/2) + (2*Math.PI*i/firstRing);
-    points.push({x:50 + Math.cos(angle)*39,y:50 + Math.sin(angle)*39});
-  }
-  for (let i=0;i<secondRing;i++) {
-    const angle = (-Math.PI/2) + (2*Math.PI*i/secondRing);
-    points.push({x:50 + Math.cos(angle)*48,y:50 + Math.sin(angle)*48});
-  }
-  return points;
+  const anchors = [
+    {x:25,y:25},  // north-west
+    {x:75,y:25},  // north-east
+    {x:25,y:75},  // south-west
+    {x:75,y:75}   // south-east
+  ];
+  return Array.from({length:count},(_,i)=>{
+    const slot=i%4, ring=Math.floor(i/4), anchor=anchors[slot];
+    const spread=ring*8;
+    return {
+      x:Math.max(12,Math.min(88,anchor.x+(anchor.x<50?-spread:spread))),
+      y:Math.max(12,Math.min(88,anchor.y+(anchor.y<50?-spread:spread)))
+    };
+  });
+}
+function animateOrbitIn(button,x,y,delay=0) {
+  button.style.setProperty("--orbit-x",x+"%");
+  button.style.setProperty("--orbit-y",y+"%");
+  button.style.left="50%";
+  button.style.top="50%";
+  button.style.opacity="0";
+  button.animate([
+    {left:"50%",top:"50%",opacity:0,transform:"translate(-50%,-50%) scale(.22)"},
+    {left:x+"%",top:y+"%",opacity:1,transform:"translate(-50%,-50%) scale(1.045)",offset:.82},
+    {left:x+"%",top:y+"%",opacity:1,transform:"translate(-50%,-50%) scale(1)"}
+  ],{duration:760,delay,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"});
+}
+function moveSelectedToCenter(source,render) {
+  if(!source){render();return;}
+  const from=source.getBoundingClientRect();
+  const clone=source.cloneNode(true);
+  clone.removeAttribute("id");
+  Object.assign(clone.style,{
+    position:"fixed",left:from.left+"px",top:from.top+"px",
+    width:from.width+"px",height:from.height+"px",margin:"0",
+    zIndex:"1000",pointerEvents:"none",transform:"none"
+  });
+  document.body.append(clone);
+  render();
+  requestAnimationFrame(()=>{
+    const target=document.querySelector("#root-grid .orbit-center-node");
+    if(!target){clone.remove();return;}
+    const to=target.getBoundingClientRect();
+    clone.animate([
+      {left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",opacity:1},
+      {left:to.left+"px",top:to.top+"px",width:to.width+"px",height:to.height+"px",opacity:.18}
+    ],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>clone.remove();
+  });
 }
 
 function showRootChoices() {
@@ -232,10 +268,8 @@ function showRootChoices() {
   roots.forEach((root,i)=>{
     const button = makeModuleCircle(root,true);
     button.dataset.moduleKey = root.module_key;
-    button.style.setProperty("--orbit-x",positions[i].x+"%");
-    button.style.setProperty("--orbit-y",positions[i].y+"%");
-    button.style.setProperty("--orbit-delay",(i*65)+"ms");
-    button.addEventListener("click",()=>renderModules(root));
+    animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
+    button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
     grid.append(button);
   });
   const back = make("button","ghost orbit-nav-back","بازگشت");
@@ -261,12 +295,10 @@ function renderModules(module) {
   children.forEach((child,i)=>{
     const button = makeModuleCircle(child,false);
     button.dataset.moduleKey = child.module_key;
-    button.style.setProperty("--orbit-x",positions[i].x+"%");
-    button.style.setProperty("--orbit-y",positions[i].y+"%");
-    button.style.setProperty("--orbit-delay",(i*55)+"ms");
+    animateOrbitIn(button,positions[i].x,positions[i].y,i*55);
     button.addEventListener("click",()=>{
       const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
-      if (hasChildren) renderModules(child); else openModule(child);
+      if (hasChildren) moveSelectedToCenter(button,()=>renderModules(child)); else openModule(child);
     });
     grid.append(button);
   });
