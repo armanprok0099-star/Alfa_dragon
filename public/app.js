@@ -471,11 +471,17 @@ function createCrmWorkspace(content, module, results) {
     const reportCard=make("section","history-selected-report");
     reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
     const selectedArea=territoryFor(selected);
-    reportCard.append(make("p","", "محدوده: "+(selectedArea?.name||area)));
+    reportCard.append(make("p","", "محدوده: "+(territoryNameFor(selected)||selectedArea?.name||area)));
+    reportCard.append(make("p","", "نوع ویزیت: "+(selected.visit_type==="new"?"مشتری جدید":"مشتری قبلی")));
+    reportCard.append(make("p","", "مدیر هنگام ثبت: "+(selected.manager_name_snapshot||"ثبت نشده")+" • تماس: "+(selected.phone_snapshot||"ثبت نشده")));
+    reportCard.append(make("p","", "آدرس هنگام ثبت: "+(selected.address_snapshot||"ثبت نشده")));
+    reportCard.append(make("p","", "نیاز و لاین مصرفی: "+(selected.needs_snapshot||"ثبت نشده")));
+    reportCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||"ثبت نشده")));
     const reportBody=make("p","","");
     reportBody.textContent=selected.report_text||"شرح گزارش ثبت نشده است.";
     reportCard.append(reportBody);
-    reportCard.append(make("p","muted","وضعیت پیگیری: "+(selected.cooperation_status||"ثبت نشده")));
+    reportCard.append(make("p","muted","وضعیت پیگیری: "+(selected.cooperation_status||"ثبت نشده")+" • "+(selected.cooperation_status_note||"")));
+    if(selected.follow_up_at) reportCard.append(make("p","", "پیگیری بعدی: "+jalali(selected.follow_up_at).label));
     const edit=make("button","ghost history-edit-button","ویرایش گزارش");
     edit.type="button";
     const editPanel=make("section","history-edit-panel hidden");
@@ -488,6 +494,11 @@ function createCrmWorkspace(content, module, results) {
       {value:"unsuccessful",label:"عدم همکاری"}
     ]);
     editStatus.value=selected.cooperation_status||"negotiation";
+    let editGrade=null;
+    if("cafe_grade_snapshot" in selected){
+      editGrade=addField(editPanel,"سطح کافه","history_edit_grade","select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
+      editGrade.value=selected.cafe_grade_snapshot||"";
+    }
     const editNote=addField(editPanel,"یادداشت وضعیت / زمان پیگیری بعدی","history_edit_note","textarea");
     editNote.value=selected.cooperation_status_note||"";
     const previewEdit=make("button","ghost","پیش‌نمایش ویرایش");
@@ -497,7 +508,7 @@ function createCrmWorkspace(content, module, results) {
     confirmEdit.type="button";confirmEdit.disabled=true;
     const editMessage=make("p","message","");
     previewEdit.addEventListener("click",()=>{
-      editPreview.textContent="گزارش قبلی:\n"+(selected.report_text||"—")+"\n\nگزارش جدید:\n"+editText.value+"\n\nوضعیت جدید: "+editStatus.value+"\nیادداشت: "+editNote.value+"\n\nفقط همین گزارش ویرایش می‌شود؛ هیچ رکورد دیگری تغییر نمی‌کند.";
+      editPreview.textContent="گزارش قبلی:\n"+(selected.report_text||"—")+"\n\nگزارش جدید:\n"+editText.value+"\n\nوضعیت جدید: "+editStatus.value+"\nسطح کافه: "+(editGrade?.value||"بدون تغییر") +"\nیادداشت: "+editNote.value+"\n\nفقط همین گزارش ویرایش می‌شود؛ هیچ رکورد دیگری تغییر نمی‌کند.";
       editPreview.classList.remove("hidden");confirmEdit.disabled=false;
       editMessage.textContent="پیش‌نمایش آماده است. برای ذخیره باید دکمه تأیید نهایی را بزنی.";
     });
@@ -509,6 +520,7 @@ function createCrmWorkspace(content, module, results) {
         report_text:editText.value.trim(),
         cooperation_status:editStatus.value,
         cooperation_status_note:editNote.value.trim()||null,
+        ...(editGrade ? {cafe_grade_snapshot:editGrade.value||null} : {}),
         updated_at:new Date().toISOString(),
         updated_by:state.session?.user?.id
       }).eq("id",selected.id).eq("organization_id",orgId).select("id").single();
@@ -517,6 +529,7 @@ function createCrmWorkspace(content, module, results) {
         confirmEdit.disabled=false;previewEdit.disabled=false;return;
       }
       selected.report_text=editText.value.trim();selected.cooperation_status=editStatus.value;selected.cooperation_status_note=editNote.value.trim()||null;
+      if(editGrade) selected.cafe_grade_snapshot=editGrade.value||null;
       reportBody.textContent=selected.report_text;
       editMessage.textContent="ویرایش با موفقیت ذخیره شد.";
       edit.classList.add("hidden");
@@ -525,7 +538,7 @@ function createCrmWorkspace(content, module, results) {
     });
     edit.addEventListener("click",()=>{editPanel.classList.toggle("hidden");edit.scrollIntoView({behavior:"smooth",block:"center"});});
     editPanel.append(previewEdit,editPreview,confirmEdit,editMessage);
-    editPanel.prepend(editText,editStatus,editNote);
+    editPanel.prepend(editText,editStatus,...(editGrade?[editGrade]:[]),editNote);
     reportCard.append(edit,editPanel);
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
@@ -534,7 +547,7 @@ function createCrmWorkspace(content, module, results) {
     if(!timeline.length) olderNewer.append(make("p","empty-state","گزارش دیگری برای این کافه ثبت نشده است."));
     timeline.forEach(r=>{
       const item=make("article","history-timeline-item");
-      item.append(make("b","",jalali(r.created_at||r.visit_date).label),make("small","",territoryFor(r)?.name||"محدوده ثبت‌نشده"),make("p","",r.report_text||"بدون شرح"));
+      item.append(make("b","",jalali(r.finalized_at||r.created_at||r.visit_date).label),make("small","",territoryNameFor(r)),make("p","",r.report_text||"بدون شرح"));
       olderNewer.append(item);
     });
     historyBody.append(olderNewer);
