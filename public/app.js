@@ -853,6 +853,72 @@ function createCrmWorkspace(content, module, results) {
   content.append(section);
 }
 
+function renderSpecializedFlow(content, module, workflow) {
+  const flow = workflow.specialized_flow;
+  if (!flow || flow.contract_version !== "1.0.0") return;
+  const section = make("section", "specialized-flow");
+  const heading = make("div", "specialized-flow-heading");
+  heading.append(
+    make("div", "specialized-flow-kicker", "SPECIALIZED WORKFLOW"),
+    make("h3", "specialized-flow-title", "گردش‌کار تخصصی"),
+    make("p", "specialized-flow-purpose", safeText(flow.purpose))
+  );
+  section.append(heading);
+
+  const policyText = workflow.write_policy === "read_only"
+    ? "این زیرماژول فقط خواندنی است؛ هیچ تغییری در داده‌ها ثبت نمی‌شود."
+    : "سیاست ثبت تأییدمحور است؛ هر تغییر ابتدا پیش‌نمایش می‌شود و بدون تأیید نهایی ذخیره نخواهد شد.";
+  section.append(make("p", "specialized-flow-policy", policyText));
+
+  const stages = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
+  if (stages.length) {
+    const block = make("div", "specialized-flow-block");
+    block.append(make("h4", "", "مراحل اجرا"));
+    const list = make("ol", "specialized-flow-steps");
+    stages.forEach(stage => list.append(make("li", "", stage)));
+    block.append(list);
+    section.append(block);
+  }
+
+  const grid = make("div", "specialized-flow-grid");
+  const addListBlock = (title, items, className) => {
+    if (!Array.isArray(items) || !items.length) return;
+    const block = make("div", "specialized-flow-block " + (className || ""));
+    block.append(make("h4", "", title));
+    const list = make("ul", "specialized-flow-list");
+    items.forEach(item => list.append(make("li", "", item)));
+    block.append(list);
+    grid.append(block);
+  };
+  addListBlock("کنترل‌های تخصصی", flow.validation_rules, "is-validation");
+  addListBlock("خروجی‌های مورد انتظار", flow.outputs, "is-output");
+  if (grid.childElementCount) section.append(grid);
+
+  const related = Array.isArray(flow.related_modules) ? flow.related_modules : [];
+  if (related.length) {
+    const block = make("div", "specialized-flow-block specialized-flow-related");
+    block.append(make("h4", "", "ارتباط با زیرماژول‌های مرتبط"));
+    const links = make("div", "specialized-flow-links");
+    related.forEach(key => {
+      const target = state.modules.find(item => item.module_key === key && item.is_enabled);
+      if (!target || target.module_key === module.module_key) return;
+      const button = make("button", "workflow-link", target.title || key);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        const hasChildren = state.modules.some(item => item.parent_key === target.module_key && item.is_enabled);
+        if (hasChildren) renderModules(target);
+        else openModule(target);
+      });
+      links.append(button);
+    });
+    if (links.childElementCount) {
+      block.append(links);
+      section.append(block);
+    }
+  }
+  content.append(section);
+}
+
 async function openModule(module) {
   document.querySelector(".command-dock")?.classList.add("hidden");
   $("root-grid").classList.add("hidden");
@@ -881,10 +947,13 @@ async function openModule(module) {
     content.append(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
     return;
   }
-  $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • سیاست نوشتن: " + workflow.write_policy + " • فقط خواندن";
+  const policyLabel = workflow.write_policy === "read_only" ? "فقط خواندنی" : "ثبت با تأیید نهایی";
+  $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • سیاست: " + policyLabel;
+  renderSpecializedFlow(content, module, workflow);
+
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
   if (!sourceTables.length) {
-    content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است."));
+    content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
     return;
   }
   const requestId = ++state.requestId;
@@ -902,6 +971,7 @@ async function openModule(module) {
   }
   if (requestId !== state.requestId) return;
   content.replaceChildren(backButton);
+  renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
   const okCount = results.filter(x => !x.result.error).length;
   const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
