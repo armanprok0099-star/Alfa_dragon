@@ -144,9 +144,10 @@ Deno.serve(async (req) => {
   if(body.mode==="database"){
     const {data:snapshot,error:snapshotError}=await supabase.rpc("alfa_dragon_export_database_snapshot");
     if(snapshotError||!snapshot) throw snapshotError||new Error("Database snapshot RPC returned no data");
-    const publicTables=new Map<string,any[]>((snapshot.tables||[])
-      .filter((t:any)=>t.schema==="public")
-      .map((t:any)=>[t.table,Array.isArray(t.rows)?t.rows:[]]));
+    const publicTables=new Map<string,any[]>();
+    for(const table of snapshot.tables||[]){
+      if(table.schema==="public") publicTables.set(table.table,Array.isArray(table.rows)?table.rows:[]);
+    }
     const registryTables=["dashboard_config","dashboard_modules","dashboard_workflows"];
     const registryModules=publicTables.get("dashboard_modules")||[];
     const registryWorkflows=publicTables.get("dashboard_workflows")||[];
