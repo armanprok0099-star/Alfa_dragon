@@ -13,7 +13,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
+  id-token: write
 
 jobs:
   deploy_preview:
@@ -22,11 +22,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Deploy preview to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v2
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALFA_DRAGON }}
-          projectId: alfa-dragon
-          channelId: dragon-preview
-          expires: 30d
+          workload_identity_provider: projects/629005231224/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-firebase-hosting@alfa-dragon.iam.gserviceaccount.com
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy preview channel
+        run: firebase hosting:channel:deploy dragon-preview --expires 30d --project alfa-dragon --non-interactive
