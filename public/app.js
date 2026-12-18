@@ -304,59 +304,144 @@ function createCrmWorkspace(content, module, results) {
   meta.append(make("span", "", "گزارش نهایی: " + finalReports.length));
   section.append(meta);
 
-  // Section 1 — finalized report history, grouped by the persisted customer classification.
-  const history = make("section", "crm-history-panel");
-  history.append(make("h4", "", "۱. مشاهده گزارشات قبلی"));
-  const filterRow = make("div", "crm-history-filters");
-  const category = document.createElement("select");
-  category.append(new Option("همه دسته‌ها", "all"));
-  category.append(new Option("مشتریان فعال", "active"));
-  category.append(new Option("همکاری‌نشده / در مذاکره", "cooperation_pending"));
-  category.append(new Option("کافه‌های غیرفعال", "inactive"));
-  const month = document.createElement("select");
-  month.append(new Option("همه تاریخ‌ها", "all"));
-  const monthKeys = [...new Set(finalReports.map(r => String(r.created_at || "").slice(0, 7)).filter(Boolean))].sort().reverse();
-  for (const key of monthKeys) month.append(new Option(key, key));
-  filterRow.append(category, month);
-  history.append(filterRow);
-  const historyList = make("div", "crm-history-list");
-  history.append(historyList);
-  const bucketFor = cafe => cafe?.cooperation_status === "active" ? "active"
-    : cafe?.cooperation_status === "temporarily_paused" ? "inactive" : "cooperation_pending";
-  const renderHistory = () => {
-    historyList.replaceChildren();
-    const filtered = finalReports.filter(r => {
-      const cafe = cafes.find(c => c.id === r.cafe_id);
-      return (category.value === "all" || bucketFor(cafe) === category.value)
-        && (month.value === "all" || String(r.created_at || "").slice(0, 7) === month.value);
-    }).sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-    if (!filtered.length) {
-      historyList.append(make("p", "empty-state", "برای این دسته‌بندی و بازه، گزارش نهایی قابل‌نمایشی وجود ندارد."));
-      return;
-    }
-    for (const r of filtered) {
-      const cafe = cafes.find(c => c.id === r.cafe_id);
-      const card = make("article", "crm-history-item");
-      const top = make("div", "crm-history-item-head");
-      top.append(make("b", "", r.cafe_name_snapshot || cafe?.name || "کافه بدون نام"));
-      top.append(make("small", "", r.created_at ? new Date(r.created_at).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "تاریخ نامشخص"));
-      card.append(top);
-      const labels = {active:"مشتری فعال",negotiation:"در مذاکره",near_purchase:"نزدیک به خرید",temporarily_paused:"توقف موقت",unsuccessful:"همکاری ناموفق"};
-      card.append(make("small", "muted", labels[cafe?.cooperation_status || r.cooperation_status] || "وضعیت همکاری ثبت‌نشده"));
-      if (r.manager_name_snapshot) card.append(make("p", "muted", "مخاطب: " + r.manager_name_snapshot));
-      if (r.needs_snapshot) card.append(make("p", "", "نکته کلیدی: " + r.needs_snapshot));
-      card.append(make("p", "", r.report_text || "شرح گزارش ثبت نشده است."));
-      historyList.append(card);
-    }
+  // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
+  const history = make("section","crm-history-panel crm-history-navigation");
+  const historyHead = make("div","crm-history-heading");
+  historyHead.append(make("h4","","مشاهده سوابق گزارشات"));
+  historyHead.append(make("p","muted","سوابق به ترتیب ماه، روز و محدوده مرتب شده‌اند؛ شناسه‌های فنی نمایش داده نمی‌شوند."));
+  history.append(historyHead);
+  const historyBody = make("div","crm-history-body");
+  history.append(historyBody);
+  const jalali = value => {
+    if(!value) return {year:"نامشخص",month:"تاریخ نامشخص",day:"نامشخص",label:"تاریخ نامشخص"};
+    const d=new Date(value);
+    const parts=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric"}).formatToParts(d);
+    const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+    return {year:p.year||"",month:p.month||"",day:p.day||"",label:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric"}).format(d)};
   };
-  category.addEventListener("change", renderHistory);
-  month.addEventListener("change", renderHistory);
-  const historyRefresh = make("button", "ghost", "بازخوانی دوباره گزارشات");
-  historyRefresh.type = "button";
-  historyRefresh.addEventListener("click", () => openModule(module));
-  filterRow.append(historyRefresh);
-  renderHistory();
-  section.append(history);
+  const territoryFor = r => territories.find(t=>t.id===r.territory_id) || null;
+  const reportDateKey = r => {
+    const d=new Date(r.created_at||r.visit_date||0);
+    return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+  };
+  const primaryForHistory = id => contacts.find(c=>c.cafe_id===id&&c.is_primary)||contacts.find(c=>c.cafe_id===id);
+  const showHistoryHome = () => {
+    historyBody.replaceChildren();
+    const launch=make("button","history-launch-circle");
+    launch.type="button";
+    launch.append(make("span","history-launch-icon","◷"),make("b","","مشاهده سوابق گزارشات"),make("small","","ورود به آرشیو ویزیت‌ها"));
+    launch.addEventListener("click",showHistoryMonths);
+    historyBody.append(launch);
+  };
+  const showHistoryMonths = () => {
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت");
+    back.type="button"; back.addEventListener("click",showHistoryHome);
+    historyBody.append(back,make("h5","","انتخاب ماه"));
+    const groups=new Map();
+    for(const r of finalReports){
+      const j=jalali(r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      if(!groups.has(key)) groups.set(key,{year:j.year,month:j.month,reports:[]});
+      groups.get(key).reports.push(r);
+    }
+    const grid=make("div","history-choice-grid");
+    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
+      const btn=make("button","history-choice");
+      btn.type="button";
+      btn.append(make("b","","ماه "+g.month),make("small","",g.year+" • "+g.reports.length+" گزارش"));
+      btn.addEventListener("click",()=>showHistoryDays(key,g));
+      grid.append(btn);
+    });
+    if(!groups.size) grid.append(make("p","empty-state","هنوز گزارشی برای نمایش وجود ندارد."));
+    historyBody.append(grid);
+  };
+  const showHistoryDays = (monthKey,group) => {
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت به ماه‌ها");
+    back.type="button";back.addEventListener("click",showHistoryMonths);
+    historyBody.append(back,make("h5","","ماه "+group.month+" "+group.year));
+    const days=new Map();
+    group.reports.forEach(r=>{
+      const key=reportDateKey(r);
+      if(!days.has(key)) days.set(key,[]);
+      days.get(key).push(r);
+    });
+    const grid=make("div","history-choice-grid");
+    [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,rows])=>{
+      const t=territoryFor(rows[0]);
+      const area=t?.name||rows[0].territory_name_snapshot||rows[0].neighborhood_snapshot||"محدوده ثبت‌نشده";
+      const date=jalali(rows[0].created_at||rows[0].visit_date);
+      const btn=make("button","history-choice history-day-choice");
+      btn.type="button";
+      btn.append(make("b","","روز "+date.day+" "+date.month),make("small","",area+" • "+rows.length+" کافه"));
+      btn.addEventListener("click",()=>showHistoryDay(rows,key,area,monthKey,group));
+      grid.append(btn);
+    });
+    historyBody.append(grid);
+  };
+  const showHistoryDay = (rows,dateKey,area,monthKey,group) => {
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت به روزها");
+    back.type="button";back.addEventListener("click",()=>showHistoryDays(monthKey,group));
+    const territory=territoryFor(rows[0]);
+    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].created_at||rows[0].visit_date).label));
+    const bounds=make("div","history-territory");
+    bounds.append(make("b","","محدوده: "+area));
+    bounds.append(make("p","",["شمال: "+(territory?.north_boundary||"—"),"جنوب: "+(territory?.south_boundary||"—"),"شرق: "+(territory?.east_boundary||"—"),"غرب: "+(territory?.west_boundary||"—")].join("  |  ")));
+    historyBody.append(bounds);
+    const list=make("div","history-cafe-list");
+    rows.slice().sort((x,y)=>String(x.cafe_name_snapshot||"").localeCompare(String(y.cafe_name_snapshot||""),"fa")).forEach(r=>{
+      const cafe=cafes.find(c=>c.id===r.cafe_id);
+      const contact=primaryForHistory(r.cafe_id);
+      const btn=make("button","history-cafe-choice");
+      btn.type="button";
+      btn.append(make("b","",r.cafe_name_snapshot||cafe?.name||"کافه بدون نام"),make("small","",contact?.full_name||r.manager_name_snapshot||"مدیر ثبت نشده"));
+      btn.addEventListener("click",()=>showHistoryCafe(cafe,r,rows,dateKey,area,monthKey,group));
+      list.append(btn);
+    });
+    historyBody.append(list);
+  };
+  const showHistoryCafe = async (cafe,selected,dayRows,dateKey,area,monthKey,group) => {
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت به فهرست کافه‌ها");
+    back.type="button";back.addEventListener("click",()=>showHistoryDay(dayRows,dateKey,area,monthKey,group));
+    historyBody.append(back,make("h5","","پروفایل کافه و گزارش ویزیت"));
+    if(!cafe){historyBody.append(make("p","empty-state","پروفایل این کافه در داده‌های قابل‌دسترسی پیدا نشد."));return;}
+    let profile=cafe, reports=finalReports.filter(r=>r.cafe_id===cafe.id);
+    try{
+      const detail=await api({action:"crm_profile_history",module_key:"taj.crm",organization_id:orgId,cafe_id:cafe.id});
+      profile=detail.cafe||cafe; reports=detail.reports||reports;
+    }catch(error){historyBody.append(make("p","message","دریافت تاریخچه کامل ممکن نشد؛ گزارش‌های بارگذاری‌شده نمایش داده می‌شوند. "+error.message));}
+    const contact=primaryForHistory(cafe.id);
+    const profileCard=make("section","history-profile-card");
+    profileCard.append(make("h6","",profile.name||cafe.name));
+    profileCard.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • تماس: "+(contact?.phone||profile.phone||"ثبت نشده")));
+    profileCard.append(make("p","", "آدرس: "+(profile.address||"ثبت نشده")+" • مصرف ماهانه: "+(profile.monthly_consumption_kg??"—")+" کیلو"));
+    profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
+    historyBody.append(profileCard);
+    const reportCard=make("section","history-selected-report");
+    reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
+    const selectedArea=territoryFor(selected);
+    reportCard.append(make("p","", "محدوده: "+(selectedArea?.name||area)));
+    reportCard.append(make("p","",selected.report_text||"شرح گزارش ثبت نشده است."));
+    reportCard.append(make("p","muted","وضعیت پیگیری: "+(selected.cooperation_status||"ثبت نشده")));
+    const edit=make("button","ghost history-edit-button","ویرایش گزارش");
+    edit.type="button";
+    edit.addEventListener("click",()=>showMessage("ویرایش امن سوابق هنوز به عملیات اختصاصی و کنترل‌شدهٔ ویرایش در API نیاز دارد؛ در این نسخه هیچ داده‌ای تغییر نمی‌کند."));
+    reportCard.append(edit);
+    historyBody.append(reportCard);
+    const olderNewer=make("section","history-timeline");
+    olderNewer.append(make("h6","","سوابق دیگر همین کافه"));
+    const timeline=reports.filter(r=>r.id!==selected.id).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    if(!timeline.length) olderNewer.append(make("p","empty-state","گزارش دیگری برای این کافه ثبت نشده است."));
+    timeline.forEach(r=>{
+      const item=make("article","history-timeline-item");
+      item.append(make("b","",jalali(r.created_at||r.visit_date).label),make("small","",territoryFor(r)?.name||"محدوده ثبت‌نشده"),make("p","",r.report_text||"بدون شرح"));
+      olderNewer.append(item);
+    });
+    historyBody.append(olderNewer);
+  };
+  showHistoryHome();
 
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
