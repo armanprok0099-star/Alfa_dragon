@@ -858,7 +858,8 @@ function createProductsWorkspace(content, module, results) {
   const productResult = results.find(item => item.table === "products")?.result;
   const priceResult = results.find(item => item.table === "product_price_versions")?.result;
   const products = Array.isArray(productResult?.rows) ? productResult.rows : [];
-  const orgIds = [...new Set(products.map(row => row.organization_id).filter(Boolean))];
+  const organizations = results.find(item => item.table === "organizations")?.result?.rows || [];
+  const orgIds = [...new Set(organizations.map(row => row.id).filter(Boolean))];
   const section = make("section", "operational-workspace");
   section.append(make("h3", "", "مدیریت محصولات — ثبت محصول جدید"));
   section.append(make("p", "message", "فرم فقط پیش‌نویس محلی می‌سازد. تا پیش‌نمایش و فشردن دکمه تأیید نهایی، هیچ داده‌ای در پایگاه ثبت نمی‌شود."));
