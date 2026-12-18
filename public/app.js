@@ -642,11 +642,13 @@ function createCrmWorkspace(content, module, results) {
     const noCooperationDelay = addField(reportBox,"فاصله پیگیری بعدی در صورت عدم همکاری","no_cooperation_delay_"+i,"select",false,[
       {value:"30",label:"۱ ماه • ۳۰ روز"},{value:"90",label:"۳ ماه • ۹۰ روز"},{value:"180",label:"۶ ماه • ۱۸۰ روز"}
     ]);
-    noCooperationDelay.classList.add("crm-no-cooperation-delay");
+    noCooperationDelay.classList.add("crm-no-cooperation-delay","hidden");
     noCooperationDelay.disabled = true;
     cooperation.addEventListener("change",()=>{
       const inactive=cooperation.value==="unsuccessful";
       noCooperationDelay.disabled=!inactive;
+      noCooperationDelay.classList.toggle("hidden",!inactive);
+      if(inactive&&!noCooperationDelay.value) noCooperationDelay.value="30";
       if(inactive&&!followupDate.value){
         const d=new Date();d.setDate(d.getDate()+Number(noCooperationDelay.value||30));
         const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
