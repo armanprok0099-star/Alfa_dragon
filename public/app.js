@@ -1374,7 +1374,7 @@ async function openModule(module) {
   );
   content.append(summary);
   if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
-  else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) createProductsWorkspace(content, module, results);
+  else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
