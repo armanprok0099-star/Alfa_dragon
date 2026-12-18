@@ -1,0 +1,30 @@
+name: Validate ALFA DRAGON backend
+on:
+  push:
+    branches:
+      - feature/dragon-pwa-no-cloudflare
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-backend.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check authenticated API and backup worker
+        run: deno check supabase/functions/alfa-dragon-api/index.ts supabase/functions/alfa-dragon-backup/index.ts
