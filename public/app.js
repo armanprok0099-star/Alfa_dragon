@@ -162,6 +162,7 @@ function renderRoots() {
   grid.append(make("div","orbit-center","ALFA"));
   roots.forEach((root,i)=>{
     const button=makeModuleCircle(root,true);
+    button.dataset.moduleKey=root.module_key;
     button.style.setProperty("--orbit-index",i);
     button.addEventListener("click",()=>renderModules(root));
     grid.append(button);
@@ -170,7 +171,9 @@ function renderRoots() {
 
 function renderModules(root) {
   state.requestId++;
-  $("root-grid").classList.add("hidden");
+  $("root-grid").classList.remove("hidden");
+  $("root-grid").classList.add("root-focused");
+  $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>{\n    const selected=el.dataset.moduleKey===root.module_key;\n    el.classList.toggle("orbit-selected",selected);\n    el.classList.toggle("orbit-muted",!selected);\n  });
   $("module-panel").classList.remove("hidden");
   $("module-title").textContent = root.title || root.module_key;
   $("module-subtitle").textContent = "برای ورود، دایرهٔ هر بخش را لمس کن.";
@@ -184,6 +187,8 @@ function renderModules(root) {
       if(parent) renderModules(parent);
     } else {
       $("module-panel").classList.add("hidden");
+      $("root-grid").classList.remove("root-focused");
+      $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
       $("root-grid").classList.remove("hidden");
       $("root-grid").scrollIntoView({behavior:"smooth",block:"start"});
     }
