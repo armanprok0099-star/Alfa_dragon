@@ -456,7 +456,6 @@ function createCrmWorkspace(content, module, results) {
     reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
     const selectedArea=territoryFor(selected);
     reportCard.append(make("p","", "محدوده: "+(selectedArea?.name||area)));
-    reportCard.append(make("p","",selected.report_text||"شرح گزارش ثبت نشده است."));
     const reportBody=make("p","","");
     reportBody.textContent=selected.report_text||"شرح گزارش ثبت نشده است.";
     reportCard.append(reportBody);
