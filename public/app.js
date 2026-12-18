@@ -691,6 +691,8 @@ function createCrmWorkspace(content, module, results) {
 }
 
 async function openModule(module) {
+  $("root-grid").classList.add("hidden");
+  $("module-panel").classList.remove("hidden");
   const content = $("module-content");
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
@@ -704,6 +706,7 @@ async function openModule(module) {
     if (parent) renderModules(parent);
     else {
       $("module-panel").classList.add("hidden");
+      $("root-grid").classList.remove("hidden");
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
