@@ -327,7 +327,7 @@ function createCrmWorkspace(content, module, results) {
   const cafes = tables.cafes || [];
   const contacts = tables.customer_contacts || [];
   const allReports = tables.visit_reports || [];
-  const finalReports = (tables.taj_crm_visit_reports_default || allReports.filter(r => r.status === "final"))
+  const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
   const neighborhoods = tables.taj_neighborhood_catalog || [];
   const territories = tables.territories || [];
@@ -368,7 +368,7 @@ function createCrmWorkspace(content, module, results) {
   const territoryNameFor = r => r.territory_name_snapshot || territoryFor(r)?.name || r.neighborhood_snapshot || cafes.find(c=>c.id===r.cafe_id)?.neighborhood || "محدوده ثبت‌نشده";
   const boundaryFor = (r,side) => r[side+"_boundary_snapshot"] || territoryFor(r)?.[side+"_boundary"] || null;
   const reportDateKey = r => {
-    const d=new Date(r.created_at||r.visit_date||0);
+    const d=new Date(r.finalized_at||r.created_at||r.visit_date||0);
     return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
   };
   const primaryForHistory = id => contacts.find(c=>c.cafe_id===id&&c.is_primary)||contacts.find(c=>c.cafe_id===id);
@@ -387,12 +387,12 @@ function createCrmWorkspace(content, module, results) {
     historyBody.append(back,make("h5","","انتخاب ماه"));
     const groups=new Map();
     for(const r of finalReports){
-      const j=jalali(r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
       if(!groups.has(key)) groups.set(key,{year:j.year,month:j.month,reports:[]});
       groups.get(key).reports.push(r);
     }
     const grid=make("div","history-choice-grid");
-    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
+    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
       const btn=make("button","history-choice");
       btn.type="button";
       btn.append(make("b","","ماه "+g.month),make("small","",g.year+" • "+g.reports.length+" گزارش"));
