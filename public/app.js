@@ -182,6 +182,7 @@ function renderRoots() {
   const roots = rootModules(), grid = $("root-grid");
   grid.replaceChildren();
   grid.className = "root-grid orbit-root-grid";
+  grid.classList.remove("hidden","selected-root-view");
   grid.append(make("div","orbit-center","ALFA"));
   roots.forEach((root,i)=>{
     const button=makeModuleCircle(root,true);
@@ -222,6 +223,10 @@ function renderModules(root) {
   });
   content.append(back);
   const children=state.modules.filter(m=>m.parent_key===root.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
+  for(const circle of $("root-grid").querySelectorAll(".root-orbit")) {
+    const isActive=circle.querySelector(".orbit-code")?.textContent===root.module_key.toUpperCase();
+    circle.classList.toggle("active",isActive);
+  }
   if(!children.length){openModule(root);return;}
   const orbit=make("div","module-orbit-grid");
   children.forEach((module,i)=>{
@@ -793,7 +798,7 @@ async function openModule(module) {
     if (parent) renderModules(parent);
     else {
       $("module-panel").classList.add("hidden");
-      $("root-grid").classList.remove("hidden");
+      $("root-grid").classList.remove("hidden","selected-root-view");
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
@@ -900,6 +905,7 @@ $("logout").addEventListener("click", async () => {
 $("back-home").addEventListener("click", () => {
   state.requestId++;
   $("module-panel").classList.add("hidden");
+  $("root-grid").classList.remove("hidden","selected-root-view");
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
