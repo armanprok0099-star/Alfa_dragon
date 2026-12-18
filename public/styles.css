@@ -145,3 +145,26 @@
 .root-focused .root-orbit.orbit-selected{opacity:1;filter:none;transform:scale(1.1)}
 .root-focused .root-orbit.orbit-selected .orbit-title{font-size:14px}
 @media(max-width:600px){.orbit-art-img{width:38px;height:38px}.child-orbit .orbit-art-img{width:34px;height:34px}}
+
+
+/* Four orbiting module circles around one central dashboard node */
+.orbit-root-grid{display:block;width:min(100%,520px);height:390px;min-height:390px;margin:12px auto 28px;padding:0;position:relative}
+.orbit-root-grid .orbit-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:104px;height:104px}
+.orbit-root-grid .root-orbit{position:absolute;z-index:1;left:50%;top:50%;margin:0}
+.orbit-root-grid .root-orbit:nth-of-type(2){left:50%;top:9%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(3){left:88%;top:50%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(4){left:50%;top:91%;transform:translate(-50%,-50%)}
+.orbit-root-grid .root-orbit:nth-of-type(5){left:12%;top:50%;transform:translate(-50%,-50%)}
+.orbit-root-grid.root-focused .root-orbit{transform:translate(-50%,-50%) scale(.82)}
+.orbit-root-grid.root-focused .root-orbit.orbit-selected{transform:translate(-50%,-50%) scale(1.08)}
+.orbit-root-grid.root-focused .orbit-center{transform:translate(-50%,-50%) scale(.82)}
+@media(max-width:600px){
+ .orbit-root-grid{height:320px;min-height:320px;width:100%;margin:8px auto 20px}
+ .orbit-root-grid .orbit-center{width:72px;height:72px}
+ .orbit-root-grid .root-orbit{width:100px;height:100px}
+ .orbit-root-grid .root-orbit:nth-of-type(2){top:14%}
+ .orbit-root-grid .root-orbit:nth-of-type(3){left:82%}
+ .orbit-root-grid .root-orbit:nth-of-type(4){top:86%}
+ .orbit-root-grid .root-orbit:nth-of-type(5){left:18%}
+ .orbit-root-grid.root-focused .root-orbit.orbit-selected{width:116px;height:116px}
+}
