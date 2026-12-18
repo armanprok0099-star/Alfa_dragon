@@ -94,6 +94,7 @@ async function runQuickCommand(raw) {
     if (action === "home") {
       state.requestId++;
       $("module-panel").classList.add("hidden");
+      document.querySelector(".command-dock")?.classList.remove("hidden");
       $("root-grid").classList.remove("hidden","root-focused");
       $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
       $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
