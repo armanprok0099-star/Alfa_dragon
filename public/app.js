@@ -207,26 +207,24 @@ function renderRoots() {
 }
 
 function orbitCoordinates(count) {
-  const anchors = [
-    {x:25,y:25},  // north-west
-    {x:75,y:25},  // north-east
-    {x:25,y:75},  // south-west
-    {x:75,y:75}   // south-east
+  const rings = [
+    [{x:25,y:25},{x:75,y:25},{x:25,y:75},{x:75,y:75}],
+    [{x:12,y:42},{x:88,y:42},{x:12,y:58},{x:88,y:58}],
+    [{x:42,y:12},{x:58,y:12},{x:42,y:88},{x:58,y:88}],
+    [{x:8,y:25},{x:92,y:25},{x:8,y:75},{x:92,y:75}]
   ];
-  return Array.from({length:count},(_,i)=>{
-    const slot=i%4, ring=Math.floor(i/4), anchor=anchors[slot];
-    const spread=ring*8;
-    return {
-      x:Math.max(12,Math.min(88,anchor.x+(anchor.x<50?-spread:spread))),
-      y:Math.max(12,Math.min(88,anchor.y+(anchor.y<50?-spread:spread)))
-    };
-  });
+  return Array.from({length:count},(_,i)=>rings[Math.floor(i/4)]?.[i%4]||rings[3][i%4]);
 }
 function animateOrbitIn(button,x,y,delay=0) {
   button.style.setProperty("--orbit-x",x+"%");
   button.style.setProperty("--orbit-y",y+"%");
   button.style.left=x+"%";
   button.style.top=y+"%";
+  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    button.style.opacity="1";
+    button.style.transform="translate(-50%,-50%)";
+    return;
+  }
   const rect=button.getBoundingClientRect();
   const gridRect=$("root-grid").getBoundingClientRect();
   const dx=gridRect.left+gridRect.width/2-(rect.left+rect.width/2);
@@ -298,6 +296,7 @@ function renderModules(module) {
   children.forEach((child,i)=>{
     const button = makeModuleCircle(child,false);
     button.dataset.moduleKey = child.module_key;
+    if(children.length>4){button.style.width="clamp(72px,18vw,88px)";button.style.height="clamp(72px,18vw,88px)";}
     button.addEventListener("click",()=>{
       const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
       if (hasChildren) moveSelectedToCenter(button,()=>renderModules(child)); else openModule(child);
