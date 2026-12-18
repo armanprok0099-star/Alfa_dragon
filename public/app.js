@@ -187,66 +187,96 @@ function makeModuleCircle(module, root=false) {
   return button;
 }
 function renderRoots() {
-  const roots = rootModules(), grid = $("root-grid");
+  const grid = $("root-grid");
   grid.replaceChildren();
-  grid.className = "root-grid orbit-root-grid";
-  grid.classList.remove("hidden","selected-root-view");
-  grid.append(make("div","orbit-center","ALFA"));
+  grid.className = "root-grid orbit-root-grid orbit-home";
+  grid.classList.remove("hidden","root-focused");
+  $("module-panel").classList.add("hidden");
+  $("app-view").classList.add("orbit-app");
+  const center = make("button","orbit-center orbit-home-center","ALFA DRAGON");
+  center.type = "button";
+  center.setAttribute("aria-label","نمایش چهار ماژول اصلی");
+  center.addEventListener("click", showRootChoices);
+  grid.append(center);
+  document.querySelector(".command-dock")?.classList.add("hidden");
+}
+
+function orbitCoordinates(count) {
+  const points = [];
+  const firstRing = Math.min(count, 8);
+  const secondRing = Math.max(0, count - firstRing);
+  for (let i=0;i<firstRing;i++) {
+    const angle = (-Math.PI/2) + (2*Math.PI*i/firstRing);
+    points.push({x:50 + Math.cos(angle)*39,y:50 + Math.sin(angle)*39});
+  }
+  for (let i=0;i<secondRing;i++) {
+    const angle = (-Math.PI/2) + (2*Math.PI*i/secondRing);
+    points.push({x:50 + Math.cos(angle)*48,y:50 + Math.sin(angle)*48});
+  }
+  return points;
+}
+
+function showRootChoices() {
+  const grid = $("root-grid");
+  const roots = rootModules();
+  grid.replaceChildren();
+  grid.className = "root-grid orbit-root-grid orbit-level orbit-root-level";
+  const center = make("div","orbit-center orbit-center-label","ALFA DRAGON");
+  grid.append(center);
+  const positions = orbitCoordinates(roots.length);
   roots.forEach((root,i)=>{
-    const button=makeModuleCircle(root,true);
-    button.dataset.moduleKey=root.module_key;
-    button.style.setProperty("--orbit-index",i);
+    const button = makeModuleCircle(root,true);
+    button.dataset.moduleKey = root.module_key;
+    button.style.setProperty("--orbit-x",positions[i].x+"%");
+    button.style.setProperty("--orbit-y",positions[i].y+"%");
+    button.style.setProperty("--orbit-delay",(i*65)+"ms");
     button.addEventListener("click",()=>renderModules(root));
     grid.append(button);
   });
+  const back = make("button","ghost orbit-nav-back","بازگشت");
+  back.type = "button";
+  back.addEventListener("click",renderRoots);
+  grid.append(back);
 }
 
-function renderModules(root) {
+function renderModules(module) {
   state.requestId++;
-  document.querySelector(".command-dock")?.classList.remove("hidden");
-  $("root-grid").classList.remove("hidden");
-  $("root-grid").classList.add("root-focused");
-  $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>{
-    const selected=el.dataset.moduleKey===root.module_key;
-    el.classList.toggle("orbit-selected",selected);
-    el.classList.toggle("orbit-muted",!selected);
+  const grid = $("root-grid");
+  const children = state.modules.filter(m=>m.parent_key===module.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
+  if (!children.length) { openModule(module); return; }
+  $("module-panel").classList.add("hidden");
+  grid.className = "root-grid orbit-root-grid orbit-level orbit-child-level";
+  grid.replaceChildren();
+  const center = makeModuleCircle(module,true);
+  center.classList.remove("root-orbit");
+  center.classList.add("orbit-center-node");
+  center.disabled = true;
+  grid.append(center);
+  const positions = orbitCoordinates(children.length);
+  children.forEach((child,i)=>{
+    const button = makeModuleCircle(child,false);
+    button.dataset.moduleKey = child.module_key;
+    button.style.setProperty("--orbit-x",positions[i].x+"%");
+    button.style.setProperty("--orbit-y",positions[i].y+"%");
+    button.style.setProperty("--orbit-delay",(i*55)+"ms");
+    button.addEventListener("click",()=>{
+      const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
+      if (hasChildren) renderModules(child); else openModule(child);
+    });
+    grid.append(button);
   });
-  $("module-panel").classList.remove("hidden");
-  $("module-title").textContent = root.title || root.module_key;
-  $("module-subtitle").textContent = "برای ورود، دایرهٔ هر بخش را لمس کن.";
-  const content = $("module-content");
-  content.replaceChildren();
-  const back = make("button","ghost orbit-back","← بازگشت یک مرحله");
-  back.type="button";
+  const back = make("button","ghost orbit-nav-back","← بازگشت یک مرحله");
+  back.type = "button";
   back.addEventListener("click",()=>{
-    if(root.parent_key){
-      const parent=state.modules.find(m=>m.module_key===root.parent_key);
-      if(parent) renderModules(parent);
-    } else {
-      $("module-panel").classList.add("hidden");
-      document.querySelector(".command-dock")?.classList.remove("hidden");
-      $("root-grid").classList.remove("root-focused");
-      $("root-grid").querySelectorAll("[data-module-key]").forEach(el=>el.classList.remove("orbit-selected","orbit-muted"));
-      $("root-grid").classList.remove("hidden");
-      $("root-grid").scrollIntoView({behavior:"smooth",block:"start"});
-    }
+    if (module.parent_key) {
+      const parent = state.modules.find(m=>m.module_key===module.parent_key);
+      if (parent) renderModules(parent);
+    } else showRootChoices();
   });
-  content.append(back);
-  const children=state.modules.filter(m=>m.parent_key===root.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
-  for(const circle of $("root-grid").querySelectorAll(".root-orbit")) {
-    const isActive=circle.querySelector(".orbit-code")?.textContent===root.module_key.toUpperCase();
-    circle.classList.toggle("active",isActive);
-  }
-  if(!children.length){openModule(root);return;}
-  const orbit=make("div","module-orbit-grid");
-  children.forEach((module,i)=>{
-    const button=makeModuleCircle(module,false);
-    button.style.setProperty("--orbit-index",i);
-    button.addEventListener("click",()=>openModule(module));
-    orbit.append(button);
-  });
-  content.append(orbit);
-  $("module-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  grid.append(back);
+  grid.classList.remove("hidden");
+  document.querySelector(".command-dock")?.classList.add("hidden");
+  grid.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function renderReadTable(tableName, result) {
   const card = make("section", "data-table-card");
@@ -895,7 +925,7 @@ async function loadDashboard() {
   state.workflows = result.workflows.filter(w => w.is_enabled);
   const roots = rootModules().map(m => m.module_key);
   const validRoots = roots.length === 4 && EXPECTED_ROOTS.every(k => roots.includes(k));
-  if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و ANALYSIS تطبیق ندارد.");
+  if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
   const checks = result.table_checks || [];
   const knownStatuses = new Set(["ok", "empty", "rls_filtered", "rls_filtered_empty"]);
