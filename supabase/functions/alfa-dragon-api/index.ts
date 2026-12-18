@@ -6,9 +6,13 @@ const allowedOrigin = (origin: string | null) => {
   if (origin === "capacitor://localhost" || origin === "http://localhost" || origin === "https://localhost") return true;
   try {
     const u = new URL(origin);
-    return u.protocol === "https:" && (
-      u.hostname === "alfa-dragon.armanprok0099.workers.dev"
-    );
+    const allowedHosts = new Set([
+      "alfa-dragon.armanprok0099.workers.dev",
+      "alfa-dragon--dragon-preview-21b83ivn.web.app",
+      "alfa-dragon.web.app",
+      "alfa-dragon.firebaseapp.com"
+    ]);
+    return u.protocol === "https:" && allowedHosts.has(u.hostname);
   } catch { return false; }
 };
 const headersFor = (req: Request) => {
