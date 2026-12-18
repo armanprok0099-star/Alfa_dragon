@@ -434,3 +434,64 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
   .orbit-root-grid.orbit-level{min-height:500px}
   .orbit-root-grid .orbit-title{max-width:106px;font-size:8px}
 }
+
+
+/* Curated module photography — shared by Android app/PWA, Android web and desktop. */
+.orbit-root-grid .module-orbit-circle{
+  position:absolute;
+  isolation:isolate;
+  overflow:visible;
+  background-color:#171717;
+}
+.orbit-root-grid .module-orbit-circle::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  border-radius:50%;
+  pointer-events:none;
+  background:linear-gradient(155deg,rgba(8,9,10,.12),rgba(8,9,10,.66) 78%),radial-gradient(circle at 50% 20%,rgba(255,255,255,.12),transparent 58%);
+}
+.orbit-root-grid .orbit-art-img{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  object-fit:cover;
+  object-position:center;
+  border-radius:50%;
+  opacity:.9;
+  filter:saturate(.82) contrast(1.04);
+  transform:scale(1.015);
+}
+.orbit-root-grid .orbit-title{
+  z-index:3;
+}
+.orbit-root-grid .orbit-code{
+  position:relative;
+  z-index:3;
+  text-shadow:0 1px 5px #000;
+}
+.orbit-root-grid .orbit-center-node .orbit-title{
+  z-index:3;
+}
+@media(min-width:601px){
+  .orbit-root-grid .module-orbit-circle:hover .orbit-art-img{
+    transform:scale(1.08);
+    transition:transform .35s ease,filter .35s ease;
+    filter:saturate(1.05) contrast(1.06);
+  }
+}
+@media(max-width:600px){
+  .orbit-root-grid .orbit-art-img{opacity:.88}
+  .orbit-root-grid .module-orbit-circle::after{
+    background:linear-gradient(155deg,rgba(8,9,10,.18),rgba(8,9,10,.72) 82%);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .orbit-root-grid .orbit-art-img{transition:none!important;transform:none!important}
+}
