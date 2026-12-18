@@ -216,3 +216,24 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 @media(prefers-reduced-motion:reduce){.module-orbit-circle,.orbit-home-center{animation:none!important;transition:none!important;opacity:1!important;transform:translate(-50%,-50%)!important}}
 .orbit-root-grid.orbit-level .root-orbit{left:var(--orbit-x)!important;top:var(--orbit-y)!important}
 .orbit-art-img{filter:grayscale(.72) drop-shadow(0 4px 8px #0008)}
+
+
+/* Specialized workflow guide panels */
+.specialized-flow{margin:18px 0 22px;padding:18px;border:1px solid #8e76554d;border-radius:20px;background:linear-gradient(145deg,#1d1b19,#111110);box-shadow:inset 0 1px 0 #ffffff08}
+.specialized-flow-heading{margin-bottom:14px}
+.specialized-flow-kicker{font-size:10px;letter-spacing:.18em;color:#c5a873;font-weight:700}
+.specialized-flow-title{margin:5px 0 7px;font-size:19px;color:#e8dfd1}
+.specialized-flow-purpose{margin:0;color:#c4b9a8;line-height:1.9;font-size:13px}
+.specialized-flow-policy{margin:10px 0 16px;padding:9px 12px;border-right:2px solid #b89a68;border-radius:8px;background:#ffffff06;color:#d0c4b2;font-size:12px;line-height:1.8}
+.specialized-flow-block{min-width:0;padding:13px 14px;border:1px solid #ffffff12;border-radius:14px;background:#ffffff04}
+.specialized-flow-block h4{margin:0 0 9px;color:#d7c6a6;font-size:13px}
+.specialized-flow-steps,.specialized-flow-list{margin:0;padding:0 22px 0 0;color:#c9c1b5;font-size:12px;line-height:2}
+.specialized-flow-steps li,.specialized-flow-list li{padding:1px 0}
+.specialized-flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.specialized-flow-block.is-validation{border-color:#9c735044}
+.specialized-flow-block.is-output{border-color:#6d957b44}
+.specialized-flow-related{margin-top:10px}
+.specialized-flow-links{display:flex;flex-wrap:wrap;gap:8px}
+.workflow-link{border:1px solid #8f795066;border-radius:999px;background:#ffffff08;color:#dfd2bd;padding:7px 12px;font:inherit;font-size:11px;cursor:pointer}
+.workflow-link:hover{background:#c8ad7818;border-color:#c8ad78}
+@media(max-width:600px){.specialized-flow{padding:14px;border-radius:16px}.specialized-flow-grid{grid-template-columns:1fr}.specialized-flow-title{font-size:17px}.specialized-flow-purpose{font-size:12px}}
