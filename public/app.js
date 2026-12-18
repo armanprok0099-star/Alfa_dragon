@@ -958,6 +958,158 @@ function createProductsWorkspace(content, module, results) {
   content.append(section);
 }
 
+
+const OPERATIONAL_FORMS = {
+  alfa_accounts: {title:"پرونده سازمان",fields:[
+    ["account_name","نام سازمان","text",true],["account_type","نوع سازمان","select",true,[["organization","سازمان"],["company","شرکت"],["contractor","پیمانکار"],["individual","شخص"]]],
+    ["industry","صنعت","text"],["national_id","شناسه ملی","text"],["website","وب‌سایت","url"],["province","استان","text"],["city","شهر","text"],["address","نشانی","textarea"],
+    ["contact_status","وضعیت ارتباط","select",true,[["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]]],
+    ["estimated_monthly_consumption_kg","مصرف ماهانه تخمینی (کیلوگرم)","number"],["estimated_monthly_spend","هزینه ماهانه تخمینی","number"],["priority_score","امتیاز اولویت","number"],["source_url","نشانی منبع","url"],["source_notes","یادداشت منبع","textarea"],["next_action_at","زمان اقدام بعدی","datetime-local"],["notes","یادداشت","textarea"]
+  ]},
+  alfa_opportunities:{title:"فرصت تجاری",fields:[
+    ["account_id","سازمان مرتبط","relation",true,"alfa_accounts","account_name"],["title","عنوان فرصت","text",true],["opportunity_type","نوع فرصت","select",true,[["supply_contract","قرارداد تأمین"],["service","خدمات"],["partnership","مشارکت"],["other","سایر"]]],
+    ["stage","مرحله","select",true,[["research","تحقیق"],["qualification","ارزیابی"],["proposal","پیشنهاد"],["negotiation","مذاکره"],["won","موفق"],["lost","ناموفق"]]],
+    ["estimated_invoice_value","ارزش تخمینی","number"],["currency","واحد پول","select",true,[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]]],["probability_percent","احتمال موفقیت (%)","number",true],
+    ["expected_decision_date","تاریخ تصمیم مورد انتظار","date"],["source_url","نشانی منبع","url"],["source_reference","شناسه منبع","text"],["evidence_quality","کیفیت شواهد","select",true,[["unverified","تأییدنشده"],["partial","نسبی"],["verified","تأییدشده"]]],
+    ["competitor_or_incumbent","رقیب یا تأمین‌کننده فعلی","text"],["next_step","گام بعدی","textarea"],["next_action_at","زمان اقدام بعدی","datetime-local"],["notes","یادداشت","textarea"]
+  ]},
+  alfa_followups:{title:"ثبت پیگیری",fields:[
+    ["account_id","سازمان","relation",true,"alfa_accounts","account_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],
+    ["contact_name","نام مخاطب","text"],["contact_role","سمت مخاطب","text"],["channel","کانال ارتباط","select",true,[["call","تماس"],["email","ایمیل"],["meeting","جلسه"],["message","پیام"],["other","سایر"]]],
+    ["interaction_at","زمان تعامل","datetime-local"],["outcome","نتیجه","textarea"],["objection","مانع یا اعتراض","textarea"],["commitment","تعهد طرف مقابل","textarea"],["next_action","اقدام بعدی","textarea"],["next_action_at","زمان اقدام بعدی","datetime-local"]
+  ]},
+  alfa_evidence:{title:"ثبت سند و شواهد",fields:[
+    ["account_id","سازمان مرتبط","relation",true,"alfa_accounts","account_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],
+    ["evidence_type","نوع مدرک","select",true,[["purchase_record","سابقه خرید"],["public_source","منبع عمومی"],["quotation","استعلام قیمت"],["meeting_note","یادداشت جلسه"],["other","سایر"]]],
+    ["title","عنوان مدرک","text",true],["source_url","نشانی منبع","url"],["document_reference","شناسه سند","text"],["evidence_date","تاریخ مدرک","date"],["observed_products","محصولات مشاهده‌شده","textarea"],["observed_supplier","تأمین‌کننده مشاهده‌شده","text"],["observed_quantity","مقدار","number"],["observed_value","ارزش","number"],["currency","واحد پول","text"],["verification_status","وضعیت راستی‌آزمایی","select",true,[["unverified","تأییدنشده"],["partial","نسبی"],["verified","تأییدشده"],["rejected","ردشده"]]],["evidence_summary","خلاصه شواهد","textarea"]
+  ]},
+  alfa_suppliers:{title:"پرونده تأمین‌کننده",fields:[
+    ["supplier_name","نام تأمین‌کننده","text",true],["supplier_type","نوع تأمین‌کننده","select",true,[["manufacturer","تولیدکننده"],["distributor","توزیع‌کننده"],["service_provider","ارائه‌دهنده خدمات"],["other","سایر"]]],
+    ["product_categories","دسته‌های محصول (با ویرگول جدا شود)","array",true],["province","استان","text"],["city","شهر","text"],["contact_name","نام مخاطب","text"],["contact_phone","تلفن","tel"],["website","وب‌سایت","url"],["capacity_notes","ظرفیت","textarea"],["verification_status","وضعیت بررسی","select",true,[["unverified","تأییدنشده"],["pending","در انتظار"],["verified","تأییدشده"],["rejected","ردشده"]]],["payment_terms","شرایط پرداخت","textarea"],["delivery_terms","شرایط تحویل","textarea"],["notes","یادداشت","textarea"]
+  ]},
+  alfa_supplier_quotes:{title:"ثبت استعلام تأمین",fields:[
+    ["supplier_id","تأمین‌کننده","relation",true,"alfa_suppliers","supplier_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],["product_or_service","محصول یا خدمت","text",true],["specification","مشخصات","textarea"],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["currency","واحد پول","text"],["minimum_order_quantity","حداقل سفارش","number"],["lead_time_days","زمان تحویل (روز)","number"],["quote_valid_until","اعتبار تا","date"],["shipping_cost","هزینه حمل","number"],["payment_terms","شرایط پرداخت","textarea"],["source_reference","مرجع استعلام","text"],["quote_status","وضعیت","select",true,[["received","دریافت‌شده"],["reviewing","در بررسی"],["accepted","پذیرفته‌شده"],["rejected","ردشده"],["expired","منقضی"]]],["notes","یادداشت","textarea"]
+  ]},
+  alfa_requirements:{title:"ثبت نیازمندی",fields:[
+    ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["product_category","دسته محصول","text",true],["product_specification","مشخصات محصول","textarea"],["estimated_monthly_quantity","مقدار ماهانه","number"],["unit","واحد","text",true],["estimated_unit_price","قیمت واحد تخمینی","number"],["target_unit_price","قیمت هدف","number"],["delivery_frequency","تناوب تحویل","text"],["packaging_requirements","بسته‌بندی","textarea"],["quality_or_brand_requirements","کیفیت یا برند","textarea"],["certainty","قطعیت","select",true,[["estimated","تخمینی"],["confirmed","تأییدشده"],["unknown","نامشخص"]]],["notes","یادداشت","textarea"]
+  ]},
+  alfa_proposals:{title:"پیشنهاد تجاری",fields:[
+    ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["proposal_code","کد پیشنهاد","text"],["proposal_type","نوع پیشنهاد","select",true,[["commercial","تجاری"],["technical","فنی"],["combined","فنی و تجاری"]]],["total_value","ارزش کل","number"],["currency","واحد پول","text"],["gross_margin_percent","حاشیه سود (%)","number"],["validity_until","اعتبار تا","date"],["delivery_terms","شرایط تحویل","textarea"],["payment_terms","شرایط پرداخت","textarea"],["document_ref","مرجع سند","text"],["status","وضعیت","select",true,[["draft","پیش‌نویس"],["review","در بررسی"],["approved","تأییدشده"],["sent","ارسال‌شده"]]],["notes","یادداشت","textarea"]
+  ]},
+  growth_finance_entries:{title:"ثبت درآمد یا هزینه",fields:[
+    ["entry_date","تاریخ","date",true],["entry_type","نوع تراکنش","select",true,[["income","درآمد"],["expense","هزینه"]]],["category","دسته‌بندی","text",true],["amount","مبلغ","number",true],["currency","واحد پول","select",true,[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]]],["description","شرح","textarea"]
+  ]},
+  growth_goals:{title:"تعریف هدف",fields:[
+    ["title","عنوان هدف","text",true],["area","حوزه هدف","select",true,[["finance","مالی"],["fitness","ورزش"],["health","سلامت"],["learning","یادگیری"],["career","شغلی"],["personal","شخصی"]]],["target_value","مقدار هدف","number"],["current_value","مقدار فعلی","number"],["unit","واحد","text"],["starts_on","تاریخ شروع","date",true],["target_date","تاریخ هدف","date"],["status","وضعیت","select",true,[["active","فعال"],["paused","متوقف"],["completed","تکمیل‌شده"]]],["notes","یادداشت","textarea"]
+  ]},
+  growth_habits:{title:"تعریف عادت",fields:[
+    ["name","نام عادت","text",true],["category","دسته‌بندی","text"],["target_per_week","دفعات در هفته","number",true],["sort_order","ترتیب","number"],["starts_on","شروع","date",true],["ends_on","پایان","date"],["notes","یادداشت","textarea"]
+  ]},
+  growth_health_logs:{title:"ثبت وضعیت سلامت روزانه",fields:[
+    ["log_date","تاریخ","date",true],["energy_score","امتیاز انرژی (۱ تا ۱۰)","number"],["sleep_hours","مدت خواب (ساعت)","number"],["water_ml","آب مصرفی (میلی‌لیتر)","number"],["morning_mobility_done","حرکات صبحگاهی انجام شد","checkbox"],["exercise_done","ورزش انجام شد","checkbox"],["notes","یادداشت","textarea"]
+  ]},
+  growth_workouts:{title:"ثبت جلسه تمرین",fields:[
+    ["workout_date","تاریخ تمرین","date",true],["workout_type","نوع تمرین","text",true],["duration_minutes","مدت (دقیقه)","number"],["intensity","شدت","select",false,[["low","کم"],["moderate","متوسط"],["high","زیاد"]]],["exercises","تمرین‌ها (JSON آرایه‌ای)","json"],["result_text","نتیجه","textarea"],["notes","یادداشت","textarea"]
+  ]},
+  growth_learning_sessions:{title:"ثبت جلسه یادگیری",fields:[
+    ["session_date","تاریخ","date",true],["skill","مهارت","text",true],["topic","موضوع","text"],["duration_minutes","مدت (دقیقه)","number"],["learning_method","روش یادگیری","text"],["outcome","نتیجه","textarea"],["next_step","گام بعدی","textarea"],["notes","یادداشت","textarea"]
+  ]},
+  growth_days:{title:"ثبت روز برنامه رشد",fields:[
+    ["growth_date","تاریخ","date",true],["challenge_day","شماره روز","number"],["title","عنوان روز","text"],["reflection","بازنگری روزانه","textarea"],["daily_progress_percent","درصد پیشرفت","number"],["status","وضعیت","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال انجام"],["completed","تکمیل‌شده"]]]
+  ]},
+  growth_habit_logs:{title:"ثبت انجام عادت",fields:[
+    ["habit_id","عادت","relation",true,"growth_habits","name"],["log_date","تاریخ","date",true],["status","وضعیت","select",true,[["done","انجام شد"],["skipped","انجام نشد"],["partial","نیمه‌کاره"]]],["notes","یادداشت","textarea"]
+  ]},
+  daily_tasks:{title:"افزودن وظیفه روزانه",fields:[
+    ["task_date","تاریخ","date",true],["title","عنوان وظیفه","text",true],["description","شرح","textarea"],["category","دسته‌بندی","text"],["sort_order","ترتیب","number"]
+  ]}
+};
+
+function createOperationalWorkspace(content,module,workflow,results){
+  const contract=workflow.workflow?.operational_contract||{};
+  const table=contract.entry_table;
+  const config=OPERATIONAL_FORMS[table];
+  if(!config) return false;
+  const rows=Object.fromEntries(results.map(x=>[x.table,x.result.rows||[]]));
+  const orgs=rows.organizations||[];
+  const section=make("section","operational-workspace");
+  section.append(make("h3","",config.title));
+  section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
+  if(!orgs.length){
+    section.append(make("p","empty-state","سازمان فعال از نشست احراز هویت‌شده و RLS قابل دریافت نیست؛ فرم در حالت فقط‌خواندنی باقی ماند."));
+    content.append(section); return true;
+  }
+  const form=make("form","operational-form"), fields={};
+  const add=(spec)=>{
+    const [key,label,type="text",required=false,opts,display]=spec;
+    const wrap=make("label","form-field");wrap.append(make("span","",label));
+    let input;
+    if(type==="select"||type==="relation"){
+      input=make("select","");input.append(new Option("انتخاب…",""));
+      let choices=type==="select"?(opts||[]):(rows[opts]||[]).map(r=>[r.id,r[display]||r.name||r.title||r.id]);
+      choices.forEach(([v,l])=>input.append(new Option(l,v)));
+    }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
+    else{input=make("input","");input.type=type==="array"?"text":type;}
+    input.name=key;input.required=!!required;
+    if(type==="number"){input.step="any";input.min="0";}
+    if(type==="date" && !input.value) input.value=new Date().toISOString().slice(0,10);
+    if(type==="datetime-local" && !input.value) input.value=new Date().toISOString().slice(0,16);
+    if(type==="checkbox") input.checked=false;
+    if(type==="json") input.value="[]";
+    wrap.append(input);form.append(wrap);fields[key]={input,type};
+  };
+  config.fields.forEach(add);
+  const orgSelect=make("label","form-field");orgSelect.append(make("span","","سازمان"));
+  const orgInput=make("select","");orgInput.append(new Option("انتخاب سازمان…",""));
+  orgs.forEach(o=>orgInput.append(new Option(o.name||o.slug,o.id)));
+  if(orgs.length===1) orgInput.value=orgs[0].id;
+  orgSelect.append(orgInput);form.append(orgSelect);
+  const message=make("p","message","");const preview=make("pre","operational-preview hidden","");
+  const review=make("button","ghost","پیش‌نمایش");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ثبت");confirm.type="button";confirm.disabled=true;
+  form.append(review,message,preview,confirm);
+  let pending=null;
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const organization_id=orgInput.value;
+    if(!organization_id){message.textContent="سازمان را انتخاب کن.";return;}
+    const record={organization_id};
+    try{
+      for(const [key,meta] of Object.entries(fields)){
+        const {input,type}=meta;let v;
+        if(type==="checkbox") v=input.checked;
+        else v=input.value.trim();
+        if(v==="" ){if(input.required){message.textContent="فیلد الزامی تکمیل نشده: "+key;return;}continue;}
+        if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){message.textContent="مقدار عددی نامعتبر است: "+key;return;}}
+        if(type==="array") v=v.split(",").map(x=>x.trim()).filter(Boolean);
+        if(type==="json"){v=JSON.parse(v);if(!Array.isArray(v)&&typeof v!=="object")throw new Error("ساختار JSON نامعتبر است.");}
+        if(type==="datetime-local") v=new Date(v).toISOString();
+        record[key]=v;
+      }
+    }catch(err){message.textContent="خطا در اعتبارسنجی: "+err.message;return;}
+    if(table==="growth_health_logs" && record.energy_score!==undefined && (record.energy_score<1||record.energy_score>10)){message.textContent="امتیاز انرژی باید بین ۱ تا ۱۰ باشد.";return;}
+    if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
+    pending=record;
+    preview.textContent=JSON.stringify(record,null,2);
+    preview.classList.remove("hidden");confirm.disabled=false;
+    message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending)return;
+    confirm.disabled=true;review.disabled=true;message.textContent="در حال ثبت و بازخوانی…";
+    try{
+      const saved=await api({action:"write",module_key:module.module_key,table,operation:"insert",record:pending,confirm_final_write:true});
+      const id=saved.data?.id;if(!id)throw new Error("شناسه رکورد برنگشت.");
+      const check=await api({action:"read",module_key:module.module_key,table,filters:{id},limit:1});
+      if(!check.rows?.length)throw new Error("بازخوانی رکورد ثبت‌شده تأیید نشد.");
+      message.textContent="ثبت و بازخوانی رکورد با موفقیت تأیید شد.";
+      showMessage("ثبت در "+table+" موفق بود.");
+      await openModule(module);
+    }catch(err){message.textContent="ثبت یا تأیید بازخوانی ناموفق بود: "+err.message;confirm.disabled=false;review.disabled=false;}
+  });
+  section.append(form);content.append(section);return true;
+}
+
 function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.specialized_flow;
   if (!flow || flow.contract_version !== "1.0.0") return;
@@ -1090,6 +1242,7 @@ async function openModule(module) {
   content.append(summary);
   if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
   else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) createProductsWorkspace(content, module, results);
+  else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) { if (!createOperationalWorkspace(content,module,workflow,results)) for (const item of results) content.append(renderReadTable(item.table,item.result)); }
   else for (const item of results) content.append(renderReadTable(item.table, item.result));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
