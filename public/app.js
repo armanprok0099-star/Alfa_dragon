@@ -303,7 +303,7 @@ function createOperationalEditor(card,module,tableName,row,allResults){
     input.name=key;input.required=!!required;
     const v=row[key];
     if(type==="checkbox")input.checked=!!v;
-    else if(v!==null&&v!==undefined)input.value=type==="array"&&Array.isArray(v)?v.join(", "):type==="json"?JSON.stringify(v):type==="datetime-local"?new Date(v).toISOString().slice(0,16):String(v);
+    else if(v!==null&&v!==undefined)input.value=type==="array"&&Array.isArray(v)?v.join(", "):type==="json"?JSON.stringify(v):type==="datetime-local"?tehranDateTimeFromIso(v):String(v);
     wrap.append(input);form.append(wrap);fields[key]={input,type};
   });
   const msg=make("p","message",""),preview=make("pre","operational-preview hidden","");
@@ -318,7 +318,7 @@ function createOperationalEditor(card,module,tableName,row,allResults){
       if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){msg.textContent="عدد نامعتبر: "+key;return;}}
       if(type==="array")v=v.split(",").map(x=>x.trim()).filter(Boolean);
       if(type==="json")v=JSON.parse(v);
-      if(type==="datetime-local")v=new Date(v).toISOString();
+      if(type==="datetime-local")v=tehranInputToIso(v);
       record[key]=v;
     }}catch(err){msg.textContent="مقدار نامعتبر: "+err.message;return;}
     pending=record;preview.textContent=JSON.stringify(record,null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
@@ -1030,7 +1030,7 @@ function createProductsWorkspace(content, module, results) {
       if(opts){el=make("select","");el.append(new Option("انتخاب…",""));opts.forEach(([v,l])=>el.append(new Option(l,v)));}
       else{el=make("input","");el.type=type;}
       el.name=key;el.required=required;if(type==="number"){el.min="0";el.step="any";}
-      if(type==="date")el.value=new Date().toISOString().slice(0,10);
+      if(type==="date")el.value=tehranDateValue();
       w.append(el);pf.append(w);pfv[key]=el;
     };
     pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
@@ -1067,6 +1067,19 @@ function createProductsWorkspace(content, module, results) {
   content.append(priceSection);
 }
 
+
+function tehranParts(value=new Date()){
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(value);
+  return Object.fromEntries(parts.map(p=>[p.type,p.value]));
+}
+function tehranDateValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p.day;}
+function tehranDateTimeValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
+function tehranDateTimeFromIso(value){if(!value)return "";const p=tehranParts(new Date(value));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
+function tehranInputToIso(value){
+  const m=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+  if(!m)throw new Error("تاریخ و ساعت نامعتبر است.");
+  return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4])-3,Number(m[5])-30)).toISOString();
+}
 
 const OPERATIONAL_FORMS = {
   products:{title:"ویرایش مشخصات محصول",fields:[
@@ -1185,8 +1198,8 @@ function createOperationalWorkspace(content,module,workflow,results){
     else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
     if(type==="number"){input.step="any";input.min="0";}
-    if(type==="date" && !input.value) input.value=new Date().toISOString().slice(0,10);
-    if(type==="datetime-local" && !input.value) input.value=new Date().toISOString().slice(0,16);
+    if(type==="date" && !input.value) input.value=tehranDateValue();
+    if(type==="datetime-local" && !input.value) input.value=tehranDateTimeValue();
     if(type==="checkbox") input.checked=false;
     if(type==="json") input.value="[]";
     wrap.append(input);form.append(wrap);fields[key]={input,type};
@@ -1216,11 +1229,17 @@ function createOperationalWorkspace(content,module,workflow,results){
         if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){message.textContent="مقدار عددی نامعتبر است: "+key;return;}}
         if(type==="array") v=v.split(",").map(x=>x.trim()).filter(Boolean);
         if(type==="json"){v=JSON.parse(v);if(!Array.isArray(v)&&typeof v!=="object")throw new Error("ساختار JSON نامعتبر است.");}
-        if(type==="datetime-local") v=new Date(v).toISOString();
+        if(type==="datetime-local") v=tehranInputToIso(v);
         record[key]=v;
       }
     }catch(err){message.textContent="خطا در اعتبارسنجی: "+err.message;return;}
     if(table==="growth_health_logs" && record.energy_score!==undefined && (record.energy_score<1||record.energy_score>10)){message.textContent="امتیاز انرژی باید بین ۱ تا ۱۰ باشد.";return;}
+    if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
+    if(table==="mission_stops" && (!Number.isInteger(record.stop_number)||record.stop_number<1||record.stop_number>20)){message.textContent="شماره توقف باید عدد صحیح بین ۱ تا ۲۰ باشد.";return;}
+    if(table==="invoice_items" && record.quantity<=0){message.textContent="مقدار ردیف فاکتور باید بیشتر از صفر باشد.";return;}
+    if(table==="invoices" && (!Number.isInteger(record.invoice_number)||record.invoice_number<=0)){message.textContent="شماره فاکتور باید عدد صحیح مثبت باشد.";return;}
+    if(table==="growth_days" && record.daily_progress_percent!==undefined && record.daily_progress_percent>100){message.textContent="درصد پیشرفت حداکثر ۱۰۰ است.";return;}
+    if(table==="alfa_suppliers" && (!Array.isArray(record.product_categories)||!record.product_categories.length)){message.textContent="حداقل یک دسته محصول وارد کن.";return;}
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     pending=record;
     preview.textContent=JSON.stringify(record,null,2);
