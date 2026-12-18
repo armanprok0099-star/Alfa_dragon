@@ -27,3 +27,12 @@
 ## فرمان فارسی و نسخه بدون AI
 
 برای معماری فرمان‌های ثابت، فهرست فرمان‌ها و مرزهای امنیتی به [راهنمای اجرای فرمان فارسی](docs/command-mode-fa.md) مراجعه کن. این شاخه از مدل زبانی یا OpenAI API استفاده نمی‌کند.
+
+
+## قرارداد زندهٔ ماژول‌ها و بکاپ
+
+- مرجع ساختار: `dashboard_config`, `dashboard_modules`, `dashboard_workflows` در Supabase.
+- ساختار رسمی: چهار ریشه TAJ، ALFA، GROWTH و SMART؛ `smart_command` کلید مستقل نیست.
+- فهرست ۲۸ ماژول، سیاست‌های خواندن/نوشتن، محدودیت‌های UI و پوشش بکاپ در [قرارداد یکپارچه ماژول‌ها](docs/module-registry-contract-fa.md) آمده است.
+- سیاست اجرایی بکاپ مطابق jobهای واقعی Supabase در [سیاست بکاپ](docs/backup-policy-fa.md) نگهداری می‌شود.
+- سورس Edge Functionهای فعال نیز در `supabase/functions/` نسخه‌بندی می‌شود؛ deploy آن‌ها جدا از انتشار رابط است.
