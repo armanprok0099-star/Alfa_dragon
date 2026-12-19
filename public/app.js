@@ -679,9 +679,12 @@ function missionHubStatus(row,kind,deadline) {
   if(kind==="alfa_followups" && row.outcome) return "completed";
   if(row.status==="completed" || row.status==="accepted") return "completed";
   if(row.status==="cancelled") return "cancelled";
+  if(deadline && deadline.getTime()<Date.now()) return Date.now()-deadline.getTime()>=21600000 ? "escalated" : "overdue";
   if(row.status==="needs_followup") return "needs_followup";
   if(row.status==="awaiting_review") return "awaiting_review";
-  if(deadline && deadline.getTime()<Date.now()) return "overdue";
+  const plannedStart=row.planned_start_at?new Date(row.planned_start_at):null;
+  if(plannedStart&&!Number.isNaN(plannedStart.getTime())&&plannedStart.getTime()>Date.now())
+    return plannedStart.getTime()-Date.now()<=1800000 ? "due_soon" : "upcoming";
   return row.status==="in_progress" ? "in_progress" : "planned";
 }
 function missionHubRemaining(end) {
@@ -778,7 +781,12 @@ async function openMissionHub(kind="missions") {
       const followupNotices=getRows("followup_notifications");
       const alertItems=notices.filter(n=>!n.is_dismissed).map(n=>({title:n.title,body:n.body,when:n.scheduled_at||n.created_at,read:n.is_read,type:n.notification_type}));
       followupNotices.filter(n=>n.status!=="delivered"&&n.status!=="dismissed").forEach(n=>alertItems.push({title:"یادآور پیگیری تاج",body:n.payload?.title||n.payload?.body||"پیگیری زمان‌بندی‌شده",when:n.scheduled_for,read:false,type:n.status}));
-      missions.filter(m=>m.status==="overdue"||m.status==="planned").forEach(m=>alertItems.push({title:m.title,body:m.module+" • "+(m.status==="overdue"?"موعد گذشته":"موعد پیش‌رو"),when:m.end.toISOString(),read:false,type:m.status}));
+      missions.forEach(m=>{
+        if(["overdue","escalated","planned"].includes(m.status))alertItems.push({title:m.title,body:m.module+" • "+(m.status==="escalated"?"بیش از ۶ ساعت معوق":m.status==="overdue"?"موعد گذشته":"موعد پایان پیش‌رو"),when:m.end.toISOString(),read:false,type:m.status});
+        const start=m.row.planned_start_at?new Date(m.row.planned_start_at):null;
+        if(start&&!Number.isNaN(start.getTime())&&start.getTime()>Date.now()&&start.getTime()-Date.now()<=86400000)
+          alertItems.push({title:"شروع نزدیک مأموریت: "+m.title,body:m.module+" • زمان شروع برنامه‌ریزی‌شده",when:start.toISOString(),read:false,type:"upcoming_start"});
+      });
       alertItems.sort((a,b)=>new Date(a.when||0)-new Date(b.when||0));
       if(!alertItems.length) list.append(make("div","mission-hub-empty","در داده‌های قابل‌دسترسی اعلان فعالی وجود ندارد."));
       alertItems.forEach(n=>{
@@ -813,12 +821,15 @@ async function openMissionHub(kind="missions") {
         if(m.description)card.append(make("p","mission-hub-description",m.description));
         const meta=make("div","mission-hub-meta");
         meta.append(make("span","","موعد: "+formatPersianDate(m.end.toISOString(),true)));
-        const statusLabel=m.status==="completed"?"تکمیل‌شده":m.status==="cancelled"?"لغوشده":m.status==="overdue"?"گذشته از موعد":m.status==="in_progress"?"در حال اجرا":m.status==="needs_followup"?"نیازمند پیگیری":m.status==="awaiting_review"?"منتظر بررسی":"برنامه‌ریزی‌شده";
-        meta.append(make("span","mission-hub-status "+(m.status==="overdue"?"is-overdue":m.status==="completed"?"is-complete":""),statusLabel));
+        const statusLabel=m.status==="completed"?"تکمیل‌شده":m.status==="cancelled"?"لغوشده":m.status==="escalated"?"معوق بیش از ۶ ساعت":m.status==="overdue"?"گذشته از موعد":m.status==="due_soon"?"شروع نزدیک است":m.status==="upcoming"?"شروع برنامه‌ریزی‌شده":m.status==="in_progress"?"در حال اجرا":m.status==="needs_followup"?"نیازمند پیگیری":m.status==="awaiting_review"?"منتظر تأیید نتیجه":"برنامه‌ریزی‌شده";
+        const statusIcon=m.status==="completed"?"✓":m.status==="escalated"?"⚠":m.status==="overdue"?"!":m.status==="due_soon"?"⏱":m.status==="upcoming"?"◷":"○";
+        meta.append(make("span","mission-hub-status "+(["overdue","escalated"].includes(m.status)?"is-overdue":m.status==="completed"?"is-complete":["due_soon","upcoming"].includes(m.status)?"is-due-soon":""),statusIcon+" "+statusLabel));
         card.append(meta);
         const timer=make("div","mission-hub-timer");timer.textContent=missionHubRemaining(m.end);
         const bar=make("div","mission-hub-track");const fill=make("span","mission-hub-fill");
-        const startRaw=m.row.starts_on||m.row.created_at||m.row.scheduled_at||m.row.interaction_at;
+        const plannedStart=m.row.planned_start_at?new Date(m.row.planned_start_at):null;
+        if(plannedStart&&!Number.isNaN(plannedStart.getTime())&&plannedStart.getTime()>Date.now())card.append(make("div","mission-hub-start-countdown","شروع: "+missionHubRemaining(plannedStart)));
+        const startRaw=m.row.planned_start_at||m.row.started_at||m.row.created_at||m.row.scheduled_at||m.row.interaction_at;
         const start=startRaw?new Date(startRaw):null;
         const total=start&&!Number.isNaN(start.getTime())?m.end.getTime()-start.getTime():0;
         card.dataset.start=start&&!Number.isNaN(start.getTime())?start.toISOString():"";
@@ -1955,7 +1966,7 @@ const OPERATIONAL_FORMS = {
     ["allocated_minutes","مدت تخصیص‌یافته (دقیقه)","number",true],
     ["required_items","موارد موردنیاز","textarea"],["expected_achievements","خروجی مورد انتظار","textarea"],
     ["status","وضعیت اولیه","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال اجرا"]]],
-    ["started_at","زمان شروع","datetime-local"],["deadline_at","مهلت پایان","datetime-local",true]
+    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],["deadline_at","مهلت پایان","datetime-local",true]
   ]},
   invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
     ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
