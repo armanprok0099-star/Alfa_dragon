@@ -582,9 +582,10 @@ async function renderDeviceManagementPanel(list,orgId){
   panel.append(make("p","mission-hub-muted","دسترسی‌ها برای هر مرورگر و دستگاه جدا ثبت می‌شوند؛ مرورگر فقط فایل‌هایی را می‌بیند که خودت انتخاب می‌کنی."));
   if(!orgId){panel.append(make("p","mission-hub-warning","سازمان فعال یکتا پیدا نشد؛ فهرست دستگاه‌ها بارگذاری نشد."));list.append(panel);return;}
   try{
-    const [{data:devices,error:deviceError},{data:files,error:fileError}]=await Promise.all([
+    const [{data:devices,error:deviceError},{data:files,error:fileError},{data:documents,error:documentError}]=await Promise.all([
       supabase.from("user_devices").select("identity,device_type,device_label,device_model,browser_name,notification_permission,push_enabled,last_seen_at").eq("organization_id",orgId).order("last_seen_at",{ascending:false}).limit(20),
-      supabase.from("user_files").select("id,file_name,object_path,mime_type,size_bytes,uploaded_at").eq("organization_id",orgId).order("uploaded_at",{ascending:false}).limit(10)
+      supabase.from("user_files").select("id,file_name,object_path,mime_type,size_bytes,uploaded_at").eq("organization_id",orgId).order("uploaded_at",{ascending:false}).limit(10),
+      supabase.from("generated_documents").select("id,file_name,status,created_at,record_type").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(15)
     ]);
     if(deviceError)throw deviceError;
     const deviceList=make("div","mission-hub-device-list");
@@ -615,7 +616,26 @@ async function renderDeviceManagementPanel(list,orgId){
       row.append(download);panel.append(row);
     });
     if(!(files||[]).length)panel.append(make("p","mission-hub-muted","هنوز فایلی بارگذاری نشده است."));
-  }catch(error){panel.append(make("p","mission-hub-warning","خواندن دستگاه‌ها یا فایل‌ها ناموفق بود: "+(error.message||"خطا")));}
+    panel.append(make("h4","","PDF های ذخیره‌شده در حساب"));
+    if(documentError)throw documentError;
+    (documents||[]).forEach(doc=>{
+      const row=make("div","mission-hub-file-row");
+      row.append(make("span","",doc.file_name+" • "+(doc.status==="ready"?"آماده دانلود":doc.status==="pending"?"در صف تولید":"ناموفق")+" • "+formatPersianDate(doc.created_at,true)));
+      const download=make("button","ghost",doc.status==="ready"?"دانلود":"در انتظار");download.type="button";download.disabled=doc.status!=="ready";
+      download.addEventListener("click",async()=>{
+        download.disabled=true;
+        try{
+          const {data,error}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:doc.id}});
+          if(error)throw error;
+          if(!data?.signed_url)throw new Error(data?.error||"لینک امن دریافت نشد.");
+          const link=document.createElement("a");link.href=data.signed_url;link.target="_blank";link.rel="noopener";link.download=doc.file_name;document.body.append(link);link.click();link.remove();
+        }catch(error){showMessage("دانلود PDF ناموفق بود: "+(error.message||"خطا"));}
+        finally{download.disabled=false;}
+      });
+      row.append(download);panel.append(row);
+    });
+    if(!(documents||[]).length)panel.append(make("p","mission-hub-muted","هنوز گزارش PDF ذخیره‌شده‌ای وجود ندارد."));
+  }catch(error){panel.append(make("p","mission-hub-warning","خواندن دستگاه‌ها، فایل‌ها یا گزارش‌ها ناموفق بود: "+(error.message||"خطا")));}
   list.append(panel);
 }
 async function registerCurrentDeviceForActiveOrganizations(){
