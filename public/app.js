@@ -9,7 +9,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0 };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full" };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -42,6 +42,7 @@ async function api(body) {
 
 function showApp(session) {
   state.session = session;
+  state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("logout").classList.remove("hidden");
@@ -85,6 +86,10 @@ async function runQuickCommand(raw) {
     ["smart", "smart"], ["باز کردن smart", "smart"], ["تحلیل", "smart"]
   ]);
   const action = aliases.get(command);
+  if (state.accessProfile === "taj_operator" && ["alfa","growth","smart"].includes(action)) {
+    result.textContent = "این ماژول برای این حساب قفل است؛ فقط پنل TAJ مجاز است.";
+    return;
+  }
   if (!action) {
     result.textContent = "این فرمان تعریف نشده است. فرمان‌های مجاز: داشبورد، تازه‌سازی، TAJ، CRM، تاریخچه بازدید، گزارش بازدید جدید، ALFA، GROWTH و SMART.";
     return;
@@ -131,6 +136,7 @@ $("quick-command-form").addEventListener("submit", event => {
 function rootModules() {
   return state.modules
     .filter(m => EXPECTED_ROOTS.includes(m.module_key) && m.is_enabled && !m.parent_key)
+    .filter(m => state.accessProfile !== "taj_operator" || m.module_key === "taj")
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 const MODULE_ART = {
@@ -304,15 +310,27 @@ function moveSelectedToCenter(source,render) {
 function showRootChoices() {
   const grid = $("root-grid");
   const roots = rootModules();
+  const lockedRoots = state.accessProfile === "taj_operator"
+    ? ["alfa","growth","smart"].map((key,index)=>({module_key:key,title:({alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[key],is_enabled:true,sort_order:index+2}))
+    : [];
+  const displayRoots = [...roots,...lockedRoots].sort((a,b)=>a.sort_order-b.sort_order);
   grid.replaceChildren();
   grid.className = "root-grid orbit-root-grid orbit-level orbit-root-level";
   const center = make("div","orbit-center orbit-center-label","ALFA DRAGON");
   grid.append(center);
-  const positions = orbitCoordinates(roots.length);
-  roots.forEach((root,i)=>{
+  const positions = orbitCoordinates(displayRoots.length);
+  displayRoots.forEach((root,i)=>{
+    const locked = state.accessProfile === "taj_operator" && root.module_key !== "taj";
     const button = makeModuleCircle(root,true);
     button.dataset.moduleKey = root.module_key;
-    button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
+    if (locked) {
+      button.disabled = true;
+      button.classList.add("module-orbit-locked");
+      button.append(make("span","orbit-lock-mark","🔒"));
+      button.setAttribute("aria-label",root.title+" — دسترسی قفل است");
+    } else {
+      button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
+    }
     grid.append(button);
     animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
   });
@@ -323,6 +341,10 @@ function showRootChoices() {
 }
 
 function renderModules(module) {
+  if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
+    showMessage("دسترسی این ماژول برای حساب فعلی مجاز نیست.");
+    return;
+  }
   state.requestId++;
   const grid = $("root-grid");
   const children = state.modules.filter(m=>m.parent_key===module.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
@@ -1356,6 +1378,185 @@ function createOperationalWorkspace(content,module,workflow,results){
   section.append(form);content.append(section);return true;
 }
 
+
+let learningPreviewTimer=null;
+function jalaliLearningDate(value){
+  if(!value) return "—";
+  const d=new Date(value+"T12:00:00+03:30");
+  return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(d);
+}
+function learningStepRow(list){
+  const row=make("div","learning-step-editor");
+  const title=make("input",""); title.placeholder="عنوان مرحله"; title.maxLength=180; title.required=true;
+  const criteria=make("input",""); criteria.placeholder="معیار پذیرش / خروجی قابل بررسی"; criteria.maxLength=1000; criteria.required=true;
+  const remove=make("button","learning-step-remove","×"); remove.type="button"; remove.setAttribute("aria-label","حذف مرحله");
+  remove.addEventListener("click",()=>{if(list.children.length>1)row.remove();else{title.value="";criteria.value="";}});
+  row.append(title,criteria,remove); list.append(row);
+}
+function renderGrowthLearningWorkspace(content,module,results){
+  const section=make("section","learning-command-center");
+  const hero=make("div","learning-hero");
+  hero.append(make("div","learning-eyebrow","GROWTH / LEARNING SYSTEM"),make("h2","","مرکز فرمان یادگیری و توسعه مهارت"),make("p","","هر مهارت به مأموریت زمان‌دار و مرحله‌به‌مرحله تبدیل می‌شود. پیشرفت فقط با تأیید خروجی واقعی هر مرحله افزایش می‌یابد."));
+  section.append(hero);
+  const goals=results.find(x=>x.table==="growth_goals")?.result.rows||[];
+  const sessions=results.find(x=>x.table==="growth_learning_sessions")?.result.rows||[];
+  const missions=results.find(x=>x.table==="growth_learning_mission_progress")?.result.rows||[];
+  const steps=results.find(x=>x.table==="growth_learning_mission_steps")?.result.rows||[];
+  const orgRows=results.find(x=>x.table==="organizations")?.result.rows||[];
+  const stats=make("div","learning-stat-grid");
+  const activeCount=missions.filter(x=>x.status==="active").length;
+  const acceptedCount=steps.filter(x=>x.status==="accepted").length;
+  [[goals.length,"هدف ثبت‌شده","سوابق واقعی"],[sessions.length,"جلسه یادگیری","سوابق واقعی"],[activeCount,"مأموریت فعال",acceptedCount+" مرحله تأییدشده"]].forEach(x=>{
+    const c=make("article","learning-stat-card");c.append(make("span","learning-stat-value",String(x[0])),make("b","",x[1]),make("small","",x[2]));stats.append(c);
+  });
+  section.append(stats);
+
+  const active=make("section","learning-missions-section");
+  active.append(make("div","learning-section-head","مأموریت‌های مهارتی و وضعیت اجرا"));
+  if(!missions.length){
+    const empty=make("div","learning-empty-state");
+    empty.append(make("div","learning-empty-moon"),make("h3","","هنوز مأموریت مهارتی ثبت نشده است"),make("p","","در این فهرست فقط مأموریت‌های واقعی پایگاه داده نمایش داده می‌شوند."));
+    active.append(empty);
+  } else {
+    missions.sort((a,b)=>String(a.deadline_on||"").localeCompare(String(b.deadline_on||"")));
+    missions.forEach(mission=>{
+      const card=make("article","learning-mission-card");
+      const head=make("div","learning-mission-card-head");
+      const titleBox=make("div","");titleBox.append(make("h3","",mission.title||"مأموریت بدون عنوان"),make("p","learning-muted",(mission.skill||"مهارت نامشخص")+" • "+(mission.status==="completed"?"تکمیل‌شده":mission.status==="paused"?"متوقف":mission.status==="abandoned"?"رهاشده":"در حال اجرا")));
+      const progress=Number(mission.progress_percent||0);
+      const orb=make("div","learning-orb learning-progress-orb");orb.style.setProperty("--progress",progress+"%");
+      orb.append(make("span","learning-orb-value",new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(progress)+"٪"),make("small","","پیشرفت تأییدشده"));
+      head.append(titleBox,orb);card.append(head);
+      const meta=make("div","learning-mission-meta");
+      meta.append(make("span","","شروع: "+jalaliLearningDate(String(mission.starts_on||"").slice(0,10))),make("span","","پایان: "+jalaliLearningDate(String(mission.deadline_on||"").slice(0,10))),make("span","","مدت: "+mission.duration_days+" روز"));
+      card.append(meta);
+      const timer=make("div","learning-live-deadline");
+      timer.append(make("span","","زمان باقی‌مانده"),make("strong","learning-countdown","—"));
+      timer.querySelector("strong").dataset.deadline=mission.deadline_on||"";
+      card.append(timer);
+      card.append(make("p","learning-mission-result",mission.expected_result||""));
+      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
+      const stepList=make("div","learning-mission-step-list");
+      missionSteps.forEach(step=>{
+        const row=make("article","learning-mission-step");
+        const statusLabels={pending:"در انتظار شروع",in_progress:"در حال اجرا",submitted:"ارسال‌شده برای بررسی",accepted:"تأییدشده",rejected:"ردشده"};
+        const info=make("div","learning-step-info");
+        info.append(make("b","","مرحله "+step.step_order+" — "+step.title),make("small","",statusLabels[step.status]||step.status),make("p","",step.acceptance_criteria||""));
+        if(step.status==="rejected"&&step.rejection_reason) info.append(make("p","learning-rejection-reason","علت رد: "+step.rejection_reason));
+        row.append(info);
+        const actions=make("div","learning-step-actions");
+        const run=async(action,rejectionReason)=>{
+          const promptText=action==="start"?"شروع این مرحله را ثبت کنم؟":action==="submit"?"این مرحله برای بررسی ارسال شود؟":action==="accept"?"خروجی این مرحله تأیید شود؟":"مرحله با علت رد وارد چرخه اصلاح شود؟";
+          if(!window.confirm(promptText))return;
+          try{
+            await api({action:"growth_learning_step_action",module_key:"growth.learning",confirm_final_write:true,step_id:step.id,step_action:action,rejection_reason:rejectionReason||null});
+            await openModule(module);
+            showMessage("وضعیت مرحله با موفقیت به‌روزرسانی شد.");
+          }catch(error){showMessage("ثبت وضعیت مرحله ناموفق بود: "+error.message);}
+        };
+        if(step.status==="pending"||step.status==="rejected"){
+          const b=make("button","learning-step-action","شروع مرحله");b.type="button";b.addEventListener("click",()=>run("start"));actions.append(b);
+        } else if(step.status==="in_progress"){
+          const b=make("button","learning-step-action","ارسال برای بررسی");b.type="button";b.addEventListener("click",()=>run("submit"));actions.append(b);
+        } else if(step.status==="submitted"){
+          const accept=make("button","learning-step-action is-approve","تأیید مرحله");accept.type="button";accept.addEventListener("click",()=>run("accept"));actions.append(accept);
+          const reason=make("textarea","learning-rejection-input");reason.rows=2;reason.placeholder="در صورت رد، علت دقیق را بنویس…";
+          const reject=make("button","learning-step-action is-reject","رد و درخواست اصلاح");reject.type="button";reject.addEventListener("click",()=>{if(reason.value.trim().length<3){showMessage("برای رد مرحله، علت حداقل سه نویسه‌ای لازم است.");reason.focus();return;}run("reject",reason.value.trim());});
+          actions.append(reason,reject);
+        }
+        row.append(actions);stepList.append(row);
+      });
+      card.append(make("h4","","چک‌لیست اجرا و تأیید"),stepList);
+      active.append(card);
+    });
+  }
+  section.append(active);
+
+  const builder=make("section","learning-builder");
+  builder.append(make("div","learning-section-head","طراحی مأموریت یادگیری جدید"),make("p","learning-muted","پیش‌نمایش محلی است؛ ذخیره فقط با تأیید صریح انجام می‌شود. معیار پذیرش هر مرحله باید قابل مشاهده و سنجش باشد."));
+  const form=make("form","learning-mission-form");
+  const addField=(label,type,required=false)=>{
+    const w=make("label","learning-field");w.append(make("span","",label));
+    const i=make("input","");i.type=type;i.required=required;w.append(i);form.append(w);return i;
+  };
+  const title=addField("موضوع / عنوان مأموریت","text",true);
+  const skill=addField("مهارت مورد توسعه","text",true);
+  const currentLevel=addField("سطح فعلی یا نقطه شروع","text");
+  const orgWrap=make("label","learning-field learning-field-wide");orgWrap.append(make("span","","سازمان / فضای کاری"));
+  const orgSelect=make("select","");orgSelect.required=true;
+  orgRows.forEach(org=>{const option=make("option","",org.name||org.title||org.id);option.value=org.id;orgSelect.append(option);});
+  if(!orgRows.length){const option=make("option","","سازمان قابل‌دسترسی پیدا نشد");option.value="";orgSelect.append(option);}
+  orgWrap.append(orgSelect);form.append(orgWrap);
+  const expectedWrap=make("label","learning-field learning-field-wide");expectedWrap.append(make("span","","نتیجه مورد انتظار"));
+  const expected=make("textarea","");expected.rows=3;expected.required=true;expected.placeholder="نتیجه قابل سنجش و خروجی نهایی مورد انتظار";expectedWrap.append(expected);form.append(expectedWrap);
+  const dates=make("div","learning-date-grid");
+  const sw=make("label","learning-field");sw.append(make("span","","تاریخ شروع"));const start=make("input","");start.type="date";start.required=true;start.value=tehranDateValue();sw.append(start);
+  const dw=make("label","learning-field");dw.append(make("span","","مدت موردنیاز (روز)"));const duration=make("input","");duration.type="number";duration.min="1";duration.max="3650";duration.required=true;duration.value="14";dw.append(duration);
+  const ew=make("div","learning-field learning-end-preview");ew.append(make("span","","تاریخ پایان خودکار"),make("strong","","—"),make("small","","شروع + مدت - یک روز"));
+  dates.append(sw,dw,ew);form.append(dates);
+  const isoEnd=()=>{const n=Number(duration.value);if(!start.value||!Number.isInteger(n)||n<1)return "";const d=new Date(start.value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n-1);return d.toISOString().slice(0,10);};
+  const updateEnd=()=>{ew.querySelector("strong").textContent=jalaliLearningDate(isoEnd());};
+  start.addEventListener("change",updateEnd);duration.addEventListener("input",updateEnd);updateEnd();
+  const stepsBlock=make("div","learning-steps-builder");stepsBlock.append(make("div","learning-steps-head","مراحل اجرا و معیار پذیرش"),make("p","learning-muted","برای هر مرحله، عنوان و معیار پذیرش مشخص کن. پیشرفت فقط بعد از تأیید مرحله محاسبه می‌شود."));
+  const stepList=make("div","learning-step-list");learningStepRow(stepList);stepsBlock.append(stepList);
+  const add=make("button","learning-add-step","＋ افزودن مرحله");add.type="button";add.addEventListener("click",()=>learningStepRow(stepList));stepsBlock.append(add);form.append(stepsBlock);
+  const preview=make("div","learning-draft-preview hidden");
+  const message=make("p","learning-form-message","");
+  const submit=make("button","learning-preview-button","ساخت پیش‌نمایش");submit.type="submit";form.append(submit,message,preview);
+  let draft=null;
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const stepRows=[...stepList.querySelectorAll(".learning-step-editor")];
+    const draftSteps=stepRows.map(row=>({title:row.children[0].value.trim(),acceptance_criteria:row.children[1].value.trim()}));
+    if(!draftSteps.length||draftSteps.some(x=>x.title.length<2||x.acceptance_criteria.length<3)){message.textContent="عنوان و معیار پذیرش تمام مراحل را کامل کن.";return;}
+    if(!orgSelect.value){message.textContent="برای ذخیره مأموریت، سازمان قابل‌دسترسی لازم است.";return;}
+    draft={organization_id:orgSelect.value,title:title.value.trim(),skill:skill.value.trim(),current_level:currentLevel.value.trim(),expected_result:expected.value.trim(),starts_on:start.value,duration_days:Number(duration.value),steps:draftSteps};
+    const iso=isoEnd();
+    preview.replaceChildren(make("h3","","پیش‌نمایش مأموریت — هنوز ذخیره نشده"));
+    const dl=make("dl","learning-preview-grid");
+    [["موضوع",draft.title],["مهارت",draft.skill],["سطح شروع",draft.current_level||"ثبت نشده"],["نتیجه مورد انتظار",draft.expected_result],["شروع",jalaliLearningDate(draft.starts_on)],["مدت",draft.duration_days+" روز"],["پایان",jalaliLearningDate(iso)]].forEach(pair=>dl.append(make("dt","",pair[0]),make("dd","",pair[1])));
+    const ol=make("ol","learning-preview-steps");
+    draftSteps.forEach((x,i)=>{const li=make("li","");li.append(make("b","",x.title),make("p","",x.acceptance_criteria));ol.append(li);});
+    const save=make("button","learning-save-button","تأیید نهایی و ذخیره مأموریت");save.type="button";
+    save.disabled=!orgRows.length;
+    save.addEventListener("click",async()=>{
+      if(!window.confirm("مأموریت و "+draft.steps.length+" مرحله آن با همین مشخصات در پایگاه داده ثبت شود؟"))return;
+      save.disabled=true;save.textContent="در حال ذخیره امن…";
+      try{
+        const result=await api({action:"growth_learning_create_mission",module_key:"growth.learning",confirm_final_write:true,...draft});
+        message.textContent="مأموریت با موفقیت ثبت شد. شناسه: "+(result.mission_id||"ثبت‌شده");
+        await openModule(module);
+        showMessage("مأموریت یادگیری ثبت و دوباره از پایگاه داده خوانده شد.");
+      }catch(error){message.textContent="ذخیره مأموریت ناموفق بود: "+error.message;save.disabled=false;save.textContent="تأیید نهایی و ذخیره مأموریت";}
+    });
+    preview.append(dl,make("h4","","مراحل و معیارهای پذیرش"),ol,save);preview.classList.remove("hidden");
+    message.textContent="پیش‌نمایش آماده است. تا تأیید نهایی، هیچ داده‌ای ذخیره نمی‌شود.";
+  });
+  builder.append(form);section.append(builder);
+
+  const history=make("section","learning-history");history.append(make("div","learning-section-head","سوابق جلسات یادگیری"));
+  if(!sessions.length)history.append(make("p","learning-muted","جلسه یادگیری قابل‌دسترسی ثبت نشده است."));
+  else sessions.slice(0,20).forEach(item=>{
+    const row=make("article","learning-history-row");
+    row.append(make("b","",item.skill||"مهارت"),make("span","",item.topic||"بدون موضوع"),make("small","",item.session_date?jalaliLearningDate(String(item.session_date).slice(0,10)):"تاریخ نامشخص"),make("p","",item.outcome||"خروجی ثبت نشده"));
+    history.append(row);
+  });
+  section.append(history);content.append(section);
+
+  if(learningPreviewTimer)clearInterval(learningPreviewTimer);
+  const updateMissionCountdowns=()=>{
+    section.querySelectorAll(".learning-countdown[data-deadline]").forEach(el=>{
+      const deadline=el.dataset.deadline;
+      const left=new Date(deadline+"T23:59:59+03:30").getTime()-Date.now();
+      if(!deadline||!Number.isFinite(left)){el.textContent="—";return;}
+      if(left<=0){el.textContent="مهلت پایان‌یافته";return;}
+      const days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);
+      el.textContent=new Intl.NumberFormat("fa-IR").format(days)+" روز "+String(hours).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+    });
+  };
+  updateMissionCountdowns();
+  if(missions.length)learningPreviewTimer=setInterval(updateMissionCountdowns,1000);
+}
 function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.specialized_flow;
   if (!flow || flow.contract_version !== "1.0.0") return;
@@ -1423,6 +1624,10 @@ function renderSpecializedFlow(content, module, workflow) {
 }
 
 async function openModule(module) {
+  if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
+    showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
+    return;
+  }
   document.querySelector(".command-dock")?.classList.add("hidden");
   $("root-grid").classList.add("hidden");
   $("module-panel").classList.remove("hidden");
@@ -1486,7 +1691,11 @@ async function openModule(module) {
     make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
   );
   content.append(summary);
-  if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
+  if (module.module_key === "growth.learning" && results.every(x => !x.result.error)) {
+    renderGrowthLearningWorkspace(content,module,results);
+    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
+  else if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
   else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
@@ -1514,7 +1723,8 @@ async function loadDashboard() {
   state.modules = result.modules.filter(m => m.is_enabled);
   state.workflows = result.workflows.filter(w => w.is_enabled);
   const roots = rootModules().map(m => m.module_key);
-  const validRoots = roots.length === 4 && EXPECTED_ROOTS.every(k => roots.includes(k));
+  const expectedVisibleRoots = state.accessProfile === "taj_operator" ? ["taj"] : EXPECTED_ROOTS;
+  const validRoots = roots.length === expectedVisibleRoots.length && expectedVisibleRoots.every(k => roots.includes(k));
   if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
   const checks = result.table_checks || [];
