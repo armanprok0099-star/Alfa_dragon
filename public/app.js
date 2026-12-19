@@ -1006,7 +1006,9 @@ const PDF_SECTION_TABLES=new Set([
   "products","product_price_versions","invoices","invoice_items","daily_operation_reports",
   "alfa_accounts","alfa_opportunities","alfa_requirements","alfa_evidence","alfa_suppliers","alfa_supplier_quotes","alfa_proposals","alfa_contracts","alfa_followups","alfa_pipeline_summary",
   "growth_goals","growth_days","growth_actions","daily_tasks","growth_habits","growth_habit_logs","growth_health_logs","growth_workouts","growth_finance_entries","growth_learning_sessions","growth_learning_missions","growth_learning_mission_steps","growth_learning_mission_progress",
-  "operational_missions","mission_requirements","notifications","operation_events"
+  "operational_missions","mission_requirements","notifications","operation_events","activity_logs",
+  "alfa_priority_accounts","alfa_strategy_settings","followup_notifications","growth_goals","growth_habit_logs","growth_habits","growth_health_logs",
+  "invoice_items","mission_stops","territory_neighborhoods"
 ]);
 async function generateSectionPdf(module,tableName,organizationId,button,message) {
   button.disabled=true;
