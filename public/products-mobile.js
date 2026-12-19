@@ -59,7 +59,7 @@
     const variantsPanel=add(panels,"section","taj-products-panel hidden");
     const sections=[catalog,dossier,createPanel,pricePanel,variantsPanel];
     const originalSections=[workspace,priceTable].filter(Boolean);
-    const priceEntry=workspace.querySelector('.operational-workspace[data-entry-table="product_price_versions"]');
+    const priceEntry=root.querySelector('.operational-workspace[data-entry-table="product_price_versions"]');
     if(priceEntry)variantsPanel.dataset.priceEntryFound="1";
     const formTitle=workspace.querySelector("h3");
     const priceTitle=priceTable?.querySelector("h3");
