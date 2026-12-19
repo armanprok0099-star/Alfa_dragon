@@ -46,3 +46,9 @@
 .taj-products-source-table{margin-top:8px}
 @media(max-width:520px){.taj-products-top{padding:16px}.taj-products-metrics{gap:6px}.taj-products-metric{padding:10px}.taj-products-metric strong{font-size:18px}.taj-products-metric span{font-size:9px}.taj-products-tabs button{font-size:10px;padding:10px 2px}.taj-products-grid{grid-template-columns:1fr}.taj-products-filter-row{grid-template-columns:1fr}.taj-products-panel{padding:12px}.taj-products-facts{grid-template-columns:1fr 1fr}}
 @media(min-width:521px) and (max-width:760px){.taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.taj-products-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.taj-products-variant-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.taj-products-variant-form select,.taj-products-variant-form input{width:100%;min-width:0;padding:12px;border:1px solid #39485c;border-radius:10px;background:#0e151f;color:var(--ivory);font:12px Tahoma}
+.taj-products-variant-form input{grid-column:1/-1}
+@media(max-width:520px){.taj-products-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.taj-products-variant-form{grid-template-columns:1fr}}
