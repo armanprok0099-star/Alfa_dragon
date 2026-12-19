@@ -1173,3 +1173,9 @@ body.dialog-open{overflow:hidden}
 .section-pdf-button{margin-top:14px;width:100%;border:1px solid #7694ba;color:#dce9f8;background:linear-gradient(100deg,#1c2a3c,#172131)}
 .section-pdf-button:hover{border-color:#b6cbe8;background:linear-gradient(100deg,#273d57,#1b2c43)}
 .section-pdf-message{min-height:18px;margin:7px 0 0;color:#aab9ca;font-size:10px;line-height:1.8}
+
+.crm-pdf-exports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px;padding:14px;border:1px solid #7894b755;border-radius:12px;background:#0b1420}
+.crm-pdf-exports h5{grid-column:1/-1;margin:0 0 4px;color:#dce8f6;font-size:13px}
+.crm-pdf-exports .section-pdf-button{margin:0}
+.crm-pdf-exports .section-pdf-message{grid-column:1/-1}
+@media(max-width:600px){.crm-pdf-exports{grid-template-columns:1fr}}
