@@ -823,7 +823,7 @@ async function openMissionHub(kind="missions") {
         const total=start&&!Number.isNaN(start.getTime())?m.end.getTime()-start.getTime():0;
         card.dataset.start=start&&!Number.isNaN(start.getTime())?start.toISOString():"";
         card.dataset.total=String(total);
-        if(total>0){const pct=Math.max(0,Math.min(100,(Date.now()-start.getTime())/total*100));fill.style.width=pct+"%";}
+        if(total>0){const pct=Math.max(0,Math.min(100,(m.end.getTime()-Date.now())/total*100));fill.style.width=pct+"%";}
         else fill.style.width=m.status==="completed"?"100%":"0%";
         bar.append(fill);card.append(timer,bar);list.append(card);
       });
@@ -841,7 +841,7 @@ async function openMissionHub(kind="missions") {
       const fill=card.querySelector(".mission-hub-fill");
       const start=card.dataset.start?new Date(card.dataset.start):null;
       const total=Number(card.dataset.total||0);
-      if(fill&&start&&total>0)fill.style.width=Math.max(0,Math.min(100,(Date.now()-start.getTime())/total*100))+"%";
+      if(fill&&start&&total>0)fill.style.width=Math.max(0,Math.min(100,(new Date(card.dataset.deadline).getTime()-Date.now())/total*100))+"%";
     });
   },1000);
 }
