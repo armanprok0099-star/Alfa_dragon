@@ -36,7 +36,8 @@
     const dossierBtn=add(nav,"button","","پرونده محصول");
     const createBtn=add(nav,"button","","ثبت محصول");
     const priceBtn=add(nav,"button","","مدیریت قیمت");
-    [catalogBtn,dossierBtn,createBtn,priceBtn].forEach(b=>b.type="button");
+    const variantsBtn=add(nav,"button","","تنوع‌ها");
+    [catalogBtn,dossierBtn,createBtn,priceBtn,variantsBtn].forEach(b=>b.type="button");
     const panels=add(shell,"div","taj-products-panels");
     const catalog=add(panels,"section","taj-products-panel");
     const catalogHead=add(catalog,"div","taj-products-panel-head");
@@ -55,19 +56,34 @@
     const detail=add(dossier,"div","taj-products-detail-empty","برای مشاهده پرونده، یک محصول را از کاتالوگ انتخاب کن.");
     const createPanel=add(panels,"section","taj-products-panel hidden");
     const pricePanel=add(panels,"section","taj-products-panel hidden");
-    const sections=[catalog,dossier,createPanel,pricePanel];
+    const variantsPanel=add(panels,"section","taj-products-panel hidden");
+    const sections=[catalog,dossier,createPanel,pricePanel,variantsPanel];
     const originalSections=[workspace,priceTable].filter(Boolean);
+    const priceEntry=workspace.querySelector('.operational-workspace[data-entry-table="product_price_versions"]');
+    if(priceEntry)variantsPanel.dataset.priceEntryFound="1";
     const formTitle=workspace.querySelector("h3");
     const priceTitle=priceTable?.querySelector("h3");
     if(formTitle)formTitle.textContent="فرم ثبت محصول";
     if(priceTitle)priceTitle.textContent="ثبت نسخه جدید قیمت";
     createPanel.append(workspace);
+    if(priceEntry)pricePanel.append(priceEntry);
     if(priceTable)pricePanel.append(priceTable);
     const show = index => {
       sections.forEach((p,i)=>p.classList.toggle("hidden",i!==index));
-      [catalogBtn,dossierBtn,createBtn,priceBtn].forEach((b,i)=>b.classList.toggle("is-active",i===index));
+      [catalogBtn,dossierBtn,createBtn,priceBtn,variantsBtn].forEach((b,i)=>b.classList.toggle("is-active",i===index));
     };
-    catalogBtn.addEventListener("click",()=>show(0)); dossierBtn.addEventListener("click",()=>show(1)); createBtn.addEventListener("click",()=>show(2)); priceBtn.addEventListener("click",()=>show(3));
+    catalogBtn.addEventListener("click",()=>show(0)); dossierBtn.addEventListener("click",()=>show(1)); createBtn.addEventListener("click",()=>show(2)); priceBtn.addEventListener("click",()=>show(3)); variantsBtn.addEventListener("click",()=>show(4));
+    add(variantsPanel,"h3","","سازنده تنوع محصول");
+    add(variantsPanel,"p","taj-products-safety","این بخش فعلاً سازنده پیش‌نویس نمایشی است. ذخیره تنوع‌ها تا تأیید و تکمیل ستون‌های اختصاصی دیتابیس غیرفعال می‌ماند؛ هیچ داده‌ای به‌صورت ناقص ثبت نمی‌شود.");
+    const variantForm=add(variantsPanel,"div","taj-products-variant-form");
+    const variantProduct=add(variantForm,"select","");variantProduct.setAttribute("aria-label","محصول پایه");variantProduct.add(new Option("انتخاب محصول پایه",""));products.forEach(p=>variantProduct.add(new Option(p.name||"محصول",p.id)));
+    const variantType=add(variantForm,"select","");variantType.setAttribute("aria-label","نوع عرضه");[["","نوع عرضه"],["special","ویژه"],["economy","اقتصادی"]].forEach(([v,l])=>variantType.add(new Option(l,v)));
+    const brewer=add(variantForm,"select","");brewer.setAttribute("aria-label","روش دم‌آوری");[["","روش دم‌آوری"],["semi_espresso","اسپرسو نیمه‌صنعتی"],["industrial_espresso","اسپرسو صنعتی"],["moka","موکاپات"],["v60","V60"]].forEach(([v,l])=>brewer.add(new Option(l,v)));
+    const grind=add(variantForm,"select","");grind.setAttribute("aria-label","حالت محصول");[["","حالت محصول"],["whole","دانه"],["ground","آسیاب‌شده"]].forEach(([v,l])=>grind.add(new Option(l,v)));
+    const weight=add(variantForm,"input","");weight.type="text";weight.placeholder="وزن و بسته‌بندی (مثلاً ۱ کیلوگرم)";
+    const variantPreview=add(variantsPanel,"pre","operational-preview hidden","");
+    const previewVariant=add(variantsPanel,"button","ghost","پیش‌نمایش تنوع");previewVariant.type="button";
+    previewVariant.addEventListener("click",()=>{const p=products.find(x=>x.id===variantProduct.value);if(!p||!variantType.value||!brewer.value||!grind.value||!weight.value.trim()){variantPreview.textContent="محصول پایه، نوع عرضه، روش دم‌آوری، حالت محصول و وزن را تکمیل کن.";variantPreview.classList.remove("hidden");return;}const arabica=Number(p.arabica_percent||0);if(brewer.value==="v60"&&arabica!==100){variantPreview.textContent="V60 فقط برای محصول ۱۰۰٪ عربیکا مجاز است.";variantPreview.classList.remove("hidden");return;}variantPreview.textContent=JSON.stringify({product_id:p.id,product_name:p.name,offer_type:variantType.value,brewer:brewer.value,form:grind.value,packaging:weight.value.trim(),persistence:"disabled_until_schema_ready"},null,2);variantPreview.classList.remove("hidden");});
     let selected=null;
     const fieldLabels={name:"نام محصول",sku:"کد محصول",group_code:"گروه",product_type:"نوع",species:"گونه",origin_name:"خاستگاه",origin_country:"کشور مبدأ",arabica_percent:"عربیکا ٪",robusta_percent:"روبوستا ٪",grade:"درجه",default_unit:"واحد",description:"توضیحات",is_active:"وضعیت"};
     const showDossier = product => {
