@@ -1478,6 +1478,7 @@ function renderGrowthLearningWorkspace(content,module,results){
   section.append(active);
 
   const builder=make("section","learning-builder");
+  builder.dataset.entryTable="growth_learning_missions";
   builder.append(make("div","learning-section-head","طراحی مأموریت یادگیری جدید"),make("p","learning-muted","پیش‌نمایش محلی است؛ ذخیره فقط با تأیید صریح انجام می‌شود. معیار پذیرش هر مرحله باید قابل مشاهده و سنجش باشد."));
   const form=make("form","learning-mission-form");
   const addField=(label,type,required=false)=>{
