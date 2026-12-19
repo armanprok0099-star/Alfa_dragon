@@ -92,6 +92,12 @@ function createJalaliDateInput(type, initialValue="") {
   input.placeholder=type==="datetime-local"?"۱۴۰۵/۰۹/۲۸ ۱۴:۳۰":"۱۴۰۵/۰۹/۲۸";
   input.setAttribute("aria-label",type==="datetime-local"?"تاریخ و ساعت شمسی به وقت تهران":"تاریخ شمسی");
   input.value=type==="datetime-local"?isoToJalaliDateTimeInput(initialValue):isoToJalaliInput(String(initialValue||"").slice(0,10));
+  input.addEventListener("input",()=>input.setCustomValidity(""));
+  input.addEventListener("change",()=>{
+    if(!input.value.trim()){input.setCustomValidity("");return;}
+    try{parseJalaliDateInput(input,type);input.setCustomValidity("");}
+    catch(error){input.setCustomValidity(error.message);}
+  });
   return input;
 }
 function formatRecordPreview(record,fields) {
