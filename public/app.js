@@ -1291,6 +1291,86 @@ const OPERATIONAL_FORMS = {
   ]}
 };
 
+
+function renderAlfaAccountsWorkspace(content,module,workflow,results){
+  const tables=Object.fromEntries(results.map(x=>[x.table,x.result.rows||[]]));
+  const accounts=tables.alfa_accounts||[];
+  const contacts=tables.alfa_account_contacts||tables.alfa_contacts||tables.account_contacts||[];
+  const followups=tables.alfa_followups||tables.alfa_account_interactions||[];
+  const section=make("section","alfa-accounts-workspace");
+  const head=make("div","alfa-accounts-head");
+  const copy=make("div","");
+  copy.append(make("span","alfa-kicker","ALFA • ACCOUNTS"),make("h3","","مدیریت حساب‌ها و ارتباطات تجاری"),make("p","muted","پرونده‌های زنده از منابع مجاز؛ انتخاب هر حساب، پنجرهٔ شناور جزئیات را باز می‌کند."));
+  const count=make("span","alfa-count",new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب");
+  head.append(copy,count);section.append(head);
+  const controls=make("div","alfa-account-controls");
+  const search=make("input","");search.type="search";search.placeholder="جست‌وجوی نام، صنعت، شهر یا مسئول ارتباط…";search.setAttribute("aria-label","جست‌وجوی حساب‌ها");
+  const status=make("select","");status.append(new Option("همه وضعیت‌ها",""));
+  [["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]].forEach(([v,l])=>status.append(new Option(l,v)));
+  controls.append(search,status);section.append(controls);
+  const grid=make("div","alfa-account-grid");
+  const initials=name=>String(name||"؟").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("fa");
+  const labelStatus=value=>({uncontacted:"تماس‌نگرفته",contacted:"تماس‌گرفته",qualified:"واجد شرایط",active:"فعال",inactive:"غیرفعال"})[value]||value||"وضعیت نامشخص";
+  const safe=(obj,keys)=>{for(const key of keys){if(obj?.[key]!==undefined&&obj[key]!==null&&String(obj[key]).trim())return String(obj[key]);}return "—";};
+  const openProfile=(account,trigger)=>{
+    let overlay=document.querySelector(".alfa-profile-overlay");
+    if(!overlay){overlay=make("div","alfa-profile-overlay");overlay.addEventListener("click",e=>{if(e.target===overlay)closeProfile();});document.body.append(overlay);}
+    overlay.replaceChildren();
+    const dialog=make("section","alfa-profile-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","alfa-profile-title");dialog.tabIndex=-1;
+    const close=make("button","alfa-profile-close","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");close.addEventListener("click",closeProfile);
+    const hero=make("div","alfa-profile-hero");
+    const avatar=make("div","alfa-profile-avatar",initials(account.account_name));avatar.setAttribute("aria-hidden","true");
+    const identity=make("div","alfa-profile-identity");
+    identity.append(make("span","alfa-kicker","ACCOUNT PROFILE"),make("h3","",""+safe(account,["account_name"])),make("p","",safe(account,["industry","account_type"])));
+    hero.append(avatar,identity,close);dialog.append(hero);
+    const facts=make("div","alfa-profile-facts");
+    [["وضعیت ارتباط",labelStatus(account.contact_status)],["شهر / استان",[account.city,account.province].filter(Boolean).join("، ")||"—"],["وب‌سایت",safe(account,["website"])],["شناسه ملی",safe(account,["national_id"])],["مصرف ماهانه تخمینی",account.estimated_monthly_consumption_kg!=null?String(account.estimated_monthly_consumption_kg)+" کیلوگرم":"—"],["اقدام بعدی",safe(account,["next_action_at"])],["نشانی",safe(account,["address"])],["یادداشت",safe(account,["notes"]) ]].forEach(([k,v])=>{const item=make("div","alfa-profile-fact");item.append(make("small","",k),make("span","",v));facts.append(item);});
+    dialog.append(facts);
+    const linked=contacts.filter(c=>c.account_id===account.id);
+    const contactBlock=make("section","alfa-profile-section");contactBlock.append(make("h4","","اشخاص و مخاطبان مرتبط"));
+    if(linked.length){linked.forEach(c=>{const row=make("div","alfa-related-row");row.append(make("b","",safe(c,["full_name","contact_name","name"])),make("span","",safe(c,["role","job_title","position"])),make("span","",safe(c,["phone","email"])));contactBlock.append(row);});}
+    else contactBlock.append(make("p","empty-state","مخاطب مرتبطی در منابع بارگذاری‌شده وجود ندارد."));
+    dialog.append(contactBlock);
+    const history=make("section","alfa-profile-section");history.append(make("h4","","تاریخچه تعاملات"));
+    const related=followups.filter(f=>f.account_id===account.id).sort((a,b)=>String(b.interaction_at||b.created_at||"").localeCompare(String(a.interaction_at||a.created_at||"")));
+    if(related.length){related.forEach((f,i)=>{const details=make("details","alfa-history-item");const summary=make("summary","",safe(f,["interaction_at","created_at","next_action_at"])+" • "+safe(f,["channel","title","contact_name"]));details.append(summary,make("p","",safe(f,["outcome","details","notes"])),make("p","muted","اقدام بعدی: "+safe(f,["next_action","next_action_at"])));history.append(details);});}
+    else history.append(make("p","empty-state","تعامل ثبت‌شده‌ای برای این حساب در منابع بارگذاری‌شده وجود ندارد."));
+    dialog.append(history);
+    const footer=make("div","alfa-profile-footer");
+    footer.append(make("span","", "آخرین اقدام: "+safe(account,["next_action_at"])));
+    const edit=make("button","ghost","ویرایش پرونده");edit.type="button";
+    edit.addEventListener("click",()=>{closeProfile();const tableCard=content.querySelector('[data-table-name="alfa_accounts"]');const rowButton=[...content.querySelectorAll(".alfa-account-card")].find(x=>x.dataset.accountId===String(account.id));if(tableCard&&rowButton){const editButton=tableCard.querySelector("button");if(editButton)editButton.click();}else showMessage("ویرایش مستقیم از پنجرهٔ پروفایل در این نسخه هنوز فعال نشده است؛ از فرم‌ها و منابع پایین صفحه استفاده کن.");});
+    footer.append(edit);dialog.append(footer);overlay.append(dialog);
+    document.body.classList.add("alfa-modal-open");
+    const onKey=e=>{if(e.key==="Escape")closeProfile();};
+    overlay._keyHandler=onKey;document.addEventListener("keydown",onKey);
+    overlay._returnFocus=trigger;dialog.focus();
+  };
+  function closeProfile(){const overlay=document.querySelector(".alfa-profile-overlay");if(!overlay)return;document.removeEventListener("keydown",overlay._keyHandler);overlay.remove();document.body.classList.remove("alfa-modal-open");overlay._returnFocus?.focus?.();}
+  function renderCards(){
+    grid.replaceChildren();
+    const q=search.value.trim().toLocaleLowerCase("fa");
+    const filtered=accounts.filter(a=>{
+      const hay=[a.account_name,a.industry,a.city,a.province,a.contact_status,a.notes].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      return (!q||hay.includes(q))&&(!status.value||a.contact_status===status.value);
+    });
+    filtered.forEach(account=>{
+      const card=make("button","alfa-account-card");card.type="button";card.dataset.accountId=String(account.id);
+      const avatar=make("span","alfa-account-avatar",initials(account.account_name));
+      const body=make("span","alfa-account-card-body");
+      body.append(make("strong","",safe(account,["account_name"])),make("span","",safe(account,["industry","account_type"])),make("small","",safe(account,["city","province"])));
+      const badge=make("span","alfa-account-status",labelStatus(account.contact_status));
+      card.append(avatar,body,badge);card.addEventListener("click",()=>openProfile(account,card));grid.append(card);
+    });
+    if(!filtered.length)grid.append(make("p","empty-state","حسابی با این فیلتر پیدا نشد."));
+    count.textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" از "+new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب";
+  }
+  search.addEventListener("input",renderCards);status.addEventListener("change",renderCards);
+  section.append(grid);
+  if(!accounts.length)section.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  content.append(section);renderCards();
+}
+
 function createOperationalWorkspace(content,module,workflow,results){
   const contract=workflow.workflow?.operational_contract||{};
   const table=contract.entry_table;
@@ -1800,6 +1880,7 @@ async function openModule(module) {
   }
   else if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
   else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "alfa.accounts" && results.every(x => !x.result.error)) { renderAlfaAccountsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
