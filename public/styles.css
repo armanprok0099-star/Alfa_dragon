@@ -1189,3 +1189,8 @@ body.dialog-open{overflow:hidden}
 .mission-hub-file-row{flex-direction:row;align-items:center;justify-content:space-between}
 .mission-hub-file-row span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){.mission-hub-device-list{grid-template-columns:1fr}}
+
+.domain-cockpit-pdf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:12px;border:1px solid #7894b744;border-radius:12px;background:#0b1420}
+.domain-cockpit-pdf .section-pdf-button{margin:0}
+.domain-cockpit-pdf .section-pdf-message{grid-column:1/-1}
+@media(max-width:600px){.domain-cockpit-pdf{grid-template-columns:1fr}}
