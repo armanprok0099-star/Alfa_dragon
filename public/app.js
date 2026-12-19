@@ -851,8 +851,10 @@ async function openMissionHub(kind="missions") {
     overlay._channel=supabase.channel("mission-hub-live-"+liveOrgId)
       .on("postgres_changes",{event:"*",schema:"public",table:"operational_missions",filter:"organization_id=eq."+liveOrgId},()=>render())
       .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"organization_id=eq."+liveOrgId},()=>render())
-      .subscribe();
-    statusLine.textContent+=" • به‌روزرسانی زنده فعال";
+      .subscribe(channelStatus=>{
+        if(channelStatus==="SUBSCRIBED")statusLine.textContent+=" • به‌روزرسانی زنده فعال";
+        else if(channelStatus==="CHANNEL_ERROR"||channelStatus==="TIMED_OUT")statusLine.textContent+=" • اتصال زنده برقرار نشد؛ تازه‌سازی دستی در دسترس است.";
+      });
   }
   overlay._ticker=setInterval(()=>{
     overlay.querySelectorAll(".mission-hub-card[data-deadline]").forEach(card=>{
