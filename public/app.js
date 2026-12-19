@@ -1382,6 +1382,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   section.dataset.entryTable=table;
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
+  if(table==="alfa_accounts")section.append(make("p","alfa-module-note","فیلدهای مخاطب اصلی تا تأیید جداگانه و اجرای مهاجرت دیتابیس غیرفعال‌اند؛ هیچ ستون جدیدی هنوز در دیتابیس ساخته نشده است."));
   if(!orgs.length){
     section.append(make("p","empty-state","سازمان فعال از نشست احراز هویت‌شده و RLS قابل دریافت نیست؛ فرم در حالت فقط‌خواندنی باقی ماند."));
     content.append(section); return true;
@@ -1398,6 +1399,10 @@ function createOperationalWorkspace(content,module,workflow,results){
     }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
     else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
+    if(table==="alfa_accounts" && key.startsWith("primary_contact_")){
+      input.disabled=true;
+      input.placeholder="پس از تأیید و اجرای مهاجرت ساختار فعال می‌شود";
+    }
     if(type==="number"){input.step="any";input.min="0";}
     if(type==="date" && !input.value) input.value=tehranDateValue();
     if(type==="datetime-local" && !input.value) input.value=tehranDateTimeValue();
