@@ -286,11 +286,16 @@ Deno.serve(async (req: Request) => {
       const allowedOrganizations = new Set((memberships || []).map((m: any) => m.organization_id));
       const { data: document, error: documentError } = await supabase
         .from("generated_documents")
-        .select("id,organization_id,bucket_id,object_path,file_name,status")
+        .select("id,organization_id,bucket_id,object_path,file_name,status,record_type,report_payload")
         .eq("id", body.document_id)
         .eq("status", "ready")
         .maybeSingle();
       if (documentError) throw documentError;
+      const dashboardRole=authData.user.app_metadata?.dashboard_role||"";
+      const reportModule=document?.report_payload?.module||"";
+      if(dashboardRole==="taj_operator"&&document?.record_type==="section_report"&&!String(reportModule).startsWith("taj.")){
+        return new Response(JSON.stringify({error:"Module access denied"}),{status:403,headers:{...corsHeaders,"Content-Type":"application/json"}});
+      }
       if (!document || !document.object_path || !allowedOrganizations.has(document.organization_id)) {
         return new Response(JSON.stringify({ ok: false, error: "Document not found" }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
