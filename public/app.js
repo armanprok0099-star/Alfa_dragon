@@ -1880,7 +1880,15 @@ async function openModule(module) {
   }
   else if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
   else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "alfa.accounts" && results.every(x => !x.result.error)) { renderAlfaAccountsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "alfa.accounts" && results.every(x => !x.result.error)) {
+    renderAlfaAccountsWorkspace(content,module,workflow,results);
+    const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
+    for(const table of allowedForms){
+      const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
+      createOperationalWorkspace(content,module,scoped,results);
+    }
+    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
   else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
