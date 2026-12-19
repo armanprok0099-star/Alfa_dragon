@@ -2590,6 +2590,18 @@ function renderOperationalCockpit(content,module,workflow,results){
     actions.append(b);
   });
   section.append(actions);
+  const pdfGroup=make("div","domain-cockpit-pdf");
+  cfg.metrics.forEach(([table,label])=>{
+    const sourceRows=rows[table]||[];
+    const orgId=sourceRows.find(row=>row.organization_id)?.organization_id;
+    if(orgId&&sourceRows.length&&PDF_SECTION_TABLES.has(table)){
+      const exportButton=make("button","ghost section-pdf-button","PDF شاخص: "+label);exportButton.type="button";
+      const note=make("p","data-meta section-pdf-message","");
+      exportButton.addEventListener("click",()=>generateSectionPdf(module,table,orgId,exportButton,note));
+      pdfGroup.append(exportButton,note);
+    }
+  });
+  if(pdfGroup.childElementCount)section.append(pdfGroup);
   const rules=workflow.specialized_flow?.validation_rules||[];
   if(rules.length){
     const checks=make("div","domain-cockpit-guards");
