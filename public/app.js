@@ -890,7 +890,7 @@ function showRootChoices() {
   missionAction.append(make("small","","مأموریت‌ها"));
   missionAction.addEventListener("click",()=>openMissionHub("missions"));
   missionAction.style.left="17%";missionAction.style.top="18%";
-  const alertAction=make("button","dashboard-action-circle dashboard-action-alerts","♧");
+  const alertAction=make("button","dashboard-action-circle dashboard-action-alerts","🔔");
   alertAction.type="button";alertAction.setAttribute("aria-label","مرکز اعلان‌ها");
   alertAction.append(make("small","","اعلان‌ها"));
   alertAction.addEventListener("click",()=>openMissionHub("alerts"));
