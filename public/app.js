@@ -592,7 +592,7 @@ async function renderDeviceManagementPanel(list,orgId){
     (devices||[]).forEach(device=>{
       const row=make("div","mission-hub-device-row");
       row.append(make("strong","",device.device_label||device.device_type),make("span","",device.device_model||device.browser_name||"مدل نامشخص"));
-      row.append(make("small","", "اعلان: "+device.notification_permission+" • Push: "+(device.push_enabled?"فعال":"غیرفعال")+" • "+formatPersianDate(device.last_seen_at,true)));
+      row.append(make("small","", "اعلان: "+device.notification_permission+" • Push: "+(device.push_enabled?"فعال":"غیرفعال")+" • انتخاب فایل: "+(device.file_picker_supported?"پشتیبانی می‌شود":"محدود")+" • انتخاب پوشه: "+(device.directory_picker_supported?"پشتیبانی می‌شود":"ندارد")+" • "+formatPersianDate(device.last_seen_at,true)));
       deviceList.append(row);
     });
     if(!(devices||[]).length)deviceList.append(make("p","mission-hub-muted","هنوز دستگاهی در این حساب ثبت نشده است."));
