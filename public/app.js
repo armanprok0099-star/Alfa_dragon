@@ -572,23 +572,26 @@ function createCrmWorkspace(content, module, results) {
   historyActivityFilter.placeholder = "مثلاً نمونه، تماس، بازدید";
   const historyGoalFilter = addField(historyFilters,"هدف مراجعه","history_filter_goal","text");
   historyGoalFilter.placeholder = "مثلاً تست محصول یا پیگیری";
+  const historyTerritoryFilter = addField(historyFilters,"محدوده / محله","history_filter_territory","select",false,[{value:"all",label:"تمام محدوده‌ها"}]);
   historyBody.append(historyFilters);
   const getFilteredHistoryReports = () => {
     const monthKey = historyMonthFilter.value;
     const productQuery = historyProductFilter.value.trim().toLocaleLowerCase("fa");
     const activityQuery = historyActivityFilter.value.trim().toLocaleLowerCase("fa");
     const goalQuery = historyGoalFilter.value.trim().toLocaleLowerCase("fa");
+    const territoryQuery = historyTerritoryFilter.value;
     return finalReports.filter(r => {
       const j = jalali(r.finalized_at||r.created_at||r.visit_date);
       const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
       const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const goalText = [r.goal_snapshot,r.visit_goal_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
-      return dateMatch && (!productQuery || productText.includes(productQuery)) && (!activityQuery || activityText.includes(activityQuery)) && (!goalQuery || goalText.includes(goalQuery));
+      const territoryMatch = territoryQuery === "all" || territoryNameFor(r) === territoryQuery;
+      return dateMatch && territoryMatch && (!productQuery || productText.includes(productQuery)) && (!activityQuery || activityText.includes(activityQuery)) && (!goalQuery || goalText.includes(goalQuery));
     });
   };
   const historyFilterChanged = () => { if (!historyBody.classList.contains("hidden")) showHistoryMonths(); };
-  for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter]) {
+  for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter,historyTerritoryFilter]) {
     control.addEventListener("input",historyFilterChanged);
     control.addEventListener("change",historyFilterChanged);
   }
@@ -636,6 +639,9 @@ function createCrmWorkspace(content, module, results) {
     }
     if (historyMonthFilter.options.length === 1) {
       [...availableMonths.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,g]) => historyMonthFilter.append(new Option(g.month+" "+g.year,key)));
+    }
+    if (historyTerritoryFilter.options.length === 1) {
+      [...new Set(finalReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name => historyTerritoryFilter.append(new Option(name,name)));
     }
     const groupsFiltered = filteredReports;
     for(const r of groupsFiltered){
