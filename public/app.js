@@ -983,6 +983,15 @@ function createCrmWorkspace(content, module, results) {
   history.append(historyHead);
   const historyBody = make("div","crm-history-body");
   history.append(historyBody);
+  const historyPdfExports=make("div","crm-pdf-exports");
+  historyPdfExports.append(make("h5","","خروجی و بایگانی PDF"));
+  [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
+    const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
+    const note=make("p","data-meta section-pdf-message","");
+    button.addEventListener("click",()=>generateSectionPdf(module,tableName,orgId,button,note));
+    historyPdfExports.append(button,note);
+  });
+  history.append(historyPdfExports);
   const jalali = value => {
     if(!value) return {year:"نامشخص",month:"تاریخ نامشخص",day:"نامشخص",label:"تاریخ نامشخص"};
     const d=new Date(value);
