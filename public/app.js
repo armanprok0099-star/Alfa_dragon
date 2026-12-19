@@ -1357,6 +1357,7 @@ function createOperationalWorkspace(content,module,workflow,results){
 }
 
 
+let learningPreviewTimer=null;
 function jalaliLearningDate(value){
   if(!value) return "—";
   const d=new Date(value+"T12:00:00+03:30");
@@ -1414,8 +1415,19 @@ function renderGrowthLearningWorkspace(content,module,results){
     const dl=make("dl","learning-preview-grid");
     [["موضوع",title.value],["مهارت",skill.value],["نتیجه مورد انتظار",expected.value],["شروع",jalaliLearningDate(start.value)],["مدت",duration.value+" روز"],["پایان",jalaliLearningDate(iso)]].forEach(pair=>{dl.append(make("dt","",pair[0]),make("dd","",pair[1]));});
     const ol=make("ol","learning-preview-steps");names.forEach(x=>ol.append(make("li","",x)));
-    preview.append(dl,make("h4","","مراحل پیشنهادی"),ol);preview.classList.remove("hidden");
-    message.textContent="این فقط پیش‌نویس محلی است؛ ذخیره واقعی پس از تأیید و اجرای migration امن ممکن می‌شود.";
+    const gauges=make("div","learning-gauge-pair");
+    const progress=make("article","learning-gauge-card");progress.append(make("div","learning-gauge-label","پیشرفت مأموریت"));
+    const pOrb=make("div","learning-orb learning-progress-orb");pOrb.append(make("span","learning-orb-value","۰٪"),make("small","","پیشرفت تأییدشده"));progress.append(pOrb);
+    const deadline=make("article","learning-gauge-card");deadline.append(make("div","learning-gauge-label","ددلاین / زمان باقی‌مانده"));
+    const dOrb=make("div","learning-orb learning-deadline-orb");dOrb.append(make("span","learning-hourglass","⌛"),make("strong","learning-countdown","—"),make("small","","تا پایان مأموریت"));deadline.append(dOrb);
+    const dateLine=make("div","learning-gauge-dates");dateLine.append(make("span","","شروع: "+jalaliLearningDate(start.value)),make("span","","پایان: "+jalaliLearningDate(iso)));
+    deadline.append(dateLine);gauges.append(progress,deadline);
+    preview.append(gauges,dl,make("h4","","مراحل پیشنهادی"),ol);preview.classList.remove("hidden");
+    if(learningPreviewTimer)clearInterval(learningPreviewTimer);
+    const deadlineAt=new Date(iso+"T23:59:59+03:30").getTime();
+    const updateCountdown=()=>{const left=deadlineAt-Date.now();const el=dOrb.querySelector(".learning-countdown");if(left<=0){el.textContent="پایان مهلت";return;}const days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.textContent=days+" روز "+String(hours).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");};
+    updateCountdown();learningPreviewTimer=setInterval(updateCountdown,1000);
+    message.textContent="این فقط پیش‌نویس محلی است؛ درصد پیشرفت تا ثبت و تأیید واقعی مراحل صفر می‌ماند. ذخیره واقعی پس از اجرای migration امن ممکن می‌شود.";
   });
   builder.append(form);section.append(builder);
   const history=make("section","learning-history");history.append(make("div","learning-section-head","سوابق یادگیری موجود"));
