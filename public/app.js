@@ -784,6 +784,68 @@ function createOperationalEditor(card,module,tableName,row,allResults){
   panel.append(form);card.append(panel);panel.scrollIntoView({behavior:"smooth",block:"center"});
 }
 
+const PDF_SECTION_TABLES=new Set([
+  "cafes","customer_contacts","customer_followups","daily_missions","mission_stops","visit_reports","territories",
+  "products","product_price_versions","invoices","invoice_items","daily_operation_reports",
+  "alfa_accounts","alfa_opportunities","alfa_requirements","alfa_evidence","alfa_suppliers","alfa_supplier_quotes","alfa_proposals","alfa_contracts","alfa_followups",
+  "growth_goals","growth_days","growth_actions","daily_tasks","growth_habits","growth_habit_logs","growth_health_logs","growth_workouts","growth_finance_entries","growth_learning_sessions","growth_learning_missions","growth_learning_mission_steps",
+  "operational_missions","mission_requirements","notifications","operation_events"
+]);
+async function generateSectionPdf(module,tableName,organizationId,button,message) {
+  button.disabled=true;
+  const previous=button.textContent;
+  try {
+    let documentId=button.dataset.documentId||"";
+    if(!documentId) {
+      message.textContent="در حال ساخت گزارش از ردیف‌های قابل‌دسترسی با RLS…";
+      const moduleKey=String(module.module_key||"").split(".")[0];
+      const {data,error}=await supabase.rpc("request_pdf_section_report",{
+        p_organization_id:organizationId,
+        p_table_name:tableName,
+        p_title:"گزارش "+(module.title||moduleKey)+" — "+tableName,
+        p_module:moduleKey,
+        p_confirm:true
+      });
+      if(error)throw error;
+      documentId=data?.document_id;
+      if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+      button.dataset.documentId=documentId;
+    }
+    let doc=null;
+    for(let attempt=0;attempt<18;attempt++) {
+      const {data,error}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
+      if(error)throw error;
+      doc=data;
+      if(doc?.status==="ready")break;
+      if(doc?.status==="failed")throw new Error(doc.error_message||"تولید PDF ناموفق بود.");
+      message.textContent="گزارش در حال تولید است؛ وضعیت: "+(doc?.status||"در صف")+"…";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!doc||doc.status!=="ready") {
+      message.textContent="گزارش در صف تولید باقی مانده است. با همین دکمه می‌توانی وضعیت را دوباره بررسی کنی.";
+      button.textContent="بررسی / دانلود PDF";
+      button.disabled=false;
+      return;
+    }
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{
+      body:{action:"signed_url",document_id:documentId}
+    });
+    if(signedError)throw signedError;
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دانلود دریافت نشد.");
+    const link=document.createElement("a");
+    link.href=signed.signed_url;link.target="_blank";link.rel="noopener";link.download=doc.file_name||"report.pdf";
+    document.body.append(link);link.click();link.remove();
+    message.textContent="PDF تولید شد، در فضای خصوصی سازمان ذخیره شد و دانلود آن آغاز شد.";
+    button.textContent="ساخت PDF جدید";
+    delete button.dataset.documentId;
+  } catch(error) {
+    message.textContent="ساخت یا دانلود PDF ناموفق بود: "+(error.message||"خطای نامشخص");
+    button.textContent=previous;
+    delete button.dataset.documentId;
+  } finally {
+    button.disabled=false;
+  }
+}
 function renderReadTable(tableName, result, module=null, workflow=null, allResults=[]) {
   const card = make("section", "data-table-card");
   card.dataset.tableName=tableName;
@@ -841,6 +903,16 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   }
   if ((result.total_count ?? rows.length) > rows.length) {
     card.append(make("p", "data-meta", "برای جلوگیری از بارگذاری حجیم، فعلاً ۵۰ رکورد اول خوانده شده‌اند."));
+  }
+  if(module && rows.length && PDF_SECTION_TABLES.has(tableName)){
+    const orgIds=[...new Set(rows.map(row=>row.organization_id).filter(Boolean))];
+    if(orgIds.length===1){
+      const exportButton=make("button","ghost section-pdf-button","ساخت PDF و ذخیره در حساب");
+      exportButton.type="button";
+      const exportMessage=make("p","data-meta section-pdf-message","");
+      exportButton.addEventListener("click",()=>generateSectionPdf(module,tableName,orgIds[0],exportButton,exportMessage));
+      card.append(exportButton,exportMessage);
+    }
   }
   return card;
 }
