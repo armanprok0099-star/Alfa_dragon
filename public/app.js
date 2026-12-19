@@ -787,8 +787,8 @@ function createOperationalEditor(card,module,tableName,row,allResults){
 const PDF_SECTION_TABLES=new Set([
   "cafes","customer_contacts","customer_followups","daily_missions","mission_stops","visit_reports","territories",
   "products","product_price_versions","invoices","invoice_items","daily_operation_reports",
-  "alfa_accounts","alfa_opportunities","alfa_requirements","alfa_evidence","alfa_suppliers","alfa_supplier_quotes","alfa_proposals","alfa_contracts","alfa_followups",
-  "growth_goals","growth_days","growth_actions","daily_tasks","growth_habits","growth_habit_logs","growth_health_logs","growth_workouts","growth_finance_entries","growth_learning_sessions","growth_learning_missions","growth_learning_mission_steps",
+  "alfa_accounts","alfa_opportunities","alfa_requirements","alfa_evidence","alfa_suppliers","alfa_supplier_quotes","alfa_proposals","alfa_contracts","alfa_followups","alfa_pipeline_summary",
+  "growth_goals","growth_days","growth_actions","daily_tasks","growth_habits","growth_habit_logs","growth_health_logs","growth_workouts","growth_finance_entries","growth_learning_sessions","growth_learning_missions","growth_learning_mission_steps","growth_learning_mission_progress",
   "operational_missions","mission_requirements","notifications","operation_events"
 ]);
 async function generateSectionPdf(module,tableName,organizationId,button,message) {
