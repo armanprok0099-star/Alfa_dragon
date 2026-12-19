@@ -9,7 +9,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0 };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full" };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -42,6 +42,7 @@ async function api(body) {
 
 function showApp(session) {
   state.session = session;
+  state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("logout").classList.remove("hidden");
@@ -85,6 +86,10 @@ async function runQuickCommand(raw) {
     ["smart", "smart"], ["باز کردن smart", "smart"], ["تحلیل", "smart"]
   ]);
   const action = aliases.get(command);
+  if (state.accessProfile === "taj_operator" && ["alfa","growth","smart"].includes(action)) {
+    result.textContent = "این ماژول برای این حساب قفل است؛ فقط پنل TAJ مجاز است.";
+    return;
+  }
   if (!action) {
     result.textContent = "این فرمان تعریف نشده است. فرمان‌های مجاز: داشبورد، تازه‌سازی، TAJ، CRM، تاریخچه بازدید، گزارش بازدید جدید، ALFA، GROWTH و SMART.";
     return;
@@ -131,6 +136,7 @@ $("quick-command-form").addEventListener("submit", event => {
 function rootModules() {
   return state.modules
     .filter(m => EXPECTED_ROOTS.includes(m.module_key) && m.is_enabled && !m.parent_key)
+    .filter(m => state.accessProfile !== "taj_operator" || m.module_key === "taj")
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 const MODULE_ART = {
@@ -304,15 +310,27 @@ function moveSelectedToCenter(source,render) {
 function showRootChoices() {
   const grid = $("root-grid");
   const roots = rootModules();
+  const lockedRoots = state.accessProfile === "taj_operator"
+    ? ["alfa","growth","smart"].map((key,index)=>({module_key:key,title:({alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[key],is_enabled:true,sort_order:index+2}))
+    : [];
+  const displayRoots = [...roots,...lockedRoots].sort((a,b)=>a.sort_order-b.sort_order);
   grid.replaceChildren();
   grid.className = "root-grid orbit-root-grid orbit-level orbit-root-level";
   const center = make("div","orbit-center orbit-center-label","ALFA DRAGON");
   grid.append(center);
-  const positions = orbitCoordinates(roots.length);
-  roots.forEach((root,i)=>{
+  const positions = orbitCoordinates(displayRoots.length);
+  displayRoots.forEach((root,i)=>{
+    const locked = state.accessProfile === "taj_operator" && root.module_key !== "taj";
     const button = makeModuleCircle(root,true);
     button.dataset.moduleKey = root.module_key;
-    button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
+    if (locked) {
+      button.disabled = true;
+      button.classList.add("module-orbit-locked");
+      button.append(make("span","orbit-lock-mark","🔒"));
+      button.setAttribute("aria-label",root.title+" — دسترسی قفل است");
+    } else {
+      button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
+    }
     grid.append(button);
     animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
   });
@@ -323,6 +341,10 @@ function showRootChoices() {
 }
 
 function renderModules(module) {
+  if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
+    showMessage("دسترسی این ماژول برای حساب فعلی مجاز نیست.");
+    return;
+  }
   state.requestId++;
   const grid = $("root-grid");
   const children = state.modules.filter(m=>m.parent_key===module.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
@@ -1503,6 +1525,10 @@ function renderSpecializedFlow(content, module, workflow) {
 }
 
 async function openModule(module) {
+  if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
+    showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
+    return;
+  }
   document.querySelector(".command-dock")?.classList.add("hidden");
   $("root-grid").classList.add("hidden");
   $("module-panel").classList.remove("hidden");
@@ -1598,7 +1624,8 @@ async function loadDashboard() {
   state.modules = result.modules.filter(m => m.is_enabled);
   state.workflows = result.workflows.filter(w => w.is_enabled);
   const roots = rootModules().map(m => m.module_key);
-  const validRoots = roots.length === 4 && EXPECTED_ROOTS.every(k => roots.includes(k));
+  const expectedVisibleRoots = state.accessProfile === "taj_operator" ? ["taj"] : EXPECTED_ROOTS;
+  const validRoots = roots.length === expectedVisibleRoots.length && expectedVisibleRoots.every(k => roots.includes(k));
   if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
   const checks = result.table_checks || [];
