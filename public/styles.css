@@ -1169,3 +1169,7 @@ body.dialog-open{overflow:hidden}
   .orbit-root-grid.orbit-root-level .root-orbit{width:78px;height:78px}
   .orbit-root-grid.orbit-root-level .orbit-title{font-size:9px}
 }
+
+.section-pdf-button{margin-top:14px;width:100%;border:1px solid #7694ba;color:#dce9f8;background:linear-gradient(100deg,#1c2a3c,#172131)}
+.section-pdf-button:hover{border-color:#b6cbe8;background:linear-gradient(100deg,#273d57,#1b2c43)}
+.section-pdf-message{min-height:18px;margin:7px 0 0;color:#aab9ca;font-size:10px;line-height:1.8}
