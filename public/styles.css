@@ -1194,3 +1194,8 @@ body.dialog-open{overflow:hidden}
 .domain-cockpit-pdf .section-pdf-button{margin:0}
 .domain-cockpit-pdf .section-pdf-message{grid-column:1/-1}
 @media(max-width:600px){.domain-cockpit-pdf{grid-template-columns:1fr}}
+
+.mission-hub-status.is-due-soon{background:#9b783522;color:#e8c98c}
+.mission-hub-start-countdown{margin-top:8px;color:#d9c08c;font-size:11px;font-variant-numeric:tabular-nums}
+.mission-hub-status.is-overdue{background:#a83d3d22;color:#ff9999;border:1px solid #a83d3d55}
+.mission-hub-status.is-complete{background:#3e8b5a22;color:#9ce0b1}
