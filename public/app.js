@@ -623,7 +623,7 @@ function createCrmWorkspace(content, module, results) {
     historyBody.append(launch);
   };
   const showHistoryMonths = () => {
-    historyBody.replaceChildren();
+    historyBody.replaceChildren(historyFilters);
     const back=make("button","ghost orbit-back","← بازگشت");
     back.type="button"; back.addEventListener("click",showHistoryHome);
     historyBody.append(back,make("h5","","انتخاب ماه"));
