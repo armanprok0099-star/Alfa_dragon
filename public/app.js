@@ -36,7 +36,7 @@ function formatPersianDate(value, includeTime=null) {
 function formatFieldForUi(key,value) {
   if(value===null || value===undefined) return "—";
   if(isDateField(key) && (typeof value==="string" || typeof value==="number")) return formatPersianDate(value);
-  return typeof value==="object" ? JSON.stringify(value) : String(value);
+  return typeof value==="object" ? JSON.stringify(formatNestedDateValues(value)) : String(value);
 }
 function isoToJalaliInput(iso) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||""))) return "";
@@ -93,6 +93,18 @@ function createJalaliDateInput(type, initialValue="") {
   input.setAttribute("aria-label",type==="datetime-local"?"تاریخ و ساعت شمسی به وقت تهران":"تاریخ شمسی");
   input.value=type==="datetime-local"?isoToJalaliDateTimeInput(initialValue):isoToJalaliInput(String(initialValue||"").slice(0,10));
   return input;
+}
+function formatRecordPreview(record,fields) {
+  const view={...record};
+  for(const [key,meta] of Object.entries(fields||{})){
+    if((meta.type==="date"||meta.type==="datetime-local")&&view[key]) view[key]=formatPersianDate(view[key],meta.type==="datetime-local");
+  }
+  return view;
+}
+function formatNestedDateValues(value) {
+  if(Array.isArray(value)) return value.map(formatNestedDateValues);
+  if(value&&typeof value==="object") return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,isDateField(key)&&(typeof item==="string"||typeof item==="number")?formatPersianDate(item):formatNestedDateValues(item)]));
+  return value;
 }
 function parseJalaliDateInput(input,type) {
   const value=String(input.value||"").trim();
@@ -516,7 +528,7 @@ function createOperationalEditor(card,module,tableName,row,allResults){
       if(type==="date"||type==="datetime-local")v=parseJalaliDateInput(input,type);
       record[key]=v;
     }}catch(err){msg.textContent="مقدار نامعتبر: "+err.message;return;}
-    pending=record;preview.textContent=JSON.stringify(record,null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
+    pending=record;preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
   });
   confirm.addEventListener("click",async()=>{
     if(!pending)return;confirm.disabled=true;review.disabled=true;msg.textContent="در حال ذخیره و بازخوانی…";
@@ -1549,7 +1561,7 @@ function createOperationalWorkspace(content,module,workflow,results){
     if(table==="alfa_suppliers" && (!Array.isArray(record.product_categories)||!record.product_categories.length)){message.textContent="حداقل یک دسته محصول وارد کن.";return;}
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     pending=record;
-    preview.textContent=JSON.stringify(record,null,2);
+    preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);
     preview.classList.remove("hidden");confirm.disabled=false;
     message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده است.";
   });
