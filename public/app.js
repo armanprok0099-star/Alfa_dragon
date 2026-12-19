@@ -699,6 +699,7 @@ function missionHubRemaining(end) {
 function closeMissionHub() {
   const overlay=document.querySelector(".mission-hub-overlay");
   if(overlay?._ticker) clearInterval(overlay._ticker);
+  if(overlay?._channel) supabase.removeChannel(overlay._channel).catch(()=>{});
   overlay?.remove();
   document.body.classList.remove("alfa-modal-open");
 }
@@ -845,6 +846,14 @@ async function openMissionHub(kind="missions") {
   };
   refresh.addEventListener("click",render);
   await render();
+  const liveOrgId=overlay.dataset.organizationId;
+  if(liveOrgId&&typeof supabase.channel==="function"){
+    overlay._channel=supabase.channel("mission-hub-live-"+liveOrgId)
+      .on("postgres_changes",{event:"*",schema:"public",table:"operational_missions",filter:"organization_id=eq."+liveOrgId},()=>render())
+      .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"organization_id=eq."+liveOrgId},()=>render())
+      .subscribe();
+    statusLine.textContent+=" • به‌روزرسانی زنده فعال";
+  }
   overlay._ticker=setInterval(()=>{
     overlay.querySelectorAll(".mission-hub-card[data-deadline]").forEach(card=>{
       const timer=card.querySelector(".mission-hub-timer");
