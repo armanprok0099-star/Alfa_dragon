@@ -1387,77 +1387,176 @@ function jalaliLearningDate(value){
 }
 function learningStepRow(list){
   const row=make("div","learning-step-editor");
-  const input=make("input",""); input.placeholder="عنوان مرحله و خروجی قابل بررسی"; input.maxLength=180;
+  const title=make("input",""); title.placeholder="عنوان مرحله"; title.maxLength=180; title.required=true;
+  const criteria=make("input",""); criteria.placeholder="معیار پذیرش / خروجی قابل بررسی"; criteria.maxLength=1000; criteria.required=true;
   const remove=make("button","learning-step-remove","×"); remove.type="button"; remove.setAttribute("aria-label","حذف مرحله");
-  remove.addEventListener("click",()=>{if(list.children.length>1)row.remove();else input.value="";});
-  row.append(input,remove); list.append(row);
+  remove.addEventListener("click",()=>{if(list.children.length>1)row.remove();else{title.value="";criteria.value="";}});
+  row.append(title,criteria,remove); list.append(row);
 }
 function renderGrowthLearningWorkspace(content,module,results){
   const section=make("section","learning-command-center");
   const hero=make("div","learning-hero");
-  hero.append(make("div","learning-eyebrow","GROWTH / LEARNING SYSTEM"),make("h2","","مرکز فرمان یادگیری و توسعه مهارت"),make("p","","هدف مهارتی را به مأموریت قابل اجرا تبدیل کن؛ پیشرفت فقط با تأیید خروجی واقعی هر مرحله محاسبه می‌شود."));
+  hero.append(make("div","learning-eyebrow","GROWTH / LEARNING SYSTEM"),make("h2","","مرکز فرمان یادگیری و توسعه مهارت"),make("p","","هر مهارت به مأموریت زمان‌دار و مرحله‌به‌مرحله تبدیل می‌شود. پیشرفت فقط با تأیید خروجی واقعی هر مرحله افزایش می‌یابد."));
   section.append(hero);
   const goals=results.find(x=>x.table==="growth_goals")?.result.rows||[];
   const sessions=results.find(x=>x.table==="growth_learning_sessions")?.result.rows||[];
+  const missions=results.find(x=>x.table==="growth_learning_mission_progress")?.result.rows||[];
+  const steps=results.find(x=>x.table==="growth_learning_mission_steps")?.result.rows||[];
+  const orgRows=results.find(x=>x.table==="organizations")?.result.rows||[];
   const stats=make("div","learning-stat-grid");
-  [[goals.length,"هدف ثبت‌شده","سوابق موجود"],[sessions.length,"جلسه یادگیری","سوابق واقعی"],[0,"مأموریت فعال","موتور مأموریت پس از تأیید ساختار DB فعال می‌شود"]].forEach(x=>{
+  const activeCount=missions.filter(x=>x.status==="active").length;
+  const acceptedCount=steps.filter(x=>x.status==="accepted").length;
+  [[goals.length,"هدف ثبت‌شده","سوابق واقعی"],[sessions.length,"جلسه یادگیری","سوابق واقعی"],[activeCount,"مأموریت فعال",acceptedCount+" مرحله تأییدشده"]].forEach(x=>{
     const c=make("article","learning-stat-card");c.append(make("span","learning-stat-value",String(x[0])),make("b","",x[1]),make("small","",x[2]));stats.append(c);
   });
   section.append(stats);
+
   const active=make("section","learning-missions-section");
-  active.append(make("div","learning-section-head","مأموریت‌های مهارتی"));
-  const empty=make("div","learning-empty-state");
-  empty.append(make("div","learning-empty-moon"),make("h3","","هنوز مأموریت مهارتی ثبت نشده است"),make("p","","هیچ مأموریت ساختگی نمایش داده نمی‌شود. پس از ساخت جداول امن، مأموریت‌های واقعی با دو گیج زنده در این بخش ظاهر می‌شوند."));
-  active.append(empty);section.append(active);
+  active.append(make("div","learning-section-head","مأموریت‌های مهارتی و وضعیت اجرا"));
+  if(!missions.length){
+    const empty=make("div","learning-empty-state");
+    empty.append(make("div","learning-empty-moon"),make("h3","","هنوز مأموریت مهارتی ثبت نشده است"),make("p","","در این فهرست فقط مأموریت‌های واقعی پایگاه داده نمایش داده می‌شوند."));
+    active.append(empty);
+  } else {
+    missions.sort((a,b)=>String(a.deadline_on||"").localeCompare(String(b.deadline_on||"")));
+    missions.forEach(mission=>{
+      const card=make("article","learning-mission-card");
+      const head=make("div","learning-mission-card-head");
+      const titleBox=make("div","");titleBox.append(make("h3","",mission.title||"مأموریت بدون عنوان"),make("p","learning-muted",(mission.skill||"مهارت نامشخص")+" • "+(mission.status==="completed"?"تکمیل‌شده":mission.status==="paused"?"متوقف":mission.status==="abandoned"?"رهاشده":"در حال اجرا")));
+      const progress=Number(mission.progress_percent||0);
+      const orb=make("div","learning-orb learning-progress-orb");orb.style.setProperty("--progress",progress+"%");
+      orb.append(make("span","learning-orb-value",new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(progress)+"٪"),make("small","","پیشرفت تأییدشده"));
+      head.append(titleBox,orb);card.append(head);
+      const meta=make("div","learning-mission-meta");
+      meta.append(make("span","","شروع: "+jalaliLearningDate(String(mission.starts_on||"").slice(0,10))),make("span","","پایان: "+jalaliLearningDate(String(mission.deadline_on||"").slice(0,10))),make("span","","مدت: "+mission.duration_days+" روز"));
+      card.append(meta);
+      const timer=make("div","learning-live-deadline");
+      timer.append(make("span","","زمان باقی‌مانده"),make("strong","learning-countdown","—"));
+      timer.querySelector("strong").dataset.deadline=mission.deadline_on||"";
+      card.append(timer);
+      card.append(make("p","learning-mission-result",mission.expected_result||""));
+      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
+      const stepList=make("div","learning-mission-step-list");
+      missionSteps.forEach(step=>{
+        const row=make("article","learning-mission-step");
+        const statusLabels={pending:"در انتظار شروع",in_progress:"در حال اجرا",submitted:"ارسال‌شده برای بررسی",accepted:"تأییدشده",rejected:"ردشده"};
+        const info=make("div","learning-step-info");
+        info.append(make("b","","مرحله "+step.step_order+" — "+step.title),make("small","",statusLabels[step.status]||step.status),make("p","",step.acceptance_criteria||""));
+        if(step.status==="rejected"&&step.rejection_reason) info.append(make("p","learning-rejection-reason","علت رد: "+step.rejection_reason));
+        row.append(info);
+        const actions=make("div","learning-step-actions");
+        const run=async(action,rejectionReason)=>{
+          const promptText=action==="start"?"شروع این مرحله را ثبت کنم؟":action==="submit"?"این مرحله برای بررسی ارسال شود؟":action==="accept"?"خروجی این مرحله تأیید شود؟":"مرحله با علت رد وارد چرخه اصلاح شود؟";
+          if(!window.confirm(promptText))return;
+          try{
+            await api({action:"growth_learning_step_action",module_key:"growth.learning",confirm_final_write:true,step_id:step.id,step_action:action,rejection_reason:rejectionReason||null});
+            await openModule(module);
+            showMessage("وضعیت مرحله با موفقیت به‌روزرسانی شد.");
+          }catch(error){showMessage("ثبت وضعیت مرحله ناموفق بود: "+error.message);}
+        };
+        if(step.status==="pending"||step.status==="rejected"){
+          const b=make("button","learning-step-action","شروع مرحله");b.type="button";b.addEventListener("click",()=>run("start"));actions.append(b);
+        } else if(step.status==="in_progress"){
+          const b=make("button","learning-step-action","ارسال برای بررسی");b.type="button";b.addEventListener("click",()=>run("submit"));actions.append(b);
+        } else if(step.status==="submitted"){
+          const accept=make("button","learning-step-action is-approve","تأیید مرحله");accept.type="button";accept.addEventListener("click",()=>run("accept"));actions.append(accept);
+          const reason=make("textarea","learning-rejection-input");reason.rows=2;reason.placeholder="در صورت رد، علت دقیق را بنویس…";
+          const reject=make("button","learning-step-action is-reject","رد و درخواست اصلاح");reject.type="button";reject.addEventListener("click",()=>{if(reason.value.trim().length<3){showMessage("برای رد مرحله، علت حداقل سه نویسه‌ای لازم است.");reason.focus();return;}run("reject",reason.value.trim());});
+          actions.append(reason,reject);
+        }
+        row.append(actions);stepList.append(row);
+      });
+      card.append(make("h4","","چک‌لیست اجرا و تأیید"),stepList);
+      active.append(card);
+    });
+  }
+  section.append(active);
+
   const builder=make("section","learning-builder");
-  builder.append(make("div","learning-section-head","طراحی مأموریت جدید"),make("p","learning-muted","این فرم پیش‌نویس محلی می‌سازد و تا آماده‌شدن ساختار امن پایگاه داده چیزی ذخیره نمی‌کند."));
+  builder.append(make("div","learning-section-head","طراحی مأموریت یادگیری جدید"),make("p","learning-muted","پیش‌نمایش محلی است؛ ذخیره فقط با تأیید صریح انجام می‌شود. معیار پذیرش هر مرحله باید قابل مشاهده و سنجش باشد."));
   const form=make("form","learning-mission-form");
-  const addField=(label,type,required=false)=>{const w=make("label","learning-field");w.append(make("span","",label));const i=make("input","");i.type=type;i.required=required;w.append(i);form.append(w);return i;};
+  const addField=(label,type,required=false)=>{
+    const w=make("label","learning-field");w.append(make("span","",label));
+    const i=make("input","");i.type=type;i.required=required;w.append(i);form.append(w);return i;
+  };
   const title=addField("موضوع / عنوان مأموریت","text",true);
   const skill=addField("مهارت مورد توسعه","text",true);
-  addField("سطح فعلی یا نقطه شروع","text");
-  const expectedWrap=make("label","learning-field learning-field-wide");expectedWrap.append(make("span","","نتیجه مورد انتظار"));const expected=make("textarea","");expected.rows=3;expected.required=true;expected.placeholder="نتیجه قابل سنجش و خروجی مورد انتظار";expectedWrap.append(expected);form.append(expectedWrap);
+  const currentLevel=addField("سطح فعلی یا نقطه شروع","text");
+  const orgWrap=make("label","learning-field learning-field-wide");orgWrap.append(make("span","","سازمان / فضای کاری"));
+  const orgSelect=make("select","");orgSelect.required=true;
+  orgRows.forEach(org=>{const option=make("option","",org.name||org.title||org.id);option.value=org.id;orgSelect.append(option);});
+  if(!orgRows.length){const option=make("option","","سازمان قابل‌دسترسی پیدا نشد");option.value="";orgSelect.append(option);}
+  orgWrap.append(orgSelect);form.append(orgWrap);
+  const expectedWrap=make("label","learning-field learning-field-wide");expectedWrap.append(make("span","","نتیجه مورد انتظار"));
+  const expected=make("textarea","");expected.rows=3;expected.required=true;expected.placeholder="نتیجه قابل سنجش و خروجی نهایی مورد انتظار";expectedWrap.append(expected);form.append(expectedWrap);
   const dates=make("div","learning-date-grid");
   const sw=make("label","learning-field");sw.append(make("span","","تاریخ شروع"));const start=make("input","");start.type="date";start.required=true;start.value=tehranDateValue();sw.append(start);
   const dw=make("label","learning-field");dw.append(make("span","","مدت موردنیاز (روز)"));const duration=make("input","");duration.type="number";duration.min="1";duration.max="3650";duration.required=true;duration.value="14";dw.append(duration);
-  const ew=make("div","learning-field learning-end-preview");ew.append(make("span","","تاریخ پایان خودکار"),make("strong","","—"),make("small","","بر اساس شروع + مدت"));
+  const ew=make("div","learning-field learning-end-preview");ew.append(make("span","","تاریخ پایان خودکار"),make("strong","","—"),make("small","","شروع + مدت - یک روز"));
   dates.append(sw,dw,ew);form.append(dates);
-  const updateEnd=()=>{const n=Number(duration.value),d=new Date(start.value+"T12:00:00");if(!start.value||!Number.isInteger(n)||n<1){ew.querySelector("strong").textContent="—";return;}d.setDate(d.getDate()+n-1);const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");ew.querySelector("strong").textContent=jalaliLearningDate(iso);};
+  const isoEnd=()=>{const n=Number(duration.value);if(!start.value||!Number.isInteger(n)||n<1)return "";const d=new Date(start.value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n-1);return d.toISOString().slice(0,10);};
+  const updateEnd=()=>{ew.querySelector("strong").textContent=jalaliLearningDate(isoEnd());};
   start.addEventListener("change",updateEnd);duration.addEventListener("input",updateEnd);updateEnd();
-  const stepsBlock=make("div","learning-steps-builder");stepsBlock.append(make("div","learning-steps-head","مراحل اجرا"),make("p","learning-muted","تعداد و معیار پذیرش مراحل را با هم متناسب با پیچیدگی مهارت تعیین می‌کنیم."));
-  const steps=make("div","learning-step-list");learningStepRow(steps);stepsBlock.append(steps);
-  const add=make("button","learning-add-step","＋ افزودن مرحله");add.type="button";add.addEventListener("click",()=>learningStepRow(steps));stepsBlock.append(add);form.append(stepsBlock);
-  const preview=make("div","learning-draft-preview hidden");const message=make("p","learning-form-message","");const submit=make("button","learning-preview-button","ساخت پیش‌نمایش");submit.type="submit";form.append(submit,message,preview);
+  const stepsBlock=make("div","learning-steps-builder");stepsBlock.append(make("div","learning-steps-head","مراحل اجرا و معیار پذیرش"),make("p","learning-muted","برای هر مرحله، عنوان و معیار پذیرش مشخص کن. پیشرفت فقط بعد از تأیید مرحله محاسبه می‌شود."));
+  const stepList=make("div","learning-step-list");learningStepRow(stepList);stepsBlock.append(stepList);
+  const add=make("button","learning-add-step","＋ افزودن مرحله");add.type="button";add.addEventListener("click",()=>learningStepRow(stepList));stepsBlock.append(add);form.append(stepsBlock);
+  const preview=make("div","learning-draft-preview hidden");
+  const message=make("p","learning-form-message","");
+  const submit=make("button","learning-preview-button","ساخت پیش‌نمایش");submit.type="submit";form.append(submit,message,preview);
+  let draft=null;
   form.addEventListener("submit",event=>{
-    event.preventDefault();const names=[...steps.querySelectorAll("input")].map(x=>x.value.trim());
-    if(!names.length||names.some(x=>!x)){message.textContent="عنوان تمام مراحل را کامل کن؛ حداقل یک مرحله لازم است.";return;}
-    const end=new Date(start.value+"T12:00:00");end.setDate(end.getDate()+Number(duration.value)-1);
-    const iso=end.getFullYear()+"-"+String(end.getMonth()+1).padStart(2,"0")+"-"+String(end.getDate()).padStart(2,"0");
-    preview.replaceChildren(make("h3","","پیش‌نمایش پیش‌نویس — ذخیره نشده"));
+    event.preventDefault();
+    const stepRows=[...stepList.querySelectorAll(".learning-step-editor")];
+    const draftSteps=stepRows.map(row=>({title:row.children[0].value.trim(),acceptance_criteria:row.children[1].value.trim()}));
+    if(!draftSteps.length||draftSteps.some(x=>x.title.length<2||x.acceptance_criteria.length<3)){message.textContent="عنوان و معیار پذیرش تمام مراحل را کامل کن.";return;}
+    if(!orgSelect.value){message.textContent="برای ذخیره مأموریت، سازمان قابل‌دسترسی لازم است.";return;}
+    draft={organization_id:orgSelect.value,title:title.value.trim(),skill:skill.value.trim(),current_level:currentLevel.value.trim(),expected_result:expected.value.trim(),starts_on:start.value,duration_days:Number(duration.value),steps:draftSteps};
+    const iso=isoEnd();
+    preview.replaceChildren(make("h3","","پیش‌نمایش مأموریت — هنوز ذخیره نشده"));
     const dl=make("dl","learning-preview-grid");
-    [["موضوع",title.value],["مهارت",skill.value],["نتیجه مورد انتظار",expected.value],["شروع",jalaliLearningDate(start.value)],["مدت",duration.value+" روز"],["پایان",jalaliLearningDate(iso)]].forEach(pair=>{dl.append(make("dt","",pair[0]),make("dd","",pair[1]));});
-    const ol=make("ol","learning-preview-steps");names.forEach(x=>ol.append(make("li","",x)));
-    const gauges=make("div","learning-gauge-pair");
-    const progress=make("article","learning-gauge-card");progress.append(make("div","learning-gauge-label","پیشرفت مأموریت"));
-    const pOrb=make("div","learning-orb learning-progress-orb");pOrb.append(make("span","learning-orb-value","۰٪"),make("small","","پیشرفت تأییدشده"));progress.append(pOrb);
-    const deadline=make("article","learning-gauge-card");deadline.append(make("div","learning-gauge-label","ددلاین / زمان باقی‌مانده"));
-    const dOrb=make("div","learning-orb learning-deadline-orb");dOrb.append(make("span","learning-hourglass","⌛"),make("strong","learning-countdown","—"),make("small","","تا پایان مأموریت"));deadline.append(dOrb);
-    const dateLine=make("div","learning-gauge-dates");dateLine.append(make("span","","شروع: "+jalaliLearningDate(start.value)),make("span","","پایان: "+jalaliLearningDate(iso)));
-    deadline.append(dateLine);gauges.append(progress,deadline);
-    preview.append(gauges,dl,make("h4","","مراحل پیشنهادی"),ol);preview.classList.remove("hidden");
-    if(learningPreviewTimer)clearInterval(learningPreviewTimer);
-    const deadlineAt=new Date(iso+"T23:59:59+03:30").getTime();
-    const updateCountdown=()=>{const left=deadlineAt-Date.now();const el=dOrb.querySelector(".learning-countdown");if(left<=0){el.textContent="پایان مهلت";return;}const days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);el.textContent=days+" روز "+String(hours).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");};
-    updateCountdown();learningPreviewTimer=setInterval(updateCountdown,1000);
-    message.textContent="این فقط پیش‌نویس محلی است؛ درصد پیشرفت تا ثبت و تأیید واقعی مراحل صفر می‌ماند. ذخیره واقعی پس از اجرای migration امن ممکن می‌شود.";
+    [["موضوع",draft.title],["مهارت",draft.skill],["سطح شروع",draft.current_level||"ثبت نشده"],["نتیجه مورد انتظار",draft.expected_result],["شروع",jalaliLearningDate(draft.starts_on)],["مدت",draft.duration_days+" روز"],["پایان",jalaliLearningDate(iso)]].forEach(pair=>dl.append(make("dt","",pair[0]),make("dd","",pair[1])));
+    const ol=make("ol","learning-preview-steps");
+    draftSteps.forEach((x,i)=>{const li=make("li","");li.append(make("b","",x.title),make("p","",x.acceptance_criteria));ol.append(li);});
+    const save=make("button","learning-save-button","تأیید نهایی و ذخیره مأموریت");save.type="button";
+    save.disabled=!orgRows.length;
+    save.addEventListener("click",async()=>{
+      if(!window.confirm("مأموریت و "+draft.steps.length+" مرحله آن با همین مشخصات در پایگاه داده ثبت شود؟"))return;
+      save.disabled=true;save.textContent="در حال ذخیره امن…";
+      try{
+        const result=await api({action:"growth_learning_create_mission",module_key:"growth.learning",confirm_final_write:true,...draft});
+        message.textContent="مأموریت با موفقیت ثبت شد. شناسه: "+(result.mission_id||"ثبت‌شده");
+        await openModule(module);
+        showMessage("مأموریت یادگیری ثبت و دوباره از پایگاه داده خوانده شد.");
+      }catch(error){message.textContent="ذخیره مأموریت ناموفق بود: "+error.message;save.disabled=false;save.textContent="تأیید نهایی و ذخیره مأموریت";}
+    });
+    preview.append(dl,make("h4","","مراحل و معیارهای پذیرش"),ol,save);preview.classList.remove("hidden");
+    message.textContent="پیش‌نمایش آماده است. تا تأیید نهایی، هیچ داده‌ای ذخیره نمی‌شود.";
   });
   builder.append(form);section.append(builder);
-  const history=make("section","learning-history");history.append(make("div","learning-section-head","سوابق یادگیری موجود"));
-  if(!sessions.length)history.append(make("p","learning-muted","جلسه یادگیری قابل‌دسترسی ثبت نشده است."));
-  else sessions.slice(0,20).forEach(item=>{const row=make("article","learning-history-row");row.append(make("b","",item.skill||"مهارت"),make("span","",item.topic||"بدون موضوع"),make("small","",item.session_date?jalaliLearningDate(String(item.session_date).slice(0,10)):"تاریخ نامشخص"),make("p","",item.outcome||"خروجی ثبت نشده"));history.append(row);});
-  section.append(history);content.append(section);
-}
 
+  const history=make("section","learning-history");history.append(make("div","learning-section-head","سوابق جلسات یادگیری"));
+  if(!sessions.length)history.append(make("p","learning-muted","جلسه یادگیری قابل‌دسترسی ثبت نشده است."));
+  else sessions.slice(0,20).forEach(item=>{
+    const row=make("article","learning-history-row");
+    row.append(make("b","",item.skill||"مهارت"),make("span","",item.topic||"بدون موضوع"),make("small","",item.session_date?jalaliLearningDate(String(item.session_date).slice(0,10)):"تاریخ نامشخص"),make("p","",item.outcome||"خروجی ثبت نشده"));
+    history.append(row);
+  });
+  section.append(history);content.append(section);
+
+  if(learningPreviewTimer)clearInterval(learningPreviewTimer);
+  const updateMissionCountdowns=()=>{
+    section.querySelectorAll(".learning-countdown[data-deadline]").forEach(el=>{
+      const deadline=el.dataset.deadline;
+      const left=new Date(deadline+"T23:59:59+03:30").getTime()-Date.now();
+      if(!deadline||!Number.isFinite(left)){el.textContent="—";return;}
+      if(left<=0){el.textContent="مهلت پایان‌یافته";return;}
+      const days=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),mins=Math.floor(left%3600000/60000),secs=Math.floor(left%60000/1000);
+      el.textContent=new Intl.NumberFormat("fa-IR").format(days)+" روز "+String(hours).padStart(2,"0")+":"+String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+    });
+  };
+  updateMissionCountdowns();
+  if(missions.length)learningPreviewTimer=setInterval(updateMissionCountdowns,1000);
+}
 function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.specialized_flow;
   if (!flow || flow.contract_version !== "1.0.0") return;
