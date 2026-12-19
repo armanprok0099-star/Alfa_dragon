@@ -50,11 +50,11 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? parseKeySet("SUPABASE_PUBLISHABLE_KEYS").default;
   if (!url || !anonKey) return json(req, 500, { error: "SERVER_CONFIGURATION_MISSING" });
   const userDb = createClient(url, anonKey, { global: { headers: bearerToken ? { Authorization: bearerToken } : {} }, auth: { persistSession: false, autoRefreshToken: false } });
-  const authData = { user: null as { id: string } | null };
+  const authData = { user: null as { id: string; email?: string; app_metadata?: Record<string, unknown> } | null };
   if (bearerToken) {
     const { data, error } = await userDb.auth.getUser();
     if (error || !data.user) return json(req, 401, { error: "INVALID_SESSION" });
-    authData.user = { id: data.user.id };
+    authData.user = { id: data.user.id, email: data.user.email ?? undefined, app_metadata: (data.user.app_metadata ?? {}) as Record<string, unknown> };
   }
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(req, 400, { error: "INVALID_JSON" }); }
@@ -66,10 +66,13 @@ Deno.serve(async (req: Request) => {
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  const isTajOperator = authData.user?.app_metadata?.dashboard_role === "taj_operator";
+  const canAccessModule = (key: string) => !isTajOperator || key === "taj" || key.startsWith("taj.");
+
   if (action === "modules") {
     const { data, error } = await registryDb.from("dashboard_modules").select("module_key,title,is_enabled,parent_key,sort_order").eq("is_enabled", true).order("sort_order");
     if (error) return json(req, 500, { error: "MODULE_CATALOG_UNAVAILABLE" });
-    return json(req, 200, { modules: data ?? [] });
+    return json(req, 200, { modules: (data ?? []).filter((row: any) => canAccessModule(row.module_key)) });
   }
 
   if (action === "bootstrap") {
@@ -138,12 +141,19 @@ Deno.serve(async (req: Request) => {
       ...(invalidSources.length ? ["INVALID_SOURCE_TABLES:" + invalidSources.join(",")] : []),
       ...(invalidStages.length ? ["INVALID_WORKFLOW_STAGES:" + invalidStages.join(",")] : [])
     ];
+    const visibleModules = moduleRows.filter((row: any) => canAccessModule(row.module_key));
+    const visibleWorkflows = workflowRows.filter((row: any) => canAccessModule(row.module_key));
+    const visibleTables = new Set(visibleWorkflows.flatMap((row: any) => Array.isArray(row.source_tables) ? row.source_tables : []));
+    const visibleChecks = tableChecks.filter((row: any) => visibleTables.has(row.table));
+    const visibleConfig = isTajOperator
+      ? { ...dashboardConfig, roots: Array.isArray(dashboardConfig.roots) ? dashboardConfig.roots.filter((root: any) => root.key === "taj") : [] }
+      : dashboardConfig;
     return json(req, validationErrors.length ? 207 : 200, {
       ready: validationErrors.length === 0, read_at: new Date().toISOString(),
-      module_count: moduleRows.length, workflow_count: workflowRows.length,
-      modules: moduleRows, workflows: workflowRows,
-      dashboard_config: { version: dashboardConfigRow.config_version, updated_at: dashboardConfigRow.updated_at, ...dashboardConfig },
-      table_checks: tableChecks,
+      module_count: visibleModules.length, workflow_count: visibleWorkflows.length,
+      modules: visibleModules, workflows: visibleWorkflows,
+      dashboard_config: { version: dashboardConfigRow.config_version, updated_at: dashboardConfigRow.updated_at, ...visibleConfig },
+      table_checks: visibleChecks,
       backup_health: backupError ? { status: "unknown", error: "BACKUP_HEALTH_UNAVAILABLE" } : backupHealth,
       validation_errors: validationErrors
     });
@@ -151,6 +161,7 @@ Deno.serve(async (req: Request) => {
 
   const moduleKey = body.module_key;
   if (typeof moduleKey !== "string" || !modulePattern.test(moduleKey)) return json(req, 400, { error: "INVALID_MODULE_KEY" });
+  if (!canAccessModule(moduleKey)) return json(req, 403, { error: "MODULE_ACCESS_DENIED" });
   const registryModuleKey = moduleKey;
   const { data: moduleRow, error: moduleError } = await registryDb.from("dashboard_modules").select("module_key,is_enabled,parent_key").eq("module_key", registryModuleKey).maybeSingle();
   if (moduleError || !moduleRow?.is_enabled) return json(req, 404, { error: "MODULE_NOT_FOUND" });
