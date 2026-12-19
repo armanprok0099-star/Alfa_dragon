@@ -730,7 +730,7 @@ async function openMissionHub(kind="missions") {
     const moduleKey=isTaj?"taj.missions":"smart";
     const tables=isTaj
       ? ["organizations","operational_missions","daily_missions","customer_followups","mission_stops","followup_notifications","notifications","invoices","product_price_versions"]
-      : ["organizations","operational_missions","daily_missions","customer_followups","growth_learning_missions","growth_learning_mission_progress","growth_actions","daily_tasks","growth_days","growth_learning_sessions","growth_workouts","alfa_followups","alfa_accounts","alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_contracts","invoices","product_price_versions","notifications"];
+      : ["organizations","operational_missions","daily_missions","customer_followups","growth_learning_missions","growth_learning_mission_progress","growth_actions","daily_tasks","growth_days","growth_goals","growth_habits","growth_learning_sessions","growth_workouts","alfa_followups","alfa_accounts","alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_contracts","invoices","product_price_versions","notifications"];
     const results=await Promise.all(tables.map(async table=>{
       try{return {table,result:await api({action:"read",module_key:moduleKey,table,limit:100,offset:0})};}
       catch(error){return {table,error:error.message||"خطای خواندن"};}
@@ -768,6 +768,8 @@ async function openMissionHub(kind="missions") {
     getRows("invoices").forEach(r=>{if(!isLinked("invoices",r))push("invoices","TAJ","تحویل فاکتور شماره "+(r.invoice_number||""),r.notes,r.delivery_date,r);});
     getRows("product_price_versions").forEach(r=>{if(!isLinked("product_price_versions",r))push("product_price_versions","TAJ","پایان اعتبار قیمت محصول",r.price_label,r.effective_to,r);});
     getRows("growth_days").forEach(r=>{if(!isLinked("growth_days",r))push("growth_days","GROWTH",r.title||"روز برنامه رشد",r.reflection,r.growth_date,r);});
+    getRows("growth_goals").forEach(r=>{if(!isLinked("growth_goals",r))push("growth_goals","GROWTH",r.title||"هدف رشد",r.description,r.target_date,r);});
+    getRows("growth_habits").forEach(r=>{if(!isLinked("growth_habits",r))push("growth_habits","GROWTH",r.name||r.title||"عادت",r.description,r.ends_on,r);});
     getRows("growth_learning_sessions").forEach(r=>{if(!isLinked("growth_learning_sessions",r))push("growth_learning_sessions","GROWTH","جلسه یادگیری: "+(r.skill||r.topic||""),r.outcome,r.session_date,r);});
     getRows("growth_workouts").forEach(r=>{if(!isLinked("growth_workouts",r))push("growth_workouts","GROWTH","جلسه تمرین: "+(r.workout_type||""),r.result_text,r.workout_date,r);});
     missions.sort((a,b)=>a.end-b.end);
