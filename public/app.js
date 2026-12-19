@@ -455,6 +455,173 @@ function openMissionCompletion(missionId,title) {
   });
   dialog.append(outcomeWrap,notesWrap,review,preview,message,confirm);overlay.append(dialog);document.body.append(overlay);
 }
+
+const VAPID_PUBLIC_KEY="BBIQzSUjw9wNaAXWcCCKkh41koVmmbNKd7OOqVUDYOa8yt-et9dWRAPW4sCMCSgit0s9LtQjXps97D6E7zKh8D4";
+function getLocalDeviceIdentity(){
+  const key="alfaDragonDeviceIdentity";
+  try{
+    let id=localStorage.getItem(key);
+    if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);}
+    return id;
+  }catch(_){return crypto.randomUUID();}
+}
+function detectDeviceProfile(){
+  const ua=navigator.userAgent||"";
+  const android=/Android/i.test(ua);
+  const standalone=!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  const deviceType=android?(standalone?"android_pwa":"android_browser"):(standalone?"desktop_pwa":"desktop_web");
+  const browserName=/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"مرورگر دیگر";
+  const deviceModel=navigator.userAgentData?.model||"نامشخص";
+  return {deviceType,browserName,deviceModel,deviceLabel:(android?"Android": "Desktop")+(standalone?" PWA":" Web")+" · "+browserName};
+}
+async function registerCurrentDeviceRecord(orgId,permissionOverride=null,pushEnabled=null){
+  if(!orgId)return null;
+  const {data,error:authError}=await supabase.auth.getUser();
+  if(authError||!data?.user)return null;
+  const identity=getLocalDeviceIdentity(),profile=detectDeviceProfile();
+  const permission=permissionOverride||(typeof Notification!=="undefined"?Notification.permission:"unsupported");
+  const record={
+    organization_id:orgId,user_id:data.user.id,identity,
+    device_type:profile.deviceType,device_label:profile.deviceLabel,browser_name:profile.browserName,device_model:profile.deviceModel,
+    notification_permission:permission,
+    push_enabled:pushEnabled===null?false:!!pushEnabled,
+    file_picker_supported:typeof window.showOpenFilePicker==="function"||typeof document.createElement("input").files!=="undefined",
+    directory_picker_supported:typeof window.showDirectoryPicker==="function",
+    last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()
+  };
+  const {error}=await supabase.from("user_devices").upsert(record,{onConflict:"organization_id,user_id,identity"});
+  if(error)throw error;
+  return record;
+}
+function urlBase64ToUint8Array(base64String){
+  const padding="=".repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64);
+  const output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+  return output;
+}
+async function enablePushForCurrentDevice(orgId,button,message){
+  if(!orgId){message.textContent="سازمان فعال از نشست پیدا نشد؛ فعال‌سازی اعلان متوقف شد.";return;}
+  if(typeof Notification==="undefined"||!("serviceWorker" in navigator)||!("PushManager" in window)){
+    await registerCurrentDeviceRecord(orgId,"unsupported",false).catch(()=>{});
+    message.textContent="این مرورگر اعلان Push را پشتیبانی نمی‌کند؛ اعلان داخل سامانه همچنان فعال است.";return;
+  }
+  button.disabled=true;message.textContent="در انتظار اجازه اعلان سیستم‌عامل…";
+  try{
+    const permission=await Notification.requestPermission();
+    await registerCurrentDeviceRecord(orgId,permission,false);
+    if(permission!=="granted"){
+      message.textContent=permission==="denied"?"اجازه اعلان رد شده است؛ آن را از تنظیمات سایت در مرورگر فعال کن.":"اجازه اعلان هنوز صادر نشده است.";
+      return;
+    }
+    const registration=await navigator.serviceWorker.register("./sw.js");
+    await navigator.serviceWorker.ready;
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    const profile=detectDeviceProfile();
+    const payload={...subscription.toJSON(),platform:profile.deviceType,device_type:profile.deviceType};
+    const result=await api({action:"push_register",module_key:"taj.crm",organization_id:orgId,identity:getLocalDeviceIdentity(),subscription:payload});
+    if(!result?.saved)throw new Error(result?.error||"ثبت اشتراک اعلان ناموفق بود.");
+    await registerCurrentDeviceRecord(orgId,"granted",true);
+    message.textContent="اعلان این دستگاه فعال و اشتراک Push در حساب ثبت شد.";
+  }catch(error){message.textContent="فعال‌سازی اعلان انجام نشد: "+(error.message||"خطای نامشخص");}
+  finally{button.disabled=false;}
+}
+async function uploadDeviceFiles(orgId,files,message){
+  const {data,error:authError}=await supabase.auth.getUser();
+  if(authError||!data?.user)throw new Error("نشست کاربر معتبر نیست.");
+  const identity=getLocalDeviceIdentity(),uploaded=[];
+  for(const file of files){
+    if(file.size>52428800)throw new Error("حجم فایل "+file.name+" از سقف ۵۰ مگابایت بیشتر است.");
+    const safeName=file.name.replace(/[\\/\\\\?%*:|\"<>]/g,"_").slice(0,160);
+    const path=orgId+"/"+data.user.id+"/"+identity+"/"+Date.now()+"-"+safeName;
+    const {data:stored,error}=await supabase.storage.from("alfa-dragon-user-files").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});
+    if(error)throw error;
+    const {error:metaError}=await supabase.from("user_files").insert({
+      organization_id:orgId,user_id:data.user.id,device_identity:identity,file_name:file.name,
+      object_path:stored.path,mime_type:file.type||null,size_bytes:file.size
+    });
+    if(metaError)throw metaError;
+    uploaded.push(file.name);
+  }
+  await registerCurrentDeviceRecord(orgId).catch(()=>{});
+  message.textContent="فایل‌های انتخاب‌شده به فضای خصوصی حساب منتقل شدند: "+uploaded.length+" مورد.";
+}
+async function chooseAndUploadDeviceFiles(orgId,button,message){
+  if(!orgId){message.textContent="سازمان فعال پیدا نشد؛ بارگذاری متوقف شد.";return;}
+  button.disabled=true;
+  const finish=()=>{button.disabled=false;};
+  const upload=async files=>{
+    if(!files?.length){message.textContent="فایلی انتخاب نشد.";return;}
+    message.textContent="در حال بارگذاری فایل‌های انتخاب‌شده…";
+    await uploadDeviceFiles(orgId,files,message);
+  };
+  try{
+    if(typeof window.showOpenFilePicker==="function"){
+      const handles=await window.showOpenFilePicker({multiple:true});
+      const files=await Promise.all(handles.map(handle=>handle.getFile()));
+      await upload(files);
+    }else{
+      const input=document.createElement("input");input.type="file";input.multiple=true;
+      input.addEventListener("change",async()=>{try{await upload(Array.from(input.files||[]));}catch(error){message.textContent="بارگذاری فایل ناموفق بود: "+(error.message||"خطا");}finally{finish();}},{once:true});
+      input.click();return;
+    }
+  }catch(error){
+    if(error.name==="AbortError")message.textContent="انتخاب فایل لغو شد.";
+    else message.textContent="دسترسی یا بارگذاری فایل ناموفق بود: "+(error.message||"خطا");
+  }finally{finish();}
+}
+async function renderDeviceManagementPanel(list,orgId){
+  const panel=make("section","mission-hub-devices");
+  panel.append(make("h3","","دستگاه‌ها و فایل‌های حساب"));
+  panel.append(make("p","mission-hub-muted","دسترسی‌ها برای هر مرورگر و دستگاه جدا ثبت می‌شوند؛ مرورگر فقط فایل‌هایی را می‌بیند که خودت انتخاب می‌کنی."));
+  if(!orgId){panel.append(make("p","mission-hub-warning","سازمان فعال یکتا پیدا نشد؛ فهرست دستگاه‌ها بارگذاری نشد."));list.append(panel);return;}
+  try{
+    const [{data:devices,error:deviceError},{data:files,error:fileError}]=await Promise.all([
+      supabase.from("user_devices").select("identity,device_type,device_label,device_model,browser_name,notification_permission,push_enabled,last_seen_at").eq("organization_id",orgId).order("last_seen_at",{ascending:false}).limit(20),
+      supabase.from("user_files").select("id,file_name,object_path,mime_type,size_bytes,uploaded_at").eq("organization_id",orgId).order("uploaded_at",{ascending:false}).limit(10)
+    ]);
+    if(deviceError)throw deviceError;
+    const deviceList=make("div","mission-hub-device-list");
+    (devices||[]).forEach(device=>{
+      const row=make("div","mission-hub-device-row");
+      row.append(make("strong","",device.device_label||device.device_type),make("span","",device.device_model||device.browser_name||"مدل نامشخص"));
+      row.append(make("small","", "اعلان: "+device.notification_permission+" • Push: "+(device.push_enabled?"فعال":"غیرفعال")+" • "+formatPersianDate(device.last_seen_at,true)));
+      deviceList.append(row);
+    });
+    if(!(devices||[]).length)deviceList.append(make("p","mission-hub-muted","هنوز دستگاهی در این حساب ثبت نشده است."));
+    panel.append(deviceList);
+    const fileHead=make("h4","","فایل‌های بارگذاری‌شده");
+    panel.append(fileHead);
+    if(fileError)throw fileError;
+    (files||[]).forEach(file=>{
+      const row=make("div","mission-hub-file-row");
+      row.append(make("span","",file.file_name+" · "+new Intl.NumberFormat("fa-IR").format(Math.round(file.size_bytes/1024))+" KB"));
+      const download=make("button","ghost","دانلود");download.type="button";
+      download.addEventListener("click",async()=>{
+        download.disabled=true;
+        try{
+          const {data,error}=await supabase.storage.from("alfa-dragon-user-files").createSignedUrl(file.object_path,900);
+          if(error)throw error;
+          const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener";link.download=file.file_name;document.body.append(link);link.click();link.remove();
+        }catch(error){showMessage("دانلود فایل ناموفق بود: "+error.message);}
+        finally{download.disabled=false;}
+      });
+      row.append(download);panel.append(row);
+    });
+    if(!(files||[]).length)panel.append(make("p","mission-hub-muted","هنوز فایلی بارگذاری نشده است."));
+  }catch(error){panel.append(make("p","mission-hub-warning","خواندن دستگاه‌ها یا فایل‌ها ناموفق بود: "+(error.message||"خطا")));}
+  list.append(panel);
+}
+async function registerCurrentDeviceForActiveOrganizations(){
+  try{
+    const {data,error}=await supabase.auth.getUser();
+    if(error||!data?.user)return;
+    const {data:members}=await supabase.from("organization_members").select("organization_id").eq("user_id",data.user.id).eq("status","active");
+    for(const member of members||[])await registerCurrentDeviceRecord(member.organization_id).catch(()=>{});
+  }catch(_){}
+}
 function missionHubDateEnd(value) {
   if(!value) return null;
   const raw=String(value);
@@ -502,7 +669,16 @@ async function openMissionHub(kind="missions") {
   const toolbar=make("div","mission-hub-toolbar");
   const refresh=make("button","ghost","تازه‌سازی");refresh.type="button";
   const statusLine=make("p","mission-hub-muted","در حال دریافت داده‌های مجاز با نشست کاربر…");
-  toolbar.append(refresh);dialog.append(toolbar,statusLine);
+  toolbar.append(refresh);
+  let pushButton=null,fileButton=null;
+  if(kind==="alerts"){
+    pushButton=make("button","ghost","فعال‌سازی اعلان این دستگاه");pushButton.type="button";
+    fileButton=make("button","ghost","انتخاب فایل از گوشی / دستگاه");fileButton.type="button";
+    toolbar.append(pushButton,fileButton);
+    pushButton.addEventListener("click",()=>enablePushForCurrentDevice(overlay.dataset.organizationId,pushButton,statusLine));
+    fileButton.addEventListener("click",()=>chooseAndUploadDeviceFiles(overlay.dataset.organizationId,fileButton,statusLine));
+  }
+  dialog.append(toolbar,statusLine);
   const list=make("div","mission-hub-list");dialog.append(list);
   overlay.append(dialog);document.body.append(overlay);document.body.classList.add("alfa-modal-open");
   const render=async()=>{
@@ -510,8 +686,8 @@ async function openMissionHub(kind="missions") {
     const isTaj=state.accessProfile==="taj_operator";
     const moduleKey=isTaj?"taj.missions":"smart";
     const tables=isTaj
-      ? ["operational_missions","daily_missions","customer_followups","mission_stops","followup_notifications","notifications"]
-      : ["operational_missions","daily_missions","customer_followups","growth_learning_mission_progress","growth_actions","daily_tasks","alfa_followups","notifications"];
+      ? ["organizations","operational_missions","daily_missions","customer_followups","mission_stops","followup_notifications","notifications"]
+      : ["organizations","operational_missions","daily_missions","customer_followups","growth_learning_mission_progress","growth_actions","daily_tasks","alfa_followups","notifications"];
     const results=await Promise.all(tables.map(async table=>{
       try{return {table,result:await api({action:"read",module_key:moduleKey,table,limit:100,offset:0})};}
       catch(error){return {table,error:error.message||"خطای خواندن"};}
@@ -519,6 +695,10 @@ async function openMissionHub(kind="missions") {
     if(!document.body.contains(overlay)) return;
     const errors=results.filter(x=>x.error);
     const getRows=table=>results.find(x=>x.table===table)?.result?.rows||[];
+    const orgRows=getRows("organizations");
+    const orgId=orgRows.length===1?orgRows[0].id:"";
+    overlay.dataset.organizationId=orgId;
+    if(orgId)await registerCurrentDeviceRecord(orgId).catch(()=>{});
     const missions=[];
     const push=(table,module,title,description,when,row)=>{
       const end=missionHubDateEnd(when);if(!end)return;
@@ -551,6 +731,7 @@ async function openMissionHub(kind="missions") {
         list.append(card);
       });
       statusLine.textContent="اعلان‌های ذخیره‌شده: "+new Intl.NumberFormat("fa-IR").format(notices.length)+" • موعدهای قابل‌تشخیص: "+new Intl.NumberFormat("fa-IR").format(missions.length);
+      await renderDeviceManagementPanel(list,orgId);
     } else {
       const counts={TAJ:0,ALFA:0,GROWTH:0,SMART:0};missions.forEach(m=>counts[m.module]=(counts[m.module]||0)+1);
       const summary=make("div","mission-hub-summary");
@@ -2600,6 +2781,7 @@ async function loadDashboard() {
   const validRoots = roots.length === expectedVisibleRoots.length && expectedVisibleRoots.every(k => roots.includes(k));
   if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
+  registerCurrentDeviceForActiveOrganizations().catch(()=>{});
   const checks = result.table_checks || [];
   const knownStatuses = new Set(["ok", "empty", "rls_filtered", "rls_filtered_empty"]);
   const tableErrors = checks.filter(t => !knownStatuses.has(t.status));
