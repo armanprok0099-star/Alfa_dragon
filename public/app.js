@@ -690,8 +690,8 @@ async function openMissionHub(kind="missions") {
     const isTaj=state.accessProfile==="taj_operator";
     const moduleKey=isTaj?"taj.missions":"smart";
     const tables=isTaj
-      ? ["organizations","operational_missions","daily_missions","customer_followups","mission_stops","followup_notifications","notifications"]
-      : ["organizations","operational_missions","daily_missions","customer_followups","growth_learning_mission_progress","growth_actions","daily_tasks","alfa_followups","notifications"];
+      ? ["organizations","operational_missions","daily_missions","customer_followups","mission_stops","followup_notifications","notifications","invoices","product_price_versions"]
+      : ["organizations","operational_missions","daily_missions","customer_followups","growth_learning_missions","growth_learning_mission_progress","growth_actions","daily_tasks","growth_days","growth_learning_sessions","growth_workouts","alfa_followups","alfa_accounts","alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_contracts","invoices","product_price_versions","notifications"];
     const results=await Promise.all(tables.map(async table=>{
       try{return {table,result:await api({action:"read",module_key:moduleKey,table,limit:100,offset:0})};}
       catch(error){return {table,error:error.message||"خطای خواندن"};}
@@ -709,16 +709,28 @@ async function openMissionHub(kind="missions") {
       const status=missionHubStatus(row,table,end);
       missions.push({table,module,title:title||"بدون عنوان",description:description||"",end,status,row});
     };
+    const linkedSources=new Set(getRows("operational_missions").filter(r=>r.source_record_type&&r.source_record_id).map(r=>r.source_record_type+":"+r.source_record_id));
+    const isLinked=(type,row)=>linkedSources.has(type+":"+row.id);
     getRows("operational_missions").forEach(r=>{
       const moduleLabel=({taj:"TAJ",alfa:"ALFA",growth:"GROWTH"})[r.source_module]||"نامشخص";
       push("operational_missions",moduleLabel,r.title,r.description,r.deadline_at,r);
     });
-    getRows("daily_missions").forEach(r=>push("daily_missions","TAJ","مأموریت ویزیت روزانه"+(r.territory_name_snapshot?" — "+r.territory_name_snapshot:""),r.route_notes,r.mission_date,r));
-    getRows("customer_followups").forEach(r=>push("customer_followups","TAJ",r.title,r.details,r.due_at,r));
-    getRows("growth_learning_mission_progress").forEach(r=>push("growth_learning_mission_progress","GROWTH",r.title,r.expected_result,r.deadline_on,r));
-    getRows("growth_actions").forEach(r=>push("growth_actions","GROWTH",r.title,r.details,r.scheduled_at,r));
-    getRows("daily_tasks").forEach(r=>push("daily_tasks","GROWTH",r.title,r.description,r.task_date,r));
-    getRows("alfa_followups").forEach(r=>push("alfa_followups","ALFA",r.next_action||"پیگیری حساب",r.commitment||r.outcome,r.next_action_at,r));
+    getRows("daily_missions").forEach(r=>{if(!isLinked("daily_missions",r))push("daily_missions","TAJ","مأموریت ویزیت روزانه"+(r.territory_name_snapshot?" — "+r.territory_name_snapshot:""),r.route_notes,r.mission_date,r);});
+    getRows("customer_followups").forEach(r=>{if(!isLinked("customer_followups",r))push("customer_followups","TAJ",r.title,r.details,r.due_at,r);});
+    getRows("growth_learning_mission_progress").forEach(r=>{if(!isLinked("growth_learning_missions",r))push("growth_learning_mission_progress","GROWTH",r.title,r.expected_result,r.deadline_on,r);});
+    getRows("growth_actions").forEach(r=>{if(!isLinked("growth_actions",r))push("growth_actions","GROWTH",r.title,r.details,r.scheduled_at,r);});
+    getRows("daily_tasks").forEach(r=>{if(!isLinked("daily_tasks",r))push("daily_tasks","GROWTH",r.title,r.description,r.task_date,r);});
+    getRows("alfa_followups").forEach(r=>{if(!isLinked("alfa_followups",r))push("alfa_followups","ALFA",r.next_action||"پیگیری حساب",r.commitment||r.outcome,r.next_action_at,r);});
+    getRows("alfa_accounts").forEach(r=>{if(!isLinked("alfa_accounts",r))push("alfa_accounts","ALFA","اقدام بعدی حساب: "+(r.account_name||"حساب"),r.notes,r.next_action_at,r);});
+    getRows("alfa_opportunities").forEach(r=>{if(!isLinked("alfa_opportunities",r))push("alfa_opportunities","ALFA",r.title,r.next_step,r.next_action_at||r.expected_decision_date,r);});
+    getRows("alfa_proposals").forEach(r=>{if(!isLinked("alfa_proposals",r))push("alfa_proposals","ALFA","پایان اعتبار پیشنهاد: "+(r.proposal_code||r.title||"پیشنهاد"),r.notes,r.validity_until,r);});
+    getRows("alfa_supplier_quotes").forEach(r=>{if(!isLinked("alfa_supplier_quotes",r))push("alfa_supplier_quotes","ALFA","پایان اعتبار استعلام: "+(r.product_or_service||"استعلام"),r.notes,r.quote_valid_until,r);});
+    getRows("alfa_contracts").forEach(r=>{if(!isLinked("alfa_contracts",r))push("alfa_contracts","ALFA","پایان قرارداد: "+(r.contract_title||r.contract_code||"قرارداد"),r.owner_notes,r.ends_at,r);});
+    getRows("invoices").forEach(r=>{if(!isLinked("invoices",r))push("invoices","TAJ","تحویل فاکتور شماره "+(r.invoice_number||""),r.notes,r.delivery_date,r);});
+    getRows("product_price_versions").forEach(r=>{if(!isLinked("product_price_versions",r))push("product_price_versions","TAJ","پایان اعتبار قیمت محصول",r.price_label,r.effective_to,r);});
+    getRows("growth_days").forEach(r=>{if(!isLinked("growth_days",r))push("growth_days","GROWTH",r.title||"روز برنامه رشد",r.reflection,r.growth_date,r);});
+    getRows("growth_learning_sessions").forEach(r=>{if(!isLinked("growth_learning_sessions",r))push("growth_learning_sessions","GROWTH","جلسه یادگیری: "+(r.skill||r.topic||""),r.outcome,r.session_date,r);});
+    getRows("growth_workouts").forEach(r=>{if(!isLinked("growth_workouts",r))push("growth_workouts","GROWTH","جلسه تمرین: "+(r.workout_type||""),r.result_text,r.workout_date,r);});
     missions.sort((a,b)=>a.end-b.end);
     if(kind==="alerts"){
       const notices=getRows("notifications");
