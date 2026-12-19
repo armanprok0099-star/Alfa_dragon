@@ -169,6 +169,35 @@ Deno.serve(async (req: Request) => {
   if (workflowError || !workflow?.is_enabled) return json(req, 409, { error: "WORKFLOW_NOT_CONFIGURED" });
 
 
+  if (action === "growth_learning_create_mission") {
+    if (moduleKey !== "growth.learning" || workflow.write_policy !== "confirm") return json(req, 403, { error: "LEARNING_MISSION_WRITE_NOT_ALLOWED" });
+    if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
+    const { data, error } = await userDb.rpc("growth_learning_create_mission", {
+      p_organization_id: body.organization_id,
+      p_title: body.title,
+      p_skill: body.skill,
+      p_current_level: body.current_level ?? null,
+      p_expected_result: body.expected_result,
+      p_starts_on: body.starts_on,
+      p_duration_days: body.duration_days,
+      p_steps: body.steps
+    });
+    if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "LEARNING_MISSION_CREATE_FAILED", code: error.code, message: error.message });
+    return json(req, 200, { saved: true, mission_id: data });
+  }
+
+  if (action === "growth_learning_step_action") {
+    if (moduleKey !== "growth.learning" || workflow.write_policy !== "confirm") return json(req, 403, { error: "LEARNING_STEP_WRITE_NOT_ALLOWED" });
+    if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
+    const { data, error } = await userDb.rpc("growth_learning_update_step", {
+      p_step_id: body.step_id,
+      p_action: body.step_action,
+      p_rejection_reason: body.rejection_reason ?? null
+    });
+    if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "LEARNING_STEP_UPDATE_FAILED", code: error.code, message: error.message });
+    return json(req, 200, { saved: true, step: data });
+  }
+
   if (action === "neighborhood_search") {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm") return json(req, 403, { error: "NEIGHBORHOOD_SEARCH_NOT_ALLOWED" });
