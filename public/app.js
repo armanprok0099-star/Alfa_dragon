@@ -468,6 +468,9 @@ function missionHubStatus(row,kind,deadline) {
   if(kind==="customer_followups" && row.status==="completed") return "completed";
   if(kind==="alfa_followups" && row.outcome) return "completed";
   if(row.status==="completed" || row.status==="accepted") return "completed";
+  if(row.status==="cancelled") return "cancelled";
+  if(row.status==="needs_followup") return "needs_followup";
+  if(row.status==="awaiting_review") return "awaiting_review";
   if(deadline && deadline.getTime()<Date.now()) return "overdue";
   return row.status==="in_progress" ? "in_progress" : "planned";
 }
