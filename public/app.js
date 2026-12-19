@@ -555,11 +555,50 @@ function createCrmWorkspace(content, module, results) {
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
   const history = make("section","crm-history-panel crm-history-navigation");
   const historyHead = make("div","crm-history-heading");
-  historyHead.append(make("h4","","مشاهده سوابق گزارشات"));
-  historyHead.append(make("p","muted","سوابق به ترتیب ماه، روز و محدوده مرتب شده‌اند؛ شناسه‌های فنی نمایش داده نمی‌شوند."));
+  const historyToggle = make("button","crm-history-toggle");
+  historyToggle.type = "button";
+  historyToggle.setAttribute("aria-expanded","false");
+  historyToggle.append(make("span","","مشاهده سوابق و تاریخچه مشتریان"),make("small","","باز کردن آرشیو و فیلترهای تخصصی  ▾"));
+  historyHead.append(historyToggle);
+  historyHead.append(make("p","muted","آرشیو در حالت اولیه بسته است؛ با انتخاب فیلتر موضوعی، فقط سوابق مرتبط را ببین."));
   history.append(historyHead);
-  const historyBody = make("div","crm-history-body");
+  const historyBody = make("div","crm-history-body hidden");
   history.append(historyBody);
+  const historyFilters = make("div","crm-history-filterbar");
+  const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
+  const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
+  historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
+  const historyActivityFilter = addField(historyFilters,"فعالیت","history_filter_activity","text");
+  historyActivityFilter.placeholder = "مثلاً نمونه، تماس، بازدید";
+  const historyGoalFilter = addField(historyFilters,"هدف مراجعه","history_filter_goal","text");
+  historyGoalFilter.placeholder = "مثلاً تست محصول یا پیگیری";
+  historyBody.append(historyFilters);
+  const getFilteredHistoryReports = () => {
+    const monthKey = historyMonthFilter.value;
+    const productQuery = historyProductFilter.value.trim().toLocaleLowerCase("fa");
+    const activityQuery = historyActivityFilter.value.trim().toLocaleLowerCase("fa");
+    const goalQuery = historyGoalFilter.value.trim().toLocaleLowerCase("fa");
+    return finalReports.filter(r => {
+      const j = jalali(r.finalized_at||r.created_at||r.visit_date);
+      const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
+      const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      const goalText = [r.goal_snapshot,r.visit_goal_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      return dateMatch && (!productQuery || productText.includes(productQuery)) && (!activityQuery || activityText.includes(activityQuery)) && (!goalQuery || goalText.includes(goalQuery));
+    });
+  };
+  const historyFilterChanged = () => { if (!historyBody.classList.contains("hidden")) showHistoryMonths(); };
+  for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter]) {
+    control.addEventListener("input",historyFilterChanged);
+    control.addEventListener("change",historyFilterChanged);
+  }
+  historyToggle.addEventListener("click",() => {
+    const opening = historyBody.classList.contains("hidden");
+    historyBody.classList.toggle("hidden",!opening);
+    historyToggle.setAttribute("aria-expanded",String(opening));
+    historyToggle.lastChild.textContent = opening ? "بستن آرشیو  ▴" : "باز کردن آرشیو و فیلترهای تخصصی  ▾";
+    if(opening) showHistoryMonths();
+  });
   const jalali = value => {
     if(!value) return {year:"نامشخص",month:"تاریخ نامشخص",day:"نامشخص",label:"تاریخ نامشخص"};
     const d=new Date(value);
@@ -589,11 +628,22 @@ function createCrmWorkspace(content, module, results) {
     back.type="button"; back.addEventListener("click",showHistoryHome);
     historyBody.append(back,make("h5","","انتخاب ماه"));
     const groups=new Map();
-    for(const r of finalReports){
+    const filteredReports = getFilteredHistoryReports();
+    const availableMonths = new Map();
+    for (const r of finalReports) {
+      const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      availableMonths.set(key,{year:j.year,month:j.month});
+    }
+    if (historyMonthFilter.options.length === 1) {
+      [...availableMonths.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,g]) => historyMonthFilter.append(new Option(g.month+" "+g.year,key)));
+    }
+    const groupsFiltered = filteredReports;
+    for(const r of groupsFiltered){
       const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
       if(!groups.has(key)) groups.set(key,{year:j.year,month:j.month,reports:[]});
       groups.get(key).reports.push(r);
     }
+    if (!groups.size) historyBody.append(make("p","empty-state","برای فیلترهای انتخاب‌شده سابقه‌ای پیدا نشد."));
     const grid=make("div","history-choice-grid");
     [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
       const btn=make("button","history-choice");
@@ -828,10 +878,10 @@ function createCrmWorkspace(content, module, results) {
       }
     });
     card.append(rowToggle, rowBody);
-    const name = addField(card, "نام کافه", "cafe_name_" + i, "text", false);
+    const name = addField(rowBody, "نام کافه", "cafe_name_" + i, "text", false);
     name.placeholder = "نام مشتری را وارد کن";
     const suggestions = make("div", "crm-suggestions");
-    card.append(suggestions);
+    rowBody.append(suggestions);
     const profile = make("div", "crm-profile-preview");
     const profileTitle = make("b", "", "پروفایل مشتری");
     const profileMeta = make("p", "muted", "هنوز مشتری انتخاب نشده است.");
@@ -897,7 +947,8 @@ function createCrmWorkspace(content, module, results) {
       row.cafe = null; row.contact = null; row.temporaryId = null;
       const q = name.value.trim().toLocaleLowerCase("fa");
       suggestions.replaceChildren();
-      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; return; }
+      rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
+      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▾"; return; }
       const matches = cafes.filter(c => (c.name || "").toLocaleLowerCase("fa").includes(q) || (c.cafe_code || "").toLowerCase().includes(q)).slice(0,8);
       for (const c of matches) {
         const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
@@ -909,6 +960,7 @@ function createCrmWorkspace(content, module, results) {
           name.value = c.name || "";
           suggestions.replaceChildren();
           profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
+          rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
           address.value = c.address || ""; phone.value = c.phone || "";
           consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
           needs.value = c.needs_summary || "";
@@ -1027,6 +1079,8 @@ function createCrmWorkspace(content, module, results) {
   });
   section.append(listPanel);
   listPanel.append(form);
+  const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
+  listPanel.insertBefore(rowSummary,form);
   content.append(section);
 }
 
