@@ -1750,7 +1750,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
       list.append(card);
     });
     if(!items.length)list.append(make("p","empty-state","هنوز نیاز ثبت‌شده‌ای در منبع مجاز وجود ندارد."));
-    section.append(list);
+    section.append(list,make("p","alfa-module-note","فیلد منبع مستقل برای هر مقدار در جدول نیازمندی وجود ندارد؛ مفروضات و شکاف‌ها نمایش داده می‌شوند، اما ادعای تأیید منبع بدون رکورد شواهد مرتبط انجام نمی‌شود."));
   }else if(key==="alfa.evidence"){
     const items=rows.alfa_evidence||[];
     addCard("اسناد و شواهد",items.length,"رکورد واقعی");
@@ -1785,7 +1785,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
       list.append(card);
     });
     if(!items.length)list.append(make("p","empty-state","هنوز تأمین‌کننده‌ای در منبع مجاز ثبت نشده است."));
-    section.append(list);
+    section.append(list,make("p","alfa-module-note","ارزیابی کیفیت مستقل و اتصال مستقیم مدرک به شناسه تأمین‌کننده در ساختار فعلی وجود ندارد؛ وضعیت احراز و مدارک قابل‌دسترسی نمایش داده می‌شود. برای امتیاز کیفیت ساختاریافته، تغییر دیتابیس جداگانه لازم است."));
   }else if(key==="alfa.quotes"){
     const items=rows.alfa_supplier_quotes||[],suppliers=new Map((rows.alfa_suppliers||[]).map(x=>[x.id,x]));
     addCard("پیشنهادهای قیمت",items.length,"رکورد واقعی");
@@ -1813,6 +1813,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
       section.append(block);
     });
     if(!items.length)section.append(make("p","empty-state","استعلام قیمتی برای مقایسه وجود ندارد."));
+    section.append(make("p","alfa-module-note","پیوند مستقیم استعلام به شناسه نیازمندی در جدول فعلی وجود ندارد؛ ارتباط از مسیر فرصت تجاری حفظ می‌شود. مقایسه فقط برای محصول، واحد و ارز یکسان انجام می‌شود."));
   }else if(key==="alfa.proposals"){
     const items=rows.alfa_proposals||[],contracts=rows.alfa_contracts||[];
     addCard("پیشنهادها",items.length,"نسخه‌های ثبت‌شده");
@@ -1834,7 +1835,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
     section.append(make("p","alfa-module-note","نسخه‌بندی فعلی بر اساس کد پیشنهاد و رکوردهای مستقل متصل به فرصت قابل مشاهده است؛ شماره نسخه خودکار در ساختار دیتابیس موجود نیست."));
   }else if(key==="alfa.followups"){
     const items=(rows.alfa_followups||[]).slice().sort((a,b)=>String(a.next_action_at||"9999").localeCompare(String(b.next_action_at||"9999")));
-    const now=new Date(),overdue=items.filter(x=>x.next_action_at&&new Date(x.next_action_at)<now),today=items.filter(x=>x.next_action_at&&new Date(x.next_action_at).toDateString()===now.toDateString());
+    const now=new Date(),tehranToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(now),overdue=items.filter(x=>x.next_action_at&&new Date(x.next_action_at)<now),today=items.filter(x=>x.next_action_at&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(x.next_action_at))===tehranToday);
     addCard("کل پیگیری‌ها",items.length,"ثبت‌شده");
     addCard("سررسیدگذشته",overdue.length,"موعد گذشته");
     addCard("موعد امروز",today.length,"بر اساس زمان دستگاه");
