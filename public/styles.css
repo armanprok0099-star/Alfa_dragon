@@ -567,3 +567,47 @@ body{background:radial-gradient(ellipse at 50% 45%,#202020 0%,#101010 58%,#08080
 @media(max-width:620px){.learning-stat-grid{grid-template-columns:1fr 1fr}.learning-stat-card:last-child{grid-column:1/-1}.learning-date-grid{grid-template-columns:1fr 1fr}.learning-end-preview{grid-column:1/-1}.learning-history-row{grid-template-columns:1fr auto}.learning-history-row span{grid-column:1/-1}.learning-gauge-pair{gap:8px}.learning-gauge-card{padding:12px 6px}}
 @media(max-width:420px){.learning-mission-form{grid-template-columns:1fr}.learning-field-wide,.learning-date-grid,.learning-steps-builder,.learning-preview-button,.learning-form-message,.learning-draft-preview{grid-column:1}.learning-date-grid{grid-template-columns:1fr 1fr}.learning-gauge-pair{grid-template-columns:1fr}.learning-orb{width:148px}}
 @media(prefers-reduced-motion:reduce){.learning-empty-moon,.learning-orb,.learning-orb:after,.learning-hourglass{animation:none!important}}
+
+
+/* Restricted TAJ-only account: locked roots remain visible but cannot be opened. */
+.module-orbit-locked{filter:grayscale(.82) saturate(.35);opacity:.48;cursor:not-allowed!important;box-shadow:inset 0 0 0 2px rgba(190,198,210,.18),0 12px 32px rgba(0,0,0,.4)}
+.module-orbit-locked:disabled{pointer-events:none}
+.orbit-lock-mark{position:absolute;inset:auto 12px 12px auto;display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(220,228,240,.42);border-radius:50%;background:rgba(9,12,18,.82);font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.learning-step-editor{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto}
+.learning-step-editor input{min-width:0}
+.learning-save-button,.learning-step-action{border:1px solid rgba(126,166,218,.35);border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#243b59,#41658c);color:#f4f7fb;font:inherit;font-weight:700;cursor:pointer}
+.learning-save-button{width:100%;margin-top:16px;background:linear-gradient(135deg,#315b85,#6d91ba)}
+.learning-save-button:disabled,.learning-step-action:disabled{opacity:.5;cursor:wait}
+.learning-mission-card{position:relative;margin:18px 0;padding:20px;border:1px solid rgba(157,181,212,.2);border-radius:22px;background:linear-gradient(145deg,rgba(28,38,53,.96),rgba(12,17,25,.96));box-shadow:0 18px 45px rgba(0,0,0,.24);overflow:hidden}
+.learning-mission-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#7ba6d8,#3e5878)}
+.learning-mission-card-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.learning-mission-card-head h3{margin:0 0 7px;font-size:1.12rem}
+.learning-mission-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;color:#aab8ca;font-size:.84rem}
+.learning-live-deadline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:10px 14px;border:1px solid rgba(121,155,196,.18);border-radius:14px;background:rgba(5,10,17,.42);color:#aab8ca}
+.learning-live-deadline strong{font-variant-numeric:tabular-nums;color:#e3edf9;direction:ltr}
+.learning-mission-result{color:#d4deeb;line-height:1.8}
+.learning-mission-step-list{display:grid;gap:10px;margin-top:12px}
+.learning-mission-step{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.55fr);gap:14px;padding:13px;border:1px solid rgba(146,169,199,.16);border-radius:15px;background:rgba(6,11,18,.48)}
+.learning-step-info{min-width:0}
+.learning-step-info b{display:block;color:#e7edf5}
+.learning-step-info small{display:inline-block;margin:7px 0;color:#8fb4dd}
+.learning-step-info p{margin:5px 0;color:#b5c1d0;line-height:1.65}
+.learning-rejection-reason{color:#e5a5a5!important}
+.learning-step-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;align-content:center}
+.learning-step-action{font-size:.82rem;padding:9px 11px}
+.learning-step-action.is-approve{background:linear-gradient(135deg,#245845,#34785e);border-color:rgba(104,195,151,.35)}
+.learning-step-action.is-reject{background:linear-gradient(135deg,#613c42,#854f56);border-color:rgba(207,125,133,.35)}
+.learning-rejection-input{width:100%;min-height:58px;resize:vertical;border:1px solid rgba(196,123,132,.3);border-radius:10px;background:#101720;color:#edf2f8;padding:9px;font:inherit}
+.learning-orb.learning-progress-orb{background:conic-gradient(#84b4e8 var(--progress,0%),rgba(111,132,158,.18) 0);padding:4px;box-shadow:0 0 28px rgba(83,139,205,.18)}
+.learning-orb.learning-progress-orb:before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 34% 25%,#27394f,#0a111b 70%);z-index:0}
+.learning-orb.learning-progress-orb>*{position:relative;z-index:1}
+@media(max-width:680px){
+ .learning-step-editor{grid-template-columns:1fr auto}
+ .learning-step-editor input:nth-child(2){grid-column:1/2}
+ .learning-mission-step{grid-template-columns:1fr}
+ .learning-mission-card{padding:15px}
+ .learning-mission-card-head{align-items:flex-start}
+ .learning-mission-meta{display:grid;grid-template-columns:1fr 1fr}
+ .learning-step-actions{display:grid;grid-template-columns:1fr 1fr}
+ .learning-rejection-input{grid-column:1/-1}
+}
