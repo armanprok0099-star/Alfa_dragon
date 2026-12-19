@@ -1296,7 +1296,7 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   const tables=Object.fromEntries(results.map(x=>[x.table,x.result.rows||[]]));
   const accounts=tables.alfa_accounts||[];
   const contacts=tables.alfa_account_contacts||tables.alfa_contacts||tables.account_contacts||[];
-  const followups=tables.alfa_followups||tables.alfa_account_interactions||[];
+  const followups=tables.operation_events||[];
   const section=make("section","alfa-accounts-workspace");
   const head=make("div","alfa-accounts-head");
   const copy=make("div","");
@@ -1332,8 +1332,8 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
     else contactBlock.append(make("p","empty-state","مخاطب مرتبطی در منابع بارگذاری‌شده وجود ندارد."));
     dialog.append(contactBlock);
     const history=make("section","alfa-profile-section");history.append(make("h4","","تاریخچه تعاملات"));
-    const related=followups.filter(f=>f.account_id===account.id).sort((a,b)=>String(b.interaction_at||b.created_at||"").localeCompare(String(a.interaction_at||a.created_at||"")));
-    if(related.length){related.forEach((f,i)=>{const details=make("details","alfa-history-item");const summary=make("summary","",safe(f,["interaction_at","created_at","next_action_at"])+" • "+safe(f,["channel","title","contact_name"]));details.append(summary,make("p","",safe(f,["outcome","details","notes"])),make("p","muted","اقدام بعدی: "+safe(f,["next_action","next_action_at"])));history.append(details);});}
+    const related=followups.filter(f=>f.entity_table==="alfa_accounts"&&f.entity_id===account.id).sort((a,b)=>String(b.occurred_at||"").localeCompare(String(a.occurred_at||"")));
+    if(related.length){related.forEach((f,i)=>{const details=make("details","alfa-history-item");const summary=make("summary","",safe(f,["occurred_at"])+" • "+safe(f,["event_type","stage_key"]));details.append(summary,make("p","",typeof f.payload==="object"?JSON.stringify(f.payload):safe(f,["payload"])),make("p","muted","وضعیت: "+safe(f,["result_status"])));history.append(details);});}
     else history.append(make("p","empty-state","تعامل ثبت‌شده‌ای برای این حساب در منابع بارگذاری‌شده وجود ندارد."));
     dialog.append(history);
     const footer=make("div","alfa-profile-footer");
