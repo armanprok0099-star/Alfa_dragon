@@ -436,6 +436,7 @@ function createOperationalEditor(card,module,tableName,row,allResults){
 
 function renderReadTable(tableName, result, module=null, workflow=null, allResults=[]) {
   const card = make("section", "data-table-card");
+  card.dataset.tableName=tableName;
   const head = make("div", "data-table-head");
   head.append(make("h3", "", tableName));
   if (result.error) {
@@ -538,6 +539,7 @@ function createCrmWorkspace(content, module, results) {
   }
   const org = organizations.find(x => x.id === orgId);
   const section = make("section", "crm-workspace crm-three-section");
+  section.dataset.entryTable="cafes";
   section.append(make("div", "card-kicker", "TAJ CRM • LIVE WORKSPACE"));
   section.append(make("h3", "", "مشتریان و گزارش‌های ویزیت"));
   section.append(make("p", "muted", "گزارش‌های نهایی در ابتدای پنل نمایش داده می‌شوند. پیش‌نویس‌ها در فهرست عادی پنهان‌اند. هیچ اطلاعاتی بدون تأیید نهایی ثبت نمی‌شود."));
@@ -1036,6 +1038,7 @@ function createProductsWorkspace(content, module, results) {
   const organizations = results.find(item => item.table === "organizations")?.result?.rows || [];
   const orgIds = [...new Set(organizations.map(row => row.id).filter(Boolean))];
   const section = make("section", "operational-workspace");
+  section.dataset.entryTable="products";
   section.append(make("h3", "", "مدیریت محصولات — ثبت محصول جدید"));
   section.append(make("p", "message", "فرم فقط پیش‌نویس محلی می‌سازد. تا پیش‌نمایش و فشردن دکمه تأیید نهایی، هیچ داده‌ای در پایگاه ثبت نمی‌شود."));
   if (orgIds.length !== 1) {
@@ -1135,6 +1138,7 @@ function createProductsWorkspace(content, module, results) {
 
   const priceRows=Array.isArray(priceResult?.rows)?priceResult.rows:[];
   const priceSection=make("section","operational-workspace");
+  priceSection.dataset.entryTable="product_price_versions";
   priceSection.append(make("h3","","ثبت قیمت اولیه محصول"));
   priceSection.append(make("p","message","این فرم فقط قیمت اولیه با ترکیب جدیدِ محصول/برچسب/واحد/ارز را ثبت می‌کند. جایگزینی قیمت جاری تا زمان فراهم شدن عملیات اتمیکِ حفظ تاریخچه غیرفعال است."));
   if(!products.length){
@@ -1295,6 +1299,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   const rows=Object.fromEntries(results.map(x=>[x.table,x.result.rows||[]]));
   const orgs=rows.organizations||[];
   const section=make("section","operational-workspace");
+  section.dataset.entryTable=table;
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
   if(!orgs.length){
@@ -1473,6 +1478,7 @@ function renderGrowthLearningWorkspace(content,module,results){
   section.append(active);
 
   const builder=make("section","learning-builder");
+  builder.dataset.entryTable="growth_learning_missions";
   builder.append(make("div","learning-section-head","طراحی مأموریت یادگیری جدید"),make("p","learning-muted","پیش‌نمایش محلی است؛ ذخیره فقط با تأیید صریح انجام می‌شود. معیار پذیرش هر مرحله باید قابل مشاهده و سنجش باشد."));
   const form=make("form","learning-mission-form");
   const addField=(label,type,required=false)=>{
@@ -1557,6 +1563,102 @@ function renderGrowthLearningWorkspace(content,module,results){
   updateMissionCountdowns();
   if(missions.length)learningPreviewTimer=setInterval(updateMissionCountdowns,1000);
 }
+const DOMAIN_WORKSPACE_CONFIG = {
+  "taj.crm": {eyebrow:"TAJ / CUSTOMER INTELLIGENCE",title:"میزکار مدیریت مشتری و ویزیت",purpose:"از شناسایی مشتری تا پروفایل، گزارش بازدید، پیگیری و تاریخچه رابطه.",stages:["جست‌وجوی مشتری و تشخیص مشابه","انتخاب مشتری جدید یا قبلی","تکمیل پروفایل و تصمیم‌گیر","ثبت گزارش ویزیت و نیاز مصرف","تعیین گام بعدی و موعد پیگیری","بازبینی و تأیید نهایی"],metrics:[["cafes","پرونده مشتری"],["visit_reports","گزارش ویزیت"],["customer_followups","پیگیری باز"]],entry:"cafes"},
+  "taj.products": {eyebrow:"TAJ / PRODUCT INTELLIGENCE",title:"میزکار کاتالوگ و قیمت‌گذاری",purpose:"کنترل مشخصات ترکیب، نوع محصول، آسیاب، بسته‌بندی و نسخه‌های معتبر قیمت.",stages:["جست‌وجو و انتخاب محصول","کنترل ترکیب و مشخصات","بررسی قیمت جاری و اعتبار","ساخت نسخه جدید قیمت","بازبینی سازگاری و پیش‌نمایش","تأیید و بازخوانی"],metrics:[["products","محصول فعال"],["product_price_versions","نسخه قیمت"],["operation_events","رویداد ثبت‌شده"]],entry:"products"},
+  "taj.sales": {eyebrow:"TAJ / SALES OPERATIONS",title:"میزکار سفارش و فاکتور",purpose:"تبدیل نیاز مشتری به سفارش دقیق با قیمت معتبر، اقلام و شرایط قابل پیگیری.",stages:["انتخاب مشتری تأییدشده","بررسی اعتبار قیمت و محصول","افزودن اقلام و مقدار","محاسبه جمع و شرایط","پیش‌نمایش فاکتور","تأیید نهایی و بازخوانی"],metrics:[["invoices","فاکتور"],["invoice_items","قلم فاکتور"],["products","محصول مرجع"]],entry:"invoices"},
+  "taj.missions": {eyebrow:"TAJ / FIELD EXECUTION",title:"میزکار مأموریت میدانی",purpose:"برنامه‌ریزی تور فروش، ترتیب توقف‌ها، اجرای ویزیت و پیگیری بعد از بازدید.",stages:["تعیین هدف، تاریخ و محدوده مأموریت","انتخاب محدوده جغرافیایی و مرزها","چیدن توقف‌ها با مشتری واقعی","اجرای بازدید و پیش‌نویس گزارش","ثبت نتیجه و پیگیری زمان‌دار","مرور مسیر و تأیید مأموریت"],metrics:[["daily_missions","مأموریت روزانه"],["mission_stops","توقف مسیر"],["visit_reports","گزارش ویزیت"]],entry:"daily_missions"},
+  "taj.reports": {eyebrow:"TAJ / PERFORMANCE",title:"میزکار تحلیل عملکرد فروش",purpose:"تحلیل KPI ویزیت، فروش، پیگیری و عملکرد منطقه‌ای بدون تغییر داده‌های منبع.",stages:["انتخاب بازه و فیلتر منطقه","محاسبه شاخص‌ها با مخرج معتبر","مقایسه روند و نرخ تبدیل","بررسی استثناها و داده ناقص","رفتن از KPI به رکورد مبنا","تهیه گزارش قابل استناد"],metrics:[["visit_reports","گزارش ویزیت"],["invoices","فاکتور"],["customer_followups","پیگیری"]],entry:"visit_reports",readOnly:true},
+  "alfa.accounts": {eyebrow:"ALFA / ACCOUNT MANAGEMENT",title:"میزکار پرونده سازمان‌ها",purpose:"مدیریت هویت سازمان، ذی‌نفعان، وضعیت رابطه و اقدام بعدی.",stages:["جست‌وجو و تطبیق سازمان","تشخیص پرونده تکراری","تکمیل هویت و اشخاص کلیدی","ارزیابی وضعیت و تناسب همکاری","اتصال شواهد و فرصت‌ها","پیش‌نمایش و تأیید پرونده"],metrics:[["alfa_accounts","پرونده سازمان"],["organizations","سازمان مرجع"],["alfa_opportunities","فرصت مرتبط"]],entry:"alfa_accounts"},
+  "alfa.opportunities": {eyebrow:"ALFA / OPPORTUNITY PIPELINE",title:"میزکار قیف فرصت تجاری",purpose:"مدیریت فرصت از کشف تا صلاحیت، ارزش‌گذاری، احتمال و نتیجه.",stages:["ثبت منبع و مسئله فرصت","اتصال به سازمان معتبر","احراز نیاز و قدرت تصمیم‌گیری","تخمین ارزش و احتمال مستند","تعیین مرحله و اقدام بعدی","بازبینی و تأیید"],metrics:[["alfa_opportunities","فرصت"],["alfa_accounts","سازمان مرتبط"],["alfa_followups","اقدام بعدی"]],entry:"alfa_opportunities"},
+  "alfa.requirements": {eyebrow:"ALFA / NEEDS ASSESSMENT",title:"میزکار نیازسنجی و برآورد مصرف",purpose:"تبدیل درخواست خام به نیاز فنی و تجاری با مقدار، تناوب و مفروضات روشن.",stages:["ثبت درخواست و منبع نیاز","تعیین مشخصات فنی/تجاری","برآورد مقدار و دوره مصرف","ثبت مفروضات و سطح اطمینان","اتصال تأمین‌کننده و شواهد","بازبینی و تأیید"],metrics:[["alfa_requirements","نیاز ثبت‌شده"],["alfa_opportunities","فرصت مرتبط"],["alfa_evidence","شاهد مرتبط"]],entry:"alfa_requirements"},
+  "alfa.evidence": {eyebrow:"ALFA / EVIDENCE CONTROL",title:"میزکار اسناد و شواهد",purpose:"ثبت منبع، طبقه‌بندی، راستی‌آزمایی و اتصال شواهد به سازمان یا فرصت.",stages:["ثبت سند و منبع","تعیین صادرکننده و تاریخ","کنترل تکراری و کامل بودن فراداده","ارزیابی اعتبار و تازگی","اتصال به سازمان/فرصت/نیاز","بازبینی و تأیید"],metrics:[["alfa_evidence","سند و شاهد"],["alfa_accounts","پرونده مرتبط"],["alfa_opportunities","فرصت مرتبط"]],entry:"alfa_evidence"},
+  "alfa.suppliers": {eyebrow:"ALFA / SUPPLIER NETWORK",title:"میزکار شبکه تأمین‌کنندگان",purpose:"ساخت بانک تأمین‌کننده و ارزیابی هویت، ظرفیت، دسته کالا و شرایط همکاری.",stages:["ثبت هویت و راه ارتباطی","احراز منبع و اعتبار اطلاعات","ثبت دسته کالا و ظرفیت","ثبت محدوده جغرافیایی و شرایط","ارزیابی عملکرد و ریسک","بازبینی و تأیید"],metrics:[["alfa_suppliers","تأمین‌کننده"],["alfa_supplier_quotes","استعلام قیمت"],["alfa_evidence","مدرک احراز"]],entry:"alfa_suppliers"},
+  "alfa.quotes": {eyebrow:"ALFA / PROCUREMENT QUOTES",title:"میزکار استعلام و مقایسه قیمت",purpose:"دریافت و مقایسه پیشنهاد تأمین بر اساس قیمت، اعتبار، زمان و شرایط.",stages:["انتخاب نیاز و مشخصات یکسان","انتخاب تأمین‌کنندگان واجد شرایط","ثبت قیمت و واحد قابل مقایسه","ثبت اعتبار، حمل و شرایط پرداخت","مقایسه هزینه کل و ریسک","ثبت نتیجه و مبنای انتخاب"],metrics:[["alfa_supplier_quotes","پیشنهاد قیمت"],["alfa_suppliers","تأمین‌کننده"],["alfa_opportunities","فرصت مرتبط"]],entry:"alfa_supplier_quotes"},
+  "alfa.proposals": {eyebrow:"ALFA / COMMERCIAL PROPOSALS",title:"میزکار پیشنهاد تجاری و قرارداد",purpose:"تدوین پیشنهاد نسخه‌دار با دامنه، قیمت، تعهدات، استثناها و کنترل ریسک.",stages:["انتخاب فرصت واجد صلاحیت","تدوین راهکار و دامنه کار","اتصال قیمت و شواهد مبنا","تعریف تعهدات، زمان و استثناها","کنترل حاشیه و ریسک قراردادی","بازبینی و تأیید نسخه"],metrics:[["alfa_proposals","پیشنهاد"],["alfa_contracts","قرارداد"],["alfa_opportunities","فرصت مبنا"]],entry:"alfa_proposals"},
+  "alfa.followups": {eyebrow:"ALFA / RELATIONSHIP FOLLOW-UP",title:"میزکار مذاکره و پیگیری",purpose:"ثبت تعاملات، تصمیم‌ها، تعهدات، موانع و اقدام بعدی موعددار.",stages:["مرتب‌سازی صف پیگیری بر اساس موعد","انتخاب سازمان یا فرصت","ثبت کانال و خلاصه تعامل","ثبت نتیجه و تعهدات طرفین","تعیین مسئول، موعد و اولویت","مرور و تأیید پیگیری"],metrics:[["alfa_followups","پیگیری"],["alfa_opportunities","فرصت باز"],["alfa_accounts","سازمان"]],entry:"alfa_followups"},
+  "alfa.analytics": {eyebrow:"ALFA / COMMERCIAL INTELLIGENCE",title:"میزکار تحلیل تجاری",purpose:"تحلیل قیف، نرخ تبدیل، ارزش، ماندگاری مرحله و اولویت حساب‌ها.",stages:["انتخاب بازه و فیلتر","محاسبه قیف و نرخ تبدیل","تحلیل زمان ماندگاری در مرحله","رتبه‌بندی حساب‌ها با شواهد","بررسی استثنا و کیفیت داده","استخراج اقدام بعدی"],metrics:[["alfa_pipeline_summary","شاخص قیف"],["alfa_priority_accounts","حساب اولویت‌دار"],["alfa_opportunities","فرصت مبنا"]],entry:"alfa_pipeline_summary",readOnly:true},
+  "growth.health": {eyebrow:"GROWTH / HEALTH & ENERGY",title:"میزکار پایش سلامت و انرژی",purpose:"ثبت روند روزانه انرژی، خواب، آب، تحرک و بازیابی؛ بدون تشخیص پزشکی.",stages:["ثبت وضعیت روزانه و زمینه","ثبت خواب و کیفیت استراحت","ثبت انرژی و نشانه‌های بازیابی","ثبت آب و تحرک","مقایسه روند با خط پایه شخصی","بازبینی و انتخاب اقدام کم‌ریسک"],metrics:[["growth_health_logs","ثبت روزانه"],["growth_goals","هدف مرتبط"],["growth_actions","اقدام بازیابی"]],entry:"growth_health_logs"},
+  "growth.fitness": {eyebrow:"GROWTH / FITNESS",title:"میزکار تمرین و آمادگی جسمانی",purpose:"برنامه‌ریزی تمرین، ثبت جلسه، بار تمرین و پیگیری پیشرفت.",stages:["تعیین هدف و سطح شروع","برنامه‌ریزی جلسه و نوع تمرین","ثبت ست، تکرار، زمان یا مسافت","ثبت شدت و ریکاوری","مقایسه روند با جلسات قبلی","تنظیم جلسه بعد"],metrics:[["growth_workouts","جلسه تمرین"],["growth_goals","هدف ورزشی"],["growth_health_logs","روند بازیابی"]],entry:"growth_workouts"},
+  "growth.routine": {eyebrow:"GROWTH / DAILY EXECUTION",title:"میزکار برنامه روزانه و نظم",purpose:"تبدیل اولویت‌ها به برنامه زمان‌بندی‌شده، وظایف قابل اجرا و جمع‌بندی روز.",stages:["تعیین سه اولویت اصلی روز","تقسیم کار به وظایف کوچک","زمان‌بندی و کنترل ظرفیت","اجرای وظایف و ثبت مانع","بازبینی پیشرفت و کارهای معوق","جمع‌بندی و برنامه فردا"],metrics:[["growth_days","روز برنامه‌ریزی‌شده"],["daily_tasks","وظیفه"],["growth_actions","اقدام"],["daily_missions","مأموریت روزانه"]],entry:"growth_days"},
+  "growth.finance": {eyebrow:"GROWTH / PERSONAL FINANCE",title:"میزکار جریان نقدی و پس‌انداز",purpose:"ثبت درآمد و هزینه، بودجه‌بندی، تعهدات و سنجش تحقق هدف پس‌انداز.",stages:["ثبت تراکنش با تاریخ و دسته","تفکیک درآمد، هزینه و انتقال","مرور جریان نقدی دوره","مقایسه بودجه با عملکرد","محاسبه فاصله تا هدف پس‌انداز","تعیین اقدام اصلاحی"],metrics:[["growth_finance_entries","تراکنش"],["growth_goals","هدف مالی"],["organizations","فضای کاری"]],entry:"growth_finance_entries"},
+  "growth.habits": {eyebrow:"GROWTH / HABIT SYSTEM",title:"میزکار ساخت و استمرار عادت",purpose:"تعریف عادت با محرک و حداقل رفتار، ثبت روزانه و تحلیل استمرار.",stages:["تعریف رفتار مشخص و کوچک","تعیین محرک و زمان اجرا","تعیین حداقل نسخه عادت","ثبت انجام یا عدم انجام روزانه","تحلیل زنجیره و موانع","تنظیم محرک یا دشواری"],metrics:[["growth_habits","عادت فعال"],["growth_habit_logs","ثبت روزانه"],["growth_goals","هدف مرتبط"]],entry:"growth_habits"},
+  "growth.learning": {eyebrow:"GROWTH / LEARNING MISSIONS",title:"میزکار مأموریت یادگیری",purpose:"ساخت مأموریت مهارتی با معیار پذیرش، زمان‌بندی و تأیید مرحله‌ای.",stages:["تعریف مهارت و نتیجه سنجش‌پذیر","تقسیم به مراحل و معیار پذیرش","تعیین زمان شروع و پایان","اجرای مرحله و ارسال برای بررسی","تأیید یا رد همراه علت","محاسبه پیشرفت واقعی"],metrics:[["growth_learning_missions","مأموریت"],["growth_learning_mission_steps","مرحله"],["growth_learning_sessions","جلسه یادگیری"]],entry:"growth_learning_missions"},
+  "smart.overview": {eyebrow:"SMART / EXECUTIVE OVERVIEW",title:"نمای کلان مدیریتی",purpose:"نمایش وضعیت چهار ماژول بر اساس شاخص‌های واقعی و قابل ردیابی؛ بدون نوشتن داده.",stages:["خواندن منابع فعال و معتبر","محاسبه شاخص‌های هر ماژول","تفکیک داده خالی از خطای دسترسی","نمایش روند و انحراف","رفتن به منبع هر شاخص"],metrics:[["daily_missions","مأموریت TAJ"],["alfa_opportunities","فرصت ALFA"],["growth_goals","هدف GROWTH"],["operation_events","رویداد عملیاتی"]],entry:"",readOnly:true},
+  "smart.cross_analysis": {eyebrow:"SMART / CROSS-MODULE ANALYSIS",title:"تحلیل ارتباط بین ماژول‌ها",purpose:"تحلیل رابطه شاخص‌ها و اثر متقابل عملکرد TAJ، ALFA و GROWTH با ذکر منبع.",stages:["هم‌ترازسازی بازه‌های زمانی","انتخاب شاخص‌های قابل مقایسه","بررسی هم‌حرکتی و تأخیر زمانی","تفکیک همبستگی از علت","نمایش شواهد و محدودیت‌ها","ارجاع به ماژول مالک"],metrics:[["operation_events","رویداد مشترک"],["daily_missions","فعالیت TAJ"],["alfa_opportunities","فرصت ALFA"],["growth_goals","هدف GROWTH"]],entry:"",readOnly:true},
+  "smart.risks": {eyebrow:"SMART / RISK RADAR",title:"رادار ریسک و هشدار عملیاتی",purpose:"کشف موعدهای ازدست‌رفته، توقف قیف و افت روند؛ هر هشدار با منبع و شدت.",stages:["خواندن موعدها و وضعیت‌ها","شناسایی تأخیر و رکود","سنجش شدت و اثر","تطبیق با شواهد منبع","تفکیک قطعی از احتمالی","ارجاع به ماژول مالک"],metrics:[["customer_followups","پیگیری TAJ"],["alfa_followups","پیگیری ALFA"],["followup_notifications","اعلان موعد"],["operation_events","شواهد رویداد"]],entry:"",readOnly:true},
+  "smart.priorities": {eyebrow:"SMART / PRIORITY QUEUE",title:"صف اولویت مأموریت‌ها",purpose:"تبدیل اقدام‌های موجود به صف اولویت‌دار با معیار اثر، فوریت، وابستگی و ظرفیت.",stages:["جمع‌آوری اقدام‌های واقعی","حذف موارد تکراری و بسته‌شده","امتیاز اثر و فوریت با معیار شفاف","کنترل وابستگی و ظرفیت","مرتب‌سازی صف اقدام","ارجاع به ماژول اجرا"],metrics:[["customer_followups","اقدام TAJ"],["alfa_followups","اقدام ALFA"],["growth_actions","اقدام GROWTH"],["daily_tasks","وظیفه روزانه"]],entry:"",readOnly:true}
+};
+
+function renderOperationalCockpit(content,module,workflow,results){
+  const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
+  if(!cfg)return;
+  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
+  const section=make("section","domain-operational-cockpit");
+  section.dataset.moduleKey=module.module_key;
+  const head=make("div","domain-cockpit-head");
+  head.append(make("span","domain-cockpit-eyebrow",cfg.eyebrow),make("h3","",""+cfg.title),make("p","",cfg.purpose));
+  const status=make("span","domain-cockpit-mode",cfg.readOnly||workflow.write_policy==="read_only"?"تحلیل و مشاهده":"گردش کار با ثبت تأییدمحور");
+  head.append(status);section.append(head);
+  const metricGrid=make("div","domain-cockpit-metrics");
+  cfg.metrics.forEach(([table,label])=>{
+    const item=results.find(x=>x.table===table);
+    const count=item&&!item.result.error?item.result.total_count??item.result.rows?.length??0:null;
+    const card=make("article","domain-cockpit-metric");
+    card.append(make("strong","",count===null?"—":new Intl.NumberFormat("fa-IR").format(count)),make("span","",label),make("small","",item?.result.error?"خطای خواندن":item?"داده زنده":"منبع در این گردش کار تعریف نشده"));
+    metricGrid.append(card);
+  });
+  section.append(metricGrid);
+  const stages=make("div","domain-cockpit-stages");
+  stages.append(make("h4","","مسیر اجرای تخصصی"));
+  const list=make("ol","domain-cockpit-stage-list");
+  cfg.stages.forEach((stage,index)=>{
+    const li=make("li","domain-cockpit-stage");
+    li.append(make("span","domain-cockpit-stage-number",String(index+1).padStart(2,"0")),make("span","",stage));
+    list.append(li);
+  });
+  stages.append(list);section.append(stages);
+  const actions=make("div","domain-cockpit-actions");
+  const entryTable=cfg.entry||workflow.workflow?.operational_contract?.entry_table||"";
+  if(entryTable&&!cfg.readOnly&&workflow.write_policy==="confirm"){
+    const primary=make("button","domain-cockpit-primary","رفتن به عملیات ثبت");
+    primary.type="button";
+    primary.addEventListener("click",()=>{
+      const target=content.querySelector('[data-entry-table="'+entryTable+'"]')||content.querySelector('[data-table-name="'+entryTable+'"]');
+      if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("domain-cockpit-target");setTimeout(()=>target.classList.remove("domain-cockpit-target"),1300);}
+      else showMessage("فرم عملیاتی این بخش به دلیل نبود سازمان یا داده مرجع در حالت ثبت فعال نیست.");
+    });
+    actions.append(primary);
+  }
+  const source=make("button","domain-cockpit-secondary","مشاهده منابع و سوابق");
+  source.type="button";
+  source.addEventListener("click",()=>{
+    const target=content.querySelector(".data-table-card");
+    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
+  });
+  actions.append(source);
+  const related=Array.isArray(workflow.specialized_flow?.related_modules)?workflow.specialized_flow.related_modules:[];
+  related.slice(0,4).forEach(key=>{
+    const target=state.modules.find(x=>x.module_key===key&&x.is_enabled);
+    if(!target||target.module_key===module.module_key)return;
+    const b=make("button","domain-cockpit-link","ارتباط: "+(target.title||key));
+    b.type="button";
+    b.addEventListener("click",()=>openModule(target));
+    actions.append(b);
+  });
+  section.append(actions);
+  const rules=workflow.specialized_flow?.validation_rules||[];
+  if(rules.length){
+    const checks=make("div","domain-cockpit-guards");
+    checks.append(make("h4","","دروازه‌های کنترل کیفیت"));
+    const ul=make("ul","");
+    rules.slice(0,5).forEach(rule=>ul.append(make("li","",rule)));
+    checks.append(ul);section.append(checks);
+  }
+  content.append(section);
+}
+
 function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.specialized_flow;
   if (!flow || flow.contract_version !== "1.0.0") return;
@@ -1691,6 +1793,7 @@ async function openModule(module) {
     make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
   );
   content.append(summary);
+  renderOperationalCockpit(content,module,workflow,results);
   if (module.module_key === "growth.learning" && results.every(x => !x.result.error)) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
