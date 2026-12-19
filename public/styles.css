@@ -854,3 +854,39 @@ body.alfa-modal-open{overflow:hidden}
 .alfa-profile-footer .ghost{padding:9px 12px;background:#fff;color:#111;border-color:#111}
 @media(max-width:620px){.alfa-account-grid{grid-template-columns:1fr}.alfa-account-controls{flex-direction:column}.alfa-profile-dialog{padding:16px}.alfa-profile-facts{grid-template-columns:1fr 1fr}.alfa-account-card{padding:10px}.alfa-account-status{display:none}}
 @media(prefers-reduced-motion:reduce){.alfa-profile-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+
+/* ALFA opportunities: combined command center + casefile workspace */
+.alfa-opportunities-workspace{display:grid;gap:16px;margin:18px 0}
+.alfa-opportunities-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px;border:1px solid #b9a17c;border-radius:14px;background:linear-gradient(115deg,#182332,#222b39 54%,#3b3429);box-shadow:0 12px 30px #0003}
+.alfa-opportunities-header h3{margin:8px 0;font-size:clamp(18px,3vw,25px)}
+.alfa-opportunities-header p{margin:0;line-height:1.8}
+.alfa-opportunity-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.alfa-opportunity-metric,.alfa-opportunity-stage-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:15px;border:1px solid #aeb8c4;border-radius:12px;background:linear-gradient(130deg,#d9e0e7,#f1e7d5 52%,#c9d3de);color:#18202a;box-shadow:0 7px 18px #0002}
+.alfa-opportunity-metric strong{font-size:clamp(19px,3vw,27px);overflow-wrap:anywhere}
+.alfa-opportunity-metric span,.alfa-opportunity-stage-card small{font-size:11px;opacity:.8}
+.alfa-opportunity-funnel,.alfa-opportunity-queue,.alfa-opportunity-list{padding:16px;border:1px solid #9caaba;border-radius:13px;background:linear-gradient(145deg,#172231,#202a37)}
+.alfa-opportunity-funnel h4,.alfa-opportunity-queue h4,.alfa-opportunity-list h4{margin:0 0 13px;font-size:15px}
+.alfa-opportunity-stage-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.alfa-opportunity-stage-card{padding:12px}
+.alfa-opportunity-stage-card strong{font-size:22px}
+.alfa-opportunity-queue{display:grid;gap:9px}
+.alfa-opportunity-queue-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;cursor:pointer}
+.alfa-opportunity-queue-row span,.alfa-opportunity-queue-row small{color:#c4ccd6;font-size:11px}
+.alfa-opportunity-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.alfa-opportunity-list-head input{max-width:320px;width:100%;padding:11px;border:1px solid #8e9baa;border-radius:8px;background:#111923;color:#fff}
+.alfa-opportunity-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.alfa-opportunity-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;text-align:right;padding:15px;border:1px solid #aab5c2;border-radius:12px;background:linear-gradient(120deg,#e1e6eb,#f0e5d1 58%,#d1dce5);color:#17202a;cursor:pointer;box-shadow:0 8px 18px #0002}
+.alfa-opportunity-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.alfa-opportunity-stage-pill,.alfa-opportunity-probability{font-size:10px;padding:5px 8px;border-radius:20px;background:#25354a;color:#f2e7d4}
+.alfa-opportunity-card strong{font-size:16px}
+.alfa-opportunity-card small{font-size:11px;color:#465363}
+.alfa-opportunity-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;background:#05080dcc;backdrop-filter:blur(8px)}
+.alfa-opportunity-overlay.is-open{display:flex}
+.alfa-opportunity-dialog{width:min(720px,100%);max-height:min(88vh,900px);overflow:auto;padding:20px;border:1px solid #b9a17c;border-radius:16px;background:linear-gradient(145deg,#202b3a,#121923);color:#eee8dd;box-shadow:0 24px 80px #0009}
+.alfa-opportunity-dialog-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.alfa-opportunity-dialog-head h3{margin:5px 0}
+.alfa-opportunity-dialog-head p{margin:0;color:#aeb8c5}
+.alfa-opportunity-dialog .alfa-profile-facts{margin:12px 0}
+body.dialog-open{overflow:hidden}
+@media(max-width:760px){.alfa-opportunity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.alfa-opportunity-stage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.alfa-opportunity-queue-row{align-items:flex-start;flex-direction:column}.alfa-opportunity-card-grid{grid-template-columns:1fr}.alfa-opportunities-header{flex-direction:column}.alfa-opportunity-list-head{align-items:stretch;flex-direction:column}.alfa-opportunity-list-head input{max-width:none}}
