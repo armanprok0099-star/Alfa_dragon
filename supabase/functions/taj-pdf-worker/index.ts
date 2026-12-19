@@ -68,6 +68,7 @@ const FIELD_LABELS: Record<string, string> = {
   source_module: "ماژول مبدأ", source_submodule: "زیرماژول مبدأ",
   source_record_type: "نوع رکورد مبدأ", completion_outcome: "نتیجه تأییدشده",
   completion_confirmed_at: "زمان تأیید نتیجه", assigned_to: "مسئول مأموریت",
+  planned_start_at: "زمان شروع برنامه‌ریزی‌شده", start_reminder_sent_at: "زمان ارسال یادآوری شروع",
   expected_decision_date: "تاریخ تصمیم مورد انتظار", next_action_at: "زمان اقدام بعدی",
   quote_valid_until: "اعتبار استعلام تا", validity_until: "اعتبار پیشنهاد تا",
   primary_contact_name: "نام مخاطب اصلی", primary_contact_role: "سمت مخاطب اصلی",
