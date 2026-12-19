@@ -1000,7 +1000,7 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
         p_organization_id:organizationId,
         p_table_name:tableName,
         p_title:"گزارش "+(module.title||moduleKey)+" — "+tableName,
-        p_module:moduleKey,
+        p_module:String(module.module_key||moduleKey),
         p_confirm:true
       });
       if(error)throw error;
