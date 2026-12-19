@@ -17,6 +17,27 @@ function setConnection(label, ok = false) {
 }
 function showMessage(message) { $("global-message").textContent = message || ""; }
 function safeText(value) { return typeof value === "string" ? value : ""; }
+
+function isDateField(key) {
+  const k=String(key).toLowerCase();
+  return k==="date" || k.endsWith("_date") || k.endsWith("_at") || k.endsWith("_on") || k==="deadline" || k==="valid_until";
+}
+function formatPersianDate(value, includeTime=null) {
+  if(value===null || value===undefined || value==="") return "—";
+  const raw=String(value).trim();
+  const hasTime=includeTime===null ? raw.includes("T") && raw.includes(":") : includeTime;
+  const dateOnly=raw.length===10 && raw[4]==="-" && raw[7]==="-";
+  const date=new Date(dateOnly ? raw+"T12:00:00+03:30" : raw);
+  if(Number.isNaN(date.getTime())) return raw;
+  const options={timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext",year:"numeric",month:"2-digit",day:"2-digit"};
+  if(hasTime){options.hour="2-digit";options.minute="2-digit";options.hourCycle="h23";}
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian",options).format(date);
+}
+function formatFieldForUi(key,value) {
+  if(value===null || value===undefined) return "—";
+  if(isDateField(key) && (typeof value==="string" || typeof value==="number")) return formatPersianDate(value);
+  return typeof value==="object" ? JSON.stringify(value) : String(value);
+}
 function make(tag, className, text) {
   const el = document.createElement(tag);
   if (className) el.className = className;
@@ -460,7 +481,7 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
       ? make("span", "data-status status-ok", "خواندن موفق؛ بخشی از داده‌ها با RLS محدود است")
       : make("span", "data-status status-ok", "خواندن موفق");
   head.append(status);
-  const meta = make("p", "data-meta", "تعداد کل: " + (result.total_count ?? rows.length) + " • دریافت‌شده: " + rows.length + " • زمان: " + new Date().toLocaleString("fa-IR"));
+  const meta = make("p", "data-meta", "تعداد کل: " + (result.total_count ?? rows.length) + " • دریافت‌شده: " + rows.length + " • زمان: " + new Date().toLocaleString("fa-IR",{timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext"}));
   card.append(head, meta);
   if (!rows.length) {
     card.append(make("p", "empty-state", "در این جدول رکوردی برای نمایش وجود ندارد."));
@@ -477,10 +498,9 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   for (const row of rows.slice(0, 20)) {
     const tr = document.createElement("tr");
     for (const key of keys) {
-      let value = row[key];
-      if (value && typeof value === "object") value = JSON.stringify(value);
-      if (typeof value === "string" && value.length > 180) value = value.slice(0, 177) + "…";
-      tr.append(make("td", "", value === null || value === undefined ? "—" : String(value)));
+      let value = formatFieldForUi(key,row[key]);
+      if (typeof value === "string" && value.length > 180) value = value.slice(0,177) + "…";
+      tr.append(make("td","",value));
     }
     tbody.append(tr);
   }
@@ -1769,7 +1789,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
     items.forEach(item=>{
       const card=make("article","alfa-module-record");
       card.append(make("b","",item.title||"مدرک بدون عنوان"),make("span","",item.evidence_type||"نوع نامشخص"));
-      card.append(make("p","",["سازمان: "+(accountMap.get(item.account_id)?.account_name||"نامشخص"),"فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"تاریخ: "+(item.evidence_date||"—"),"وضعیت: "+(item.verification_status||"ثبت نشده")].join(" • ")));
+      card.append(make("p","",["سازمان: "+(accountMap.get(item.account_id)?.account_name||"نامشخص"),"فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"تاریخ: "+formatPersianDate(item.evidence_date,false),"وضعیت: "+(item.verification_status||"ثبت نشده")].join(" • ")));
       card.append(make("small","",item.source_url||item.document_reference||"منبع/شناسه سند ثبت نشده"));
       if(item.evidence_summary)card.append(make("p","",item.evidence_summary));
       list.append(card);
@@ -1814,7 +1834,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
       const header=make("div","alfa-quote-row is-head");["تأمین‌کننده","قیمت واحد","MOQ","تحویل","اعتبار","حمل","وضعیت"].forEach(v=>header.append(make("span","",v)));table.append(header);
       group.forEach(q=>{
         const row=make("div","alfa-quote-row");
-        [suppliers.get(q.supplier_id)?.supplier_name||"تأمین‌کننده نامشخص",money(q.unit_price,q.currency),q.minimum_order_quantity==null?"—":fmt(q.minimum_order_quantity)+" "+unit,q.lead_time_days==null?"—":fmt(q.lead_time_days)+" روز",q.quote_valid_until||"—",money(q.shipping_cost,q.currency),q.quote_status||"—"].forEach(v=>row.append(make("span","",String(v))));
+        [suppliers.get(q.supplier_id)?.supplier_name||"تأمین‌کننده نامشخص",money(q.unit_price,q.currency),q.minimum_order_quantity==null?"—":fmt(q.minimum_order_quantity)+" "+unit,q.lead_time_days==null?"—":fmt(q.lead_time_days)+" روز",formatPersianDate(q.quote_valid_until,false),money(q.shipping_cost,q.currency),q.quote_status||"—"].forEach(v=>row.append(make("span","",String(v))));
         table.append(row);
       });
       block.append(table,make("small","alfa-module-note","مقایسه فقط در همین گروه هم‌واحد و هم‌ارز انجام شده؛ نرخ تبدیل ارز یا هزینه حمل سرشکن‌شده فرض نشده است."));
@@ -1833,8 +1853,8 @@ function renderAlfaAdditionalWorkspace(content,module,results){
       const related=contracts.filter(c=>c.opportunity_id===item.opportunity_id);
       const card=make("article","alfa-module-record");
       card.append(make("b","",item.proposal_code||"پیشنهاد بدون کد"),make("span","",item.status||"وضعیت نامشخص"));
-      card.append(make("p","",["فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"ارزش: "+money(item.total_value,item.currency),"اعتبار تا: "+(item.validity_until||"—"),"حاشیه سود: "+(item.gross_margin_percent==null?"—":fmt(item.gross_margin_percent)+"٪")].join(" • ")));
-      card.append(make("small","", "قراردادهای مرتبط: "+fmt(related.length)+" • ایجاد: "+(item.created_at||"—")+" • آخرین تغییر: "+(item.updated_at||"—")));
+      card.append(make("p","",["فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"ارزش: "+money(item.total_value,item.currency),"اعتبار تا: "+formatPersianDate(item.validity_until,false),"حاشیه سود: "+(item.gross_margin_percent==null?"—":fmt(item.gross_margin_percent)+"٪")].join(" • ")));
+      card.append(make("small","", "قراردادهای مرتبط: "+fmt(related.length)+" • ایجاد: "+formatPersianDate(item.created_at)+" • آخرین تغییر: "+formatPersianDate(item.updated_at)));
       if(item.delivery_terms||item.payment_terms)card.append(make("p","",["تحویل: "+(item.delivery_terms||"—"),"پرداخت: "+(item.payment_terms||"—")].join(" • ")));
       list.append(card);
     });
@@ -1852,9 +1872,9 @@ function renderAlfaAdditionalWorkspace(content,module,results){
     items.forEach(item=>{
       const overdueNow=item.next_action_at&&new Date(item.next_action_at)<now;
       const card=make("article","alfa-module-record");
-      card.append(make("b","",item.next_action||"پیگیری بدون عنوان"),make("span",overdueNow?"alfa-gap":"",overdueNow?"سررسیدگذشته":(item.next_action_at||"بدون موعد")));
+      card.append(make("b","",item.next_action||"پیگیری بدون عنوان"),make("span",overdueNow?"alfa-gap":"",overdueNow?"سررسیدگذشته":(item.next_action_at?formatPersianDate(item.next_action_at):"بدون موعد")));
       card.append(make("p","",["سازمان: "+(accountMap.get(item.account_id)?.account_name||"نامشخص"),"فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"—"),"مخاطب: "+(item.contact_name||"—"),"کانال: "+(item.channel||"—")].join(" • ")));
-      card.append(make("small","", "تعامل: "+(item.interaction_at||"—")+" • نتیجه: "+(item.outcome||"ثبت نشده")));
+      card.append(make("small","", "تعامل: "+formatPersianDate(item.interaction_at)+" • نتیجه: "+(item.outcome||"ثبت نشده")));
       if(item.objection||item.commitment)card.append(make("p","",["مانع: "+(item.objection||"—"),"تعهد: "+(item.commitment||"—")].join(" • ")));
       list.append(card);
     });
@@ -1880,14 +1900,14 @@ function renderAlfaAdditionalWorkspace(content,module,results){
     });
     section.append(funnel);
     const months=new Map();
-    opps.forEach(x=>{if(!x.created_at)return;const d=new Date(x.created_at);if(Number.isNaN(d.getTime()))return;const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");months.set(k,(months.get(k)||0)+1);});
+    opps.forEach(x=>{if(!x.created_at)return;const d=new Date(x.created_at);if(Number.isNaN(d.getTime()))return;const k=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(d);months.set(k,(months.get(k)||0)+1);});
     const trend=make("section","alfa-analytics-block");trend.append(make("h4","","روند ایجاد فرصت‌ها بر اساس تاریخ ثبت"));
     if(months.size){const max=Math.max(...months.values(),1);[...months.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-6).forEach(([month,n])=>{const row=make("div","alfa-analytics-bar-row");row.append(make("span","",month),make("div","alfa-analytics-track"));const bar=make("i","");bar.style.width=(n/max*100)+"%";row.querySelector(".alfa-analytics-track").append(bar);row.append(make("b","",fmt(n)));trend.append(row);});}
     else trend.append(make("p","empty-state","داده تاریخ‌دار کافی برای محاسبه روند وجود ندارد."));
     section.append(trend);
     const priority=make("section","alfa-analytics-block");priority.append(make("h4","","حساب‌های اولویت‌دار"));
     const priorityRows=rows.alfa_priority_accounts||[];
-    priorityRows.slice().sort((a,b)=>Number(b.priority_score||0)-Number(a.priority_score||0)).slice(0,10).forEach(x=>{const row=make("div","alfa-module-record");row.append(make("b","",x.account_name||"حساب بدون نام"),make("span","", "امتیاز "+fmt(x.priority_score)));row.append(make("small","",[(x.city||"شهر نامشخص"),(x.contact_status||"وضعیت نامشخص"),(x.next_action_at||"بدون موعد")].join(" • ")));priority.append(row);});
+    priorityRows.slice().sort((a,b)=>Number(b.priority_score||0)-Number(a.priority_score||0)).slice(0,10).forEach(x=>{const row=make("div","alfa-module-record");row.append(make("b","",x.account_name||"حساب بدون نام"),make("span","", "امتیاز "+fmt(x.priority_score)));row.append(make("small","",[(x.city||"شهر نامشخص"),(x.contact_status||"وضعیت نامشخص"),(x.next_action_at?formatPersianDate(x.next_action_at):"بدون موعد")].join(" • ")));priority.append(row);});
     if(!priorityRows.length)priority.append(make("p","empty-state","حساب اولویت‌داری در منبع مجاز برنگشته است."));
     section.append(priority);
     section.append(make("p","alfa-module-note","این نما فقط خواندنی است. نرخ برد فقط از فرصت‌های بسته‌شده محاسبه می‌شود؛ ارزش‌های چندارزی با هم جمع نمی‌شوند. روند بر اساس created_at رکوردهاست."));
@@ -2098,7 +2118,7 @@ async function openModule(module) {
   summary.append(
     make("b", "", "نتیجه خواندن زنده"),
     make("span", "", "موفق: " + okCount + " • خالی: " + emptyCount + " • خطا: " + errorCount),
-    make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
+    make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR",{timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext"}))
   );
   content.append(summary);
   renderOperationalCockpit(content,module,workflow,results);
