@@ -635,6 +635,25 @@ async function renderDeviceManagementPanel(list,orgId){
       row.append(download);panel.append(row);
     });
     if(!(documents||[]).length)panel.append(make("p","mission-hub-muted","هنوز گزارش PDF ذخیره‌شده‌ای وجود ندارد."));
+    const {data:authData}=await supabase.auth.getUser();
+    if(authData?.user){
+      const {data:membership}=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",authData.user.id).maybeSingle();
+      if(membership?.role==="owner"){
+        panel.append(make("h4","","دسترسی همکار"));
+        const inviteButton=make("button","ghost section-pdf-button","ارسال دعوت‌نامه حساب TAJ همکار");inviteButton.type="button";
+        const inviteMessage=make("p","data-meta section-pdf-message","");
+        inviteButton.addEventListener("click",async()=>{
+          inviteButton.disabled=true;inviteMessage.textContent="در حال بررسی مالکیت و ارسال دعوت‌نامه…";
+          try{
+            const {data,error}=await supabase.functions.invoke("alfa-taj-operator-invite",{body:{}});
+            if(error)throw error;
+            inviteMessage.textContent=data?.message||"درخواست دعوت ثبت شد.";
+          }catch(error){inviteMessage.textContent="دعوت همکار انجام نشد: "+(error.message||"خطا");}
+          finally{inviteButton.disabled=false;}
+        });
+        panel.append(inviteButton,inviteMessage);
+      }
+    }
   }catch(error){panel.append(make("p","mission-hub-warning","خواندن دستگاه‌ها، فایل‌ها یا گزارش‌ها ناموفق بود: "+(error.message||"خطا")));}
   list.append(panel);
 }
