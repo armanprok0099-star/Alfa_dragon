@@ -480,11 +480,15 @@ async function registerCurrentDeviceRecord(orgId,permissionOverride=null,pushEna
   if(authError||!data?.user)return null;
   const identity=getLocalDeviceIdentity(),profile=detectDeviceProfile();
   const permission=permissionOverride||(typeof Notification!=="undefined"?Notification.permission:"unsupported");
+  let existingPush=false;
+  if(pushEnabled===null&&"serviceWorker" in navigator){
+    try{const registration=await navigator.serviceWorker.ready;existingPush=!!(await registration.pushManager.getSubscription());}catch(_){}
+  }
   const record={
     organization_id:orgId,user_id:data.user.id,identity,
     device_type:profile.deviceType,device_label:profile.deviceLabel,browser_name:profile.browserName,device_model:profile.deviceModel,
     notification_permission:permission,
-    push_enabled:pushEnabled===null?false:!!pushEnabled,
+    push_enabled:pushEnabled===null?existingPush:!!pushEnabled,
     file_picker_supported:typeof window.showOpenFilePicker==="function"||typeof document.createElement("input").files!=="undefined",
     directory_picker_supported:typeof window.showDirectoryPicker==="function",
     last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()
