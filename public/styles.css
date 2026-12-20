@@ -1785,3 +1785,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   .root-grid .dashboard-module-card{transition:none}
 }
+
+/* Bootstrap table diagnostics */
+.bootstrap-diagnostics{grid-column:1/-1;border:1px solid rgba(226,91,91,.38);background:rgba(70,24,28,.18);border-radius:8px;padding:14px 16px;color:var(--ivory)}
+.bootstrap-diagnostics summary{cursor:pointer;font-size:12px;font-weight:700;color:#f0b5b5}
+.diagnostic-note{font-size:11px;color:var(--muted);line-height:1.9}
+.diagnostic-list{display:grid;gap:8px;margin-top:12px}
+.diagnostic-item{padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#10151d}
+.diagnostic-item-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px}
+.diagnostic-item-heading b{direction:ltr;text-align:left;overflow-wrap:anywhere;color:var(--ivory)}
+.diagnostic-code{margin:7px 0 0;color:#e5b3b3;font:11px/1.6 monospace;direction:ltr;text-align:left}
