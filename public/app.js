@@ -2816,7 +2816,7 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
-  registerCurrentDeviceForActiveOrganizations().catch(()=>{});
+  if(typeof registerCurrentDeviceForActiveOrganizations === "function") {\n    registerCurrentDeviceForActiveOrganizations().catch(error => console.warn("Device registration skipped:", error));\n  }
   const checks=result.table_checks||[];
   const knownStatuses=new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
   const tableErrors=checks.filter(t=>!knownStatuses.has(t.status));
