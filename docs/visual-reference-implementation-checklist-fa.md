@@ -9,7 +9,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 ## Approved product scope
 - Four root modules only: TAJ, ALFA, GROWTH, SMART.
 - Persian RTL interface, Jalali dates, Asia/Tehran time.
-- Desktop web and responsive mobile web are in scope.
+- Desktop web, responsive Android mobile web, and installed PWA standalone mode are in scope. Test viewport coverage includes portrait, landscape, compact widths, keyboard focus, and reduced-motion preference.
 - Native Android app packaging and APK delivery are explicitly out of scope for this implementation pass.
 - Existing records, fields, workflows, permissions, and histories must be preserved. Add capabilities; do not remove or overwrite existing data.
 - No fake/demo records. No destructive actions.
@@ -58,3 +58,38 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - The collage was visually inspected and split into nine ordered image crops; the nine crops were also packaged into a ZIP in the working session. They are not yet committed as repository assets.
 - A responsive visual refinement layer was committed to public/styles.css; the HTML asset version and service-worker shell cache were bumped to invalidate stale browser assets.
 - No database records, workflow metadata, production deployment, or CRM operational records were changed.
+
+
+## Cross-platform acceptance matrix (2026-12-20)
+
+### Live registry inventory
+A read-only Supabase query confirmed 28 enabled workflow definitions, grouped as:
+- TAJ: 6
+- ALFA: 10
+- GROWTH: 7
+- SMART: 5
+
+No operational rows were created or modified during this inventory check.
+
+### Implementation checks completed in source
+- [x] HTML shell declares Persian language and RTL direction.
+- [x] Viewport uses width=device-width and viewport-fit=cover.
+- [x] PWA manifest declares display=standalone, scope=./ and start_url=./.
+- [x] Service worker precaches the app shell and uses a versioned cache.
+- [x] CSS includes compact-width two-column dashboard cards, narrow-phone spacing, landscape layout, keyboard focus, and reduced-motion handling.
+- [x] Actual generated .dashboard-module-card class is explicitly targeted by the responsive visual layer.
+- [x] Source CSS change synchronized to Preview main.
+
+### Runtime acceptance status — NOT YET VERIFIED
+| Platform / mode | Required runtime tests | Evidence |
+|---|---|---|
+| Desktop web | Login/session restore, all four modules, nested navigation/back, tables/forms/modals, keyboard, errors/loading | Not run in a real browser session |
+| Android mobile web | Chrome portrait/landscape, 360–430 CSS px widths, touch targets, scrolling, drawers/dialogs, keyboard resize | Not run on a physical Android device |
+| Android installed PWA | Install prompt/installation, standalone launch, cold restart, offline shell, update activation, auth redirect/return, push notification tap | Manifest and SW inspected; device runtime not run |
+| Tablet-like viewport | Responsive overflow and grid behavior | CSS rules present; runtime not run |
+| CRM authenticated write path | Preview -> explicit confirmation -> authenticated RPC -> audit record; no write without confirmation | Not executed; requires user session and explicit record-level preview |
+| TAJ operator isolation | TAJ access allowed; ALFA/GROWTH/SMART blocked in UI and RLS | Policy/code review still required with operator session |
+| Workflow coverage | Open each of 28 workflows; verify source tables, empty/error states, filters, forms, histories and actions | Not run end-to-end |
+
+### Release gate
+A successful GitHub Actions run validates only the checks included in that workflow. It does not prove browser rendering, physical Android behavior, authenticated RLS behavior, push delivery, or correctness of every workflow. Do not mark the project complete or merge PR #14 until the runtime rows above have evidence. Production remains unchanged.
