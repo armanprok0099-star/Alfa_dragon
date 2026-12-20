@@ -2831,6 +2831,38 @@ async function loadDashboard({forceRefresh=false} = {}) {
   }
 }
 
+$("owner-password-login-button").addEventListener("click", async () => {
+  const input=$("owner-password-login"), message=$("password-login-message"), button=$("owner-password-login-button");
+  const password=input.value;
+  if(!password){message.textContent="رمز اختصاصی را وارد کن.";input.focus();return;}
+  button.disabled=true; message.textContent="در حال بررسی رمز…";
+  try{
+    const {data,error}=await supabase.auth.signInWithPassword({email:"alfazeus161@gmail.com",password});
+    if(error)throw error;
+    input.value=""; message.textContent="";
+    showApp(data.session);
+    await loadDashboard();
+  }catch(error){
+    message.textContent="ورود با رمز ناموفق بود؛ رمز را بررسی کن.";
+    setConnection("ورود ناموفق");
+  }finally{button.disabled=false;}
+});
+
+$("owner-password-setup").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password=$("owner-password-new").value, confirmation=$("owner-password-confirm").value;
+  const message=$("owner-password-setup-message"), button=$("owner-password-setup").querySelector("button[type=submit]");
+  if(password.length<12){message.textContent="رمز باید حداقل ۱۲ نویسه داشته باشد.";return;}
+  if(password!==confirmation){message.textContent="دو رمز یکسان نیستند.";return;}
+  button.disabled=true; message.textContent="در حال ثبت امن رمز در Supabase Auth…";
+  try{
+    await api({action:"set_owner_password",new_password:password});
+    $("owner-password-new").value=""; $("owner-password-confirm").value="";
+    message.textContent="رمز اختصاصی ثبت شد. ورود ایمیلی همچنان فعال است؛ برای آزمون ورود با رمز، خارج شو.";
+  }catch(error){message.textContent="ثبت رمز انجام نشد: "+(error.message||"خطای نامشخص");}
+  finally{button.disabled=false;}
+});
+
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = $("login-form").querySelector("button[type=submit]");
