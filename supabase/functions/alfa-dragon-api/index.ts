@@ -67,6 +67,15 @@ Deno.serve(async (req: Request) => {
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  if (action === "set_owner_password") {
+    if (authData.user.id !== "f7f5936a-f15f-4e5f-99f5-19666009081e") return json(req, 403, { error: "OWNER_ONLY" });
+    const newPassword = typeof body.new_password === "string" ? body.new_password : "";
+    if (newPassword.length < 12 || newPassword.length > 128) return json(req, 400, { error: "PASSWORD_LENGTH_INVALID" });
+    const { error } = await registryDb.auth.admin.updateUserById(authData.user.id, { password: newPassword });
+    if (error) return json(req, 400, { error: "PASSWORD_UPDATE_FAILED" });
+    return json(req, 200, { password_updated: true });
+  }
+
   const isTajOperator = authData.user?.app_metadata?.dashboard_role === "taj_operator";
   const canAccessModule = (key: string) => !isTajOperator || key === "taj" || key.startsWith("taj.");
 
