@@ -410,6 +410,36 @@ function showRootChoices() {
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
   actions.append(missions,alerts);
   grid.append(actions);
+  grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
+}
+function renderBootstrapDiagnostics(checks) {
+  const known = new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
+  const errors = checks.filter(item => !known.has(item.status));
+  const panel = make("details","bootstrap-diagnostics");
+  panel.open = errors.length > 0;
+  const summary = make("summary","", "جزئیات بررسی جداول • " + errors.length + " خطا از " + checks.length + " جدول");
+  panel.append(summary);
+  if (!checks.length) {
+    panel.append(make("p","diagnostic-note","جزئیات بررسی زندهٔ جدول‌ها در این نشست دریافت نشده است."));
+    return panel;
+  }
+  if (!errors.length) {
+    panel.append(make("p","diagnostic-note","در بررسی اولیه خطای دسترسی یا نبود جدول گزارش نشده است."));
+    return panel;
+  }
+  const list = make("div","diagnostic-list");
+  for (const item of errors) {
+    const row = make("div","diagnostic-item");
+    const heading = make("div","diagnostic-item-heading");
+    heading.append(make("b","",safeText(item.table) || "جدول نامشخص"));
+    const statusLabels = { missing:"جدول در API پیدا نشد", access_error:"خطای دسترسی/خواندن", invalid_name:"نام جدول نامعتبر" };
+    heading.append(make("span","data-status status-error",statusLabels[item.status] || safeText(item.status) || "وضعیت ناشناخته"));
+    row.append(heading);
+    if (item.error_code) row.append(make("p","diagnostic-code","کد خطا: " + String(item.error_code)));
+    list.append(row);
+  }
+  panel.append(list);
+  return panel;
 }
 function renderModules(module) {
   if(state.accessProfile==="taj_operator"&&module.module_key!=="taj"&&!module.module_key.startsWith("taj.")){
@@ -2726,11 +2756,12 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const checks=result.table_checks||[];
   const knownStatuses=new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
   const tableErrors=checks.filter(t=>!knownStatuses.has(t.status));
-  const emptyCount=checks.filter(t=>t.status==="empty"||t.status==="empty_or_rls_filtered").length;
+  const ambiguousEmptyCount=checks.filter(t=>t.status==="empty_or_rls_filtered").length;
+  const emptyCount=checks.filter(t=>t.status==="empty").length;
   const rlsLimitedCount=checks.filter(t=>t.status==="rls_filtered"||t.status==="rls_filtered_empty").length;
   if(result.ready===true&&tableErrors.length===0){
-    setConnection("ساختار نسخه از حافظهٔ محلی",true);
-    showMessage("ساختار و گردش‌کار این نسخه از حافظهٔ محلی بارگذاری شد؛ سوابق عملیاتی هنگام ورود به هر پنل با نشست کاربر خوانده می‌شوند. وضعیت اولیهٔ جدول‌ها: خالی "+emptyCount+" • محدود به RLS "+rlsLimitedCount+".");
+    setConnection("ساختار نسخه بارگذاری شد",true);
+    showMessage("ساختار و گردش‌کار بارگذاری شد؛ جدول خالی: "+emptyCount+" • بدون ردیف قابل‌مشاهده یا محدود به RLS: "+ambiguousEmptyCount+" • محدودیت RLS تأییدشده: "+rlsLimitedCount+".");
   }else{
     setConnection("ساختار محلی؛ وضعیت اولیه ناقص",false);
     showMessage("ساختار نسخه بارگذاری شد، اما بررسی اولیهٔ جدول‌ها "+tableErrors.length+" خطا داشته است. سوابق عملیاتی همچنان با نشست کاربر و RLS خوانده می‌شوند.");
