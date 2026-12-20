@@ -30,11 +30,28 @@
         <p class="muted">با لینک یک‌بارمصرف ایمیل وارد شو؛ نشست ورود روی این دستگاه حفظ می‌شود.</p>
 <label for="email">ایمیل حساب</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="name@example.com">
         <button class="primary" type="submit">ارسال لینک ورود <span>←</span></button>
+        <div class="login-method-divider">یا ورود مستقیم با رمز اختصاصی</div>
+        <label for="owner-password-login">رمز اختصاصی</label>
+        <input id="owner-password-login" type="password" autocomplete="current-password" placeholder="رمز ورود" minlength="12">
+        <button id="owner-password-login-button" class="ghost" type="button">ورود با رمز اختصاصی</button>
+        <p id="password-login-message" class="message" role="status" aria-live="polite"></p>
         <p id="login-message" class="message" role="status" aria-live="polite"></p>
         <small class="footnote">ثبت‌نام عمومی غیرفعال است. فقط ایمیل حساب تأییدشده و موجود اجازه ورود دارد. لینک ورود یک‌بارمصرف است.</small>
       </form>
     </section>
     <section id="app-view" class="hidden">
+      <details class="security-settings">
+        <summary>تنظیم ورود با رمز اختصاصی</summary>
+        <p class="muted">این رمز فقط برای حساب اصلی فعال می‌شود. ورود ایمیلی فعلی همچنان فعال می‌ماند.</p>
+        <form id="owner-password-setup" class="security-password-form">
+          <label for="owner-password-new">رمز اختصاصی جدید</label>
+          <input id="owner-password-new" type="password" autocomplete="new-password" minlength="12" required placeholder="حداقل ۱۲ نویسه">
+          <label for="owner-password-confirm">تکرار رمز</label>
+          <input id="owner-password-confirm" type="password" autocomplete="new-password" minlength="12" required placeholder="تکرار رمز">
+          <button class="primary" type="submit">ثبت رمز اختصاصی</button>
+          <p id="owner-password-setup-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+      </details>
       <div class="welcome-row"><div><div class="eyebrow">OPERATIONAL CONSOLE</div><h1>داشبورد <em>اصلی</em></h1><p class="muted">چهار حوزه اصلی؛ یک ساختار اجرایی.</p></div><div class="session-chip"><span class="pulse"></span><span id="user-label">کاربر واردشده</span></div></div>
       <div id="root-grid" class="root-grid" aria-label="بخش‌های اصلی"></div>
       <section class="command-dock" aria-label="فرمان‌های از پیش تعریف‌شده">
