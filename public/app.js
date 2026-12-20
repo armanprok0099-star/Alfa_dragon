@@ -151,6 +151,31 @@ async function api(body) {
   return data;
 }
 
+
+function detectDeviceRegistration(){
+  const ua=navigator.userAgent||"";
+  const isAndroid=/Android/i.test(ua);
+  const isStandalone=window.matchMedia?.("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  const deviceType=isAndroid?(isStandalone?"android_pwa":"android_browser"):(isStandalone?"desktop_pwa":"desktop_web");
+  const browserName=/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Other";
+  let identity=localStorage.getItem("alfa-dragon-device-identity");
+  if(!identity){identity=crypto.randomUUID();localStorage.setItem("alfa-dragon-device-identity",identity);}
+  return {identity,device_type:deviceType,browser_name:browserName,device_label:isAndroid?"Android device":isStandalone?"Desktop app":"Desktop browser",
+    notification_permission:("Notification" in window)?Notification.permission:"unsupported",
+    push_enabled:false,file_picker_supported:typeof window.showSaveFilePicker==="function",
+    directory_picker_supported:typeof window.showDirectoryPicker==="function",device_model:isAndroid?(ua.match(/Android[^;)]*/)?.[0]||"Android"):"Desktop"};
+}
+async function registerCurrentDeviceForActiveOrganizations(){
+  if(!state.session?.user?.id)return {registered:0,skipped:"no_session"};
+  const {data:members,error}=await supabase.from("organization_members").select("organization_id").eq("user_id",state.session.user.id).eq("status","active");
+  if(error)throw new Error("دریافت سازمان‌های مجاز برای ثبت دستگاه ناموفق بود: "+error.message);
+  const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
+  if(!orgIds.length)return {registered:0,skipped:"no_active_organization"};
+  const device=detectDeviceRegistration();
+  const results=await Promise.all(orgIds.map(organization_id=>api({...device,action:"device_register",module_key:"taj.crm",organization_id})));
+  return {registered:results.length,device:results[0]?.device};
+}
+
 function showApp(session) {
   state.session = session;
   state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
