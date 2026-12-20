@@ -1459,7 +1459,15 @@ function createCrmWorkspace(content, module, results) {
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
     const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
     profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
-    const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===profile.name));
+    const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===(profile.name||cafe.name)));
+    const latestOrder=customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")))[0];
+    if(latestOrder?.issue_date){
+      const lastOrderDate=new Date(String(latestOrder.issue_date).slice(0,10)+"T12:00:00+03:30");
+      const elapsedDays=Number.isNaN(lastOrderDate.getTime())?"نامشخص":Math.max(0,Math.floor((Date.now()-lastOrderDate.getTime())/86400000));
+      profileCard.append(make("p","history-last-order","آخرین سفارش: "+formatPersianDate(latestOrder.issue_date,false)+" • فاصله از آخرین سفارش: "+elapsedDays+" روز • فاکتور "+(latestOrder.invoice_number??"—")));
+    }else{
+      profileCard.append(make("p","history-last-order","آخرین سفارش ثبت‌شده: ندارد"));
+    }
     const ordersPanel=make("details","history-orders-panel");
     ordersPanel.append(make("summary","","سوابق سفارش و فاکتور • "+customerOrders.length));
     if(customerOrders.length){
@@ -2829,8 +2837,10 @@ function renderSpecializedFlow(content, module, workflow) {
     : "سیاست ثبت تأییدمحور است؛ هر تغییر ابتدا پیش‌نمایش می‌شود و بدون تأیید نهایی ذخیره نخواهد شد.";
   section.append(make("p", "specialized-flow-policy", policyText));
 
-  const stageDefinitions = workflowStages.length ? workflowStages :
-    (Array.isArray(flow.execution_sequence) ? flow.execution_sequence.map((label,index)=>({id:"step_"+(index+1),label,interaction:"in_place"})) : []);
+  const sequence = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
+  const stageDefinitions = workflowStages.length > 1 ? workflowStages :
+    (sequence.length ? sequence.map((label,index)=>({id:"sequence_"+(index+1),label,interaction:"in_place"})) : workflowStages);
+  const usesSequenceAsStages = workflowStages.length <= 1 && sequence.length > 1;
   if (stageDefinitions.length) {
     const navigator = make("section","workflow-stage-navigator");
     navigator.append(make("h4","","مسیر عملیاتی این زیرماژول"));
@@ -2847,7 +2857,6 @@ function renderSpecializedFlow(content, module, workflow) {
     controls.append(jump,next);
     detail.append(detailTitle,detailText,detailMeta,controls);
     let activeStage = 0;
-    const sequence = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
     const stageButtons = stageDefinitions.map((stage,index)=>{
       const button=make("button","workflow-stage-chip");
       button.type="button";
@@ -2899,7 +2908,7 @@ function renderSpecializedFlow(content, module, workflow) {
     selectStage(0);
   }
 
-  const stages = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
+  const stages = usesSequenceAsStages ? [] : sequence;
   if (stages.length) {
     const block = make("div", "specialized-flow-block");
     block.append(make("h4", "", "مراحل اجرا"));
