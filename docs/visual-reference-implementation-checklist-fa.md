@@ -4,7 +4,7 @@ Date: 2026-12-20
 Target branch: feature/shared-identity-profile-cards-alfa-accounts
 
 ## Source reference
-The supplied 3x3 collage is a visual and operational reference, not nine independent source assets. It must not be used as a single page background. Individual panel images are not extracted from the collage.
+The supplied 3x3 collage was split into nine ordered panel crops (panel-01 through panel-09) in the working session. The source collage is not to be used as a single page background. The extracted crops are currently working artifacts and have not yet been committed as nine binary assets in the repository.
 
 ## Approved product scope
 - Four root modules only: TAJ, ALFA, GROWTH, SMART.
@@ -55,5 +55,6 @@ The supplied 3x3 collage is a visual and operational reference, not nine indepen
 ## Current evidence
 - The source branch app entry point and index shell were inspected.
 - The current shell still uses the four root module container and existing module panel.
-- The collage has been visually inspected. It is a single composite image; individual source images are not available as separate files from this upload.
-- No UI code, database records, workflows, or production deployment were changed by this specification capture.
+- The collage was visually inspected and split into nine ordered image crops; the nine crops were also packaged into a ZIP in the working session. They are not yet committed as repository assets.
+- A responsive visual refinement layer was committed to public/styles.css; the HTML asset version and service-worker shell cache were bumped to invalidate stale browser assets.
+- No database records, workflow metadata, production deployment, or CRM operational records were changed.
