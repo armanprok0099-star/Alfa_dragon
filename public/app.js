@@ -2459,6 +2459,55 @@ function renderTajReportsWorkspace(content,module,workflow,results){
   render();
   content.append(root);
 }
+function renderMissionProgressAnalytics(section,rows){
+  const operational=rows.operational_missions||[],requirements=rows.mission_requirements||[];
+  const daily=rows.daily_missions||[],stops=rows.mission_stops||[];
+  const learning=rows.growth_learning_missions||[],learningSteps=rows.growth_learning_mission_steps||[];
+  const records=[];
+  operational.forEach(m=>{
+    const req=requirements.filter(x=>x.operational_mission_id===m.id);
+    const done=req.filter(x=>x.is_completed===true).length;
+    const measurable=req.length>0;
+    const pct=measurable?Math.round(done/req.length*100):(m.status==="completed"?100:null);
+    records.push({id:m.id,title:m.title||"مأموریت عملیاتی",family:"مأموریت عملیاتی",pct,done,total:req.length,status:m.status});
+  });
+  daily.forEach(m=>{
+    const ss=stops.filter(x=>x.mission_id===m.id),done=ss.filter(x=>x.status==="visited").length;
+    const pct=ss.length?Math.round(done/ss.length*100):(m.status==="completed"?100:null);
+    records.push({id:m.id,title:m.territory_name_snapshot||"مأموریت میدانی",family:"مأموریت میدانی",pct,done,total:ss.length,status:m.status});
+  });
+  learning.forEach(m=>{
+    const ss=learningSteps.filter(x=>x.mission_id===m.id),done=ss.filter(x=>x.status==="accepted").length;
+    const pct=ss.length?Math.round(done/ss.length*100):(m.status==="completed"?100:null);
+    records.push({id:m.id,title:m.title||"مأموریت یادگیری",family:"یادگیری",pct,done,total:ss.length,status:m.status});
+  });
+  if(!records.length)return;
+  const measured=records.filter(x=>x.pct!==null),average=measured.length?Math.round(measured.reduce((n,x)=>n+x.pct,0)/measured.length):null;
+  const completed=records.filter(x=>x.pct===100).length;
+  const block=make("section","mission-progress-analytics");
+  block.append(make("h4","","تحلیل یکپارچه پیشرفت مأموریت‌ها"));
+  const summary=make("div","mission-progress-summary");
+  [[String(records.length),"کل مأموریت‌ها"],[average===null?"—":average+"٪","میانگین پیشرفت قابل‌محاسبه"],[String(completed),"تکمیل‌شده"]].forEach(([v,l])=>{
+    const card=make("article","mission-progress-stat");card.append(make("strong","",v),make("span","",l));summary.append(card);
+  });
+  block.append(summary);
+  const familyCounts=[["مأموریت عملیاتی",operational.length],["مأموریت میدانی",daily.length],["یادگیری",learning.length]].filter(x=>x[1]);
+  const family=make("div","mission-progress-family");
+  familyCounts.forEach(([label,n])=>family.append(make("span","",label+" • "+n)));
+  block.append(family);
+  const list=make("div","mission-progress-list");
+  records.slice().sort((a,b)=>(a.pct??-1)-(b.pct??-1)).slice(0,20).forEach(item=>{
+    const row=make("article","mission-progress-row"),top=make("div","mission-progress-row-head");
+    top.append(make("b","",item.title),make("span","",item.pct===null?"بدون معیار درصد":item.pct+"٪"));
+    const track=make("div","mission-progress-track"),fill=make("i","");
+    fill.style.width=(item.pct===null?0:item.pct)+"%";track.append(fill);
+    row.append(top,make("small","",item.family+" • "+(item.total?item.done+" از "+item.total+" مرحله":"پیشرفت مرحله‌ای ثبت نشده")),track);
+    list.append(row);
+  });
+  block.append(list);
+  block.append(make("p","mission-progress-note","محاسبه فقط از مراحل تأییدشده، توقف‌های ویزیت‌شده و معیارهای ثبت‌شده انجام می‌شود. برای مأموریتی که مرحله یا توقف ندارد، درصد ساختگی نمایش داده نمی‌شود."));
+  section.append(block);
+}
 function renderOperationalCockpit(content,module,workflow,results){
   const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
   if(!cfg)return;
@@ -2478,6 +2527,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     metricGrid.append(card);
   });
   section.append(metricGrid);
+  renderMissionProgressAnalytics(section,rows);
   const metricValues=cfg.metrics.map(([table,label])=>{
     const item=results.find(x=>x.table===table);
     const count=item&&!item.result.error?(item.result.total_count??item.result.rows?.length??0):null;
