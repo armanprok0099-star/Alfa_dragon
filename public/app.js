@@ -642,25 +642,6 @@ async function renderDeviceManagementPanel(list,orgId){
       row.append(download);panel.append(row);
     });
     if(!(documents||[]).length)panel.append(make("p","mission-hub-muted","هنوز گزارش PDF ذخیره‌شده‌ای وجود ندارد."));
-    const {data:authData}=await supabase.auth.getUser();
-    if(authData?.user){
-      const {data:membership}=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",authData.user.id).maybeSingle();
-      if(membership?.role==="owner"){
-        panel.append(make("h4","","دسترسی همکار"));
-        const inviteButton=make("button","ghost section-pdf-button","ارسال دعوت‌نامه حساب TAJ همکار");inviteButton.type="button";
-        const inviteMessage=make("p","data-meta section-pdf-message","");
-        inviteButton.addEventListener("click",async()=>{
-          inviteButton.disabled=true;inviteMessage.textContent="در حال بررسی مالکیت و ارسال دعوت‌نامه…";
-          try{
-            const {data,error}=await supabase.functions.invoke("alfa-taj-operator-invite",{body:{}});
-            if(error)throw error;
-            inviteMessage.textContent=data?.message||"درخواست دعوت ثبت شد.";
-          }catch(error){inviteMessage.textContent="دعوت همکار انجام نشد: "+(error.message||"خطا");}
-          finally{inviteButton.disabled=false;}
-        });
-        panel.append(inviteButton,inviteMessage);
-      }
-    }
   }catch(error){panel.append(make("p","mission-hub-warning","خواندن دستگاه‌ها، فایل‌ها یا گزارش‌ها ناموفق بود: "+(error.message||"خطا")));}
   list.append(panel);
 }
@@ -1174,7 +1155,7 @@ function renderProfileRecordCards(rows, keys, tableName, module=null, allResults
       orders.append(ordersSummary);
       if(relatedInvoices.length) relatedInvoices.slice(0,8).forEach(invoice=>{
         const item=make("article","record-profile-related-row");
-        item.append(make("b","","فاکتور "+(invoice.invoice_number??"—")),make("span","",formatPersianDate(invoice.issue_date,false)),make("small","",String(invoice.status||"وضعیت ثبت نشده")+" • "+formatFieldForUi("total_amount",invoice.total_amount)));
+        item.append(make("b","","فاکتور "+(invoice.invoice_number??"—")),make("span","",formatPersianDate(invoice.issue_date,false)),make("small","",String(invoice.status||"وضعیت ثبت نشده")+" • "+formatFieldForUi("total",invoice.total)));
         orders.append(item);
       });
       else orders.append(make("small","muted","فاکتوری در منابع بارگذاری‌شده برای این مشتری پیدا نشد."));
@@ -1319,6 +1300,8 @@ function addField(parent, labelText, name, type = "text", required = false, opti
 function createCrmWorkspace(content, module, results) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
+  const invoices = tables.invoices || [];
+  const invoiceItems = tables.invoice_items || [];
   const contacts = tables.customer_contacts || [];
   const allReports = tables.visit_reports || [];
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
@@ -1476,6 +1459,32 @@ function createCrmWorkspace(content, module, results) {
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
     const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
     profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
+    const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===profile.name));
+    const ordersPanel=make("details","history-orders-panel");
+    ordersPanel.append(make("summary","","سوابق سفارش و فاکتور • "+customerOrders.length));
+    if(customerOrders.length){
+      customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||""))).forEach(invoice=>{
+        const order=make("article","history-order-row");
+        order.append(make("b","","فاکتور "+(invoice.invoice_number??"—")));
+        order.append(make("span","",formatPersianDate(invoice.issue_date,false)+" • "+(invoice.status||"وضعیت ثبت نشده")));
+        order.append(make("strong","",String(invoice.total??"—")+" "+(invoice.currency||"")));
+        const items=invoiceItems.filter(item=>item.invoice_id===invoice.id);
+        const itemList=make("details","history-order-items");
+        itemList.append(make("summary","","اقلام فاکتور • "+items.length));
+        if(items.length)items.forEach(item=>itemList.append(make("p","",String(item.product_name_snapshot||"محصول")+" • "+(item.quantity??"—")+" "+(item.unit||"")+" • "+(item.line_total??"—"))));
+        else itemList.append(make("small","muted","اقلامی در داده‌های قابل‌دسترسی برای این فاکتور پیدا نشد."));
+        order.append(itemList);
+        ordersPanel.append(order);
+      });
+    }else ordersPanel.append(make("small","muted","در سوابق قابل‌دسترسی فاکتوری برای این مشتری ثبت نشده است."));
+    profileCard.append(ordersPanel);
+    const orderAction=make("button","ghost history-order-action","ثبت سفارش جدید");
+    orderAction.type="button";
+    orderAction.addEventListener("click",()=>{
+      const sales=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled);
+      if(sales)openModule(sales);else showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");
+    });
+    profileCard.append(orderAction);
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
     reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
