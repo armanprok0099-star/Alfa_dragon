@@ -2841,7 +2841,6 @@ $("owner-password-login-button").addEventListener("click", async () => {
     if(error)throw error;
     input.value=""; message.textContent="";
     showApp(data.session);
-    await loadDashboard();
   }catch(error){
     message.textContent="ورود با رمز ناموفق بود؛ رمز را بررسی کن.";
     setConnection("ورود ناموفق");
