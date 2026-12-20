@@ -356,3 +356,24 @@ footer{color:#66798a}
   .ad-pdf-shell>footer>div{width:100%}
   .ad-pdf-shell>footer button{flex:1}
 }
+
+
+/* Cross-family mission completion analytics */
+.mission-progress-analytics{margin:18px 0;padding:18px;border:1px solid rgba(85,184,218,.32);border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(213,244,251,.44));backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(34,115,148,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+.mission-progress-analytics h4{margin:0 0 14px;font-size:15px}
+.mission-progress-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mission-progress-stat{padding:12px;border:1px solid rgba(97,170,197,.25);border-radius:15px;background:rgba(255,255,255,.62);display:flex;flex-direction:column;gap:5px}
+.mission-progress-stat strong{font-size:22px;color:#0c789d}.mission-progress-stat span{font-size:11px;color:#526b7a}
+.mission-progress-family{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.mission-progress-family span{padding:6px 10px;border-radius:999px;background:rgba(78,190,218,.12);border:1px solid rgba(78,190,218,.25);font-size:11px}
+.mission-progress-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mission-progress-row{padding:12px;border-radius:15px;background:rgba(255,255,255,.58);border:1px solid rgba(95,154,181,.22)}
+.mission-progress-row-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mission-progress-row-head b{font-size:12px}.mission-progress-row-head span{font-weight:800;color:#087da5;font-size:12px}
+.mission-progress-row small{display:block;color:#637c8c;margin:5px 0 8px;font-size:10px}
+.mission-progress-track{height:8px;border-radius:999px;overflow:hidden;background:rgba(110,153,172,.17)}
+.mission-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#61d7df,#168bc0,#8ee9dc);box-shadow:0 0 12px rgba(40,190,220,.45);position:relative}
+.mission-progress-track i:after{content:"";position:absolute;inset:0 auto 0 -35%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:mission-progress-glint 2.8s linear infinite}
+.mission-progress-note{margin:12px 0 0;color:#62798a;font-size:11px;line-height:1.8}
+@keyframes mission-progress-glint{to{left:110%}}
+@media(max-width:620px){.mission-progress-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.mission-progress-stat{padding:9px}.mission-progress-stat strong{font-size:18px}.mission-progress-list{grid-template-columns:1fr}}
