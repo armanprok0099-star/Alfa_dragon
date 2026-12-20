@@ -4,12 +4,13 @@ const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
 const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
+const REGISTRY_CACHE_KEY = "alfa-dragon-registry-2026-12-20-r1";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full" };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -17,6 +18,115 @@ function setConnection(label, ok = false) {
 }
 function showMessage(message) { $("global-message").textContent = message || ""; }
 function safeText(value) { return typeof value === "string" ? value : ""; }
+
+function isDateField(key) {
+  const k=String(key).toLowerCase();
+  return k==="date" || k.endsWith("_date") || k.endsWith("_at") || k.endsWith("_on") || k.endsWith("_until") || k.endsWith("_deadline") || k==="deadline";
+}
+function formatPersianDate(value, includeTime=null) {
+  if(value===null || value===undefined || value==="") return "—";
+  const raw=String(value).trim();
+  const hasTime=includeTime===null ? raw.includes("T") && raw.includes(":") : includeTime;
+  const dateOnly=raw.length===10 && raw[4]==="-" && raw[7]==="-";
+  const date=new Date(dateOnly ? raw+"T12:00:00+03:30" : raw);
+  if(Number.isNaN(date.getTime())) return "تاریخ نامعتبر";
+  const options={timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext",year:"numeric",month:"2-digit",day:"2-digit"};
+  if(hasTime){options.hour="2-digit";options.minute="2-digit";options.hourCycle="h23";}
+  return new Intl.DateTimeFormat("fa-IR-u-ca-persian",options).format(date);
+}
+function formatFieldForUi(key,value) {
+  if(value===null || value===undefined) return "—";
+  if(isDateField(key) && (typeof value==="string" || typeof value==="number")) return formatPersianDate(value);
+  return typeof value==="object" ? JSON.stringify(formatNestedDateValues(value)) : String(value);
+}
+function isoToJalaliInput(iso) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||""))) return "";
+  const d=new Date(iso+"T12:00:00+03:30");
+  if(Number.isNaN(d.getTime())) return "";
+  const parts=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return (String(p.year).padStart(4,"0")+"/"+String(p.month).padStart(2,"0")+"/"+String(p.day).padStart(2,"0")).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
+function jalaliInputToIso(value) {
+  const normalized=String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+  const match=normalized.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if(!match) return "";
+  const jy=Number(match[1]), jm=Number(match[2]), jd=Number(match[3]);
+  if(jy<1200||jy>1600||jm<1||jm>12||jd<1||jd>(jm<=6?31:jm<=11?30:30)) return "";
+  const formatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"});
+  const center=jy+621;
+  for(let offset=-1;offset<=1;offset++){
+    const cursor=new Date(Date.UTC(center+offset,0,1));
+    const end=new Date(Date.UTC(center+offset+1,0,1));
+    while(cursor<end){
+      const p=Object.fromEntries(formatter.formatToParts(cursor).map(x=>[x.type,x.value]));
+      if(Number(p.year)===jy&&Number(p.month)===jm&&Number(p.day)===jd) return cursor.toISOString().slice(0,10);
+      cursor.setUTCDate(cursor.getUTCDate()+1);
+    }
+  }
+  return "";
+}
+function isoToJalaliDateTimeInput(value) {
+  if(!value) return "";
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime())) return "";
+  const parts=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d);
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  return (String(p.year).padStart(4,"0")+"/"+String(p.month).padStart(2,"0")+"/"+String(p.day).padStart(2,"0")+" "+p.hour+":"+p.minute).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
+function jalaliDateTimeInputToIso(value) {
+  const normalized=String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+  const match=normalized.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})[ T](\d{1,2}):(\d{2})$/);
+  if(!match) throw new Error("تاریخ و ساعت شمسی نامعتبر است؛ قالب: سال/ماه/روز ساعت:دقیقه");
+  const isoDate=jalaliInputToIso(match[1]+"/"+match[2]+"/"+match[3]);
+  const hour=Number(match[4]),minute=Number(match[5]);
+  if(!isoDate||hour>23||minute>59) throw new Error("تاریخ یا ساعت شمسی معتبر نیست.");
+  const [year,month,day]=isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year,month-1,day,hour-3,minute-30)).toISOString();
+}
+function createJalaliDateInput(type, initialValue="") {
+  const input=make("input","");
+  input.type="text";
+  input.inputMode="text";
+  input.autocomplete="off";
+  input.dataset.dateKind=type;
+  input.placeholder=type==="datetime-local"?"۱۴۰۵/۰۹/۲۸ ۱۴:۳۰":"۱۴۰۵/۰۹/۲۸";
+  input.setAttribute("aria-label",type==="datetime-local"?"تاریخ و ساعت شمسی به وقت تهران":"تاریخ شمسی");
+  input.value=type==="datetime-local"?isoToJalaliDateTimeInput(initialValue):isoToJalaliInput(String(initialValue||"").slice(0,10));
+  input.addEventListener("input",()=>input.setCustomValidity(""));
+  input.addEventListener("change",()=>{
+    if(!input.value.trim()){input.setCustomValidity("");return;}
+    try{parseJalaliDateInput(input,type);input.setCustomValidity("");}
+    catch(error){input.setCustomValidity(error.message);}
+  });
+  return input;
+}
+function formatRecordPreview(record,fields) {
+  const view={...record};
+  for(const [key,meta] of Object.entries(fields||{})){
+    if((meta.type==="date"||meta.type==="datetime-local")&&view[key]) view[key]=formatPersianDate(view[key],meta.type==="datetime-local");
+  }
+  return view;
+}
+function formatNestedDateValues(value) {
+  if(Array.isArray(value)) return value.map(formatNestedDateValues);
+  if(value&&typeof value==="object") return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,isDateField(key)&&(typeof item==="string"||typeof item==="number")?formatPersianDate(item):formatNestedDateValues(item)]));
+  return value;
+}
+function parseJalaliDateInput(input,type) {
+  const value=String(input.value||"").trim();
+  if(!value) return "";
+  if(type==="datetime-local") return jalaliDateTimeInputToIso(value);
+  const iso=jalaliInputToIso(value);
+  if(!iso) throw new Error("تاریخ شمسی معتبر نیست؛ قالب: سال/ماه/روز");
+  return iso;
+}
+function tehranDateTimeAfterDays(days) {
+  const p=tehranParts();
+  const d=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+Number(days),Number(p.hour),Number(p.minute)));
+  const isoLocal=d.toISOString().slice(0,10)+"T"+String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":00+03:30";
+  return isoToJalaliDateTimeInput(isoLocal);
+}
 function make(tag, className, text) {
   const el = document.createElement(tag);
   if (className) el.className = className;
@@ -48,6 +158,7 @@ function showApp(session) {
   $("logout").classList.remove("hidden");
   $("user-label").textContent = session.user?.email || "کاربر تأییدشده";
   setConnection("نشست احراز هویت‌شده", true);
+  refreshTajOperatorInviteControl(session).catch(()=>{});
 }
 function showLogin() {
   state.session = null;
@@ -57,6 +168,8 @@ function showLogin() {
   $("login-view").classList.remove("hidden");
   $("app-view").classList.add("hidden");
   $("logout").classList.add("hidden");
+  $("taj-operator-invite")?.classList.add("hidden");
+  state.isOrgOwner = false;
   setConnection("در انتظار ورود");
 }
 
@@ -103,8 +216,8 @@ async function runQuickCommand(raw) {
       return;
     }
     if (action === "refresh") {
-      await loadDashboard();
-      result.textContent = "ساختار داشبورد و دسترسی‌ها دوباره از Supabase خوانده شد.";
+      await loadDashboard({ forceRefresh: true });
+      result.textContent = "ساختار نسخه به‌صورت دستی بازخوانی و در حافظهٔ محلی ذخیره شد.";
       return;
     }
     if (action === "crm" || action === "history" || action === "newvisit") {
@@ -173,10 +286,10 @@ const MODULE_ART = {
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 const MODULE_PHOTOS = {
-  taj:"https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=480&h=480&q=78",
-  alfa:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=480&h=480&q=78",
-  growth:"https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=480&h=480&q=78",
-  smart:"https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=480&h=480&q=78",
+  taj:"https://www.eilles.com/website/_default_upload_bucket/text-media/3695/image-thumb__3695__eilles-text-media-image/ChatGPT%20Image%203.%20M%C3%A4rz%202026%2C%2015_10_41.d4322e4e.png",
+  alfa:"https://miro.medium.com/v2/resize%3Afit%3A1200/1%2APaPbtHkYCbWUqD6HqrTEfg.png",
+  growth:"https://www.engagedheadhunters.com/blog/pe-cfo-featured.webp",
+  smart:"https://miro.medium.com/v2/resize%3Afit%3A1024/1%2Av5kxWz9a5zrNqrT0Tt_40g.jpeg",
   crm:"https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=480&h=480&q=78",
   history:"https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=480&h=480&q=78",
   newvisit:"https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=480&h=480&q=78",
@@ -217,7 +330,8 @@ function moduleArt(module) {
     "linear-gradient(145deg,#303238,#666a70)"
   ];
   const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
-  const photo = MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
+  const workflow = state.workflows.find(item=>item.module_key===module.module_key);
+  const photo = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image || MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
   return [palettes[score%palettes.length],art[1],photo];
 }
 function makeModuleCircle(module, root=false) {
@@ -232,7 +346,7 @@ function makeModuleCircle(module, root=false) {
   img.onerror=()=>{img.onerror=null;img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
   img.loading="lazy";
   img.decoding="async";
-  img.src=photo;
+  img.src=(photo.startsWith("./assets/")||photo.startsWith("/assets/"))?photo:img.dataset.fallback;
   const key=module.module_key.split(".").pop().toLowerCase();
   const markers={taj:"☕",alfa:"◇",growth:"✦",smart:"⌘",crm:"◎",products:"◈",sales:"↗",missions:"⌖",reports:"▤",accounts:"⌂",opportunities:"◇",requirements:"◌",evidence:"▧",suppliers:"⇄",quotes:"◈",proposals:"✧",followups:"↻",analytics:"⌁",health:"♡",fitness:"✚",routine:"◷",finance:"◉",learning:"⌑",habits:"✦",overview:"◉",cross_analysis:"⟷",risks:"△",priorities:"◎"};
   const marker=markers[key]||"✧";
@@ -241,146 +355,137 @@ function makeModuleCircle(module, root=false) {
   button.append(img,title,make("small","orbit-code",root ? module.module_key.toUpperCase() : "ورود با لمس"));
   return button;
 }
+function moduleDashboardCard(module, kind="child") {
+  const card=makeModuleCircle(module,kind==="root");
+  card.classList.add("dashboard-module-card",kind==="root"?"dashboard-root-card":"dashboard-child-card");
+  card.dataset.moduleKey=module.module_key;
+  card.setAttribute("aria-label",(module.title||module.module_key)+" را باز کن");
+  return card;
+}
 function renderRoots() {
-  const grid = $("root-grid");
-  grid.replaceChildren();
-  grid.className = "root-grid orbit-root-grid orbit-home";
-  grid.classList.remove("hidden","root-focused");
-  $("module-panel").classList.add("hidden");
-  $("app-view").classList.add("orbit-app");
-  const center = make("button","orbit-center orbit-home-center","ALFA DRAGON");
-  center.type = "button";
-  center.setAttribute("aria-label","نمایش چهار ماژول اصلی");
-  center.addEventListener("click", showRootChoices);
-  grid.append(center);
-  document.querySelector(".command-dock")?.classList.add("hidden");
+  showRootChoices();
 }
-
-function orbitCoordinates(count) {
-  if (!count) return [];
-  const radius = count <= 4 ? 35 : count <= 6 ? 36 : 39;
-  return Array.from({length:count},(_,i)=>{
-    const angle = -Math.PI/2 + (Math.PI*2*i/count);
-    return {x:50+radius*Math.cos(angle),y:50+radius*Math.sin(angle)};
-  });
-}
-function animateOrbitIn(button,x,y,delay=0) {
-  button.style.setProperty("--orbit-x",x+"%");
-  button.style.setProperty("--orbit-y",y+"%");
-  button.style.left=x+"%";
-  button.style.top=y+"%";
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    button.style.opacity="1";
-    button.style.transform="translate(-50%,-50%)";
-    return;
-  }
-  const rect=button.getBoundingClientRect();
-  const gridRect=$("root-grid").getBoundingClientRect();
-  const dx=gridRect.left+gridRect.width/2-(rect.left+rect.width/2);
-  const dy=gridRect.top+gridRect.height/2-(rect.top+rect.height/2);
-  button.animate([
-    {opacity:0,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.2)`},
-    {opacity:1,transform:"translate(-50%,-50%) scale(1.045)",offset:.82},
-    {opacity:1,transform:"translate(-50%,-50%) scale(1)"}
-  ],{duration:760,delay,easing:"cubic-bezier(.16,1,.3,1)",fill:"forwards"});
-}
-function moveSelectedToCenter(source,render) {
-  if(!source){render();return;}
-  const from=source.getBoundingClientRect();
-  const clone=source.cloneNode(true);
-  clone.removeAttribute("id");
-  Object.assign(clone.style,{
-    position:"fixed",left:from.left+"px",top:from.top+"px",
-    width:from.width+"px",height:from.height+"px",margin:"0",
-    zIndex:"1000",pointerEvents:"none",transform:"none"
-  });
-  document.body.append(clone);
-  render();
-  requestAnimationFrame(()=>{
-    const target=document.querySelector("#root-grid .orbit-center-node");
-    if(!target){clone.remove();return;}
-    const to=target.getBoundingClientRect();
-    clone.animate([
-      {left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",opacity:1},
-      {left:to.left+"px",top:to.top+"px",width:to.width+"px",height:to.height+"px",opacity:.18}
-    ],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>clone.remove();
-  });
-}
-
 function showRootChoices() {
-  const grid = $("root-grid");
-  const roots = rootModules();
-  const lockedRoots = state.accessProfile === "taj_operator"
+  const grid=$("root-grid");
+  const roots=rootModules();
+  const lockedRoots=state.accessProfile==="taj_operator"
     ? ["alfa","growth","smart"].map((key,index)=>({module_key:key,title:({alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[key],is_enabled:true,sort_order:index+2}))
     : [];
-  const displayRoots = [...roots,...lockedRoots].sort((a,b)=>a.sort_order-b.sort_order);
+  const displayRoots=[...roots,...lockedRoots].sort((a,b)=>a.sort_order-b.sort_order);
   grid.replaceChildren();
-  grid.className = "root-grid orbit-root-grid orbit-level orbit-root-level";
-  const center = make("div","orbit-center orbit-center-label","ALFA DRAGON");
-  grid.append(center);
-  const positions = orbitCoordinates(displayRoots.length);
-  displayRoots.forEach((root,i)=>{
-    const locked = state.accessProfile === "taj_operator" && root.module_key !== "taj";
-    const button = makeModuleCircle(root,true);
-    button.dataset.moduleKey = root.module_key;
-    if (locked) {
-      button.disabled = true;
-      button.classList.add("module-orbit-locked");
-      button.append(make("span","orbit-lock-mark","🔒"));
-      button.setAttribute("aria-label",root.title+" — دسترسی قفل است");
-    } else {
-      button.addEventListener("click",()=>moveSelectedToCenter(button,()=>renderModules(root)));
-    }
-    grid.append(button);
-    animateOrbitIn(button,positions[i].x,positions[i].y,i*65);
-  });
-  const back = make("button","ghost orbit-nav-back","بازگشت");
-  back.type = "button";
-  back.addEventListener("click",renderRoots);
-  grid.append(back);
-}
+  grid.className="root-grid dashboard-card-grid dashboard-root-cards";
+  grid.style.removeProperty("min-height");
+  $("app-view").classList.add("dashboard-root-view");
+  $("module-panel").classList.add("hidden");
+  $("module-panel").classList.remove("has-module-backdrop");
+  $("module-panel").removeAttribute("data-module-key");
+  grid.classList.remove("hidden");
+  document.querySelector(".command-dock")?.classList.add("hidden");
 
+  const heading=make("div","dashboard-grid-heading");
+  heading.append(make("span","eyebrow","ALFA DRAGON • EXECUTIVE WORKSPACE"),make("h2","","فضاهای کاری"),make("p","muted","یک مسیر واحد برای اجرا، سوابق، مأموریت‌ها و تحلیل."));
+  grid.append(heading);
+
+  displayRoots.forEach(root=>{
+    const locked=state.accessProfile==="taj_operator"&&root.module_key!=="taj";
+    const card=moduleDashboardCard(root,"root");
+    if(locked){
+      card.disabled=true;
+      card.classList.add("dashboard-card-locked");
+      card.append(make("span","dashboard-lock-label","🔒 دسترسی محدود"));
+    }else{
+      card.addEventListener("click",()=>renderModules(root));
+    }
+    grid.append(card);
+  });
+
+  const actions=make("div","dashboard-quick-actions");
+  const missions=make("button","dashboard-quick-card","◎");
+  missions.type="button";
+  missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","برنامه‌ها، پیگیری‌ها و موعدها"));
+  missions.addEventListener("click",()=>openMissionHub("missions"));
+  const alerts=make("button","dashboard-quick-card","🔔");
+  alerts.type="button";
+  alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارها و یادآورها"));
+  alerts.addEventListener("click",()=>openMissionHub("alerts"));
+  actions.append(missions,alerts);
+  grid.append(actions);
+  grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
+}
+function renderBootstrapDiagnostics(checks) {
+  const known = new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
+  const errors = checks.filter(item => !known.has(item.status));
+  const panel = make("details","bootstrap-diagnostics");
+  panel.open = errors.length > 0;
+  const summary = make("summary","", "جزئیات بررسی جداول • " + errors.length + " خطا از " + checks.length + " جدول");
+  panel.append(summary);
+  if (!checks.length) {
+    panel.append(make("p","diagnostic-note","جزئیات بررسی زندهٔ جدول‌ها در این نشست دریافت نشده است."));
+    return panel;
+  }
+  if (!errors.length) {
+    panel.append(make("p","diagnostic-note","در بررسی اولیه خطای دسترسی یا نبود جدول گزارش نشده است."));
+    return panel;
+  }
+  const list = make("div","diagnostic-list");
+  for (const item of errors) {
+    const row = make("div","diagnostic-item");
+    const heading = make("div","diagnostic-item-heading");
+    heading.append(make("b","",safeText(item.table) || "جدول نامشخص"));
+    const statusLabels = { missing:"جدول در API پیدا نشد", access_error:"خطای دسترسی/خواندن", invalid_name:"نام جدول نامعتبر" };
+    heading.append(make("span","data-status status-error",statusLabels[item.status] || safeText(item.status) || "وضعیت ناشناخته"));
+    row.append(heading);
+    if (item.error_code) row.append(make("p","diagnostic-code","کد خطا: " + String(item.error_code)));
+    list.append(row);
+  }
+  panel.append(list);
+  return panel;
+}
 function renderModules(module) {
-  if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
+  if(state.accessProfile==="taj_operator"&&module.module_key!=="taj"&&!module.module_key.startsWith("taj.")){
     showMessage("دسترسی این ماژول برای حساب فعلی مجاز نیست.");
     return;
   }
   state.requestId++;
-  const grid = $("root-grid");
-  const children = state.modules.filter(m=>m.parent_key===module.module_key&&m.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
-  if (!children.length) { openModule(module); return; }
-  $("module-panel").classList.add("hidden");
-  grid.className = "root-grid orbit-root-grid orbit-level orbit-child-level";
+  const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
+  if(!children.length){openModule(module);return;}
+
+  const grid=$("root-grid");
   grid.replaceChildren();
-  const center = makeModuleCircle(module,true);
-  center.classList.remove("root-orbit");
-  center.classList.add("orbit-center-node");
-  center.disabled = true;
-  grid.append(center);
-  const positions = orbitCoordinates(children.length);
-  children.forEach((child,i)=>{
-    const button = makeModuleCircle(child,false);
-    button.dataset.moduleKey = child.module_key;
-    if(children.length>4){button.style.width="clamp(76px,16vw,96px)";button.style.height="clamp(76px,16vw,96px)";}
-    button.addEventListener("click",()=>{
-      const hasChildren = state.modules.some(m=>m.parent_key===child.module_key&&m.is_enabled);
-      if (hasChildren) moveSelectedToCenter(button,()=>renderModules(child)); else openModule(child);
-    });
-    grid.append(button);
-    animateOrbitIn(button,positions[i].x,positions[i].y,i*55);
-  });
-  const back = make("button","ghost orbit-nav-back","← بازگشت یک مرحله");
-  back.type = "button";
-  back.addEventListener("click",()=>{
-    if (module.parent_key) {
-      const parent = state.modules.find(m=>m.module_key===module.parent_key);
-      if (parent) renderModules(parent);
-    } else showRootChoices();
-  });
-  grid.append(back);
+  grid.className="root-grid dashboard-card-grid dashboard-child-cards";
+  grid.style.removeProperty("min-height");
   grid.classList.remove("hidden");
+  $("module-panel").classList.add("hidden");
+  $("app-view").classList.add("dashboard-root-view");
   document.querySelector(".command-dock")?.classList.add("hidden");
-  grid.scrollIntoView({behavior:"smooth",block:"center"});
+
+  const heading=make("div","dashboard-grid-heading dashboard-child-heading");
+  const back=make("button","ghost dashboard-level-back","← بازگشت به ماژول‌ها");
+  back.type="button";
+  back.addEventListener("click",showRootChoices);
+  heading.append(back,make("span","eyebrow",(module.module_key||"").toUpperCase()),make("h2","",module.title||module.module_key),make("p","muted","زیرماژول موردنظر را انتخاب کن؛ سوابق و عملیات در پنل همان بخش باز می‌شوند."));
+  grid.append(heading);
+
+  children.forEach(child=>{
+    const card=moduleDashboardCard(child,"child");
+    card.addEventListener("click",()=>{
+      const nested=state.modules.some(item=>item.parent_key===child.module_key&&item.is_enabled);
+      if(nested)renderModules(child);else openModule(child);
+    });
+    grid.append(card);
+  });
+
+  const actions=make("div","dashboard-quick-actions");
+  const missions=make("button","dashboard-quick-card","◎");
+  missions.type="button";
+  missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","پیگیری‌های مرتبط و موعدها"));
+  missions.addEventListener("click",()=>openMissionHub("missions"));
+  const alerts=make("button","dashboard-quick-card","🔔");
+  alerts.type="button";
+  alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارهای عملیاتی"));
+  alerts.addEventListener("click",()=>openMissionHub("alerts"));
+  actions.append(missions,alerts);
+  grid.append(actions);
 }
 function createOperationalEditor(card,module,tableName,row,allResults){
   const config=OPERATIONAL_FORMS[tableName];if(!config||!row?.id)return;
@@ -398,11 +503,12 @@ function createOperationalEditor(card,module,tableName,row,allResults){
       const choices=type==="select"?(opts||[]):(rows[opts]||[]).map(r=>[r.id,r[display]||r.name||r.title||r.id]);
       choices.forEach(([v,l])=>input.append(new Option(l,v)));
     }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
+    else if(type==="date"||type==="datetime-local"){input=createJalaliDateInput(type,row[key]||"");}
     else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
     const v=row[key];
     if(type==="checkbox")input.checked=!!v;
-    else if(v!==null&&v!==undefined)input.value=type==="array"&&Array.isArray(v)?v.join(", "):type==="json"?JSON.stringify(v):type==="datetime-local"?tehranDateTimeFromIso(v):String(v);
+    else if(v!==null&&v!==undefined&&type!=="date"&&type!=="datetime-local")input.value=type==="array"&&Array.isArray(v)?v.join(", "):type==="json"?JSON.stringify(v):String(v);
     wrap.append(input);form.append(wrap);fields[key]={input,type};
   });
   const msg=make("p","message",""),preview=make("pre","operational-preview hidden","");
@@ -417,10 +523,10 @@ function createOperationalEditor(card,module,tableName,row,allResults){
       if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){msg.textContent="عدد نامعتبر: "+key;return;}}
       if(type==="array")v=v.split(",").map(x=>x.trim()).filter(Boolean);
       if(type==="json")v=JSON.parse(v);
-      if(type==="datetime-local")v=tehranInputToIso(v);
+      if(type==="date"||type==="datetime-local")v=parseJalaliDateInput(input,type);
       record[key]=v;
     }}catch(err){msg.textContent="مقدار نامعتبر: "+err.message;return;}
-    pending=record;preview.textContent=JSON.stringify(record,null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
+    pending=record;preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);preview.classList.remove("hidden");confirm.disabled=false;msg.textContent="پیش‌نمایش آماده است.";
   });
   confirm.addEventListener("click",async()=>{
     if(!pending)return;confirm.disabled=true;review.disabled=true;msg.textContent="در حال ذخیره و بازخوانی…";
@@ -434,6 +540,154 @@ function createOperationalEditor(card,module,tableName,row,allResults){
   panel.append(form);card.append(panel);panel.scrollIntoView({behavior:"smooth",block:"center"});
 }
 
+const PDF_SECTION_TABLES=new Set([
+  "cafes","customer_contacts","customer_followups","daily_missions","mission_stops","visit_reports","territories",
+  "products","product_price_versions","invoices","invoice_items","daily_operation_reports",
+  "alfa_accounts","alfa_opportunities","alfa_requirements","alfa_evidence","alfa_suppliers","alfa_supplier_quotes","alfa_proposals","alfa_contracts","alfa_followups","alfa_pipeline_summary",
+  "growth_goals","growth_days","growth_actions","daily_tasks","growth_habits","growth_habit_logs","growth_health_logs","growth_workouts","growth_finance_entries","growth_learning_sessions","growth_learning_missions","growth_learning_mission_steps","growth_learning_mission_progress",
+  "operational_missions","mission_requirements","notifications","operation_events","activity_logs",
+  "alfa_priority_accounts","alfa_strategy_settings","followup_notifications","growth_goals","growth_habit_logs","growth_habits","growth_health_logs",
+  "invoice_items","mission_stops","territory_neighborhoods"
+]);
+async function generateSectionPdf(module,tableName,organizationId,button,message) {
+  button.disabled=true;
+  const previous=button.textContent;
+  try {
+    let documentId=button.dataset.documentId||"";
+    if(!documentId) {
+      message.textContent="در حال ساخت گزارش از ردیف‌های قابل‌دسترسی با RLS…";
+      const moduleKey=String(module.module_key||"").split(".")[0];
+      const {data,error}=await supabase.rpc("request_pdf_section_report",{
+        p_organization_id:organizationId,
+        p_table_name:tableName,
+        p_title:"گزارش "+(module.title||moduleKey)+" — "+tableName,
+        p_module:String(module.module_key||moduleKey),
+        p_confirm:true
+      });
+      if(error)throw error;
+      documentId=data?.document_id;
+      if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+      button.dataset.documentId=documentId;
+    }
+    let doc=null;
+    for(let attempt=0;attempt<18;attempt++) {
+      const {data,error}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
+      if(error)throw error;
+      doc=data;
+      if(doc?.status==="ready")break;
+      if(doc?.status==="failed")throw new Error(doc.error_message||"تولید PDF ناموفق بود.");
+      message.textContent="گزارش در حال تولید است؛ وضعیت: "+(doc?.status||"در صف")+"…";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!doc||doc.status!=="ready") {
+      message.textContent="گزارش در صف تولید باقی مانده است. با همین دکمه می‌توانی وضعیت را دوباره بررسی کنی.";
+      button.textContent="بررسی / دانلود PDF";
+      button.disabled=false;
+      return;
+    }
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{
+      body:{action:"signed_url",document_id:documentId}
+    });
+    if(signedError)throw signedError;
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دانلود دریافت نشد.");
+    const link=document.createElement("a");
+    link.href=signed.signed_url;link.target="_blank";link.rel="noopener";link.download=doc.file_name||"report.pdf";
+    document.body.append(link);link.click();link.remove();
+    message.textContent="PDF تولید شد، در فضای خصوصی سازمان ذخیره شد و دانلود آن آغاز شد.";
+    button.textContent="ساخت PDF جدید";
+    delete button.dataset.documentId;
+  } catch(error) {
+    message.textContent="ساخت یا دانلود PDF ناموفق بود: "+(error.message||"خطای نامشخص");
+    button.textContent=previous;
+    delete button.dataset.documentId;
+  } finally {
+    button.disabled=false;
+  }
+}
+function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
+  const section=make("section","record-profile-grid");
+  section.setAttribute("aria-label","کارت‌های پروفایل "+tableName);
+  rows.slice(0,20).forEach((row,index)=>{
+    const card=make("article","record-profile-card");
+    const avatar=make("div","record-profile-avatar");
+    const preferredIdentity=tableName==="cafes"?"name":tableName==="invoices"?"customer_name_snapshot":tableName==="products"?"name":tableName==="product_price_versions"?"price_label":null;
+    const identityKey=(preferredIdentity&&keys.includes(preferredIdentity))?preferredIdentity:(keys.find(k=>!["id","organization_id","created_at","updated_at","user_id"].includes(k))||keys[0]);
+    const identity=String(row[identityKey]??"رکورد "+(index+1));
+    avatar.textContent=identity.trim().slice(0,1)||"•";
+    const main=make("div","record-profile-main");
+    const head=make("div","record-profile-head");
+    head.append(make("b","record-profile-name",identity),make("small","record-profile-index","رکورد "+(index+1)));
+    main.append(head);
+    const meta=make("div","record-profile-meta");
+    const preferredMeta=tableName==="invoices"?["invoice_number","issue_date","status","total","delivery_date"]:tableName==="cafes"?["phone","neighborhood","monthly_consumption_kg","current_supplier"]:tableName==="products"?["group_code","product_type","default_unit","is_active"]:null;
+    const metaKeys=preferredMeta?preferredMeta.filter(k=>k!==identityKey&&keys.includes(k)).slice(0,3):keys.filter(k=>k!==identityKey&&!["id","organization_id","created_at","updated_at","user_id"].includes(k)).slice(0,3);
+    metaKeys.forEach(k=>{
+      const item=make("span","record-profile-chip");
+      item.append(make("small","",k),make("b","",formatFieldForUi(k,row[k])));
+      meta.append(item);
+    });
+    main.append(meta);
+    const details=make("details","record-profile-details");
+    const summary=make("summary","","مشاهده جزئیات و سوابق");
+    details.append(summary);
+    const body=make("div","record-profile-fields");
+    keys.forEach(k=>{
+      const field=make("div","record-profile-field");
+      field.append(make("small","",k),make("span","",formatFieldForUi(k,row[k])));
+      body.append(field);
+    });
+    details.append(body);
+    card.append(avatar,main,details);
+    if(tableName==="cafes") {
+      const invoiceRows=allResults.find(item=>item.table==="invoices")?.result?.rows||[];
+      const relatedInvoices=invoiceRows.filter(invoice=>invoice.cafe_id===row.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===row.name));
+      const actions=make("div","record-profile-actions");
+      const orders=make("details","record-profile-related");
+      const ordersSummary=make("summary","","سفارش‌ها و فاکتورهای این مشتری • "+relatedInvoices.length);
+      orders.append(ordersSummary);
+      if(relatedInvoices.length) relatedInvoices.slice(0,8).forEach(invoice=>{
+        const item=make("article","record-profile-related-row");
+        item.append(make("b","","فاکتور "+(invoice.invoice_number??"—")),make("span","",formatPersianDate(invoice.issue_date,false)),make("small","",String(invoice.status||"وضعیت ثبت نشده")+" • "+formatFieldForUi("total",invoice.total)));
+        orders.append(item);
+      });
+      else orders.append(make("small","muted","فاکتوری در منابع بارگذاری‌شده برای این مشتری پیدا نشد."));
+      details.append(orders);
+      const createOrder=make("button","ghost record-profile-action","ثبت سفارش جدید");
+      createOrder.type="button";
+      createOrder.addEventListener("click",()=>{
+        const sales=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled);
+        if(sales) openModule(sales); else showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");
+      });
+      actions.append(createOrder);
+      card.append(actions);
+    }
+    if(tableName==="invoices") {
+      const invoiceItems=allResults.find(item=>item.table==="invoice_items")?.result?.rows||[];
+      const relatedItems=invoiceItems.filter(item=>item.invoice_id===row.id);
+      const itemDetails=make("details","record-profile-related");
+      itemDetails.append(make("summary","","اقلام فاکتور • "+relatedItems.length));
+      if(relatedItems.length) relatedItems.forEach(item=>{
+        const line=make("article","record-profile-related-row");
+        line.append(make("b","",item.product_name_snapshot||item.product_name||item.product_id||"قلم فاکتور"),make("span","", "تعداد: "+(item.quantity??"—")),make("small","", "قیمت واحد: "+(item.unit_price??"—")+" • جمع: "+(item.line_total??"—")));
+        itemDetails.append(line);
+      });
+      else itemDetails.append(make("small","muted","قلم فاکتوری برای این شناسه در منابع بارگذاری‌شده پیدا نشد."));
+      details.append(itemDetails);
+      const actions=make("div","record-profile-actions");
+      const customer=make("button","ghost record-profile-action","باز کردن CRM مشتری");
+      customer.type="button";
+      customer.addEventListener("click",()=>{
+        const crm=state.modules.find(item=>item.module_key==="taj.crm"&&item.is_enabled);
+        if(crm) openModule(crm);
+      });
+      actions.append(customer);
+      card.append(actions);
+    }
+    section.append(card);
+  });
+  return section;
+}
+
 function renderReadTable(tableName, result, module=null, workflow=null, allResults=[]) {
   const card = make("section", "data-table-card");
   card.dataset.tableName=tableName;
@@ -445,6 +699,7 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
     return card;
   }
   const rows = Array.isArray(result.rows) ? result.rows : [];
+  if (tableName === "products" || tableName === "product_price_versions") card.dataset.rows = JSON.stringify(rows);
   const accessCheck = (state.bootstrap?.table_checks || []).find(item => item.table === tableName);
   const status = rows.length === 0
     ? accessCheck?.status === "rls_filtered_empty"
@@ -458,33 +713,37 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
       ? make("span", "data-status status-ok", "خواندن موفق؛ بخشی از داده‌ها با RLS محدود است")
       : make("span", "data-status status-ok", "خواندن موفق");
   head.append(status);
-  const meta = make("p", "data-meta", "تعداد کل: " + (result.total_count ?? rows.length) + " • دریافت‌شده: " + rows.length + " • زمان: " + new Date().toLocaleString("fa-IR"));
+  const meta = make("p", "data-meta", "تعداد کل: " + (result.total_count ?? rows.length) + " • دریافت‌شده: " + rows.length + " • زمان: " + new Date().toLocaleString("fa-IR",{timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext"}));
   card.append(head, meta);
   if (!rows.length) {
     card.append(make("p", "empty-state", "در این جدول رکوردی برای نمایش وجود ندارد."));
     return card;
   }
-  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))].slice(0, 8);
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  card.append(renderProfileRecordCards(rows, keys, tableName, module, allResults));
+  const archive=make("details","record-table-archive");
+  archive.append(make("summary","","نمایش جدول کامل و فنی"));
   const wrap = make("div", "table-scroll");
   const table = make("table", "live-table");
   const thead = document.createElement("thead");
   const trh = document.createElement("tr");
-  for (const key of keys) trh.append(make("th", "", key));
+  const archiveKeys = keys.slice(0, 8);
+  for (const key of archiveKeys) trh.append(make("th", "", key));
   thead.append(trh);
   const tbody = document.createElement("tbody");
   for (const row of rows.slice(0, 20)) {
     const tr = document.createElement("tr");
-    for (const key of keys) {
-      let value = row[key];
-      if (value && typeof value === "object") value = JSON.stringify(value);
-      if (typeof value === "string" && value.length > 180) value = value.slice(0, 177) + "…";
-      tr.append(make("td", "", value === null || value === undefined ? "—" : String(value)));
+    for (const key of archiveKeys) {
+      let value = formatFieldForUi(key,row[key]);
+      if (typeof value === "string" && value.length > 180) value = value.slice(0,177) + "…";
+      tr.append(make("td","",value));
     }
     tbody.append(tr);
   }
   table.append(thead, tbody);
   wrap.append(table);
-  card.append(wrap);
+  archive.append(wrap);
+  card.append(archive);
   if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && tableName!=="visit_reports" && OPERATIONAL_FORMS[tableName]){
     rows.slice(0,20).forEach((row,index)=>{
       const edit=make("button","ghost","ویرایش ردیف "+(index+1));edit.type="button";
@@ -494,6 +753,16 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   }
   if ((result.total_count ?? rows.length) > rows.length) {
     card.append(make("p", "data-meta", "برای جلوگیری از بارگذاری حجیم، فعلاً ۵۰ رکورد اول خوانده شده‌اند."));
+  }
+  if(module && rows.length && PDF_SECTION_TABLES.has(tableName)){
+    const orgIds=[...new Set(rows.map(row=>row.organization_id).filter(Boolean))];
+    if(orgIds.length===1){
+      const exportButton=make("button","ghost section-pdf-button","ساخت PDF و ذخیره در حساب");
+      exportButton.type="button";
+      const exportMessage=make("p","data-meta section-pdf-message","");
+      exportButton.addEventListener("click",()=>generateSectionPdf(module,tableName,orgIds[0],exportButton,exportMessage));
+      card.append(exportButton,exportMessage);
+    }
   }
   return card;
 }
@@ -510,6 +779,8 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   } else if (type === "textarea") {
     input = document.createElement("textarea");
     input.rows = 3;
+  } else if(type==="date" || type==="datetime-local") {
+    input=createJalaliDateInput(type);
   } else {
     input = document.createElement("input");
     input.type = type;
@@ -524,6 +795,8 @@ function addField(parent, labelText, name, type = "text", required = false, opti
 function createCrmWorkspace(content, module, results) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
+  const invoices = tables.invoices || [];
+  const invoiceItems = tables.invoice_items || [];
   const contacts = tables.customer_contacts || [];
   const allReports = tables.visit_reports || [];
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
@@ -557,11 +830,62 @@ function createCrmWorkspace(content, module, results) {
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
   const history = make("section","crm-history-panel crm-history-navigation");
   const historyHead = make("div","crm-history-heading");
-  historyHead.append(make("h4","","مشاهده سوابق گزارشات"));
-  historyHead.append(make("p","muted","سوابق به ترتیب ماه، روز و محدوده مرتب شده‌اند؛ شناسه‌های فنی نمایش داده نمی‌شوند."));
+  const historyToggle = make("button","crm-history-toggle");
+  historyToggle.type = "button";
+  historyToggle.setAttribute("aria-expanded","false");
+  historyToggle.append(make("span","","مشاهده سوابق و تاریخچه مشتریان"),make("small","","باز کردن آرشیو و فیلترهای تخصصی  ▾"));
+  historyHead.append(historyToggle);
+  historyHead.append(make("p","muted","آرشیو در حالت اولیه بسته است؛ با انتخاب فیلتر موضوعی، فقط سوابق مرتبط را ببین."));
   history.append(historyHead);
-  const historyBody = make("div","crm-history-body");
+  const historyBody = make("div","crm-history-body hidden");
   history.append(historyBody);
+  const historyFilters = make("div","crm-history-filterbar");
+  const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
+  const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
+  historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
+  const historyActivityFilter = addField(historyFilters,"فعالیت","history_filter_activity","text");
+  historyActivityFilter.placeholder = "مثلاً نمونه، تماس، بازدید";
+  const historyGoalFilter = addField(historyFilters,"هدف مراجعه","history_filter_goal","text");
+  historyGoalFilter.placeholder = "مثلاً تست محصول یا پیگیری";
+  const historyTerritoryFilter = addField(historyFilters,"محدوده / محله","history_filter_territory","select",false,[{value:"all",label:"تمام محدوده‌ها"}]);
+  historyBody.append(historyFilters);
+  const getFilteredHistoryReports = () => {
+    const monthKey = historyMonthFilter.value;
+    const productQuery = historyProductFilter.value.trim().toLocaleLowerCase("fa");
+    const activityQuery = historyActivityFilter.value.trim().toLocaleLowerCase("fa");
+    const goalQuery = historyGoalFilter.value.trim().toLocaleLowerCase("fa");
+    const territoryQuery = historyTerritoryFilter.value;
+    return finalReports.filter(r => {
+      const j = jalali(r.finalized_at||r.created_at||r.visit_date);
+      const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
+      const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      const goalText = [r.goal_snapshot,r.visit_goal_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      const territoryMatch = territoryQuery === "all" || territoryNameFor(r) === territoryQuery;
+      return dateMatch && territoryMatch && (!productQuery || productText.includes(productQuery)) && (!activityQuery || activityText.includes(activityQuery)) && (!goalQuery || goalText.includes(goalQuery));
+    });
+  };
+  const historyFilterChanged = () => { if (!historyBody.classList.contains("hidden")) showHistoryMonths(); };
+  for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter,historyTerritoryFilter]) {
+    control.addEventListener("input",historyFilterChanged);
+    control.addEventListener("change",historyFilterChanged);
+  }
+  historyToggle.addEventListener("click",() => {
+    const opening = historyBody.classList.contains("hidden");
+    historyBody.classList.toggle("hidden",!opening);
+    historyToggle.setAttribute("aria-expanded",String(opening));
+    historyToggle.lastChild.textContent = opening ? "بستن آرشیو  ▴" : "باز کردن آرشیو و فیلترهای تخصصی  ▾";
+    if(opening) showHistoryMonths();
+  });
+  const historyPdfExports=make("div","crm-pdf-exports");
+  historyPdfExports.append(make("h5","","خروجی و بایگانی PDF"));
+  [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
+    const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
+    const note=make("p","data-meta section-pdf-message","");
+    button.addEventListener("click",()=>generateSectionPdf(module,tableName,orgId,button,note));
+    historyPdfExports.append(button,note);
+  });
+  history.append(historyPdfExports);
   const jalali = value => {
     if(!value) return {year:"نامشخص",month:"تاریخ نامشخص",day:"نامشخص",label:"تاریخ نامشخص"};
     const d=new Date(value);
@@ -586,16 +910,30 @@ function createCrmWorkspace(content, module, results) {
     historyBody.append(launch);
   };
   const showHistoryMonths = () => {
-    historyBody.replaceChildren();
+    historyBody.replaceChildren(historyFilters);
     const back=make("button","ghost orbit-back","← بازگشت");
     back.type="button"; back.addEventListener("click",showHistoryHome);
     historyBody.append(back,make("h5","","انتخاب ماه"));
     const groups=new Map();
-    for(const r of finalReports){
+    const filteredReports = getFilteredHistoryReports();
+    const availableMonths = new Map();
+    for (const r of finalReports) {
+      const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      availableMonths.set(key,{year:j.year,month:j.month});
+    }
+    if (historyMonthFilter.options.length === 1) {
+      [...availableMonths.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,g]) => historyMonthFilter.append(new Option(g.month+" "+g.year,key)));
+    }
+    if (historyTerritoryFilter.options.length === 1) {
+      [...new Set(finalReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name => historyTerritoryFilter.append(new Option(name,name)));
+    }
+    const groupsFiltered = filteredReports;
+    for(const r of groupsFiltered){
       const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
       if(!groups.has(key)) groups.set(key,{year:j.year,month:j.month,reports:[]});
       groups.get(key).reports.push(r);
     }
+    if (!groups.size) historyBody.append(make("p","empty-state","برای فیلترهای انتخاب‌شده سابقه‌ای پیدا نشد."));
     const grid=make("div","history-choice-grid");
     [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
       const btn=make("button","history-choice");
@@ -672,6 +1010,40 @@ function createCrmWorkspace(content, module, results) {
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
     const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
     profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
+    const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===(profile.name||cafe.name)));
+    const latestOrder=customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")))[0];
+    if(latestOrder?.issue_date){
+      const lastOrderDate=new Date(String(latestOrder.issue_date).slice(0,10)+"T12:00:00+03:30");
+      const elapsedDays=Number.isNaN(lastOrderDate.getTime())?"نامشخص":Math.max(0,Math.floor((Date.now()-lastOrderDate.getTime())/86400000));
+      profileCard.append(make("p","history-last-order","آخرین سفارش: "+formatPersianDate(latestOrder.issue_date,false)+" • فاصله از آخرین سفارش: "+elapsedDays+" روز • فاکتور "+(latestOrder.invoice_number??"—")));
+    }else{
+      profileCard.append(make("p","history-last-order","آخرین سفارش ثبت‌شده: ندارد"));
+    }
+    const ordersPanel=make("details","history-orders-panel");
+    ordersPanel.append(make("summary","","سوابق سفارش و فاکتور • "+customerOrders.length));
+    if(customerOrders.length){
+      customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||""))).forEach(invoice=>{
+        const order=make("article","history-order-row");
+        order.append(make("b","","فاکتور "+(invoice.invoice_number??"—")));
+        order.append(make("span","",formatPersianDate(invoice.issue_date,false)+" • "+(invoice.status||"وضعیت ثبت نشده")));
+        order.append(make("strong","",String(invoice.total??"—")+" "+(invoice.currency||"")));
+        const items=invoiceItems.filter(item=>item.invoice_id===invoice.id);
+        const itemList=make("details","history-order-items");
+        itemList.append(make("summary","","اقلام فاکتور • "+items.length));
+        if(items.length)items.forEach(item=>itemList.append(make("p","",String(item.product_name_snapshot||"محصول")+" • "+(item.quantity??"—")+" "+(item.unit||"")+" • "+(item.line_total??"—"))));
+        else itemList.append(make("small","muted","اقلامی در داده‌های قابل‌دسترسی برای این فاکتور پیدا نشد."));
+        order.append(itemList);
+        ordersPanel.append(order);
+      });
+    }else ordersPanel.append(make("small","muted","در سوابق قابل‌دسترسی فاکتوری برای این مشتری ثبت نشده است."));
+    profileCard.append(ordersPanel);
+    const orderAction=make("button","ghost history-order-action","ثبت سفارش جدید");
+    orderAction.type="button";
+    orderAction.addEventListener("click",()=>{
+      const sales=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled);
+      if(sales)openModule(sales);else showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");
+    });
+    profileCard.append(orderAction);
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
     reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
@@ -830,10 +1202,10 @@ function createCrmWorkspace(content, module, results) {
       }
     });
     card.append(rowToggle, rowBody);
-    const name = addField(card, "نام کافه", "cafe_name_" + i, "text", false);
+    const name = addField(rowBody, "نام کافه", "cafe_name_" + i, "text", false);
     name.placeholder = "نام مشتری را وارد کن";
     const suggestions = make("div", "crm-suggestions");
-    card.append(suggestions);
+    rowBody.append(suggestions);
     const profile = make("div", "crm-profile-preview");
     const profileTitle = make("b", "", "پروفایل مشتری");
     const profileMeta = make("p", "muted", "هنوز مشتری انتخاب نشده است.");
@@ -872,16 +1244,12 @@ function createCrmWorkspace(content, module, results) {
       noCooperationDelay.classList.toggle("hidden",!inactive);
       if(inactive&&!noCooperationDelay.value) noCooperationDelay.value="30";
       if(inactive&&!followupDate.value){
-        const d=new Date();d.setDate(d.getDate()+Number(noCooperationDelay.value||30));
-        const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
-        followupDate.value=local.toISOString().slice(0,16);
+        followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
       }
     });
     noCooperationDelay.addEventListener("change",()=>{
       if(cooperation.value!=="unsuccessful")return;
-      const d=new Date();d.setDate(d.getDate()+Number(noCooperationDelay.value||30));
-      const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
-      followupDate.value=local.toISOString().slice(0,16);
+      followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
     });
     const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
@@ -899,7 +1267,8 @@ function createCrmWorkspace(content, module, results) {
       row.cafe = null; row.contact = null; row.temporaryId = null;
       const q = name.value.trim().toLocaleLowerCase("fa");
       suggestions.replaceChildren();
-      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; return; }
+      rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
+      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▾"; return; }
       const matches = cafes.filter(c => (c.name || "").toLocaleLowerCase("fa").includes(q) || (c.cafe_code || "").toLowerCase().includes(q)).slice(0,8);
       for (const c of matches) {
         const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
@@ -911,6 +1280,7 @@ function createCrmWorkspace(content, module, results) {
           name.value = c.name || "";
           suggestions.replaceChildren();
           profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
+          rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
           address.value = c.address || ""; phone.value = c.phone || "";
           consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
           needs.value = c.needs_summary || "";
@@ -966,10 +1336,10 @@ function createCrmWorkspace(content, module, results) {
         cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
         cafe_grade:r.cafeGrade.value||null,
         no_cooperation_followup_days:r.cooperation.value==="unsuccessful" ? Number(r.noCooperationDelay.value||30) : null,
-        follow_up_at:r.followupDate.value ? new Date(r.followupDate.value).toISOString() : null
+        follow_up_at:r.followupDate.value ? tehranInputToIso(r.followupDate.value) : null
       },
       followup:r.followupDate.value ? {
-        due_at:new Date(r.followupDate.value).toISOString(),
+        due_at:tehranInputToIso(r.followupDate.value),
         title:"پیگیری " + r.name.value.trim(),
         details:r.followupDetails.value.trim()
       } : null
@@ -1029,6 +1399,8 @@ function createCrmWorkspace(content, module, results) {
   });
   section.append(listPanel);
   listPanel.append(form);
+  const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
+  listPanel.insertBefore(rowSummary,form);
   content.append(section);
 }
 
@@ -1141,8 +1513,8 @@ function createProductsWorkspace(content, module, results) {
   const priceRows=Array.isArray(priceResult?.rows)?priceResult.rows:[];
   const priceSection=make("section","operational-workspace");
   priceSection.dataset.entryTable="product_price_versions";
-  priceSection.append(make("h3","","ثبت قیمت اولیه محصول"));
-  priceSection.append(make("p","message","این فرم فقط قیمت اولیه با ترکیب جدیدِ محصول/برچسب/واحد/ارز را ثبت می‌کند. جایگزینی قیمت جاری تا زمان فراهم شدن عملیات اتمیکِ حفظ تاریخچه غیرفعال است."));
+  priceSection.append(make("h3","","ثبت یا به‌روزرسانی نسخه قیمت محصول"));
+  priceSection.append(make("p","message","هر تغییر قیمت به‌صورت نسخه جدید ثبت می‌شود؛ نسخه جاری قبلی به‌طور اتمیک بسته می‌شود و تاریخچه حذف یا بازنویسی نمی‌شود."));
   if(!products.length){
     priceSection.append(make("p","empty-state","برای ثبت قیمت ابتدا یک محصول ایجاد کن."));
   }else{
@@ -1150,9 +1522,9 @@ function createProductsWorkspace(content, module, results) {
     const pfield=(key,label,type="text",opts=null,required=false)=>{
       const w=make("label","form-field");w.append(make("span","",label));let el;
       if(opts){el=make("select","");el.append(new Option("انتخاب…",""));opts.forEach(([v,l])=>el.append(new Option(l,v)));}
+      else if(type==="date"||type==="datetime-local"){el=createJalaliDateInput(type,type==="date"?tehranDateValue():new Date().toISOString());}
       else{el=make("input","");el.type=type;}
       el.name=key;el.required=required;if(type==="number"){el.min="0";el.step="any";}
-      if(type==="date")el.value=tehranDateValue();
       w.append(el);pf.append(w);pfv[key]=el;
     };
     pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
@@ -1168,20 +1540,34 @@ function createProductsWorkspace(content, module, results) {
     pf.append(pr,pm,pp,pc);let pricePending=null;
     pf.addEventListener("submit",e=>{
       e.preventDefault();
-      const record={organization_id:orgId,product_id:pfv.product_id.value,price_label:pfv.price_label.value.trim(),unit:pfv.unit.value,currency:pfv.currency.value,price:Number(pfv.price.value),effective_from:pfv.effective_from.value,is_current:true,notes:pfv.notes.value.trim()||null};
-      if(!record.product_id||!record.price_label||!record.unit||!record.currency||!pfv.price.value||!record.effective_from||!Number.isFinite(record.price)||record.price<0){pm.textContent="همه فیلدهای الزامی را با مقدار معتبر تکمیل کن.";return;}
-      const duplicate=priceRows.some(x=>x.product_id===record.product_id&&x.price_label===record.price_label&&x.unit===record.unit&&(x.currency||"")===record.currency&&x.is_current);
-      if(duplicate){pm.textContent="برای این ترکیب محصول/عنوان/واحد/ارز قیمت جاری وجود دارد. تغییر قیمت جاری فعلاً برای حفظ تاریخچه غیرفعال است.";return;}
-      pricePending=record;pp.textContent=JSON.stringify(record,null,2);pp.classList.remove("hidden");pc.disabled=false;pm.textContent="پیش‌نمایش آماده است؛ هنوز ذخیره نشده است.";
+      const record={organization_id:orgId,product_id:pfv.product_id.value,price_label:pfv.price_label.value.trim(),unit:pfv.unit.value,currency:pfv.currency.value,price:Number(pfv.price.value),effective_from:parseJalaliDateInput(pfv.effective_from,"date"),is_current:true,notes:pfv.notes.value.trim()||null};
+      if(!record.product_id||!record.price_label||!record.unit||!record.currency||!pfv.price.value||!record.effective_from||!Number.isFinite(record.price)||record.price<=0){pm.textContent="همه فیلدهای الزامی را با مقدار معتبر و قیمت مثبت تکمیل کن.";return;}
+      const previous=priceRows.filter(x=>x.product_id===record.product_id&&x.price_label===record.price_label&&x.unit===record.unit&&(x.currency||"")===record.currency&&x.is_current);
+      pricePending=record;
+      const previousText=previous.length?previous.map(x=>"نسخه جاری قبلی: "+x.price+" "+(x.currency||"")+" • شروع اعتبار "+formatPersianDate(x.effective_from,false)).join("\n"):"نسخه جاری قبلی برای این ترکیب پیدا نشد.";
+      pp.textContent=previousText+"\n\nنسخه جدید پیشنهادی:\n"+JSON.stringify({...record,effective_from:formatPersianDate(record.effective_from,false)},null,2)+"\n\nبا تأیید نهایی، نسخه قبلی بسته و نسخه جدید فعال می‌شود؛ هر دو در تاریخچه باقی می‌مانند.";
+      pp.classList.remove("hidden");pc.disabled=false;pm.textContent="پیش‌نمایش آماده است؛ هنوز هیچ نسخه‌ای ثبت یا بسته نشده است.";
     });
     pc.addEventListener("click",async()=>{
       if(!pricePending)return;pc.disabled=true;pr.disabled=true;pm.textContent="در حال ثبت و بازخوانی قیمت…";
       try{
-        const saved=await api({action:"write",module_key:module.module_key,table:"product_price_versions",operation:"insert",record:pricePending,confirm_final_write:true});
-        const id=saved.data?.id;if(!id)throw new Error("شناسه قیمت برنگشت.");
+        const {data:priceId,error:priceError}=await supabase.rpc("alfa_dragon_commit_product_price_version",{
+          p_organization_id:orgId,
+          p_product_id:pricePending.product_id,
+          p_price_label:pricePending.price_label,
+          p_unit:pricePending.unit,
+          p_currency:pricePending.currency,
+          p_price:pricePending.price,
+          p_effective_from:pricePending.effective_from,
+          p_notes:pricePending.notes,
+          p_confirm_final_write:true
+        });
+        if(priceError)throw priceError;
+        const id=typeof priceId==="string"?priceId:priceId?.id;
+        if(!id)throw new Error("شناسه نسخه قیمت از عملیات اتمیک برنگشت.");
         const check=await api({action:"read",module_key:module.module_key,table:"product_price_versions",filters:{id},limit:1});
-        if(!check.rows?.length)throw new Error("بازخوانی قیمت تأیید نشد.");
-        pm.textContent="قیمت ثبت و بازخوانی شد.";await openModule(module);
+        if(!check.rows?.length||check.rows[0].is_current!==true)throw new Error("بازخوانی نسخه قیمت جاری تأیید نشد.");
+        pm.textContent="نسخه جدید ثبت شد، نسخه قبلی بسته شد و رکورد جدید با همان شناسه بازخوانی شد.";await openModule(module);
       }catch(err){pm.textContent="ثبت قیمت ناموفق بود: "+err.message;pc.disabled=false;pr.disabled=false;}
     });
     priceSection.append(pf);
@@ -1197,11 +1583,7 @@ function tehranParts(value=new Date()){
 function tehranDateValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p.day;}
 function tehranDateTimeValue(){const p=tehranParts();return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
 function tehranDateTimeFromIso(value){if(!value)return "";const p=tehranParts(new Date(value));return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;}
-function tehranInputToIso(value){
-  const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
-  if(!m)throw new Error("تاریخ و ساعت نامعتبر است.");
-  return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4])-3,Number(m[5])-30)).toISOString();
-}
+function tehranInputToIso(value){return jalaliDateTimeInputToIso(value);}
 
 const OPERATIONAL_FORMS = {
   products:{title:"ویرایش مشخصات محصول",fields:[
@@ -1209,7 +1591,7 @@ const OPERATIONAL_FORMS = {
   ]},
   alfa_accounts: {title:"پرونده سازمان",fields:[
     ["account_name","نام سازمان","text",true],["account_type","نوع سازمان","select",true,[["organization","سازمان"],["company","شرکت"],["contractor","پیمانکار"],["individual","شخص"]]],
-    ["industry","صنعت","text"],["national_id","شناسه ملی","text"],["website","وب‌سایت","url"],["province","استان","text"],["city","شهر","text"],["address","نشانی","textarea"],
+    ["industry","صنعت","text"],["national_id","شناسه ملی","text"],["website","وب‌سایت","url"],["province","استان","text"],["city","شهر","text"],["address","نشانی","textarea"],["primary_contact_name","نام مخاطب اصلی","text"],["primary_contact_role","سمت مخاطب اصلی","text"],["primary_contact_phone","تلفن مخاطب اصلی","tel"],["primary_contact_email","ایمیل مخاطب اصلی","email"],
     ["contact_status","وضعیت ارتباط","select",true,[["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]]],
     ["estimated_monthly_consumption_kg","مصرف ماهانه تخمینی (کیلوگرم)","number"],["estimated_monthly_spend","هزینه ماهانه تخمینی","number"],["priority_score","امتیاز اولویت","number"],["source_url","نشانی منبع","url"],["source_notes","یادداشت منبع","textarea"],["next_action_at","زمان اقدام بعدی","datetime-local"],["notes","یادداشت","textarea"]
   ]},
@@ -1288,10 +1670,105 @@ const OPERATIONAL_FORMS = {
   invoices:{title:"ایجاد پیش‌نویس فاکتور",fields:[
     ["invoice_number","شماره فاکتور","number",true],["cafe_id","مشتری","relation",false,"cafes","name"],["customer_name_snapshot","نام مشتری","text",true],["manager_name_snapshot","نام مدیر","text"],["phone_snapshot","تلفن","tel"],["issue_date","تاریخ صدور","date",true],["delivery_date","تاریخ تحویل","date",true],["status","وضعیت","select",true,[["draft","پیش‌نویس"]]],["currency","واحد پول","text"],["discount","تخفیف","number"],["tax","مالیات","number"],["notes","یادداشت","textarea"]
   ]},
+  operational_missions:{title:"ثبت مأموریت مرکزی",fields:[
+    ["title","عنوان مأموریت","text",true],["description","شرح مأموریت","textarea"],
+    ["allocated_minutes","مدت تخصیص‌یافته (دقیقه)","number",true],
+    ["required_items","موارد موردنیاز","textarea"],["expected_achievements","خروجی مورد انتظار","textarea"],
+    ["status","وضعیت اولیه","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال اجرا"]]],
+    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],["deadline_at","مهلت پایان","datetime-local",true]
+  ]},
   invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
     ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
   ]}
 };
+
+
+function renderAlfaAccountsWorkspace(content,module,workflow,results){
+  const tables=Object.fromEntries(results.map(x=>[x.table,x.result.rows||[]]));
+  const accounts=tables.alfa_accounts||[];
+  const contacts=tables.alfa_account_contacts||tables.alfa_contacts||tables.account_contacts||[];
+  const followups=tables.operation_events||[];
+  const section=make("section","alfa-accounts-workspace");
+  const head=make("div","alfa-accounts-head");
+  const copy=make("div","");
+  copy.append(make("span","alfa-kicker","ALFA • ACCOUNTS"),make("h3","","مدیریت حساب‌ها و ارتباطات تجاری"),make("p","muted","پرونده‌های زنده از منابع مجاز؛ انتخاب هر حساب، پنجرهٔ شناور جزئیات را باز می‌کند."));
+  const count=make("span","alfa-count",new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب");
+  head.append(copy,count);section.append(head);
+  const controls=make("div","alfa-account-controls");
+  const search=make("input","");search.type="search";search.placeholder="جست‌وجوی نام، صنعت، شهر یا مسئول ارتباط…";search.setAttribute("aria-label","جست‌وجوی حساب‌ها");
+  const status=make("select","");status.append(new Option("همه وضعیت‌ها",""));
+  [["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]].forEach(([v,l])=>status.append(new Option(l,v)));
+  controls.append(search,status);section.append(controls);
+  const grid=make("div","alfa-account-grid");
+  const initials=name=>String(name||"؟").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("fa");
+  const labelStatus=value=>({uncontacted:"تماس‌نگرفته",contacted:"تماس‌گرفته",qualified:"واجد شرایط",active:"فعال",inactive:"غیرفعال"})[value]||value||"وضعیت نامشخص";
+  const safe=(obj,keys)=>{for(const key of keys){if(obj?.[key]!==undefined&&obj[key]!==null&&String(obj[key]).trim())return String(obj[key]);}return "—";};
+  const openProfile=(account,trigger)=>{
+    let overlay=document.querySelector(".alfa-profile-overlay");
+    if(!overlay){overlay=make("div","alfa-profile-overlay");overlay.addEventListener("click",e=>{if(e.target===overlay)closeProfile();});document.body.append(overlay);}
+    overlay.replaceChildren();
+    const dialog=make("section","alfa-profile-dialog");dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","alfa-profile-title");dialog.tabIndex=-1;
+    const close=make("button","alfa-profile-close","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");close.addEventListener("click",closeProfile);
+    const hero=make("div","alfa-profile-hero");
+    const avatar=make("div","alfa-profile-avatar",initials(account.account_name));avatar.setAttribute("aria-hidden","true");
+    const identity=make("div","alfa-profile-identity");
+    const profileTitle=make("h3","",""+safe(account,["account_name"]));profileTitle.id="alfa-profile-title";
+    identity.append(make("span","alfa-kicker","ACCOUNT PROFILE"),profileTitle,make("p","",safe(account,["industry","account_type"])));
+    hero.append(avatar,identity,close);dialog.append(hero);
+    const facts=make("div","alfa-profile-facts");
+    [["وضعیت ارتباط",labelStatus(account.contact_status)],["مخاطب اصلی",safe(account,["primary_contact_name"])],["سمت مخاطب",safe(account,["primary_contact_role"])],["تلفن مخاطب",safe(account,["primary_contact_phone"])],["ایمیل مخاطب",safe(account,["primary_contact_email"])],["شهر / استان",[account.city,account.province].filter(Boolean).join("، ")||"—"],["وب‌سایت",safe(account,["website"])],["شناسه ملی",safe(account,["national_id"])],["مصرف ماهانه تخمینی",account.estimated_monthly_consumption_kg!=null?String(account.estimated_monthly_consumption_kg)+" کیلوگرم":"—"],["اقدام بعدی",formatPersianDate(account.next_action_at)],["نشانی",safe(account,["address"])],["یادداشت",safe(account,["notes"]) ]].forEach(([k,v])=>{const item=make("div","alfa-profile-fact");item.append(make("small","",k),make("span","",v));facts.append(item);});
+    dialog.append(facts);
+    const linked=contacts.filter(c=>c.account_id===account.id);
+    const contactBlock=make("section","alfa-profile-section");contactBlock.append(make("h4","","اشخاص و مخاطبان مرتبط"));
+    if(linked.length){linked.forEach(c=>{const row=make("div","alfa-related-row");row.append(make("b","",safe(c,["full_name","contact_name","name"])),make("span","",safe(c,["role","job_title","position"])),make("span","",safe(c,["phone","email"])));contactBlock.append(row);});}
+    else contactBlock.append(make("p","empty-state","مخاطب مرتبطی در منابع بارگذاری‌شده وجود ندارد."));
+    dialog.append(contactBlock);
+    const history=make("section","alfa-profile-section");history.append(make("h4","","تاریخچه تعاملات"));
+    const related=followups.filter(f=>f.entity_table==="alfa_accounts"&&f.entity_id===account.id).sort((a,b)=>String(b.occurred_at||"").localeCompare(String(a.occurred_at||"")));
+    if(related.length){related.forEach((f,i)=>{const details=make("details","alfa-history-item");const summary=make("summary","",formatPersianDate(f.occurred_at)+" • "+safe(f,["event_type","stage_key"]));details.append(summary,make("p","",typeof f.payload==="object"?JSON.stringify(formatNestedDateValues(f.payload)):safe(f,["payload"])),make("p","muted","وضعیت: "+safe(f,["result_status"])));history.append(details);});}
+    else history.append(make("p","empty-state","تعامل ثبت‌شده‌ای برای این حساب در منابع بارگذاری‌شده وجود ندارد."));
+    dialog.append(history);
+    const footer=make("div","alfa-profile-footer");
+    footer.append(make("span","", "آخرین اقدام: "+formatPersianDate(account.next_action_at)));
+    const edit=make("button","ghost","ویرایش پرونده");edit.type="button";
+    edit.addEventListener("click",()=>{
+      closeProfile();
+      const tableCard=content.querySelector('.data-table-card[data-table-name="alfa_accounts"]');
+      const rowIndex=accounts.findIndex(item=>String(item.id)===String(account.id));
+      const editButton=tableCard&&rowIndex>=0?[...tableCard.querySelectorAll("button")].find(button=>button.textContent==="ویرایش ردیف "+(rowIndex+1)):null;
+      if(editButton)editButton.click();
+      else showMessage("ویرایش این حساب در فهرست ۲۰ ردیف قابل‌ویرایش نیست؛ رکورد در فهرست زنده باقی می‌ماند و هیچ ردیف دیگری انتخاب نشد.");
+    });
+    footer.append(edit);dialog.append(footer);overlay.append(dialog);
+    document.body.classList.add("alfa-modal-open");
+    const onKey=e=>{if(e.key==="Escape")closeProfile();};
+    overlay._keyHandler=onKey;document.addEventListener("keydown",onKey);
+    overlay._returnFocus=trigger;dialog.focus();
+  };
+  function closeProfile(){const overlay=document.querySelector(".alfa-profile-overlay");if(!overlay)return;document.removeEventListener("keydown",overlay._keyHandler);overlay.remove();document.body.classList.remove("alfa-modal-open");overlay._returnFocus?.focus?.();}
+  function renderCards(){
+    grid.replaceChildren();
+    const q=search.value.trim().toLocaleLowerCase("fa");
+    const filtered=accounts.filter(a=>{
+      const hay=[a.account_name,a.industry,a.city,a.province,a.contact_status,a.primary_contact_name,a.primary_contact_role,a.primary_contact_phone,a.primary_contact_email,a.notes].filter(Boolean).join(" ").toLocaleLowerCase("fa");
+      return (!q||hay.includes(q))&&(!status.value||a.contact_status===status.value);
+    });
+    filtered.forEach(account=>{
+      const card=make("button","alfa-account-card");card.type="button";card.dataset.accountId=String(account.id);
+      const avatar=make("span","alfa-account-avatar",initials(account.account_name));
+      const body=make("span","alfa-account-card-body");
+      body.append(make("strong","",safe(account,["account_name"])),make("span","",safe(account,["industry","account_type"])),make("small","",safe(account,["city","province"])));
+      const badge=make("span","alfa-account-status",labelStatus(account.contact_status));
+      card.append(avatar,body,badge);card.addEventListener("click",()=>openProfile(account,card));grid.append(card);
+    });
+    if(!filtered.length)grid.append(make("p","empty-state","حسابی با این فیلتر پیدا نشد."));
+    count.textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" از "+new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب";
+  }
+  search.addEventListener("input",renderCards);status.addEventListener("change",renderCards);
+  section.append(grid);
+  if(!accounts.length)section.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  content.append(section);renderCards();
+}
 
 function createOperationalWorkspace(content,module,workflow,results){
   const contract=workflow.workflow?.operational_contract||{};
@@ -1304,6 +1781,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   section.dataset.entryTable=table;
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
+  if(table==="alfa_accounts")section.append(make("p","alfa-module-note","اطلاعات مخاطب اصلی در همان پرونده حساب ذخیره می‌شود؛ ثبت همچنان تابع پیش‌نمایش، تأیید نهایی و RLS سازمان است."));
   if(!orgs.length){
     section.append(make("p","empty-state","سازمان فعال از نشست احراز هویت‌شده و RLS قابل دریافت نیست؛ فرم در حالت فقط‌خواندنی باقی ماند."));
     content.append(section); return true;
@@ -1318,21 +1796,29 @@ function createOperationalWorkspace(content,module,workflow,results){
       let choices=type==="select"?(opts||[]):(rows[opts]||[]).map(r=>[r.id,r[display]||r.name||r.title||r.id]);
       choices.forEach(([v,l])=>input.append(new Option(l,v)));
     }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
-    else{input=make("input","");input.type=type==="array"?"text":type;}
+    else if(type==="date"||type==="datetime-local"){
+      const initial=type==="date"?tehranDateValue():new Date().toISOString();
+      input=createJalaliDateInput(type,initial);
+    }else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
     if(type==="number"){input.step="any";input.min="0";}
-    if(type==="date" && !input.value) input.value=tehranDateValue();
-    if(type==="datetime-local" && !input.value) input.value=tehranDateTimeValue();
     if(type==="checkbox") input.checked=false;
     if(type==="json") input.value="[]";
     wrap.append(input);form.append(wrap);fields[key]={input,type};
   };
   config.fields.forEach(add);
-  const orgSelect=make("label","form-field");orgSelect.append(make("span","","سازمان"));
-  const orgInput=make("select","");orgInput.append(new Option("انتخاب سازمان…",""));
+  const orgSelect=make("label","form-field");orgSelect.append(make("span","","سازمان مجاز از نشست کاربر"));
+  const orgInput=make("select","");orgInput.append(new Option("انتخاب سازمان مجاز…",""));
   orgs.forEach(o=>orgInput.append(new Option(o.name||o.slug,o.id)));
   if(orgs.length===1) orgInput.value=orgs[0].id;
-  orgSelect.append(orgInput);form.append(orgSelect);
+  if(module.module_key.startsWith("alfa.") && orgs.length===1){
+    orgSelect.append(make("span","organization-context-value",orgs[0].name||orgs[0].slug||"سازمان فعال نشست"));
+    orgInput.disabled=true;
+  }else{
+    orgSelect.append(orgInput);
+    if(orgs.length>1) orgSelect.append(make("small","muted","فقط سازمان‌هایی که نشست احراز‌شده و RLS مجاز کرده‌اند در این فهرست دیده می‌شوند."));
+  }
+  form.append(orgSelect);
   const message=make("p","message","");const preview=make("pre","operational-preview hidden","");
   const review=make("button","ghost","پیش‌نمایش");review.type="submit";
   const confirm=make("button","primary","تأیید نهایی و ثبت");confirm.type="button";confirm.disabled=true;
@@ -1340,8 +1826,8 @@ function createOperationalWorkspace(content,module,workflow,results){
   let pending=null;
   form.addEventListener("submit",e=>{
     e.preventDefault();
-    const organization_id=orgInput.value;
-    if(!organization_id){message.textContent="سازمان را انتخاب کن.";return;}
+    const organization_id=orgs.length===1?orgs[0].id:orgInput.value;
+    if(!organization_id){message.textContent="هیچ سازمان مجاز انتخاب نشده است؛ ثبت متوقف شد.";return;}
     const record={organization_id};
     try{
       for(const [key,meta] of Object.entries(fields)){
@@ -1352,7 +1838,7 @@ function createOperationalWorkspace(content,module,workflow,results){
         if(type==="number"){v=Number(v);if(!Number.isFinite(v)||v<0){message.textContent="مقدار عددی نامعتبر است: "+key;return;}}
         if(type==="array") v=v.split(",").map(x=>x.trim()).filter(Boolean);
         if(type==="json"){v=JSON.parse(v);if(!Array.isArray(v)&&typeof v!=="object")throw new Error("ساختار JSON نامعتبر است.");}
-        if(type==="datetime-local") v=tehranInputToIso(v);
+        if(type==="date"||type==="datetime-local") v=parseJalaliDateInput(input,type);
         record[key]=v;
       }
     }catch(err){message.textContent="خطا در اعتبارسنجی: "+err.message;return;}
@@ -1361,11 +1847,18 @@ function createOperationalWorkspace(content,module,workflow,results){
     if(table==="mission_stops" && (!Number.isInteger(record.stop_number)||record.stop_number<1||record.stop_number>20)){message.textContent="شماره توقف باید عدد صحیح بین ۱ تا ۲۰ باشد.";return;}
     if(table==="invoice_items" && record.quantity<=0){message.textContent="مقدار ردیف فاکتور باید بیشتر از صفر باشد.";return;}
     if(table==="invoices" && (!Number.isInteger(record.invoice_number)||record.invoice_number<=0)){message.textContent="شماره فاکتور باید عدد صحیح مثبت باشد.";return;}
+    if(table==="operational_missions"){
+      record.source_module=String(module.module_key||"").split(".")[0];
+      record.source_submodule=module.module_key;
+      if(!["taj","alfa","growth"].includes(record.source_module)){message.textContent="این ماژول مجاز به ایجاد مأموریت نیست.";return;}
+      if(!Number.isInteger(record.allocated_minutes)||record.allocated_minutes<=0){message.textContent="مدت تخصیص‌یافته باید عدد صحیح مثبت باشد.";return;}
+      if(!record.deadline_at){message.textContent="مهلت پایان مأموریت الزامی است.";return;}
+    }
     if(table==="growth_days" && record.daily_progress_percent!==undefined && record.daily_progress_percent>100){message.textContent="درصد پیشرفت حداکثر ۱۰۰ است.";return;}
     if(table==="alfa_suppliers" && (!Array.isArray(record.product_categories)||!record.product_categories.length)){message.textContent="حداقل یک دسته محصول وارد کن.";return;}
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     pending=record;
-    preview.textContent=JSON.stringify(record,null,2);
+    preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);
     preview.classList.remove("hidden");confirm.disabled=false;
     message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده است.";
   });
@@ -1498,11 +1991,14 @@ function renderGrowthLearningWorkspace(content,module,results){
   const expectedWrap=make("label","learning-field learning-field-wide");expectedWrap.append(make("span","","نتیجه مورد انتظار"));
   const expected=make("textarea","");expected.rows=3;expected.required=true;expected.placeholder="نتیجه قابل سنجش و خروجی نهایی مورد انتظار";expectedWrap.append(expected);form.append(expectedWrap);
   const dates=make("div","learning-date-grid");
-  const sw=make("label","learning-field");sw.append(make("span","","تاریخ شروع"));const start=make("input","");start.type="date";start.required=true;start.value=tehranDateValue();sw.append(start);
+  const sw=make("label","learning-field");sw.append(make("span","","تاریخ شروع (شمسی)"));const start=make("input","");start.type="text";start.inputMode="numeric";start.placeholder="۱۴۰۵/۰۹/۲۸";start.autocomplete="off";start.required=true;start.value=isoToJalaliInput(tehranDateValue());start.setAttribute("aria-label","تاریخ شروع به تقویم شمسی");sw.append(start);
+  let startIso=jalaliInputToIso(start.value);
+  start.addEventListener("input",()=>{startIso="";start.setCustomValidity("");});
+  start.addEventListener("change",()=>{startIso=jalaliInputToIso(start.value);start.setCustomValidity(startIso?"":"تاریخ شمسی معتبر وارد کن؛ قالب: سال/ماه/روز");});
   const dw=make("label","learning-field");dw.append(make("span","","مدت موردنیاز (روز)"));const duration=make("input","");duration.type="number";duration.min="1";duration.max="3650";duration.required=true;duration.value="14";dw.append(duration);
   const ew=make("div","learning-field learning-end-preview");ew.append(make("span","","تاریخ پایان خودکار"),make("strong","","—"),make("small","","شروع + مدت - یک روز"));
   dates.append(sw,dw,ew);form.append(dates);
-  const isoEnd=()=>{const n=Number(duration.value);if(!start.value||!Number.isInteger(n)||n<1)return "";const d=new Date(start.value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n-1);return d.toISOString().slice(0,10);};
+  const isoEnd=()=>{const n=Number(duration.value);if(!startIso||!Number.isInteger(n)||n<1)return "";const d=new Date(startIso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n-1);return d.toISOString().slice(0,10);};
   const updateEnd=()=>{ew.querySelector("strong").textContent=jalaliLearningDate(isoEnd());};
   start.addEventListener("change",updateEnd);duration.addEventListener("input",updateEnd);updateEnd();
   const stepsBlock=make("div","learning-steps-builder");stepsBlock.append(make("div","learning-steps-head","مراحل اجرا و معیار پذیرش"),make("p","learning-muted","برای هر مرحله، عنوان و معیار پذیرش مشخص کن. پیشرفت فقط بعد از تأیید مرحله محاسبه می‌شود."));
@@ -1518,7 +2014,8 @@ function renderGrowthLearningWorkspace(content,module,results){
     const draftSteps=stepRows.map(row=>({title:row.children[0].value.trim(),acceptance_criteria:row.children[1].value.trim()}));
     if(!draftSteps.length||draftSteps.some(x=>x.title.length<2||x.acceptance_criteria.length<3)){message.textContent="عنوان و معیار پذیرش تمام مراحل را کامل کن.";return;}
     if(!orgSelect.value){message.textContent="برای ذخیره مأموریت، سازمان قابل‌دسترسی لازم است.";return;}
-    draft={organization_id:orgSelect.value,title:title.value.trim(),skill:skill.value.trim(),current_level:currentLevel.value.trim(),expected_result:expected.value.trim(),starts_on:start.value,duration_days:Number(duration.value),steps:draftSteps};
+    startIso=jalaliInputToIso(start.value);if(!startIso){start.setCustomValidity("تاریخ شمسی معتبر وارد کن؛ قالب: سال/ماه/روز");start.reportValidity();message.textContent="تاریخ شروع را به‌صورت شمسی معتبر وارد کن.";return;}start.setCustomValidity("");
+    draft={organization_id:orgSelect.value,title:title.value.trim(),skill:skill.value.trim(),current_level:currentLevel.value.trim(),expected_result:expected.value.trim(),starts_on:startIso,duration_days:Number(duration.value),steps:draftSteps};
     const iso=isoEnd();
     preview.replaceChildren(make("h3","","پیش‌نمایش مأموریت — هنوز ذخیره نشده"));
     const dl=make("dl","learning-preview-grid");
@@ -1592,6 +2089,312 @@ const DOMAIN_WORKSPACE_CONFIG = {
   "smart.priorities": {eyebrow:"SMART / PRIORITY QUEUE",title:"صف اولویت مأموریت‌ها",purpose:"تبدیل اقدام‌های موجود به صف اولویت‌دار با معیار اثر، فوریت، وابستگی و ظرفیت.",stages:["جمع‌آوری اقدام‌های واقعی","حذف موارد تکراری و بسته‌شده","امتیاز اثر و فوریت با معیار شفاف","کنترل وابستگی و ظرفیت","مرتب‌سازی صف اقدام","ارجاع به ماژول اجرا"],metrics:[["customer_followups","اقدام TAJ"],["alfa_followups","اقدام ALFA"],["growth_actions","اقدام GROWTH"],["daily_tasks","وظیفه روزانه"]],entry:"",readOnly:true}
 };
 
+
+function renderAlfaOpportunitiesWorkspace(content,module,workflow,results){
+ const t=Object.fromEntries(results.map(x=>[x.table,Array.isArray(x.result.rows)?x.result.rows:[]])),os=t.alfa_opportunities||[],as=t.alfa_accounts||[],ev=t.operation_events||[],am=new Map(as.map(a=>[a.id,a]));
+ const stages=[["research","تحقیق"],["qualification","ارزیابی"],["proposal","پیشنهاد"],["negotiation","مذاکره"],["won","موفق"],["lost","ناموفق"]],fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(n)||0),money=(n,c)=>n==null?"نامشخص":fmt(n)+" "+({TOMAN:"تومان",IRR:"ریال",USD:"دلار",EUR:"یورو"}[c]||c||"");
+ const sec=make("section","alfa-opportunities-workspace"),head=make("div","alfa-opportunities-header"),intro=make("div","");
+ intro.append(make("span","alfa-kicker","ALFA • OPPORTUNITY INTELLIGENCE"),make("h3","","مرکز فرماندهی فرصت‌های تجاری"),make("p","muted","ترکیب قیف، ارزش وزنی، پرونده فرصت و صف اقدام؛ مبتنی بر داده‌های واقعی."));
+ head.append(intro,make("span","alfa-count",fmt(os.length)+" فرصت"));sec.append(head);
+ const weightedRows=os.filter(o=>!["won","lost"].includes(o.stage)&&o.estimated_invoice_value!=null),weightedCurrencies=[...new Set(weightedRows.map(o=>o.currency||"بدون ارز"))],weighted=weightedCurrencies.length>1?"چندارزی":fmt(weightedRows.reduce((n,o)=>n+Number(o.estimated_invoice_value||0)*Number(o.probability_percent||0)/100,0))+(weightedCurrencies[0]&&weightedCurrencies[0]!=="بدون ارز"?" "+weightedCurrencies[0]:""),open=os.filter(o=>!["won","lost"].includes(o.stage)).length,late=os.filter(o=>o.next_action_at&&new Date(o.next_action_at)<new Date()&&!["won","lost"].includes(o.stage)).length;
+ const mg=make("div","alfa-opportunity-metrics");[[fmt(os.length),"کل فرصت‌ها"],[fmt(open),"فرصت‌های باز"],[weighted,"ارزش وزنی (بدون تبدیل ارز)"],[fmt(late),"اقدام سررسیدگذشته"]].forEach(([v,l])=>{const c=make("article","alfa-opportunity-metric");c.append(make("strong","",v),make("span","",l));mg.append(c);});sec.append(mg);
+ const funnel=make("section","alfa-opportunity-funnel");funnel.append(make("h4","","قیف مرحله‌ای"));const fg=make("div","alfa-opportunity-stage-grid");
+ stages.forEach(([k,l])=>{const rr=os.filter(o=>o.stage===k),c=make("div","alfa-opportunity-stage-card"),groups={};rr.forEach(o=>{const cur=o.currency||"بدون ارز";groups[cur]=(groups[cur]||0)+(Number(o.estimated_invoice_value)||0);});const totalText=Object.entries(groups).map(([cur,val])=>fmt(val)+(cur==="بدون ارز"?"":" "+cur)).join(" • ");c.append(make("b","",l),make("strong","",fmt(rr.length)),make("small","","فرصت"),make("small","",rr.length?totalText:"بدون رکورد"));fg.append(c);});funnel.append(fg);sec.append(funnel);
+ const queue=make("section","alfa-opportunity-queue");queue.append(make("h4","","صف اقدام‌های فوری"));const urgent=os.filter(o=>o.next_action_at&&!["won","lost"].includes(o.stage)).sort((a,b)=>String(a.next_action_at).localeCompare(String(b.next_action_at))).slice(0,8);
+ if(urgent.length)urgent.forEach(o=>{const r=make("article","alfa-opportunity-queue-row");r.append(make("b","",o.title||"فرصت بدون عنوان"),make("span","",am.get(o.account_id)?.account_name||"سازمان نامشخص"),make("small","","موعد: "+formatPersianDate(o.next_action_at)));r.addEventListener("click",()=>showOpportunityProfile(o));queue.append(r);});else queue.append(make("p","empty-state","اقدام زمان‌دار بازی وجود ندارد."));sec.append(queue);
+ const list=make("section","alfa-opportunity-list"),lh=make("div","alfa-opportunity-list-head");lh.append(make("h4","","پرونده فرصت‌ها"));const search=make("input","");search.type="search";search.placeholder="جست‌وجوی عنوان یا سازمان…";lh.append(search);list.append(lh);const cards=make("div","alfa-opportunity-card-grid");list.append(cards);sec.append(list);
+ function showOpportunityProfile(o){let ov=document.querySelector(".alfa-opportunity-overlay");if(!ov){ov=make("div","alfa-opportunity-overlay");document.body.append(ov);}const prev=document.activeElement,close=()=>{ov.classList.remove("is-open");document.body.classList.remove("dialog-open");document.removeEventListener("keydown",ov._keyHandler);prev?.focus?.();};ov.onclick=e=>{if(e.target===ov)close();};document.removeEventListener("keydown",ov._keyHandler);ov._keyHandler=e=>{if(e.key==="Escape")close();};document.addEventListener("keydown",ov._keyHandler);ov.replaceChildren();const d=make("section","alfa-opportunity-dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","جزئیات فرصت");d.tabIndex=-1;const a=am.get(o.account_id),top=make("div","alfa-opportunity-dialog-head"),av=make("div","alfa-profile-avatar",String(a?.account_name||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("")),id=make("div","");id.append(make("span","alfa-kicker","OPPORTUNITY CASEFILE"),make("h3","",""+(o.title||"فرصت بدون عنوان")),make("p","",""+(a?.account_name||"سازمان نامشخص")));const x=make("button","alfa-profile-close","×");x.type="button";x.addEventListener("click",close);top.append(av,id,x);d.append(top);
+ const facts=make("div","alfa-profile-facts");[["سازمان",a?.account_name||"—"],["مرحله",stages.find(z=>z[0]===o.stage)?.[1]||o.stage||"—"],["نوع",o.opportunity_type||"—"],["ارزش",money(o.estimated_invoice_value,o.currency)],["احتمال",o.probability_percent==null?"—":fmt(o.probability_percent)+"٪"],["ارزش وزنی",o.estimated_invoice_value==null?"—":money(Number(o.estimated_invoice_value)*Number(o.probability_percent||0)/100,o.currency)],["تصمیم مورد انتظار",formatPersianDate(o.expected_decision_date,false)],["کیفیت شواهد",o.evidence_quality||"—"],["رقیب/تأمین‌کننده فعلی",o.competitor_or_incumbent||"—"],["گام بعدی",o.next_step||"—"],["موعد اقدام",formatPersianDate(o.next_action_at)],["منبع",o.source_url||o.source_reference||"—"],["یادداشت",o.notes||"—"]].forEach(([k,v])=>{const f=make("div","alfa-profile-fact");f.append(make("small","",k),make("span","",String(v)));facts.append(f);});d.append(facts);
+ const hist=make("section","alfa-profile-section");hist.append(make("h4","","رویدادهای ثبت‌شده"));const related=ev.filter(e=>e.entity_table==="alfa_opportunities"&&e.entity_id===o.id).sort((a,b)=>String(b.occurred_at||"").localeCompare(String(a.occurred_at||"")));if(related.length)related.forEach(e=>{const q=make("details","alfa-history-item");q.append(make("summary","",formatPersianDate(e.occurred_at)+" • "+(e.event_type||e.stage_key||"رویداد")),make("p","",typeof e.payload==="object"?JSON.stringify(formatNestedDateValues(e.payload)):String(e.payload||"")));hist.append(q);});else hist.append(make("p","empty-state","رویدادی برای این فرصت در منبع بارگذاری‌شده وجود ندارد."));d.append(hist);ov.append(d);ov.classList.add("is-open");document.body.classList.add("dialog-open");d.focus();}
+ function draw(){cards.replaceChildren();const q=search.value.trim().toLocaleLowerCase(),filtered=os.filter(o=>!q||String(o.title||"").toLocaleLowerCase().includes(q)||String(am.get(o.account_id)?.account_name||"").toLocaleLowerCase().includes(q));filtered.forEach(o=>{const a=am.get(o.account_id),c=make("button","alfa-opportunity-card");c.type="button";const top=make("div","alfa-opportunity-card-top");top.append(make("span","alfa-opportunity-stage-pill",stages.find(z=>z[0]===o.stage)?.[1]||o.stage||"—"),make("span","alfa-opportunity-probability",fmt(o.probability_percent)+"٪"));c.append(top,make("b","",""+(o.title||"فرصت بدون عنوان")),make("span","",a?.account_name||"سازمان نامشخص"),make("strong","",money(o.estimated_invoice_value,o.currency)),make("small","","اقدام بعدی: "+(o.next_action_at?formatPersianDate(o.next_action_at):"تعیین نشده")));c.addEventListener("click",()=>open(o));cards.append(c);});if(!filtered.length)cards.append(make("p","empty-state",os.length?"نتیجه‌ای برای جست‌وجو پیدا نشد.":"در منابع مجاز هنوز فرصتی ثبت نشده است."));}
+ search.addEventListener("input",draw);if(!os.length)sec.append(make("p","empty-state","قیف فعلاً خالی است؛ داده نمونه یا ساختگی نمایش داده نمی‌شود."));content.append(sec);draw();
+}
+
+function renderAlfaAdditionalWorkspace(content,module,results){
+  const key=module.module_key;
+  const rows=Object.fromEntries(results.map(x=>[x.table,Array.isArray(x.result.rows)?x.result.rows:[]]));
+  const section=make("section","alfa-module-workspace");
+  const heading=make("div","alfa-module-workspace-head");
+  const titles={
+    "alfa.requirements":["NEEDS & REQUIREMENTS","ماتریس نیاز فنی و تجاری","مقدار، واحد، تناوب، سطح قطعیت و شکاف اطلاعات بر اساس نیازهای ثبت‌شده."],
+    "alfa.evidence":["EVIDENCE CHAIN","زنجیره شواهد و اسناد","اتصال هر مدرک به سازمان و فرصت، همراه با وضعیت راستی‌آزمایی و تاریخچه."],
+    "alfa.suppliers":["SUPPLIER INTELLIGENCE","مرکز ارزیابی تأمین‌کننده","ظرفیت، احراز، دسته کالا، شرایط تحویل و سابقه استعلام."],
+    "alfa.quotes":["QUOTE COMPARISON","مقایسه پیشنهادهای تأمین","مقایسه فقط میان پیشنهادهای هم‌مبنا از نظر محصول، واحد و ارز."],
+    "alfa.proposals":["PROPOSAL BUILDER","میزکار پیشنهاد تجاری","مرور نسخه‌های پیشنهاد، ارزش، اعتبار، شروط و قراردادهای متصل."],
+    "alfa.followups":["FOLLOW-UP COMMAND","مرکز فرماندهی پیگیری","صف موعددار تعاملات با تفکیک سررسیدگذشته، امروز و آینده."],
+    "alfa.analytics":["COMMERCIAL ANALYTICS","داشبورد تحلیل مدیریتی","شاخص‌های قیف، نرخ تبدیل، ارزش وزنی و روند ثبت فرصت‌ها؛ فقط خواندنی."]
+  };
+  const meta=titles[key];if(!meta)return false;
+  heading.append(make("span","alfa-kicker",meta[0]),make("h3","",meta[1]),make("p","",meta[2]));section.append(heading);
+  const cardGrid=make("div","alfa-module-card-grid");
+  const addCard=(title,main,sub)=>{
+    const card=make("article","alfa-module-card");
+    card.append(make("small","",title),make("strong","",String(main)),make("span","",sub||""));
+    cardGrid.append(card);
+  };
+  const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2}).format(Number(n)||0);
+  const money=(n,c)=>n==null?"—":fmt(n)+" "+({TOMAN:"تومان",IRR:"ریال",USD:"دلار",EUR:"یورو"}[c]||c||"");
+  const accountMap=new Map((rows.alfa_accounts||[]).map(x=>[x.id,x]));
+  const opportunityMap=new Map((rows.alfa_opportunities||[]).map(x=>[x.id,x]));
+  if(key==="alfa.requirements"){
+    const items=rows.alfa_requirements||[];
+    addCard("نیازهای ثبت‌شده",items.length,"رکورد واقعی");
+    addCard("فرصت‌های مرتبط",(rows.alfa_opportunities||[]).length,"از منبع مجاز");
+    addCard("نیازهای با اطلاعات ناقص",items.filter(x=>!x.estimated_monthly_quantity||!x.unit||!x.delivery_frequency||!x.certainty).length,"بر اساس فیلدهای خالی");
+    section.append(cardGrid);
+    const list=make("div","alfa-module-record-list");
+    items.forEach(item=>{
+      const gaps=[];
+      if(item.estimated_monthly_quantity==null)gaps.push("مقدار ماهانه");
+      if(!item.unit)gaps.push("واحد");
+      if(!item.delivery_frequency)gaps.push("تناوب");
+      if(!item.product_specification)gaps.push("مشخصات فنی");
+      if(!item.certainty)gaps.push("سطح قطعیت");
+      const card=make("article","alfa-module-record");
+      card.append(make("b","",item.product_category||"نیاز بدون دسته"),make("span","",opportunityMap.get(item.opportunity_id)?.title||"فرصت نامشخص"));
+      card.append(make("p","",[(item.product_specification||"مشخصات ثبت نشده"),(item.estimated_monthly_quantity==null?"مقدار نامشخص":fmt(item.estimated_monthly_quantity)+" "+(item.unit||"")), (item.delivery_frequency||"تناوب نامشخص"),("قطعیت: "+(item.certainty||"نامشخص"))].join(" • ")));
+      card.append(make("small",gaps.length?"alfa-gap":"alfa-ok",gaps.length?"شکاف اطلاعات: "+gaps.join("، "):"فیلدهای پایه تکمیل شده‌اند."));
+      list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","هنوز نیاز ثبت‌شده‌ای در منبع مجاز وجود ندارد."));
+    section.append(list,make("p","alfa-module-note","فیلد منبع مستقل برای هر مقدار در جدول نیازمندی وجود ندارد؛ مفروضات و شکاف‌ها نمایش داده می‌شوند، اما ادعای تأیید منبع بدون رکورد شواهد مرتبط انجام نمی‌شود."));
+  }else if(key==="alfa.evidence"){
+    const items=rows.alfa_evidence||[];
+    addCard("اسناد و شواهد",items.length,"رکورد واقعی");
+    addCard("تأییدشده",items.filter(x=>x.verification_status==="verified").length,"وضعیت راستی‌آزمایی");
+    addCard("در انتظار بررسی",items.filter(x=>["unverified","partial"].includes(x.verification_status)).length,"نیازمند بازبینی");
+    section.append(cardGrid);
+    const list=make("div","alfa-module-record-list");
+    items.forEach(item=>{
+      const card=make("article","alfa-module-record");
+      card.append(make("b","",item.title||"مدرک بدون عنوان"),make("span","",item.evidence_type||"نوع نامشخص"));
+      card.append(make("p","",["سازمان: "+(accountMap.get(item.account_id)?.account_name||"نامشخص"),"فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"تاریخ: "+formatPersianDate(item.evidence_date,false),"وضعیت: "+(item.verification_status||"ثبت نشده")].join(" • ")));
+      card.append(make("small","",item.source_url||item.document_reference||"منبع/شناسه سند ثبت نشده"));
+      if(item.evidence_summary)card.append(make("p","",item.evidence_summary));
+      list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","هنوز سند یا شاهدی در منبع مجاز ثبت نشده است."));
+    section.append(list);
+    section.append(make("p","alfa-module-note","اتصال مستقیم به نیازمندی در ساختار فعلی ستون مستقل ندارد؛ پیوند نیاز از مسیر فرصت مرتبط نمایش داده می‌شود. برای پیوند مستقیم به نیاز، ابتدا باید تغییر ساختار جداگانه بررسی و تأیید شود."));
+  }else if(key==="alfa.suppliers"){
+    const items=rows.alfa_suppliers||[],quotes=rows.alfa_supplier_quotes||[];
+    addCard("تأمین‌کنندگان",items.length,"پرونده ثبت‌شده");
+    addCard("احراز تأییدشده",items.filter(x=>x.verification_status==="verified").length,"از کل تأمین‌کنندگان");
+    addCard("استعلام‌های متصل",quotes.length,"تاریخچه قیمت");
+    section.append(cardGrid);
+    const list=make("div","alfa-module-record-list");
+    items.forEach(item=>{
+      const related=quotes.filter(q=>q.supplier_id===item.id);
+      const card=make("article","alfa-module-record");
+      card.append(make("b","",item.supplier_name||"تأمین‌کننده بدون نام"),make("span","",item.verification_status||"احراز نامشخص"));
+      card.append(make("p","",[(item.supplier_type||"نوع نامشخص"),(item.city||"شهر نامشخص"),(Array.isArray(item.product_categories)?item.product_categories.join("، "):"دسته ثبت نشده")].join(" • ")));
+      card.append(make("small","", "ظرفیت: "+(item.capacity_notes||"ثبت نشده")+" • شرایط تحویل: "+(item.delivery_terms||"ثبت نشده")+" • استعلام مرتبط: "+fmt(related.length)));
+      list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","هنوز تأمین‌کننده‌ای در منبع مجاز ثبت نشده است."));
+    section.append(list,make("p","alfa-module-note","ارزیابی کیفیت مستقل و اتصال مستقیم مدرک به شناسه تأمین‌کننده در ساختار فعلی وجود ندارد؛ وضعیت احراز و مدارک قابل‌دسترسی نمایش داده می‌شود. برای امتیاز کیفیت ساختاریافته، تغییر دیتابیس جداگانه لازم است."));
+  }else if(key==="alfa.quotes"){
+    const items=rows.alfa_supplier_quotes||[],suppliers=new Map((rows.alfa_suppliers||[]).map(x=>[x.id,x]));
+    addCard("پیشنهادهای قیمت",items.length,"رکورد واقعی");
+    addCard("تأمین‌کنندگان",suppliers.size,"در فهرست مجاز");
+    addCard("پیشنهادهای منقضی",items.filter(x=>x.quote_valid_until&&new Date(x.quote_valid_until+"T23:59:59")<new Date()).length,"بر اساس تاریخ اعتبار");
+    section.append(cardGrid);
+    const groups=new Map();
+    items.forEach(item=>{
+      const k=[item.product_or_service||"",item.unit||"",item.currency||""].join("|");
+      if(!groups.has(k))groups.set(k,[]);groups.get(k).push(item);
+    });
+    groups.forEach((group,k)=>{
+      const [product,unit,currency]=k.split("|");
+      const block=make("section","alfa-quote-group");
+      block.append(make("h4","",product+" • "+unit+" • "+currency));
+      group.sort((a,b)=>Number(a.unit_price||Infinity)-Number(b.unit_price||Infinity));
+      const table=make("div","alfa-quote-table");
+      const header=make("div","alfa-quote-row is-head");["تأمین‌کننده","قیمت واحد","MOQ","تحویل","اعتبار","حمل","وضعیت"].forEach(v=>header.append(make("span","",v)));table.append(header);
+      group.forEach(q=>{
+        const row=make("div","alfa-quote-row");
+        [suppliers.get(q.supplier_id)?.supplier_name||"تأمین‌کننده نامشخص",money(q.unit_price,q.currency),q.minimum_order_quantity==null?"—":fmt(q.minimum_order_quantity)+" "+unit,q.lead_time_days==null?"—":fmt(q.lead_time_days)+" روز",formatPersianDate(q.quote_valid_until,false),money(q.shipping_cost,q.currency),q.quote_status||"—"].forEach(v=>row.append(make("span","",String(v))));
+        table.append(row);
+      });
+      block.append(table,make("small","alfa-module-note","مقایسه فقط در همین گروه هم‌واحد و هم‌ارز انجام شده؛ نرخ تبدیل ارز یا هزینه حمل سرشکن‌شده فرض نشده است."));
+      section.append(block);
+    });
+    if(!items.length)section.append(make("p","empty-state","استعلام قیمتی برای مقایسه وجود ندارد."));
+    section.append(make("p","alfa-module-note","پیوند مستقیم استعلام به شناسه نیازمندی در جدول فعلی وجود ندارد؛ ارتباط از مسیر فرصت تجاری حفظ می‌شود. مقایسه فقط برای محصول، واحد و ارز یکسان انجام می‌شود."));
+  }else if(key==="alfa.proposals"){
+    const items=rows.alfa_proposals||[],contracts=rows.alfa_contracts||[];
+    addCard("پیشنهادها",items.length,"نسخه‌های ثبت‌شده");
+    addCard("قراردادها",contracts.length,"رکورد مرتبط");
+    addCard("پیشنهادهای ارسال‌شده",items.filter(x=>x.status==="sent").length,"وضعیت ثبت‌شده");
+    section.append(cardGrid);
+    const list=make("div","alfa-module-record-list");
+    items.slice().sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).forEach(item=>{
+      const related=contracts.filter(c=>c.opportunity_id===item.opportunity_id);
+      const card=make("article","alfa-module-record");
+      card.append(make("b","",item.proposal_code||"پیشنهاد بدون کد"),make("span","",item.status||"وضعیت نامشخص"));
+      card.append(make("p","",["فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"نامشخص"),"ارزش: "+money(item.total_value,item.currency),"اعتبار تا: "+formatPersianDate(item.validity_until,false),"حاشیه سود: "+(item.gross_margin_percent==null?"—":fmt(item.gross_margin_percent)+"٪")].join(" • ")));
+      card.append(make("small","", "قراردادهای مرتبط: "+fmt(related.length)+" • ایجاد: "+formatPersianDate(item.created_at)+" • آخرین تغییر: "+formatPersianDate(item.updated_at)));
+      if(item.delivery_terms||item.payment_terms)card.append(make("p","",["تحویل: "+(item.delivery_terms||"—"),"پرداخت: "+(item.payment_terms||"—")].join(" • ")));
+      list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","پیشنهادی ثبت نشده است؛ فرم پایین صفحه برای پیش‌نویس جدید در دسترس است."));
+    section.append(list);
+    section.append(make("p","alfa-module-note","نسخه‌بندی فعلی بر اساس کد پیشنهاد و رکوردهای مستقل متصل به فرصت قابل مشاهده است؛ شماره نسخه خودکار در ساختار دیتابیس موجود نیست."));
+  }else if(key==="alfa.followups"){
+    const items=(rows.alfa_followups||[]).slice().sort((a,b)=>String(a.next_action_at||"9999").localeCompare(String(b.next_action_at||"9999")));
+    const now=new Date(),tehranToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(now),overdue=items.filter(x=>x.next_action_at&&new Date(x.next_action_at)<now),today=items.filter(x=>x.next_action_at&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(x.next_action_at))===tehranToday);
+    addCard("کل پیگیری‌ها",items.length,"ثبت‌شده");
+    addCard("سررسیدگذشته",overdue.length,"موعد گذشته");
+    addCard("موعد امروز",today.length,"بر اساس زمان دستگاه");
+    section.append(cardGrid);
+    const list=make("div","alfa-module-record-list");
+    items.forEach(item=>{
+      const overdueNow=item.next_action_at&&new Date(item.next_action_at)<now;
+      const card=make("article","alfa-module-record");
+      card.append(make("b","",item.next_action||"پیگیری بدون عنوان"),make("span",overdueNow?"alfa-gap":"",overdueNow?"سررسیدگذشته":(item.next_action_at?formatPersianDate(item.next_action_at):"بدون موعد")));
+      card.append(make("p","",["سازمان: "+(accountMap.get(item.account_id)?.account_name||"نامشخص"),"فرصت: "+(opportunityMap.get(item.opportunity_id)?.title||"—"),"مخاطب: "+(item.contact_name||"—"),"کانال: "+(item.channel||"—")].join(" • ")));
+      card.append(make("small","", "تعامل: "+formatPersianDate(item.interaction_at)+" • نتیجه: "+(item.outcome||"ثبت نشده")));
+      if(item.objection||item.commitment)card.append(make("p","",["مانع: "+(item.objection||"—"),"تعهد: "+(item.commitment||"—")].join(" • ")));
+      list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","پیگیری‌ای ثبت نشده است."));
+    section.append(list);
+    section.append(make("p","alfa-module-note","اولویت صف از روی موعد واقعی محاسبه می‌شود؛ فیلد اولویت مستقل یا ارسال یادآور خودکار در جدول فعلی وجود ندارد."));
+  }else if(key==="alfa.analytics"){
+    const opps=rows.alfa_opportunities||[],active=opps.filter(x=>!["won","lost"].includes(x.stage)),won=opps.filter(x=>x.stage==="won").length,lost=opps.filter(x=>x.stage==="lost").length,closed=won+lost;
+    const currencies=[...new Set(active.filter(x=>x.estimated_invoice_value!=null).map(x=>x.currency||"بدون ارز"))];
+    const weighted=currencies.length>1?"چندارزی":money(active.reduce((sum,x)=>sum+Number(x.estimated_invoice_value||0)*Number(x.probability_percent||0)/100,0),currencies[0]);
+    addCard("کل فرصت‌ها",opps.length,"داده واقعی");
+    addCard("فرصت‌های باز",active.length,"در قیف");
+    addCard("ارزش وزنی",weighted,"بدون تبدیل ارز");
+    addCard("نرخ برد",closed?fmt(won/closed*100)+"٪":"—",closed?"برد ÷ فرصت‌های بسته‌شده":"داده بسته‌شده کافی نیست");
+    section.append(cardGrid);
+    const funnel=make("section","alfa-analytics-block");funnel.append(make("h4","","توزیع مرحله‌ای قیف"));
+    const stages=[["research","تحقیق"],["qualification","ارزیابی"],["proposal","پیشنهاد"],["negotiation","مذاکره"],["won","موفق"],["lost","ناموفق"]];
+    stages.forEach(([stage,label])=>{
+      const n=opps.filter(x=>x.stage===stage).length,row=make("div","alfa-analytics-bar-row");
+      row.append(make("span","",label),make("div","alfa-analytics-track"));
+      const track=row.querySelector(".alfa-analytics-track"),bar=make("i","");bar.style.width=(opps.length?Math.max(0,n/opps.length*100):0)+"%";track.append(bar);
+      row.append(make("b","",fmt(n)));funnel.append(row);
+    });
+    section.append(funnel);
+    const months=new Map();
+    opps.forEach(x=>{if(!x.created_at)return;const d=new Date(x.created_at);if(Number.isNaN(d.getTime()))return;const k=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(d);months.set(k,(months.get(k)||0)+1);});
+    const trend=make("section","alfa-analytics-block");trend.append(make("h4","","روند ایجاد فرصت‌ها بر اساس تاریخ ثبت"));
+    if(months.size){const max=Math.max(...months.values(),1);[...months.entries()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-6).forEach(([month,n])=>{const row=make("div","alfa-analytics-bar-row");row.append(make("span","",month),make("div","alfa-analytics-track"));const bar=make("i","");bar.style.width=(n/max*100)+"%";row.querySelector(".alfa-analytics-track").append(bar);row.append(make("b","",fmt(n)));trend.append(row);});}
+    else trend.append(make("p","empty-state","داده تاریخ‌دار کافی برای محاسبه روند وجود ندارد."));
+    section.append(trend);
+    const priority=make("section","alfa-analytics-block");priority.append(make("h4","","حساب‌های اولویت‌دار"));
+    const priorityRows=rows.alfa_priority_accounts||[];
+    priorityRows.slice().sort((a,b)=>Number(b.priority_score||0)-Number(a.priority_score||0)).slice(0,10).forEach(x=>{const row=make("div","alfa-module-record");row.append(make("b","",x.account_name||"حساب بدون نام"),make("span","", "امتیاز "+fmt(x.priority_score)));row.append(make("small","",[(x.city||"شهر نامشخص"),(x.contact_status||"وضعیت نامشخص"),(x.next_action_at?formatPersianDate(x.next_action_at):"بدون موعد")].join(" • ")));priority.append(row);});
+    if(!priorityRows.length)priority.append(make("p","empty-state","حساب اولویت‌داری در منبع مجاز برنگشته است."));
+    section.append(priority);
+    section.append(make("p","alfa-module-note","این نما فقط خواندنی است. نرخ برد فقط از فرصت‌های بسته‌شده محاسبه می‌شود؛ ارزش‌های چندارزی با هم جمع نمی‌شوند. روند بر اساس created_at رکوردهاست."));
+  }
+  content.append(section);
+  return true;
+}
+
+function renderTajReportsWorkspace(content,module,workflow,results){
+  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
+  const cafes=rows.cafes||[],visits=rows.visit_reports||[],invoices=rows.invoices||[],followups=rows.customer_followups||[],missions=rows.daily_missions||[],territories=rows.territories||[];
+  const cafeMap=new Map(cafes.map(x=>[x.id,x]));
+  const toDate=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d:null;};
+  const dayKey=value=>{const d=toDate(value);return d?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):"";};
+  const labelDate=value=>{const d=toDate(value);return d?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",day:"numeric",month:"short"}).format(d):"—";};
+  const root=make("section","taj-reports-workspace");
+  const head=make("div","taj-reports-head");
+  head.append(make("span","eyebrow","TAJ • SALES INTELLIGENCE"),make("h3","","داشبورد عملکرد فروش"),make("p","muted","شاخص‌ها از سوابق واقعی و در محدوده دسترسی حساب محاسبه می‌شوند؛ داده ناقص به‌عنوان صفر نمایش داده نمی‌شود."));
+  root.append(head);
+  const filters=make("div","taj-reports-filters");
+  const range=make("div","taj-report-range");
+  const periods=[["7","۷ روز"],["30","۳۰ روز"],["90","۹۰ روز"],["all","کل دوره"]];
+  let activeRange="30",activeTerritory="";
+  const territorySelect=make("select","taj-report-territory");
+  territorySelect.append(new Option("همه محدوده‌ها",""));
+  territories.slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"fa")).forEach(t=>territorySelect.append(new Option(t.name||"محدوده",t.id)));
+  filters.append(range,territorySelect);root.append(filters);
+  const kpis=make("div","taj-report-kpis");
+  const chartGrid=make("div","taj-report-chart-grid");
+  const trendDetails=make("details","taj-report-details");
+  const territoryDetails=make("details","taj-report-details");
+  const activityDetails=make("details","taj-report-details");
+  trendDetails.open=false;territoryDetails.open=false;activityDetails.open=false;
+  trendDetails.append(make("summary","","روند روزانه ویزیت‌ها"));
+  territoryDetails.append(make("summary","","عملکرد محدوده‌ها و وضعیت همکاری"));
+  activityDetails.append(make("summary","","آخرین فعالیت‌ها"));
+  root.append(kpis,chartGrid,trendDetails,territoryDetails,activityDetails);
+  const metric=(label,value,sub,kind="")=>{
+    const card=make("article","taj-report-kpi "+kind);
+    card.append(make("small","",label),make("strong","",String(value)),make("span","",sub||""));
+    return card;
+  };
+  const barRow=(label,value,max,detail)=>{
+    const row=make("div","taj-report-bar-row");
+    row.append(make("span","taj-report-bar-label",label),make("div","taj-report-bar-track"));
+    const fill=make("i","");fill.style.width=(max?Math.max(0,Math.min(100,value/max*100)):0)+"%";
+    row.querySelector(".taj-report-bar-track").append(fill);
+    row.append(make("b","",String(fmt(value))),make("small","",detail||""));
+    return row;
+  };
+  const render=()=>{
+    const now=new Date();
+    const cutoff=activeRange==="all"?null:new Date(now.getTime()-Number(activeRange)*86400000);
+    const cafeAllowed=cafe=>!activeTerritory||cafe?.territory_id===activeTerritory;
+    const inRange=value=>{const d=toDate(value);return !!d&&(!cutoff||d>=cutoff);};
+    const scopedVisits=visits.filter(v=>inRange(v.created_at)&&cafeAllowed({territory_id:v.territory_id||cafeMap.get(v.cafe_id)?.territory_id}));
+    const scopedInvoices=invoices.filter(v=>inRange(v.issue_date||v.created_at)&&cafeAllowed(cafeMap.get(v.cafe_id)));
+    const scopedFollowups=followups.filter(v=>inRange(v.created_at||v.due_at)&&cafeAllowed(cafeMap.get(v.cafe_id)));
+    const openFollowups=scopedFollowups.filter(v=>!["completed","cancelled","closed"].includes(String(v.status||"").toLowerCase()));
+    const overdue=openFollowups.filter(v=>{const d=toDate(v.due_at);return d&&d<now;});
+    const currencies=[...new Set(scopedInvoices.map(v=>v.currency).filter(Boolean))];
+    const revenue=currencies.length>1?"چندارزی":currencies.length===1?new Intl.NumberFormat("fa-IR").format(scopedInvoices.reduce((s,v)=>s+Number(v.total||0),0))+" "+currencies[0]:"—";
+    const visitsLabel=scopedVisits.length?fmt(scopedVisits.length):"—";
+    kpis.replaceChildren(
+      metric("گزارش ویزیت",visitsLabel,scopedVisits.length?"رکورد قابل مشاهده":"داده‌ای در این بازه نیست"),
+      metric("فاکتور صادرشده",scopedInvoices.length?fmt(scopedInvoices.length):"—",scopedInvoices.length?"فاکتورهای این بازه":"بدون رکورد"),
+      metric("مبلغ فروش",revenue,currencies.length>1?"جمع چند ارز محاسبه نمی‌شود":scopedInvoices.length?"بر اساس مبلغ فاکتور":"بدون داده مالی"),
+      metric("پیگیری باز",openFollowups.length?fmt(openFollowups.length):"—",overdue.length?fmt(overdue.length)+" مورد معوق":"بدون پیگیری معوق",overdue.length?"is-warning":"")
+    );
+    chartGrid.replaceChildren();
+    const trend=make("section","taj-report-chart-card");
+    trend.append(make("h4","","تعداد ویزیت در ۷ روز اخیر"));
+    const dayItems=[];
+    for(let i=6;i>=0;i--){const d=new Date(now.getTime()-i*86400000);dayItems.push({key:dayKey(d.toISOString()),label:labelDate(d.toISOString()),count:0});}
+    const dayMap=new Map(dayItems.map(x=>[x.key,x]));
+    scopedVisits.forEach(v=>{const key=dayKey(v.created_at);if(dayMap.has(key))dayMap.get(key).count++;});
+    const maxVisit=Math.max(1,...dayItems.map(x=>x.count));
+    dayItems.forEach(x=>trend.append(barRow(x.label,x.count,maxVisit,"")));
+    if(!scopedVisits.length)trend.append(make("p","empty-state","برای این بازه و محدوده، گزارش ویزیت قابل‌مشاهده‌ای وجود ندارد."));
+    chartGrid.append(trend);
+    const funnel=make("section","taj-report-chart-card");
+    funnel.append(make("h4","","وضعیت همکاری در گزارش‌ها"));
+    const statuses=[["active","همکار"],["prospect","در حال بررسی"],["not_interested","فعلاً نامناسب"],["needs_followup","نیازمند پیگیری"]];
+    const statusRows=statuses.map(([key,label])=>({key,label,count:scopedVisits.filter(v=>v.cooperation_status===key).length}));
+    const maxStatus=Math.max(1,...statusRows.map(x=>x.count));
+    statusRows.forEach(x=>funnel.append(barRow(x.label,x.count,maxStatus,"")));
+    if(!scopedVisits.length)funnel.append(make("p","empty-state","هنوز وضعیت همکاری قابل محاسبه نیست."));
+    chartGrid.append(funnel);
+    trendDetails.replaceChildren(make("summary","","روند روزانه ویزیت‌ها"));
+    dayItems.forEach(x=>trendDetails.append(barRow(x.label,x.count,maxVisit,"")));
+    territoryDetails.replaceChildren(make("summary","","عملکرد محدوده‌ها و وضعیت همکاری"));
+    const territoryCounts=new Map();
+    scopedVisits.forEach(v=>{const name=v.territory_name_snapshot||territories.find(t=>t.id===v.territory_id)?.name||cafeMap.get(v.cafe_id)?.neighborhood||"محدوده نامشخص";territoryCounts.set(name,(territoryCounts.get(name)||0)+1);});
+    const top=[...territoryCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+    if(top.length){const max=Math.max(1,...top.map(x=>x[1]));top.forEach(([name,count])=>territoryDetails.append(barRow(name,count,max,"ویزیت")));}else territoryDetails.append(make("p","empty-state","داده منطقه‌ای کافی وجود ندارد."));
+    activityDetails.replaceChildren(make("summary","","آخرین فعالیت‌ها"));
+    const activity=[
+      ...scopedVisits.map(v=>({kind:"ویزیت",title:v.cafe_name_snapshot||cafeMap.get(v.cafe_id)?.name||"مشتری",detail:v.report_text||v.needs_snapshot||"گزارش ثبت‌شده",date:v.created_at})),
+      ...scopedInvoices.map(v=>({kind:"فاکتور",title:"فاکتور "+(v.invoice_number||""),detail:(v.customer_name_snapshot||"مشتری")+" • "+new Intl.NumberFormat("fa-IR").format(Number(v.total||0))+" "+(v.currency||""),date:v.created_at||v.issue_date}))
+    ].sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0)).slice(0,10);
+    if(activity.length){activity.forEach(item=>{const row=make("article","taj-report-timeline-item");row.append(make("span","taj-report-timeline-kind",item.kind),make("b","",item.title),make("p","",item.detail),make("small","",formatPersianDate(item.date,true)));activityDetails.append(row);});}
+    else activityDetails.append(make("p","empty-state","فعالیتی در بازه انتخاب‌شده وجود ندارد."));
+  };
+  periods.forEach(([value,label])=>{const b=make("button","taj-report-range-button"+(value===activeRange?" is-active":""),label);b.type="button";b.addEventListener("click",()=>{activeRange=value;range.querySelectorAll("button").forEach(x=>x.classList.toggle("is-active",x.dataset.range===value));render();});b.dataset.range=value;range.append(b);});
+  territorySelect.addEventListener("change",()=>{activeTerritory=territorySelect.value;render();});
+  render();
+  content.append(root);
+}
 function renderOperationalCockpit(content,module,workflow,results){
   const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
   if(!cfg)return;
@@ -1611,6 +2414,36 @@ function renderOperationalCockpit(content,module,workflow,results){
     metricGrid.append(card);
   });
   section.append(metricGrid);
+  const metricValues=cfg.metrics.map(([table,label])=>{
+    const item=results.find(x=>x.table===table);
+    const count=item&&!item.result.error?(item.result.total_count??item.result.rows?.length??0):null;
+    return {table,label,count,error:!!item?.result.error};
+  });
+  const metricDetails=make("details","domain-cockpit-visuals");
+  metricDetails.append(make("summary","","مقایسه شاخص‌های واقعی"));
+  const validMetrics=metricValues.filter(x=>x.count!==null);
+  const maxMetric=Math.max(1,...validMetrics.map(x=>x.count));
+  validMetrics.forEach(item=>{
+    const row=make("div","domain-cockpit-visual-row");
+    row.append(make("span","",item.label),make("div","domain-cockpit-visual-track"));
+    const fill=make("i","");fill.style.width=(item.count/maxMetric*100)+"%";
+    row.querySelector(".domain-cockpit-visual-track").append(fill);
+    row.append(make("b","",new Intl.NumberFormat("fa-IR").format(item.count)));
+    metricDetails.append(row);
+  });
+  if(!validMetrics.length)metricDetails.append(make("p","empty-state","شاخص قابل‌محاسبه در منابع مجاز وجود ندارد."));
+  section.append(metricDetails);
+  const events=(rows.operation_events||[]).slice().sort((a,b)=>String(b.occurred_at||"").localeCompare(String(a.occurred_at||""))).slice(0,8);
+  const activityDetails=make("details","domain-cockpit-activity");
+  activityDetails.append(make("summary","","آخرین رویدادهای ثبت‌شده"));
+  if(events.length){
+    events.forEach(event=>{
+      const item=make("article","domain-cockpit-event");
+      item.append(make("b","",event.event_type||event.stage_key||"رویداد عملیاتی"),make("span","",event.result_status||"ثبت‌شده"),make("small","",String(event.module_key||module.module_key)+" • "+formatPersianDate(event.occurred_at,true)));
+      activityDetails.append(item);
+    });
+  }else activityDetails.append(make("p","empty-state","رویداد عملیاتی قابل‌مشاهده‌ای در این بازه وجود ندارد."));
+  section.append(activityDetails);
   const stages=make("div","domain-cockpit-stages");
   stages.append(make("h4","","مسیر اجرای تخصصی"));
   const list=make("ol","domain-cockpit-stage-list");
@@ -1640,8 +2473,8 @@ function renderOperationalCockpit(content,module,workflow,results){
     else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
   });
   actions.append(source);
-  const related=Array.isArray(workflow.specialized_flow?.related_modules)?workflow.specialized_flow.related_modules:[];
-  related.slice(0,4).forEach(key=>{
+  const related=Array.isArray(workflow.workflow?.specialized_flow?.related_modules)?workflow.workflow.specialized_flow.related_modules:[];
+  [...new Set(related)].slice(0,4).forEach(key=>{
     const target=state.modules.find(x=>x.module_key===key&&x.is_enabled);
     if(!target||target.module_key===module.module_key)return;
     const b=make("button","domain-cockpit-link","ارتباط: "+(target.title||key));
@@ -1650,7 +2483,19 @@ function renderOperationalCockpit(content,module,workflow,results){
     actions.append(b);
   });
   section.append(actions);
-  const rules=workflow.specialized_flow?.validation_rules||[];
+  const pdfGroup=make("div","domain-cockpit-pdf");
+  cfg.metrics.forEach(([table,label])=>{
+    const sourceRows=rows[table]||[];
+    const orgId=sourceRows.find(row=>row.organization_id)?.organization_id;
+    if(orgId&&sourceRows.length&&PDF_SECTION_TABLES.has(table)){
+      const exportButton=make("button","ghost section-pdf-button","PDF شاخص: "+label);exportButton.type="button";
+      const note=make("p","data-meta section-pdf-message","");
+      exportButton.addEventListener("click",()=>generateSectionPdf(module,table,orgId,exportButton,note));
+      pdfGroup.append(exportButton,note);
+    }
+  });
+  if(pdfGroup.childElementCount)section.append(pdfGroup);
+  const rules=workflow.workflow?.specialized_flow?.validation_rules||[];
   if(rules.length){
     const checks=make("div","domain-cockpit-guards");
     checks.append(make("h4","","دروازه‌های کنترل کیفیت"));
@@ -1661,10 +2506,27 @@ function renderOperationalCockpit(content,module,workflow,results){
   content.append(section);
 }
 
+function applyModuleBackdrop(module, workflow) {
+  const presentation = workflow?.workflow?.ui_presentation || workflow?.ui_presentation || {};
+  const requestedPhoto = presentation.background_image || moduleArt(module)[2];
+  const photoIsBundled = typeof requestedPhoto === "string" && (/^\.\/assets\//.test(requestedPhoto) || /^\/assets\//.test(requestedPhoto));
+  const panel = $("module-panel");
+  panel.classList.add("has-module-backdrop");
+  // Only bundled local images are loaded. External metadata URLs are intentionally ignored
+  // until the user's uploaded visual assets have been copied into the app package.
+  panel.style.setProperty("--module-backdrop-image", photoIsBundled ? 'url("' + requestedPhoto + '")' : "none");
+  panel.dataset.backgroundAssetStatus = photoIsBundled ? "bundled" : "pending-local-asset";
+  panel.style.setProperty("--module-accent", presentation.accent || "#9dffcf");
+  panel.dataset.visualKey = module.module_key;
+  panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
+}
+
 function renderSpecializedFlow(content, module, workflow) {
-  const flow = workflow.specialized_flow;
-  if (!flow || flow.contract_version !== "1.0.0") return;
+  const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
+  const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
+  if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
   const section = make("section", "specialized-flow");
+  section.dataset.moduleKey = module.module_key;
   const heading = make("div", "specialized-flow-heading");
   heading.append(
     make("div", "specialized-flow-kicker", "SPECIALIZED WORKFLOW"),
@@ -1678,7 +2540,78 @@ function renderSpecializedFlow(content, module, workflow) {
     : "سیاست ثبت تأییدمحور است؛ هر تغییر ابتدا پیش‌نمایش می‌شود و بدون تأیید نهایی ذخیره نخواهد شد.";
   section.append(make("p", "specialized-flow-policy", policyText));
 
-  const stages = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
+  const sequence = Array.isArray(flow.execution_sequence) ? flow.execution_sequence : [];
+  const stageDefinitions = workflowStages.length > 1 ? workflowStages :
+    (sequence.length ? sequence.map((label,index)=>({id:"sequence_"+(index+1),label,interaction:"in_place"})) : workflowStages);
+  const usesSequenceAsStages = workflowStages.length <= 1 && sequence.length > 1;
+  if (stageDefinitions.length) {
+    const navigator = make("section","workflow-stage-navigator");
+    navigator.append(make("h4","","مسیر عملیاتی این زیرماژول"));
+    const rail = make("div","workflow-stage-rail");
+    const detail = make("div","workflow-stage-detail");
+    const detailTitle = make("b","","");
+    const detailText = make("p","","");
+    const detailMeta = make("small","","");
+    const controls = make("div","workflow-stage-controls");
+    const jump = make("button","ghost workflow-stage-jump","رفتن به بخش مرتبط");
+    jump.type="button";
+    const next = make("button","primary workflow-stage-next","مرحله بعد");
+    next.type="button";
+    controls.append(jump,next);
+    detail.append(detailTitle,detailText,detailMeta,controls);
+    let activeStage = 0;
+    const stageButtons = stageDefinitions.map((stage,index)=>{
+      const button=make("button","workflow-stage-chip");
+      button.type="button";
+      button.append(make("small","","مرحله "+String(index+1).padStart(2,"0")),make("b","",stage.label||stage.id||("مرحله "+(index+1))));
+      button.addEventListener("click",()=>selectStage(index));
+      rail.append(button);
+      return button;
+    });
+    function stageTarget(stage) {
+      const id=String(stage.id||"").toLowerCase();
+      const entry=workflow.workflow?.operational_contract?.entry_table;
+      const byEntry=entry ? Array.from(content.querySelectorAll("[data-entry-table]")).find(el=>el.dataset.entryTable===entry) : null;
+      const cards=Array.from(content.querySelectorAll(".data-table-card"));
+      if(/history|archive|timeline/.test(id)) {
+        const preferred=cards.find(el=>/visit_reports|invoices|product_price_versions|operation_events|customer_followups/.test(el.dataset.tableName||""));
+        return preferred || content.querySelector(".crm-history-panel") || cards[0] || null;
+      }
+      if(/new_visit|visit_report|area|date_area|route|stop/.test(id)) return content.querySelector(".crm-area-panel,.crm-rows-panel,.operational-workspace") || byEntry || null;
+      if(/customer|profile|contact|account/.test(id)) return content.querySelector(".record-profile-grid,.crm-history-panel") || byEntry || cards[0] || null;
+      if(/draft|review|confirm|finalize|save|edit|items|quote_lines|need_capture|income_expense|checkin|study_session|log/.test(id)) return content.querySelector(".operational-workspace,.crm-rows-panel,.crm-review") || byEntry || null;
+      if(/browse|overview|list|directory|filters|goals|plan|today|opportunity|supplier/.test(id)) return byEntry || cards[0] || content.querySelector(".domain-operational-cockpit") || null;
+      return byEntry || content.querySelector(".domain-operational-cockpit") || cards[0] || null;
+    }
+    function selectStage(index) {
+      activeStage=Math.max(0,Math.min(index,stageDefinitions.length-1));
+      stageButtons.forEach((button,i)=>button.classList.toggle("is-active",i===activeStage));
+      const stage=stageDefinitions[activeStage]||{};
+      detailTitle.textContent=stage.label||stage.id||"مرحله";
+      const from=Math.floor(activeStage*sequence.length/Math.max(1,stageDefinitions.length));
+      const to=Math.max(from+1,Math.floor((activeStage+1)*sequence.length/Math.max(1,stageDefinitions.length)));
+      const mapped=sequence.slice(from,to);
+      detailText.textContent=mapped.length?mapped.join(" • "):(stage.description||"این مرحله بر اساس گردش‌کار ثبت‌شده انتخاب شده است؛ تغییر داده فقط در فرم مجاز و پس از تأیید نهایی انجام می‌شود.");
+      detailMeta.textContent=stage.interaction==="final_confirmation"?"دروازه تأیید نهایی — هیچ تغییری بدون اقدام صریح کاربر ذخیره نمی‌شود.":"ناوبری محلی؛ انتخاب مرحله به‌تنهایی هیچ داده‌ای را تغییر نمی‌دهد.";
+      const target=stageTarget(stage);
+      jump.disabled=!target;
+      jump.textContent=target?"رفتن به بخش مرتبط":"بخش اجرایی هنوز در این صفحه در دسترس نیست";
+      next.disabled=activeStage===stageDefinitions.length-1;
+    }
+    jump.addEventListener("click",()=>{
+      const target=stageTarget(stageDefinitions[activeStage]||{});
+      if(!target)return;
+      target.scrollIntoView({behavior:"smooth",block:"center"});
+      target.classList.add("workflow-stage-target");
+      setTimeout(()=>target.classList.remove("workflow-stage-target"),1500);
+    });
+    next.addEventListener("click",()=>selectStage(activeStage+1));
+    navigator.append(rail,detail);
+    section.append(navigator);
+    selectStage(0);
+  }
+
+  const stages = usesSequenceAsStages ? [] : sequence;
   if (stages.length) {
     const block = make("div", "specialized-flow-block");
     block.append(make("h4", "", "مراحل اجرا"));
@@ -1734,6 +2667,8 @@ async function openModule(module) {
   }
   document.querySelector(".command-dock")?.classList.add("hidden");
   $("root-grid").classList.add("hidden");
+  $("app-view").classList.remove("dashboard-root-view");
+  $("module-panel").dataset.moduleKey = module.module_key;
   $("module-panel").classList.remove("hidden");
   const content = $("module-content");
   content.replaceChildren();
@@ -1748,9 +2683,8 @@ async function openModule(module) {
     if (parent) renderModules(parent);
     else {
       $("module-panel").classList.add("hidden");
-      document.querySelector(".command-dock")?.classList.remove("hidden");
-      $("root-grid").classList.remove("hidden","selected-root-view","root-focused");
-      $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+      showRootChoices();
+      $("root-grid").scrollIntoView({ behavior: "smooth", block: "center" });
     }
   });
   content.append(backButton);
@@ -1759,8 +2693,9 @@ async function openModule(module) {
     content.append(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
     return;
   }
+  applyModuleBackdrop(module, workflow);
   const policyLabel = workflow.write_policy === "read_only" ? "فقط خواندنی" : "ثبت با تأیید نهایی";
-  const contractVersion = workflow.specialized_flow?.contract_version || "بدون قرارداد تخصصی";
+  const contractVersion = workflow.workflow?.specialized_flow?.contract_version || workflow.specialized_flow?.contract_version || "بدون قرارداد تخصصی";
   $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • قرارداد " + contractVersion + " • سیاست: " + policyLabel;
   renderSpecializedFlow(content, module, workflow);
 
@@ -1792,17 +2727,52 @@ async function openModule(module) {
   summary.append(
     make("b", "", "نتیجه خواندن زنده"),
     make("span", "", "موفق: " + okCount + " • خالی: " + emptyCount + " • خطا: " + errorCount),
-    make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR"))
+    make("small", "", "زمان دریافت: " + new Date().toLocaleString("fa-IR",{timeZone:"Asia/Tehran",calendar:"persian",numberingSystem:"arabext"}))
   );
   content.append(summary);
   renderOperationalCockpit(content,module,workflow,results);
-  if (module.module_key === "growth.learning" && results.every(x => !x.result.error)) {
+  const requiredTables = workflow.workflow?.specialized_flow?.required_source_tables || [];
+  const requiredFailures = requiredTables.filter(table => !results.some(item => item.table === table && !item.result.error));
+  const workflowReady = requiredTables.length ? requiredFailures.length === 0 : errorCount === 0;
+  if (!workflowReady) {
+    const blocked = make("section","workflow-read-warning");
+    blocked.append(make("b","","بخشی از منابع ضروری در دسترس نیست"));
+    blocked.append(make("p","","فرم‌های ثبت تا زمان دسترسی کامل به منابع ضروری قفل می‌مانند؛ نمایش سوابق و جداول سالم ادامه دارد."));
+    if (requiredFailures.length) blocked.append(make("small","", "منابع ضروری ناموفق: " + requiredFailures.join("، ")));
+    content.append(blocked);
+  }
+  if (module.module_key === "growth.learning" && workflowReady) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "taj.crm" && results.every(x => !x.result.error)) createCrmWorkspace(content, module, results);
-  else if (module.module_key === "taj.products" && results.every(x => !x.result.error)) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (workflow.write_policy === "confirm" && results.every(x => !x.result.error)) {
+  else if (module.module_key === "taj.crm" && workflowReady) createCrmWorkspace(content, module, results);
+  else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "alfa.opportunities" && workflowReady) {
+    renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
+    const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
+    for(const table of allowedForms){const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};createOperationalWorkspace(content,module,scoped,results);}
+    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
+  else if (module.module_key === "alfa.accounts" && workflowReady) {
+    renderAlfaAccountsWorkspace(content,module,workflow,results);
+    const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
+    for(const table of allowedForms){
+      const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
+      createOperationalWorkspace(content,module,scoped,results);
+    }
+    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
+  else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key) && workflowReady) {
+    renderAlfaAdditionalWorkspace(content,module,results);
+    const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
+    for(const table of allowedForms){
+      const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
+      createOperationalWorkspace(content,module,scoped,results);
+    }
+    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
+  else if (workflow.write_policy === "confirm" && workflowReady) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
     for(const table of allowedForms){
@@ -1812,58 +2782,54 @@ async function openModule(module) {
     if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else for (const item of results) content.append(renderReadTable(item.table, item.result));
+  else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
 
-async function loadDashboard() {
+async function loadDashboard({forceRefresh=false} = {}) {
   setConnection("در حال بررسی نشست و ساختار");
   showMessage("");
-  const result = await api({ action: "bootstrap" });
-  if (!Array.isArray(result.modules) || !Array.isArray(result.workflows)) {
-    throw new Error("پاسخ bootstrap ناقص است.");
+  let result=null;
+  if(!forceRefresh){
+    try{
+      const cached=localStorage.getItem(REGISTRY_CACHE_KEY);
+      if(cached){
+        const parsed=JSON.parse(cached);
+        if(parsed.version===REGISTRY_CACHE_KEY && Array.isArray(parsed.modules) && Array.isArray(parsed.workflows)) result={modules:parsed.modules,workflows:parsed.workflows,ready:true,table_checks:[]};
+      }
+    }catch(error){ try{localStorage.removeItem(REGISTRY_CACHE_KEY);}catch{} }
   }
-  state.bootstrap = result;
-  state.modules = result.modules.filter(m => m.is_enabled);
-  state.workflows = result.workflows.filter(w => w.is_enabled);
-  const roots = rootModules().map(m => m.module_key);
-  const expectedVisibleRoots = state.accessProfile === "taj_operator" ? ["taj"] : EXPECTED_ROOTS;
-  const validRoots = roots.length === expectedVisibleRoots.length && expectedVisibleRoots.every(k => roots.includes(k));
-  if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
+  if(!result){
+    result=await api({action:"bootstrap"});
+    if(!Array.isArray(result.modules)||!Array.isArray(result.workflows)) throw new Error("پاسخ bootstrap ناقص است.");
+    try{localStorage.setItem(REGISTRY_CACHE_KEY,JSON.stringify({version:REGISTRY_CACHE_KEY,cached_at:new Date().toISOString(),modules:result.modules,workflows:result.workflows}));}
+    catch(error){console.warn("ذخیرهٔ ساختار در حافظهٔ محلی ناموفق بود:",error);}
+  }
+  if(!Array.isArray(result.modules)||!Array.isArray(result.workflows)) throw new Error("نسخهٔ ذخیره‌شدهٔ ساختار داشبورد معتبر نیست.");
+  state.bootstrap=result;
+  state.modules=result.modules.filter(m=>m.is_enabled);
+  state.workflows=result.workflows.filter(w=>w.is_enabled);
+  const roots=rootModules().map(m=>m.module_key);
+  const expectedVisibleRoots=state.accessProfile==="taj_operator"?["taj"]:EXPECTED_ROOTS;
+  const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
+  if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
-  const checks = result.table_checks || [];
-  const knownStatuses = new Set(["ok", "empty", "rls_filtered", "rls_filtered_empty", "empty_or_rls_filtered"]);
-  const tableErrors = checks.filter(t => !knownStatuses.has(t.status));
-  const emptyCount = checks.filter(t => t.status === "empty").length;
-  const rlsLimitedCount = checks.filter(t => t.status === "rls_filtered" || t.status === "rls_filtered_empty").length;
-  const ambiguousEmptyCount = checks.filter(t => t.status === "empty_or_rls_filtered").length;
-  if (result.ready === true && tableErrors.length === 0) {
-    setConnection("Bootstrap و بررسی جداول موفق", true);
-    showMessage("ساختار معتبر است. جداول خالی: " + emptyCount + " • محدودیت تأییدشده RLS: " + rlsLimitedCount + " • بدون ردیف قابل‌مشاهده (خالی یا RLS): " + ambiguousEmptyCount + ".");
-  } else {
-    setConnection("اتصال برقرار؛ ساختار/دسترسی ناقص", false);
-    showMessage("Bootstrap دریافت شد، اما " + (result.validation_errors || []).length + " خطای اعتبارسنجی و " + tableErrors.length + " خطای واقعی جدول وجود دارد. وضعیت هر جدول جداگانه مشخص شده است.");
+  registerCurrentDeviceForActiveOrganizations().catch(()=>{});
+  const checks=result.table_checks||[];
+  const knownStatuses=new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
+  const tableErrors=checks.filter(t=>!knownStatuses.has(t.status));
+  const ambiguousEmptyCount=checks.filter(t=>t.status==="empty_or_rls_filtered").length;
+  const emptyCount=checks.filter(t=>t.status==="empty").length;
+  const rlsLimitedCount=checks.filter(t=>t.status==="rls_filtered"||t.status==="rls_filtered_empty").length;
+  if(result.ready===true&&tableErrors.length===0){
+    setConnection("ساختار نسخه بارگذاری شد",true);
+    showMessage("ساختار و گردش‌کار بارگذاری شد؛ جدول خالی: "+emptyCount+" • بدون ردیف قابل‌مشاهده یا محدود به RLS: "+ambiguousEmptyCount+" • محدودیت RLS تأییدشده: "+rlsLimitedCount+".");
+  }else{
+    setConnection("ساختار محلی؛ وضعیت اولیه ناقص",false);
+    showMessage("ساختار نسخه بارگذاری شد، اما بررسی اولیهٔ جدول‌ها "+tableErrors.length+" خطا داشته است. سوابق عملیاتی همچنان با نشست کاربر و RLS خوانده می‌شوند.");
   }
 }
-
-$("google-login").addEventListener("click", async () => {
-  const button = $("google-login");
-  const message = $("login-message");
-  button.disabled = true;
-  message.textContent = "در حال انتقال امن به Google…";
-  try {
-    const redirectTo = new URL("./", window.location.href).href;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo }
-    });
-    if (error) throw error;
-  } catch (error) {
-    message.textContent = "ورود با Google ناموفق بود: " + (error.message || "خطای ناشناخته");
-    button.disabled = false;
-  }
-});
 
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1899,6 +2865,44 @@ $("back-home").addEventListener("click", () => {
   $("module-panel").classList.add("hidden");
   $("root-grid").classList.remove("hidden","selected-root-view");
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+async function refreshTajOperatorInviteControl(session) {
+  const button=$("taj-operator-invite");
+  if(!button)return;
+  button.classList.add("hidden");
+  state.isOrgOwner=false;
+  if(!session?.user?.id || session.user.app_metadata?.dashboard_role==="taj_operator")return;
+  const {data,error}=await supabase.from("organization_members")
+    .select("role,status")
+    .eq("user_id",session.user.id)
+    .eq("role","owner")
+    .eq("status","active")
+    .limit(1);
+  if(error) return;
+  state.isOrgOwner=Array.isArray(data)&&data.length>0;
+  if(state.isOrgOwner)button.classList.remove("hidden");
+}
+
+$("taj-operator-invite").addEventListener("click",async()=>{
+  const button=$("taj-operator-invite");
+  if(!state.session||!state.isOrgOwner)return;
+  if(!window.confirm("دعوت‌نامه ورود با دسترسی محدود به TAJ برای Zahramirsaeedi82@gmail.com ارسال شود؟"))return;
+  button.disabled=true;
+  const previous=button.textContent;
+  button.textContent="در حال ارسال دعوت‌نامه…";
+  try{
+    const {data,error}=await supabase.functions.invoke("alfa-taj-operator-invite",{body:{action:"invite"}});
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    showMessage(data?.message||"درخواست دعوت اجرا شد؛ وضعیت را بررسی کن.");
+    button.textContent=data?.status==="invitation_sent"?"دعوت‌نامه ارسال شد":"همگام‌سازی حساب انجام شد";
+  }catch(error){
+    showMessage("ارسال دعوت‌نامه ناموفق بود: "+(error.message||"خطای نامشخص"));
+    button.textContent=previous;
+  }finally{
+    button.disabled=false;
+  }
 });
 
 let authLoadInProgress = false;
