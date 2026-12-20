@@ -2799,7 +2799,6 @@ function applyModuleBackdrop(module, workflow) {
   panel.style.setProperty("--module-accent", presentation.accent || "#9dffcf");
   panel.dataset.visualKey = module.module_key;
   panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
-  panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
 }
 
 function renderSpecializedFlow(content, module, workflow) {
