@@ -449,9 +449,11 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   const status = rows.length === 0
     ? accessCheck?.status === "rls_filtered_empty"
       ? make("span", "data-status status-empty", "بدون ردیف قابل‌دسترسی با RLS")
-      : accessCheck?.status === "empty"
-        ? make("span", "data-status status-empty", "جدول واقعاً خالی")
-        : make("span", "data-status status-empty", "بدون ردیف قابل‌نمایش")
+      : accessCheck?.status === "empty_or_rls_filtered"
+        ? make("span", "data-status status-empty", "بدون ردیف قابل‌مشاهده؛ خالی یا محدودشده با RLS")
+        : accessCheck?.status === "empty"
+          ? make("span", "data-status status-empty", "جدول واقعاً خالی")
+          : make("span", "data-status status-empty", "بدون ردیف قابل‌نمایش")
     : accessCheck?.status === "rls_filtered"
       ? make("span", "data-status status-ok", "خواندن موفق؛ بخشی از داده‌ها با RLS محدود است")
       : make("span", "data-status status-ok", "خواندن موفق");
@@ -1831,13 +1833,14 @@ async function loadDashboard() {
   if (!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
   const checks = result.table_checks || [];
-  const knownStatuses = new Set(["ok", "empty", "rls_filtered", "rls_filtered_empty"]);
+  const knownStatuses = new Set(["ok", "empty", "rls_filtered", "rls_filtered_empty", "empty_or_rls_filtered"]);
   const tableErrors = checks.filter(t => !knownStatuses.has(t.status));
   const emptyCount = checks.filter(t => t.status === "empty").length;
   const rlsLimitedCount = checks.filter(t => t.status === "rls_filtered" || t.status === "rls_filtered_empty").length;
+  const ambiguousEmptyCount = checks.filter(t => t.status === "empty_or_rls_filtered").length;
   if (result.ready === true && tableErrors.length === 0) {
     setConnection("Bootstrap و بررسی جداول موفق", true);
-    showMessage("ساختار معتبر است. جداول خالی: " + emptyCount + " • جداول دارای محدودیت نمای RLS: " + rlsLimitedCount + ". خالی بودن از خطای دسترسی تفکیک شده است.");
+    showMessage("ساختار معتبر است. جداول خالی: " + emptyCount + " • محدودیت تأییدشده RLS: " + rlsLimitedCount + " • بدون ردیف قابل‌مشاهده (خالی یا RLS): " + ambiguousEmptyCount + ".");
   } else {
     setConnection("اتصال برقرار؛ ساختار/دسترسی ناقص", false);
     showMessage("Bootstrap دریافت شد، اما " + (result.validation_errors || []).length + " خطای اعتبارسنجی و " + tableErrors.length + " خطای واقعی جدول وجود دارد. وضعیت هر جدول جداگانه مشخص شده است.");
