@@ -1,5 +1,6 @@
 name: Validate ALFA DRAGON backend
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/dragon-pwa-no-cloudflare
