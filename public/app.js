@@ -703,9 +703,11 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   const status = rows.length === 0
     ? accessCheck?.status === "rls_filtered_empty"
       ? make("span", "data-status status-empty", "بدون ردیف قابل‌دسترسی با RLS")
-      : accessCheck?.status === "empty"
-        ? make("span", "data-status status-empty", "جدول واقعاً خالی")
-        : make("span", "data-status status-empty", "بدون ردیف قابل‌نمایش")
+      : accessCheck?.status === "empty_or_rls_filtered"
+        ? make("span", "data-status status-empty", "بدون ردیف قابل‌مشاهده؛ خالی یا محدودشده با RLS")
+        : accessCheck?.status === "empty"
+          ? make("span", "data-status status-empty", "جدول واقعاً خالی")
+          : make("span", "data-status status-empty", "بدون ردیف قابل‌نمایش")
     : accessCheck?.status === "rls_filtered"
       ? make("span", "data-status status-ok", "خواندن موفق؛ بخشی از داده‌ها با RLS محدود است")
       : make("span", "data-status status-ok", "خواندن موفق");
