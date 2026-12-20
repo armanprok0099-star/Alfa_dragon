@@ -552,6 +552,19 @@ const PDF_SECTION_TABLES=new Set([
   "alfa_priority_accounts","alfa_strategy_settings","followup_notifications","growth_goals","growth_habit_logs","growth_habits","growth_health_logs",
   "invoice_items","mission_stops","territory_neighborhoods"
 ]);
+function ensurePdfDialog(){
+  let dialog=document.getElementById("ad-pdf-dialog");
+  if(dialog)return dialog;
+  dialog=document.createElement("dialog");
+  dialog.id="ad-pdf-dialog";
+  dialog.className="ad-pdf-dialog";
+  dialog.dir="rtl";
+  dialog.innerHTML='<section class="ad-pdf-shell"><header><div><strong>پیش‌نمایش سند PDF</strong><small id="ad-pdf-filename"></small></div><button type="button" class="ghost" data-pdf-cancel>لغو و بستن</button></header><iframe title="پیش‌نمایش PDF" id="ad-pdf-preview"></iframe><footer><p id="ad-pdf-status" role="status">سند آماده است.</p><div><button type="button" class="ghost" data-pdf-cancel>لغو</button><button type="button" class="primary" id="ad-pdf-save">دانلود / ذخیره در دستگاه</button></div></footer></section>';
+  document.body.append(dialog);
+  dialog.querySelectorAll("[data-pdf-cancel]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+  return dialog;
+}
 async function generateSectionPdf(module,tableName,organizationId,button,message) {
   button.disabled=true;
   const previous=button.textContent;
@@ -561,11 +574,9 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       message.textContent="در حال ساخت گزارش از ردیف‌های قابل‌دسترسی با RLS…";
       const moduleKey=String(module.module_key||"").split(".")[0];
       const {data,error}=await supabase.rpc("request_pdf_section_report",{
-        p_organization_id:organizationId,
-        p_table_name:tableName,
+        p_organization_id:organizationId,p_table_name:tableName,
         p_title:"گزارش "+(module.title||moduleKey)+" — "+tableName,
-        p_module:String(module.module_key||moduleKey),
-        p_confirm:true
+        p_module:String(module.module_key||moduleKey),p_confirm:true
       });
       if(error)throw error;
       documentId=data?.document_id;
@@ -583,29 +594,47 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       await new Promise(resolve=>setTimeout(resolve,1000));
     }
     if(!doc||doc.status!=="ready") {
-      message.textContent="گزارش در صف تولید باقی مانده است. با همین دکمه می‌توانی وضعیت را دوباره بررسی کنی.";
-      button.textContent="بررسی / دانلود PDF";
-      button.disabled=false;
-      return;
+      message.textContent="گزارش هنوز در صف تولید است؛ با همین دکمه وضعیت را دوباره بررسی کن.";
+      button.textContent="بررسی وضعیت PDF";return;
     }
-    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{
-      body:{action:"signed_url",document_id:documentId}
-    });
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:documentId}});
     if(signedError)throw signedError;
-    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دانلود دریافت نشد.");
-    const link=document.createElement("a");
-    link.href=signed.signed_url;link.target="_blank";link.rel="noopener";link.download=doc.file_name||"report.pdf";
-    document.body.append(link);link.click();link.remove();
-    message.textContent="PDF تولید شد، در فضای خصوصی سازمان ذخیره شد و دانلود آن آغاز شد.";
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دریافت نشد.");
+    const dialog=ensurePdfDialog();
+    const frame=dialog.querySelector("#ad-pdf-preview");
+    const save=dialog.querySelector("#ad-pdf-save");
+    const status=dialog.querySelector("#ad-pdf-status");
+    const filename=doc.file_name||"alfa-dragon-report.pdf";
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • ذخیره خصوصی در حساب انجام شده است.";
+    frame.src=signed.signed_url;
+    status.textContent="پیش‌نمایش آماده است. برای ذخیره در دستگاه، دکمه زیر را بزن و در پنجره مرورگر مقصد را تأیید کن.";
+    save.onclick=async()=>{
+      save.disabled=true;
+      try{
+        if(typeof window.showSaveFilePicker==="function"){
+          const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+          const response=await fetch(signed.signed_url);
+          if(!response.ok)throw new Error("دریافت فایل PDF ناموفق بود.");
+          const writable=await handle.createWritable();await writable.write(await response.blob());await writable.close();
+          status.textContent="فایل با تأیید مقصد ذخیره شد.";
+        }else{
+          const link=document.createElement("a");link.href=signed.signed_url;link.download=filename;link.target="_blank";link.rel="noopener";
+          document.body.append(link);link.click();link.remove();
+          status.textContent="درخواست دانلود ارسال شد؛ تأیید ذخیره‌سازی در پنجره مرورگر انجام می‌شود.";
+        }
+      }catch(error){
+        if(error.name==="AbortError")status.textContent="ذخیره‌سازی توسط کاربر لغو شد.";
+        else status.textContent="ذخیره مستقیم در این مرورگر در دسترس نبود؛ از کنترل دانلود پیش‌نمایش PDF استفاده کن. "+error.message;
+      }finally{save.disabled=false;}
+    };
+    if(!dialog.open)dialog.showModal();
+    message.textContent="PDF ساخته شد؛ پیش‌نمایش و گزینه ذخیره باز شد.";
+    delete button.dataset.documentId;
     button.textContent="ساخت PDF جدید";
-    delete button.dataset.documentId;
   } catch(error) {
-    message.textContent="ساخت یا دانلود PDF ناموفق بود: "+(error.message||"خطای نامشخص");
-    button.textContent=previous;
-    delete button.dataset.documentId;
-  } finally {
-    button.disabled=false;
-  }
+    message.textContent="ساخت یا نمایش PDF ناموفق بود: "+(error.message||"خطای نامشخص");
+    button.textContent=previous;delete button.dataset.documentId;
+  } finally {button.disabled=false;}
 }
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
   const section=make("section","record-profile-grid");
