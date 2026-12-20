@@ -41,3 +41,9 @@ assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
 
 print("PWA static integrity checks passed.")
+
+sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
+assert 'alfa-dragon-shell-v39' in sw, "Service worker cache version was not bumped"
+assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
+assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
+assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
