@@ -1,8 +1,18 @@
-const CACHE = "alfa-dragon-shell-v39";
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "alfa-dragon-shell-v42";
+const VERSIONED_SHELL = [
+  "./",
+  "./index.html",
+  "./styles.css?v=alfa-full-release-20261220-1",
+  "./products-mobile.css?v=alfa-full-release-20261220-1",
+  "./visual-system.css?v=pdf-preview-20261221-1",
+  "./app.js?v=pdf-preview-20261221-1",
+  "./products-mobile.js?v=alfa-full-release-20261220-1",
+  "./manifest.webmanifest",
+  "./icon.svg"
+];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(VERSIONED_SHELL)));
   self.skipWaiting();
 });
 

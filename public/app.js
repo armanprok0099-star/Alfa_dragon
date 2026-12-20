@@ -442,6 +442,17 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(list);
   return panel;
 }
+function openMissionHub(kind) {
+  const key = kind === "alerts" ? "smart.risks" : "smart.priorities";
+  const target = state.modules.find(item => item.module_key === key && item.is_enabled);
+  if (!target) {
+    showMessage(kind === "alerts"
+      ? "زیرماژول «رادار ریسک و هشدار عملیاتی» در رجیستری فعال پیدا نشد."
+      : "زیرماژول «صف اولویت مأموریت‌ها» در رجیستری فعال پیدا نشد.");
+    return;
+  }
+  openModule(target).catch(error => showMessage("باز کردن مرکز " + (kind === "alerts" ? "اعلان‌ها" : "مأموریت‌ها") + " ناموفق بود: " + error.message));
+}
 function renderModules(module) {
   if(state.accessProfile==="taj_operator"&&module.module_key!=="taj"&&!module.module_key.startsWith("taj.")){
     showMessage("دسترسی این ماژول برای حساب فعلی مجاز نیست.");
@@ -476,17 +487,8 @@ function renderModules(module) {
     grid.append(card);
   });
 
-  const actions=make("div","dashboard-quick-actions");
-  const missions=make("button","dashboard-quick-card","◎");
-  missions.type="button";
-  missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","پیگیری‌های مرتبط و موعدها"));
-  missions.addEventListener("click",()=>openMissionHub("missions"));
-  const alerts=make("button","dashboard-quick-card","🔔");
-  alerts.type="button";
-  alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارهای عملیاتی"));
-  alerts.addEventListener("click",()=>openMissionHub("alerts"));
-  actions.append(missions,alerts);
-  grid.append(actions);
+  // Mission and alert hubs remain available on the root dashboard only.
+  // Keep the submodule chooser focused; do not append a second navigation dock below it.
 }
 function createOperationalEditor(card,module,tableName,row,allResults){
   const config=OPERATIONAL_FORMS[tableName];if(!config||!row?.id)return;
@@ -550,6 +552,19 @@ const PDF_SECTION_TABLES=new Set([
   "alfa_priority_accounts","alfa_strategy_settings","followup_notifications","growth_goals","growth_habit_logs","growth_habits","growth_health_logs",
   "invoice_items","mission_stops","territory_neighborhoods"
 ]);
+function ensurePdfDialog(){
+  let dialog=document.getElementById("ad-pdf-dialog");
+  if(dialog)return dialog;
+  dialog=document.createElement("dialog");
+  dialog.id="ad-pdf-dialog";
+  dialog.className="ad-pdf-dialog";
+  dialog.dir="rtl";
+  dialog.innerHTML='<section class="ad-pdf-shell"><header><div><strong>پیش‌نمایش سند PDF</strong><small id="ad-pdf-filename"></small></div><button type="button" class="ghost" data-pdf-cancel>لغو و بستن</button></header><iframe title="پیش‌نمایش PDF" id="ad-pdf-preview"></iframe><footer><p id="ad-pdf-status" role="status">سند آماده است.</p><div><button type="button" class="ghost" data-pdf-cancel>لغو</button><button type="button" class="primary" id="ad-pdf-save">دانلود / ذخیره در دستگاه</button></div></footer></section>';
+  document.body.append(dialog);
+  dialog.querySelectorAll("[data-pdf-cancel]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+  return dialog;
+}
 async function generateSectionPdf(module,tableName,organizationId,button,message) {
   button.disabled=true;
   const previous=button.textContent;
@@ -559,11 +574,9 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       message.textContent="در حال ساخت گزارش از ردیف‌های قابل‌دسترسی با RLS…";
       const moduleKey=String(module.module_key||"").split(".")[0];
       const {data,error}=await supabase.rpc("request_pdf_section_report",{
-        p_organization_id:organizationId,
-        p_table_name:tableName,
+        p_organization_id:organizationId,p_table_name:tableName,
         p_title:"گزارش "+(module.title||moduleKey)+" — "+tableName,
-        p_module:String(module.module_key||moduleKey),
-        p_confirm:true
+        p_module:String(module.module_key||moduleKey),p_confirm:true
       });
       if(error)throw error;
       documentId=data?.document_id;
@@ -581,29 +594,47 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       await new Promise(resolve=>setTimeout(resolve,1000));
     }
     if(!doc||doc.status!=="ready") {
-      message.textContent="گزارش در صف تولید باقی مانده است. با همین دکمه می‌توانی وضعیت را دوباره بررسی کنی.";
-      button.textContent="بررسی / دانلود PDF";
-      button.disabled=false;
-      return;
+      message.textContent="گزارش هنوز در صف تولید است؛ با همین دکمه وضعیت را دوباره بررسی کن.";
+      button.textContent="بررسی وضعیت PDF";return;
     }
-    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{
-      body:{action:"signed_url",document_id:documentId}
-    });
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:documentId}});
     if(signedError)throw signedError;
-    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دانلود دریافت نشد.");
-    const link=document.createElement("a");
-    link.href=signed.signed_url;link.target="_blank";link.rel="noopener";link.download=doc.file_name||"report.pdf";
-    document.body.append(link);link.click();link.remove();
-    message.textContent="PDF تولید شد، در فضای خصوصی سازمان ذخیره شد و دانلود آن آغاز شد.";
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن دریافت نشد.");
+    const dialog=ensurePdfDialog();
+    const frame=dialog.querySelector("#ad-pdf-preview");
+    const save=dialog.querySelector("#ad-pdf-save");
+    const status=dialog.querySelector("#ad-pdf-status");
+    const filename=doc.file_name||"alfa-dragon-report.pdf";
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • ذخیره خصوصی در حساب انجام شده است.";
+    frame.src=signed.signed_url;
+    status.textContent="پیش‌نمایش آماده است. برای ذخیره در دستگاه، دکمه زیر را بزن و در پنجره مرورگر مقصد را تأیید کن.";
+    save.onclick=async()=>{
+      save.disabled=true;
+      try{
+        if(typeof window.showSaveFilePicker==="function"){
+          const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+          const response=await fetch(signed.signed_url);
+          if(!response.ok)throw new Error("دریافت فایل PDF ناموفق بود.");
+          const writable=await handle.createWritable();await writable.write(await response.blob());await writable.close();
+          status.textContent="فایل با تأیید مقصد ذخیره شد.";
+        }else{
+          const link=document.createElement("a");link.href=signed.signed_url;link.download=filename;link.target="_blank";link.rel="noopener";
+          document.body.append(link);link.click();link.remove();
+          status.textContent="درخواست دانلود ارسال شد؛ تأیید ذخیره‌سازی در پنجره مرورگر انجام می‌شود.";
+        }
+      }catch(error){
+        if(error.name==="AbortError")status.textContent="ذخیره‌سازی توسط کاربر لغو شد.";
+        else status.textContent="ذخیره مستقیم در این مرورگر در دسترس نبود؛ از کنترل دانلود پیش‌نمایش PDF استفاده کن. "+error.message;
+      }finally{save.disabled=false;}
+    };
+    if(!dialog.open)dialog.showModal();
+    message.textContent="PDF ساخته شد؛ پیش‌نمایش و گزینه ذخیره باز شد.";
+    delete button.dataset.documentId;
     button.textContent="ساخت PDF جدید";
-    delete button.dataset.documentId;
   } catch(error) {
-    message.textContent="ساخت یا دانلود PDF ناموفق بود: "+(error.message||"خطای نامشخص");
-    button.textContent=previous;
-    delete button.dataset.documentId;
-  } finally {
-    button.disabled=false;
-  }
+    message.textContent="ساخت یا نمایش PDF ناموفق بود: "+(error.message||"خطای نامشخص");
+    button.textContent=previous;delete button.dataset.documentId;
+  } finally {button.disabled=false;}
 }
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
   const section=make("section","record-profile-grid");
@@ -1924,10 +1955,18 @@ function renderGrowthLearningWorkspace(content,module,results){
       const card=make("article","learning-mission-card");
       const head=make("div","learning-mission-card-head");
       const titleBox=make("div","");titleBox.append(make("h3","",mission.title||"مأموریت بدون عنوان"),make("p","learning-muted",(mission.skill||"مهارت نامشخص")+" • "+(mission.status==="completed"?"تکمیل‌شده":mission.status==="paused"?"متوقف":mission.status==="abandoned"?"رهاشده":"در حال اجرا")));
-      const progress=Number(mission.progress_percent||0);
+      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
+      const acceptedSteps=missionSteps.filter(x=>x.status==="accepted").length;
+      const progress=missionSteps.length ? acceptedSteps/missionSteps.length*100 : Number(mission.progress_percent||0);
       const orb=make("div","learning-orb learning-progress-orb");orb.style.setProperty("--progress",progress+"%");
       orb.append(make("span","learning-orb-value",new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(progress)+"٪"),make("small","","پیشرفت تأییدشده"));
       head.append(titleBox,orb);card.append(head);
+      const progressTrack=make("div","learning-mission-progress-track");
+      const progressFill=make("span","learning-mission-progress-fill");
+      progressFill.style.width=Math.max(0,Math.min(100,progress))+"%";
+      progressTrack.append(progressFill);
+      card.append(progressTrack,make("small","learning-mission-progress-caption",acceptedSteps+" از "+missionSteps.length+" مرحله تأییدشده"));
+
       const meta=make("div","learning-mission-meta");
       meta.append(make("span","","شروع: "+jalaliLearningDate(String(mission.starts_on||"").slice(0,10))),make("span","","پایان: "+jalaliLearningDate(String(mission.deadline_on||"").slice(0,10))),make("span","","مدت: "+mission.duration_days+" روز"));
       card.append(meta);
@@ -1936,7 +1975,6 @@ function renderGrowthLearningWorkspace(content,module,results){
       timer.querySelector("strong").dataset.deadline=mission.deadline_on||"";
       card.append(timer);
       card.append(make("p","learning-mission-result",mission.expected_result||""));
-      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
       const stepList=make("div","learning-mission-step-list");
       missionSteps.forEach(step=>{
         const row=make("article","learning-mission-step");
@@ -2816,7 +2854,9 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
-  registerCurrentDeviceForActiveOrganizations().catch(()=>{});
+  if(typeof registerCurrentDeviceForActiveOrganizations === "function") {
+    registerCurrentDeviceForActiveOrganizations().catch(error => console.warn("Device registration skipped:", error));
+  }
   const checks=result.table_checks||[];
   const knownStatuses=new Set(["ok","empty","rls_filtered","rls_filtered_empty","empty_or_rls_filtered"]);
   const tableErrors=checks.filter(t=>!knownStatuses.has(t.status));
