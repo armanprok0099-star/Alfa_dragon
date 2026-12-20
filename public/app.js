@@ -442,6 +442,17 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(list);
   return panel;
 }
+function openMissionHub(kind) {
+  const key = kind === "alerts" ? "smart.risks" : "smart.priorities";
+  const target = state.modules.find(item => item.module_key === key && item.is_enabled);
+  if (!target) {
+    showMessage(kind === "alerts"
+      ? "زیرماژول «رادار ریسک و هشدار عملیاتی» در رجیستری فعال پیدا نشد."
+      : "زیرماژول «صف اولویت مأموریت‌ها» در رجیستری فعال پیدا نشد.");
+    return;
+  }
+  openModule(target).catch(error => showMessage("باز کردن مرکز " + (kind === "alerts" ? "اعلان‌ها" : "مأموریت‌ها") + " ناموفق بود: " + error.message));
+}
 function renderModules(module) {
   if(state.accessProfile==="taj_operator"&&module.module_key!=="taj"&&!module.module_key.startsWith("taj.")){
     showMessage("دسترسی این ماژول برای حساب فعلی مجاز نیست.");
@@ -476,17 +487,8 @@ function renderModules(module) {
     grid.append(card);
   });
 
-  const actions=make("div","dashboard-quick-actions");
-  const missions=make("button","dashboard-quick-card","◎");
-  missions.type="button";
-  missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","پیگیری‌های مرتبط و موعدها"));
-  missions.addEventListener("click",()=>openMissionHub("missions"));
-  const alerts=make("button","dashboard-quick-card","🔔");
-  alerts.type="button";
-  alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارهای عملیاتی"));
-  alerts.addEventListener("click",()=>openMissionHub("alerts"));
-  actions.append(missions,alerts);
-  grid.append(actions);
+  // Mission and alert hubs remain available on the root dashboard only.
+  // Keep the submodule chooser focused; do not append a second navigation dock below it.
 }
 function createOperationalEditor(card,module,tableName,row,allResults){
   const config=OPERATIONAL_FORMS[tableName];if(!config||!row?.id)return;
@@ -1924,10 +1926,18 @@ function renderGrowthLearningWorkspace(content,module,results){
       const card=make("article","learning-mission-card");
       const head=make("div","learning-mission-card-head");
       const titleBox=make("div","");titleBox.append(make("h3","",mission.title||"مأموریت بدون عنوان"),make("p","learning-muted",(mission.skill||"مهارت نامشخص")+" • "+(mission.status==="completed"?"تکمیل‌شده":mission.status==="paused"?"متوقف":mission.status==="abandoned"?"رهاشده":"در حال اجرا")));
-      const progress=Number(mission.progress_percent||0);
+      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
+      const acceptedSteps=missionSteps.filter(x=>x.status==="accepted").length;
+      const progress=missionSteps.length ? acceptedSteps/missionSteps.length*100 : Number(mission.progress_percent||0);
       const orb=make("div","learning-orb learning-progress-orb");orb.style.setProperty("--progress",progress+"%");
       orb.append(make("span","learning-orb-value",new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(progress)+"٪"),make("small","","پیشرفت تأییدشده"));
       head.append(titleBox,orb);card.append(head);
+      const progressTrack=make("div","learning-mission-progress-track");
+      const progressFill=make("span","learning-mission-progress-fill");
+      progressFill.style.width=Math.max(0,Math.min(100,progress))+"%";
+      progressTrack.append(progressFill);
+      card.append(progressTrack,make("small","learning-mission-progress-caption",acceptedSteps+" از "+missionSteps.length+" مرحله تأییدشده"));
+
       const meta=make("div","learning-mission-meta");
       meta.append(make("span","","شروع: "+jalaliLearningDate(String(mission.starts_on||"").slice(0,10))),make("span","","پایان: "+jalaliLearningDate(String(mission.deadline_on||"").slice(0,10))),make("span","","مدت: "+mission.duration_days+" روز"));
       card.append(meta);
@@ -1936,7 +1946,6 @@ function renderGrowthLearningWorkspace(content,module,results){
       timer.querySelector("strong").dataset.deadline=mission.deadline_on||"";
       card.append(timer);
       card.append(make("p","learning-mission-result",mission.expected_result||""));
-      const missionSteps=steps.filter(x=>x.mission_id===mission.id).sort((a,b)=>a.step_order-b.step_order);
       const stepList=make("div","learning-mission-step-list");
       missionSteps.forEach(step=>{
         const row=make("article","learning-mission-step");
