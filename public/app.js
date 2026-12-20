@@ -330,7 +330,7 @@ function moduleArt(module) {
   ];
   const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
-  const photo = workflow?.ui_presentation?.background_image || MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
+  const photo = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image || MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
   return [palettes[score%palettes.length],art[1],photo];
 }
 function makeModuleCircle(module, root=false) {
@@ -2757,7 +2757,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
   });
   actions.append(source);
-  const related=Array.isArray(workflow.specialized_flow?.related_modules)?workflow.specialized_flow.related_modules:[];
+  const related=Array.isArray(workflow.workflow?.specialized_flow?.related_modules)?workflow.specialized_flow.related_modules:[];
   related.slice(0,4).forEach(key=>{
     const target=state.modules.find(x=>x.module_key===key&&x.is_enabled);
     if(!target||target.module_key===module.module_key)return;
@@ -2779,7 +2779,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     }
   });
   if(pdfGroup.childElementCount)section.append(pdfGroup);
-  const rules=workflow.specialized_flow?.validation_rules||[];
+  const rules=workflow.workflow?.specialized_flow?.validation_rules||[];
   if(rules.length){
     const checks=make("div","domain-cockpit-guards");
     checks.append(make("h4","","دروازه‌های کنترل کیفیت"));
@@ -2791,17 +2791,18 @@ function renderOperationalCockpit(content,module,workflow,results){
 }
 
 function applyModuleBackdrop(module, workflow) {
-  const presentation = workflow?.ui_presentation || {};
+  const presentation = workflow?.workflow?.ui_presentation || workflow?.ui_presentation || {};
   const photo = presentation.background_image || moduleArt(module)[2];
   const panel = $("module-panel");
   panel.classList.add("has-module-backdrop");
   panel.style.setProperty("--module-backdrop-image", 'url("' + photo + '")');
   panel.style.setProperty("--module-accent", presentation.accent || "#9dffcf");
   panel.dataset.visualKey = module.module_key;
+  panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
 }
 
 function renderSpecializedFlow(content, module, workflow) {
-  const flow = workflow.specialized_flow || {};
+  const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
   const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
   if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
   const section = make("section", "specialized-flow");
@@ -2973,7 +2974,7 @@ async function openModule(module) {
   }
   applyModuleBackdrop(module, workflow);
   const policyLabel = workflow.write_policy === "read_only" ? "فقط خواندنی" : "ثبت با تأیید نهایی";
-  const contractVersion = workflow.specialized_flow?.contract_version || "بدون قرارداد تخصصی";
+  const contractVersion = workflow.workflow?.specialized_flow?.contract_version || workflow.specialized_flow?.contract_version || "بدون قرارداد تخصصی";
   $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • قرارداد " + contractVersion + " • سیاست: " + policyLabel;
   renderSpecializedFlow(content, module, workflow);
 
