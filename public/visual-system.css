@@ -377,3 +377,132 @@ footer{color:#66798a}
 .mission-progress-note{margin:12px 0 0;color:#62798a;font-size:11px;line-height:1.8}
 @keyframes mission-progress-glint{to{left:110%}}
 @media(max-width:620px){.mission-progress-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.mission-progress-stat{padding:9px}.mission-progress-stat strong{font-size:18px}.mission-progress-list{grid-template-columns:1fr}}
+
+
+/* ALFA DRAGON — Pearl Light visual correction (2026-12-21)
+   Final normalization layer: keep card geometry/gloss, remove dark panels and blue body copy. */
+:root{
+  color-scheme:light!important;
+  --ad-ink:#20272d;
+  --ad-ink-soft:#46515a;
+  --ad-muted:#68737b;
+  --ad-pearl:#f6f8f9;
+  --ad-white:#fff;
+  --ad-glass:rgba(255,255,255,.88);
+  --ad-glass-deep:rgba(248,250,251,.96);
+  --ad-sky:#55b9d8;
+  --ad-cobalt:#3d829d;
+  --ad-chrome:#cbd2d6;
+  --ad-chrome-hi:#fff;
+  --ad-champagne:#c4a36e;
+  --ad-line:rgba(80,99,110,.18);
+  --ad-shadow:0 16px 38px rgba(43,58,66,.09);
+}
+html{background:#f6f8f9!important;color-scheme:light!important}
+body{
+  color:#20272d!important;
+  font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(108,202,222,.13),transparent 35%),
+    radial-gradient(ellipse at 92% 10%,rgba(211,190,151,.12),transparent 30%),
+    linear-gradient(145deg,#fbfcfc 0%,#f0f4f5 54%,#fafbfb 100%)!important;
+  background-attachment:fixed;
+}
+.topbar,footer{border-color:rgba(91,112,122,.16)!important;color:#56616a!important}
+.brand,.brand b,.brand-mark{color:#20272d!important}
+.brand small,.connection,.session-chip,.muted,.intro p,.footnote{color:#68737b!important}
+.eyebrow,.card-kicker,h1 em{color:#548da2!important}
+.pill-row span{color:#47545c!important;background:rgba(255,255,255,.78)!important;border-color:rgba(100,127,139,.22)!important}
+.login-card,.module-panel{
+  color:#20272d!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,245,247,.94))!important;
+  border:1px solid rgba(124,157,169,.28)!important;
+  box-shadow:0 20px 52px rgba(42,61,70,.10),inset 0 1px #fff!important;
+}
+.login-card h2,.panel-head h2,.login-card label,.module-panel h2,.module-panel h3{color:#20272d!important}
+.login-card input,.crm-field input,.crm-field select,.crm-field textarea,
+.operational-form input,.operational-form select,.operational-form textarea,
+.learning-mission-form input,.learning-mission-form select,.learning-mission-form textarea{
+  color:#20272d!important;background:rgba(255,255,255,.96)!important;
+  border:1px solid rgba(104,132,144,.30)!important;
+  box-shadow:inset 0 1px 3px rgba(33,50,59,.045)!important;
+}
+.login-card input::placeholder,.crm-field input::placeholder,.crm-field textarea::placeholder{color:#929ba1!important}
+.login-card input:focus,.crm-field input:focus,.crm-field select:focus,.crm-field textarea:focus,
+.operational-form input:focus,.operational-form select:focus,.operational-form textarea:focus{
+  border-color:#69b8cf!important;box-shadow:0 0 0 3px rgba(85,185,216,.14)!important;
+}
+.primary{
+  color:#183039!important;
+  background:linear-gradient(110deg,#d9e3e7 0%,#f8fbfc 38%,#b9dce5 72%,#e8ddc8 100%)!important;
+  border:1px solid rgba(105,142,155,.36)!important;
+  box-shadow:0 8px 20px rgba(52,88,102,.12),inset 0 1px #fff!important;
+}
+.ghost{color:#39464e!important;background:rgba(255,255,255,.76)!important;border:1px solid rgba(100,124,135,.25)!important}
+.root-grid .root-card,.root-grid .dashboard-module-card,.module-card,
+.module-orbit-circle.dashboard-module-card,.module-orbit-circle.child-orbit{
+  color:#20272d!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(235,243,246,.94)) padding-box,
+    linear-gradient(125deg,#fff,#b8c8ce 36%,#d7c6a5 72%,#fff) border-box!important;
+  border:1px solid transparent!important;
+  box-shadow:0 13px 30px rgba(42,62,72,.095),inset 0 1px #fff!important;
+}
+.root-grid .root-card h2,.root-grid .dashboard-module-card h2,
+.module-orbit-circle .orbit-title,.module-card b{color:#20272d!important}
+.root-grid .root-card p,.module-card p,.module-orbit-circle .orbit-description{color:#65717a!important}
+.root-grid .root-card .code,.root-grid .dashboard-module-card .code,
+.module-orbit-circle .orbit-code,.module-card small{color:#56899b!important}
+.module-orbit-circle.dashboard-module-card .orbit-photo{opacity:.12!important;filter:saturate(.55) contrast(.92)!important}
+.command-dock,.notice,.read-summary,.data-table-card,.workflow-box,
+.crm-history-panel,.crm-area-panel,.crm-rows-panel,.crm-row-card,
+.record-profile-card,.history-orders-panel,.specialized-flow-block,
+.operational-workspace,.domain-operational-cockpit,.learning-builder,
+.learning-missions-section,.learning-mission-form,.form-section,.form-card,
+.mission-progress-analytics,.taj-report-chart-card,.taj-report-kpi{
+  color:#20272d!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,245,247,.91))!important;
+  border-color:rgba(112,145,157,.25)!important;
+  box-shadow:0 12px 30px rgba(44,63,72,.075),inset 0 1px #fff!important;
+}
+.crm-workspace,.crm-territory,.crm-review{
+  color:#20272d!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(237,244,246,.95))!important;
+  border:1px solid rgba(112,145,157,.27)!important;
+  box-shadow:0 16px 36px rgba(44,63,72,.085),inset 0 1px #fff!important;
+}
+.crm-workspace h3,.crm-field,.crm-check,.crm-three-section>h3,
+.crm-history-toggle,.crm-row-heading,.crm-profile-preview,.crm-report-entry,
+.crm-history-filterbar,.crm-key-insight{color:#263139!important}
+.crm-history-toggle,.crm-row-heading{
+  background:linear-gradient(120deg,#fff,#edf3f5)!important;
+  border-color:rgba(105,139,152,.25)!important;
+}
+.crm-history-filterbar,.crm-profile-preview,.crm-report-entry,.crm-territory,.crm-review{
+  background:rgba(255,255,255,.76)!important;border-color:rgba(105,139,152,.22)!important;
+}
+.crm-row-summary,.crm-row-footnote,.crm-history-toggle small{color:#69757d!important}
+.workflow-stage-navigator,.workflow-stage-detail,.workflow-stage-chip{
+  color:#29343b!important;background:linear-gradient(145deg,#fff,#eff4f6)!important;
+  border-color:rgba(110,143,155,.25)!important;
+}
+.workflow-stage-navigator>h4,.workflow-stage-detail>b,
+.data-table-head h3,.read-summary b,.notice b{color:#3e778b!important}
+.workflow-stage-chip small,.workflow-stage-detail>small,.workflow-stage-detail>p,
+.notice,.global-message{color:#56636b!important}
+.live-table th{color:#425d69!important;background:rgba(93,169,190,.09)!important}
+.live-table td{color:#39464e!important}
+.live-table th,.live-table td{border-color:rgba(103,132,145,.18)!important}
+.mission-progress-stat strong,.mission-progress-row-head span{color:#347e91!important}
+.mission-progress-stat span,.mission-progress-row small,.mission-progress-note{color:#687780!important}
+.mission-progress-family span{color:#49636d!important;background:rgba(93,169,190,.10)!important}
+.mission-progress-row,.mission-progress-stat{background:rgba(255,255,255,.82)!important;border-color:rgba(112,145,157,.2)!important}
+.ad-pdf-dialog{color:#20272d!important;background:rgba(250,252,252,.98)!important}
+.ad-pdf-dialog::backdrop{background:rgba(35,49,56,.32)!important}
+.ad-pdf-shell>header,.ad-pdf-shell>footer{background:linear-gradient(120deg,#fff,#edf3f5)!important}
+button,a,input,select,textarea{font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #65b6ce!important;outline-offset:2px}
+@media(max-width:600px){
+  .login-layout{grid-template-columns:1fr!important;gap:22px!important;min-height:auto!important}
+  .wrap{padding-top:28px!important}
+  .login-card,.module-panel{padding:18px!important}
+}
