@@ -166,16 +166,12 @@ function detectDeviceRegistration(){
     directory_picker_supported:typeof window.showDirectoryPicker==="function",device_model:isAndroid?(ua.match(/Android[^;)]*/)?.[0]||"Android"):"Desktop"};
 }
 async function registerCurrentDeviceForActiveOrganizations(){
-  if(!state.session?.user?.id)return {registered:0,skipped:"no_session"};
-  const {data:members,error}=await supabase.from("organization_members").select("organization_id").eq("user_id",state.session.user.id).eq("status","active");
-  if(error)throw new Error("دریافت سازمان‌های مجاز برای ثبت دستگاه ناموفق بود: "+error.message);
-  const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
-  if(!orgIds.length)return {registered:0,skipped:"no_active_organization"};
+  if(!state.session?.user?.id)return {registered:false,reason:"no_session"};
   const device=detectDeviceRegistration();
-  const results=await Promise.all(orgIds.map(organization_id=>api({...device,action:"device_register",module_key:"taj.crm",organization_id})));
-  return {registered:results.length,device:results[0]?.device};
+  const result=await api({...device,action:"device_register",module_key:"taj.crm"});
+  if(result.registered)console.info("ALFA DRAGON device registration completed:",result.count);
+  return result;
 }
-
 function showApp(session) {
   state.session = session;
   state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
