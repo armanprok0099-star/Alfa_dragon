@@ -2248,7 +2248,7 @@ function renderTajReportsWorkspace(content,module,workflow,results){
     const cutoff=activeRange==="all"?null:new Date(now.getTime()-Number(activeRange)*86400000);
     const cafeAllowed=cafe=>!activeTerritory||cafe?.territory_id===activeTerritory;
     const inRange=value=>{const d=toDate(value);return !!d&&(!cutoff||d>=cutoff);};
-    const scopedVisits=visits.filter(v=>inRange(v.created_at)&&cafeAllowed(cafeMap.get(v.cafe_id)||{territory_id:v.territory_id}));
+    const scopedVisits=visits.filter(v=>inRange(v.created_at)&&cafeAllowed({territory_id:v.territory_id||cafeMap.get(v.cafe_id)?.territory_id}));
     const scopedInvoices=invoices.filter(v=>inRange(v.issue_date||v.created_at)&&cafeAllowed(cafeMap.get(v.cafe_id)));
     const scopedFollowups=followups.filter(v=>inRange(v.created_at||v.due_at)&&cafeAllowed(cafeMap.get(v.cafe_id)));
     const openFollowups=scopedFollowups.filter(v=>!["completed","cancelled","closed"].includes(String(v.status||"").toLowerCase()));
