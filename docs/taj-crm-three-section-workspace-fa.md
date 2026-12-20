@@ -98,3 +98,12 @@ No extra 20-row table is created: the 20 rows are UI draft slots. Each completed
 ## 8. Implementation note
 
 The standalone authenticated dashboard source now renders the three-section CRM workspace and 20 report rows. The ChatGPT conversation can reconstruct and operate the conversational draft, but DIL controls do not directly invoke arbitrary Supabase endpoints; direct persistence remains tied to the authenticated dashboard/API session.
+
+
+## 9. Additive case-file presentation update (2026-12-19)
+
+- The CRM case-file visual layer is additive. Existing source tables, fields, customer profile fields, report fields, preview/confirmation flow, and RLS-backed operations are retained.
+- The twenty report rows now place all customer/profile/report details inside each row collapsible body. Rows start closed; opening one row closes the others. The row heading can show the selected customer name.
+- The history/archive is collapsed by default and opens on explicit user action. Topic filters are provided for Jalali month/date, product/blend text, activity/status, and visit goal/need text. Filters operate on already loaded RLS-visible report data; no new data is fabricated.
+- Layout uses responsive case-file cards for Android/mobile, tablet, and desktop web. No database schema or existing customer data is removed or overwritten.
+- This update is being prepared on branch feature/taj-crm-casework-responsive; it must not be merged into main before user review.
