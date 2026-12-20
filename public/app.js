@@ -2757,7 +2757,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
   });
   actions.append(source);
-  const related=Array.isArray(workflow.workflow?.specialized_flow?.related_modules)?workflow.specialized_flow.related_modules:[];
+  const related=Array.isArray(workflow.workflow?.specialized_flow?.related_modules)?workflow.workflow.specialized_flow.related_modules:[];
   related.slice(0,4).forEach(key=>{
     const target=state.modules.find(x=>x.module_key===key&&x.is_enabled);
     if(!target||target.module_key===module.module_key)return;
@@ -2798,6 +2798,7 @@ function applyModuleBackdrop(module, workflow) {
   panel.style.setProperty("--module-backdrop-image", 'url("' + photo + '")');
   panel.style.setProperty("--module-accent", presentation.accent || "#9dffcf");
   panel.dataset.visualKey = module.module_key;
+  panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
   panel.dataset.workspacePattern = presentation.workspace_pattern || "profile_workbench";
 }
 
