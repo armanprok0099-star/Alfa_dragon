@@ -106,13 +106,13 @@ self.addEventListener("message", async (event) => {
       scheduleUnload();
     } else if (type === "classify") {
       const result = await classify(payload);
-      send("classified", result);
+      send("classified", { ...result, requestId: payload?.requestId });
     } else if (type === "unload") {
       clearTimeout(unloadTimer);
       generator = null;
       send("unloaded", { reason: "manual" });
     }
   } catch (error) {
-    send("error", { message: error?.message || "خطای نامشخص مدل محلی" });
+    send("error", { message: error?.message || "خطای نامشخص مدل محلی", requestId: payload?.requestId });
   }
 });
