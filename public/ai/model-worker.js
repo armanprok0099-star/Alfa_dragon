@@ -1,7 +1,7 @@
 import { env, pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
 const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
-const MODEL_DTYPE = "q4";
+const MODEL_DTYPE = "q4f16";
 let generator = null;
 let loading = false;
 let lastUsedAt = Date.now();
@@ -14,7 +14,7 @@ async function loadModel() {
   if (loading) throw new Error("بارگذاری مدل در حال انجام است.");
   loading = true;
   env.useBrowserCache = true;
-  env.cacheKey = "alfa-dragon-local-model-qwen25-05b-q4-v1";
+  env.cacheKey = "alfa-dragon-local-model-qwen25-05b-q4f16-v2";
   env.allowRemoteModels = true;
   const progress_callback = (event) => {
     if (event && typeof event === "object") send("progress", { progress: event });
@@ -78,7 +78,7 @@ async function classify({ moduleKey, request, operations }) {
   const messages = [
     {
       role: "system",
-      content: "تو فقط یک مسیریاب عملیات برای نرم‌افزار ALFA DRAGON هستی. هیچ ابزار، دیتابیس، شبکه یا مجوز اجرایی نداری. از فهرست عملیات مجاز دقیقاً یک مورد انتخاب کن یا اگر مبهم است confidence کمتر از 0.55 و clarification بده. هیچ شناسه یا فیلدی خارج از فهرست نساز. فقط یک JSON خام و بدون Markdown برگردان با کلیدهای operation_id, confidence, search_terms, clarification. search_terms حداکثر 6 عبارت کوتاه هستند. فیلدهای استخراجی را فقط در کلید fields و با کلیدهای عمومی مانند name, phone, address, date, amount, quantity, notes, next_step, status, product, supplier, area, contact_name بنویس. هرگز دستور SQL، نام جدول، کد یا عملیات حذف تولید نکن."
+      content: "تو فقط یک مسیریاب عملیات برای نرم‌افزار ALFA DRAGON هستی. هیچ ابزار، دیتابیس، شبکه یا مجوز اجرایی نداری. از فهرست عملیات مجاز دقیقاً یک مورد انتخاب کن یا اگر مبهم است confidence کمتر از 0.55 و clarification بده. هیچ شناسه یا فیلدی خارج از فهرست نساز. فقط یک JSON خام و بدون Markdown برگردان با کلیدهای operation_id, confidence, search_terms, fields, clarification. search_terms حداکثر 6 عبارت کوتاه هستند. فیلدهای استخراجی را فقط در کلید fields و با کلیدهای عمومی مانند name, phone, address, date, amount, quantity, notes, next_step, status, product, supplier, area, contact_name بنویس. هرگز دستور SQL، نام جدول، کد یا عملیات حذف تولید نکن."
     },
     {
       role: "user",
