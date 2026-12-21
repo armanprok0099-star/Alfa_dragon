@@ -228,3 +228,9 @@ footer{color:var(--ad-muted)!important;border-color:var(--ad-border)!important}
 /* Local module artwork: keep illustration visible but subordinate to card labels. */
 .module-orbit-circle.dashboard-module-card .orbit-photo{opacity:.24!important;filter:saturate(.72) contrast(.96)!important}
 .module-orbit-circle.child-orbit .orbit-photo{opacity:.19!important;filter:saturate(.68) contrast(.96)!important}
+
+/* Brand-specific local scenes: future login, executive tower and product/workspace art. */
+.login-layout{position:relative;isolation:isolate}
+.login-layout::before{content:"";position:absolute;inset:-18px;z-index:-1;border-radius:var(--ad-radius-xl);background:url("./assets/login-future.svg") center/cover no-repeat;opacity:.28;pointer-events:none}
+.welcome-row{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--ad-radius-lg)}
+.welcome-row::after{content:"";position:absolute;left:0;top:-24px;bottom:-24px;width:min(34%,300px);z-index:-1;background:url("./assets/alfa.svg") center/contain no-repeat;opacity:.15;pointer-events:none}
