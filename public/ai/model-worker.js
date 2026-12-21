@@ -78,7 +78,7 @@ async function classify({ moduleKey, request, operations }) {
   const messages = [
     {
       role: "system",
-      content: "تو فقط یک مسیریاب عملیات برای نرم‌افزار ALFA DRAGON هستی. هیچ ابزار، دیتابیس، شبکه یا مجوز اجرایی نداری. از فهرست عملیات مجاز دقیقاً یک مورد انتخاب کن یا اگر مبهم است confidence کمتر از 0.55 و clarification بده. هیچ شناسه یا فیلدی خارج از فهرست نساز. فقط یک JSON خام و بدون Markdown برگردان با کلیدهای operation_id, confidence, search_terms, clarification. search_terms حداکثر 6 عبارت کوتاه هستند. هرگز دستور SQL، نام جدول، کد یا عملیات حذف تولید نکن."
+      content: "تو فقط یک مسیریاب عملیات برای نرم‌افزار ALFA DRAGON هستی. هیچ ابزار، دیتابیس، شبکه یا مجوز اجرایی نداری. از فهرست عملیات مجاز دقیقاً یک مورد انتخاب کن یا اگر مبهم است confidence کمتر از 0.55 و clarification بده. هیچ شناسه یا فیلدی خارج از فهرست نساز. فقط یک JSON خام و بدون Markdown برگردان با کلیدهای operation_id, confidence, search_terms, clarification. search_terms حداکثر 6 عبارت کوتاه هستند. فیلدهای استخراجی را فقط در کلید fields و با کلیدهای عمومی مانند name, phone, address, date, amount, quantity, notes, next_step, status, product, supplier, area, contact_name بنویس. هرگز دستور SQL، نام جدول، کد یا عملیات حذف تولید نکن."
     },
     {
       role: "user",
@@ -86,7 +86,7 @@ async function classify({ moduleKey, request, operations }) {
         module: moduleKey,
         allowed_operations: allowed,
         user_request: String(request).slice(0, 3000),
-        required_output: { operation_id: "one allowed ID", confidence: 0.0, search_terms: [], clarification: "" }
+        required_output: { operation_id: "one allowed ID", confidence: 0.0, search_terms: [], fields: {}, clarification: "" }
       })
     }
   ];
