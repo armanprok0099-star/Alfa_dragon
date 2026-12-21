@@ -3,7 +3,7 @@ name: Firebase Hosting Preview
 on:
   push:
     branches:
-      - feature/dragon-pwa-no-cloudflare
+      - feature/alfa-intelligence-engine
     paths:
       - 'public/**'
       - 'firebase.json'
