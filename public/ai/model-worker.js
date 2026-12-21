@@ -1,7 +1,7 @@
 import { env, pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
 const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
-const MODEL_DTYPE = "q4f16";
+const MODEL_DTYPE = "q4";
 let generator = null;
 let loading = false;
 let lastUsedAt = Date.now();
