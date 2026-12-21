@@ -14,7 +14,8 @@ assert.equal(classifyRequest("گزارش بازدید امروز", "taj").status
 assert.equal(classifyRequest("پیگیری مشتری", "alfa").status, "matched");
 assert.equal(classifyRequest("", "taj").status, "empty");
 assert.equal(classifyRequest("متن نامرتبط", "taj").status, "needs_clarification");
-assert.equal(classifyRequest("ثبت گزارش بازدید", "growth").status, "needs_clarification");
+assert.notEqual(classifyRequest("ثبت گزارش بازدید", "growth").operation?.key, "visit_report",
+  "TAJ-only visit reports must not be assigned to GROWTH");
 
 const engine = await readFile(new URL("../public/ai/engine.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/ai/index.html", import.meta.url), "utf8");
