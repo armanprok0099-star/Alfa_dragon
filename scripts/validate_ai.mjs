@@ -18,7 +18,8 @@ for (const item of OPERATIONS) {
   assert.ok(item.tables.every(table => /^[a-z][a-z0-9_]*$/.test(table)));
 }
 const allowed = getOperationsForModule("taj")[0];
-assert.equal(validateModelIntent({operation_id:allowed.id,confidence:0.9,search_terms:["کافه"]},"taj").valid,true);
+assert.equal(validateModelIntent({operation_id:allowed.id,confidence:0.9,search_terms:["کافه"],fields:{name:"نمونه",sql:"DROP TABLE"}},"taj").valid,true);
+assert.deepEqual(validateModelIntent({operation_id:allowed.id,confidence:0.9,fields:{name:"نمونه",sql:"DROP TABLE"}},"taj").fields,{name:"نمونه"});
 assert.equal(validateModelIntent({operation_id:"ALFA-01",confidence:0.99},"taj").valid,false);
 assert.equal(validateModelIntent({operation_id:allowed.id,confidence:0.2},"taj").valid,false);
 assert.equal(validateModelIntent(null,"taj").valid,false);
