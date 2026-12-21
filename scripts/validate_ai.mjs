@@ -36,7 +36,7 @@ assert.ok(engine.includes("confirm_final_write") === false, "AI page must not im
 assert.ok(worker.includes("Qwen2.5-0.5B-Instruct"));
 assert.ok(worker.includes('dtype: MODEL_DTYPE'));
 assert.ok(worker.includes('device: "webgpu"'));
-assert.ok(worker.includes('type: "unloaded"'));
+assert.ok(worker.includes('send("unloaded"'));
 assert.ok(!/service_role|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY/i.test(engine + worker));
 assert.ok(engine.includes("sb_publishable_"), "Only the public publishable key may be used in the browser");
 console.log("ALFA AI validation passed: 48 bounded operations, 12 per module, local model guardrails, session-scoped reads, no AI write path.");
