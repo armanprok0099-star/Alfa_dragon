@@ -9,6 +9,8 @@ const fileInfo = $("file-info");
 const promptOutput = $("prompt-output");
 const status = $("status");
 let selectedFile = null;
+let previewUrl = null;
+const MAX_LOCAL_PREVIEW_BYTES = 8 * 1024 * 1024;
 
 const moduleNames = {taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"};
 const escapeText = (value) => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -70,21 +72,26 @@ $("open-chatgpt").addEventListener("click", () => {
 });
 fileInput.addEventListener("change", () => {
   selectedFile = fileInput.files?.[0] || null;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  $("image-preview").hidden = true;
+  $("image-preview").removeAttribute("src");
   if (!selectedFile) { fileInfo.textContent = "فایلی انتخاب نشده است."; return; }
   const size = (selectedFile.size / 1024 / 1024).toFixed(2);
   fileInfo.textContent = `${selectedFile.name} — ${size} MB. فایل فقط در همین مرورگر انتخاب شده؛ هنوز جایی ارسال نشده است.`;
-  if (selectedFile.type.startsWith("image/")) {
-    const url = URL.createObjectURL(selectedFile);
-    $("image-preview").src = url;
+  if (selectedFile.type.startsWith("image/") && selectedFile.size <= MAX_LOCAL_PREVIEW_BYTES) {
+    previewUrl = URL.createObjectURL(selectedFile);
+    $("image-preview").src = previewUrl;
     $("image-preview").hidden = false;
-  } else {
-    $("image-preview").hidden = true;
-    $("image-preview").removeAttribute("src");
+  } else if (selectedFile.type.startsWith("image/")) {
+    fileInfo.textContent += " پیش‌نمایش محلی به‌دلیل حجم بیش از ۸ مگابایت غیرفعال است؛ برای تحلیل، فایل را در صورت تمایل دستی به ChatGPT پیوست کن.";
   }
 });
 $("clear-file").addEventListener("click", () => {
   fileInput.value = "";
   selectedFile = null;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
   $("image-preview").hidden = true;
   $("image-preview").removeAttribute("src");
   fileInfo.textContent = "فایلی انتخاب نشده است.";
