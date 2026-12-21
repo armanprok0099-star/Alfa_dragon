@@ -63,7 +63,7 @@ function getWorker() {
         read.type = "button";
         read.className = "primary embedded-ai-read";
         read.textContent = op.mode === "analysis" ? "خواندن داده‌های مجاز برای تحلیل" : "خواندن داده‌های مجاز";
-        read.addEventListener("click", () => readAuthorizedData(view));
+        read.addEventListener("click", () => readAuthorizedData(responseView));
         responseView.result.append(read);
       } else {
         const note = document.createElement("p");
