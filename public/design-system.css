@@ -224,3 +224,7 @@ footer{color:var(--ad-muted)!important;border-color:var(--ad-border)!important}
   html{scroll-behavior:auto!important}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Local module artwork: keep illustration visible but subordinate to card labels. */
+.module-orbit-circle.dashboard-module-card .orbit-photo{opacity:.24!important;filter:saturate(.72) contrast(.96)!important}
+.module-orbit-circle.child-orbit .orbit-photo{opacity:.19!important;filter:saturate(.68) contrast(.96)!important}
