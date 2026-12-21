@@ -12,6 +12,15 @@ on:
       - '.github/workflows/firebase-hosting-preview.yml'
   workflow_dispatch:
 
+  pull_request:
+    branches:
+      - feature/alfa-intelligence-engine
+    paths:
+      - 'public/**'
+      - 'firebase.json'
+      - '.firebaserc'
+      - '.github/workflows/firebase-hosting-preview.yml'
+
 permissions:
   contents: read
   id-token: write
