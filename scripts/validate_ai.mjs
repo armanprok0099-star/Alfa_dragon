@@ -26,6 +26,7 @@ assert.equal(validateModelIntent(null,"taj").valid,false);
 
 const engine = await readFile(new URL("../public/ai/engine.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/ai/model-worker.js", import.meta.url), "utf8");
+const embedded = await readFile(new URL("../public/ai/embedded.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/ai/index.html", import.meta.url), "utf8");
 assert.ok(html.includes('type="module" src="./engine.js"'));
 assert.ok(html.includes("دانلود و نگهداری مدل روی این دستگاه"));
@@ -33,6 +34,10 @@ assert.ok(engine.includes('action: "bootstrap"'));
 assert.ok(engine.includes('action: "read"'));
 assert.ok(engine.includes("workflow.source_tables"));
 assert.ok(engine.includes("confirm_final_write") === false, "AI page must not implement an unreviewed write path");
+assert.ok(embedded.includes("mountEmbeddedAssistant"));
+assert.ok(embedded.includes("allowedTables.includes(table)"));
+assert.ok(embedded.includes("limit: 25"));
+assert.ok(embedded.includes("پیش‌نویس"));
 assert.ok(worker.includes("Qwen2.5-0.5B-Instruct"));
 assert.ok(worker.includes('dtype: MODEL_DTYPE'));
 assert.ok(worker.includes('const MODEL_DTYPE = "q4f16"'));
