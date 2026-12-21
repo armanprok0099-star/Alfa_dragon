@@ -1,12 +1,12 @@
-const CACHE = "alfa-dragon-shell-v51-ai-response";
+const CACHE = "alfa-dragon-shell-v52-ai-response";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=alfa-full-release-20261220-1",
   "./products-mobile.css?v=alfa-full-release-20261220-1",
   "./visual-system.css?v=pearl-light-20261221-1",
-  "./ai/embedded.css?v=embedded-ai-20261221-3",
-  "./app.js?v=embedded-ai-20261221-3",
+  "./ai/embedded.css?v=embedded-ai-20261221-4",
+  "./app.js?v=embedded-ai-20261221-4",
   "./products-mobile.js?v=alfa-full-release-20261220-1",
   "./manifest.webmanifest",
   "./icon.svg",
