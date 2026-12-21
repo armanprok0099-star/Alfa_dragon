@@ -180,6 +180,8 @@ export function mountEmbeddedAssistant(container, {
   input.className = "embedded-ai-input";
   input.rows = 2;
   input.placeholder = "مثلاً: تاریخچه بازدید این مشتری را بررسی کن…";
+  const shortcuts = document.createElement("div");
+  shortcuts.className = "embedded-ai-shortcuts";
   const controls = document.createElement("div");
   controls.className = "embedded-ai-controls";
   const run = document.createElement("button");
@@ -195,12 +197,11 @@ export function mountEmbeddedAssistant(container, {
   const result = document.createElement("div");
   result.className = "embedded-ai-result";
   controls.append(run, backend);
-  section.append(heading, input, controls, status, result);
+  section.append(heading, input, shortcuts, controls, status, result);
   container.append(section);
   const view = { rootKey, moduleKey, operations: scoped, modules, workflows, bootstrap, session, accessProfile, api, input, run, backend, status, result, currentIntent: null };
   activeView = view;
-  run.addEventListener("click", () => {
-    const request = input.value.trim();
+  function startRequest(request) {
     if (!request) { status.textContent = "ابتدا درخواست را بنویس."; return; }
     view.currentIntent = null;
     result.replaceChildren();
@@ -211,6 +212,16 @@ export function mountEmbeddedAssistant(container, {
       return;
     }
     classify(view, request);
-  });
+  }
+  for (const operation of scoped) {
+    const shortcut = document.createElement("button");
+    shortcut.type = "button";
+    shortcut.className = "embedded-ai-shortcut";
+    shortcut.textContent = operation.title;
+    shortcut.title = operation.id + " · " + operation.mode;
+    shortcut.addEventListener("click", () => { input.value = operation.title; startRequest(operation.title); });
+    shortcuts.append(shortcut);
+  }
+  run.addEventListener("click", () => startRequest(input.value.trim()));
   return section;
 }
