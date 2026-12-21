@@ -79,6 +79,14 @@ export function validateModelIntent(payload, moduleKey) {
   const terms = Array.isArray(payload.search_terms)
     ? payload.search_terms.filter(x => typeof x === "string").slice(0, 6).map(x => x.trim().slice(0, 80)).filter(Boolean)
     : [];
+  const allowedFields = new Set(["name","phone","address","date","amount","quantity","notes","next_step","status","product","supplier","area","contact_name","email","customer_type","line","price","unit","goal","deadline","priority"]);
+  const fields = {};
+  if (payload.fields && typeof payload.fields === "object" && !Array.isArray(payload.fields)) {
+    for (const [key, value] of Object.entries(payload.fields).slice(0, 20)) {
+      if (!allowedFields.has(key) || !["string","number","boolean"].includes(typeof value)) continue;
+      fields[key] = typeof value === "string" ? value.slice(0, 300) : value;
+    }
+  }
   const clarification = typeof payload.clarification === "string" ? payload.clarification.slice(0, 400) : "";
-  return { valid: true, operation, confidence, searchTerms: terms, clarification };
+  return { valid: true, operation, confidence, searchTerms: terms, fields, clarification };
 }
