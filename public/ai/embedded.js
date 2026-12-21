@@ -221,8 +221,10 @@ export function mountEmbeddedAssistant(container, {
     view.currentIntent = null;
     result.replaceChildren();
     if (!workerReady) {
+      const approved = window.confirm("برای اجرای درخواست، مدل از حافظه مرورگر آماده می‌شود. اگر فایل‌های مدل در cache موجود نباشند، ممکن است حدود ۵۰۰ مگابایت اینترنت مصرف شود. ادامه می‌دهی؟");
+      if (!approved) { status.textContent = "بارگذاری مدل انجام نشد؛ هیچ دانلودی آغاز نشد."; return; }
       pendingRequest = { view, request };
-      status.textContent = "مدل در حال آماده‌سازی از حافظه مرورگر است؛ اگر فایل cache شده باشد، دانلود مجدد کامل لازم نیست.";
+      status.textContent = "مدل در حال آماده‌سازی از حافظه مرورگر است؛ در صورت موجودبودن cache، دانلود مجدد کامل لازم نیست.";
       getWorker().postMessage({ type: "load" });
       return;
     }
