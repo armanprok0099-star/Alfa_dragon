@@ -323,6 +323,9 @@ worker.addEventListener("message", event => {
     const p = message.progress || {};
     const percent = Number.isFinite(p.progress) ? Math.round(p.progress <= 1 ? p.progress * 100 : p.progress) + "%" : "";
     $("model-progress").textContent = [p.status, p.file, percent].filter(Boolean).join(" · ") || "در حال دریافت فایل‌های مدل…";
+  } else if (message.type === "fallback-confirm") {
+    const approved = window.confirm(message.message || "برای دانلود نسخه جایگزین Q4 تأیید می‌دهی؟");
+    worker.postMessage({ type: "fallback-approval", approved });
   } else if (message.type === "status") {
     $("model-status").textContent = message.message || "";
     setStatus(message.message || "مدل در حال آماده‌سازی است.");
