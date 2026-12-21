@@ -31,6 +31,9 @@ assert "./ai/embedded.css?v=embedded-ai-20261221-1" in index.read_text(encoding=
 assert "ai-workspace-launch" not in index.read_text(encoding="utf-8")
 assert "function runQuickCommand" in app
 assert "alfa-dragon-api" in app
+assert 'from "./ai/embedded.js"' in app
+assert "mountEmbeddedAssistant(grid" in app
+assert "mountEmbeddedAssistant(content" in app
 assert "sb_publishable_" in app
 assert "service_role" not in app.lower()
 assert "SUPABASE_SERVICE_ROLE_KEY" not in app
@@ -45,7 +48,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v47-embedded-ai' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v48-embedded-ai' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
