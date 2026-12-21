@@ -284,3 +284,47 @@ footer{color:var(--ad-muted)!important;border-color:var(--ad-border)!important}
   min-height:var(--ad-control-height);border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important;
 }
 .crm-suggestion{border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-pill)!important;background:var(--ad-cyan-soft)!important;color:#276d83!important}
+
+/* GROWTH learning workspace and ALFA opportunity subcomponents share the same surface language. */
+.learning-command-center,.learning-hero,.learning-stat-card,.learning-missions-section,.learning-builder,.learning-history,
+.learning-mission-card,.learning-mission-form,.learning-step-editor,.learning-gauge-card,.learning-history-row,
+.learning-draft-preview,.learning-live-deadline,.learning-mission-step,.learning-mission-result,.learning-end-preview,
+.learning-empty-state,.learning-preview-grid,.learning-preview-steps,.learning-rejection-reason{
+  color:var(--ad-ink)!important;
+  border-color:var(--ad-border)!important;
+  border-radius:var(--ad-radius-md)!important;
+  background:linear-gradient(145deg,#fff,#edf4f7)!important;
+  box-shadow:var(--ad-shadow-sm),inset 0 1px #fff!important;
+}
+.learning-hero p,.learning-muted,.learning-mission-meta,.learning-live-deadline,.learning-stat-card small,
+.learning-mission-result small,.learning-gauge-label,.learning-gauge-dates,.learning-form-message{
+  color:var(--ad-muted)!important;
+}
+.learning-eyebrow,.learning-live-label{color:var(--ad-cyan-strong)!important}
+.learning-stat-value,.learning-orb-value,.learning-countdown{color:var(--ad-cyan-strong)!important;text-shadow:none!important}
+.learning-stat-card b,.learning-section-head,.learning-mission-card-head h3,.learning-step-info strong{color:var(--ad-ink)!important}
+.learning-mission-card:before{background:linear-gradient(180deg,var(--ad-cyan),var(--ad-gold))!important}
+.learning-live-deadline{background:var(--ad-surface-soft)!important;border-color:var(--ad-border)!important}
+.learning-orb{background:linear-gradient(145deg,#e1f4f8,#fff)!important;border-color:var(--ad-border-strong)!important;box-shadow:var(--ad-shadow-sm)!important}
+.learning-hourglass,.learning-progress-orb{color:var(--ad-cyan-strong)!important}
+.learning-history-row{border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-sm)!important}
+.learning-step-list,.learning-mission-step-list{background:transparent!important}
+.learning-step-editor,.learning-mission-step{border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-sm)!important}
+button.learning-save-button,button.learning-add-step,button.learning-preview-button,button.learning-step-action{
+  min-height:42px;border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;
+  color:#18323b!important;background:linear-gradient(112deg,#dce8ec,#fff 40%,#c7e4eb 75%,#e8ddc8)!important;box-shadow:var(--ad-shadow-sm)!important;
+}
+button.learning-step-remove{border:1px solid rgba(184,73,73,.25)!important;border-radius:var(--ad-radius-sm)!important;background:var(--ad-danger-soft)!important;color:var(--ad-danger)!important}
+.learning-rejection-input,.learning-field input,.learning-field select,.learning-field textarea{
+  min-height:var(--ad-control-height);border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important;
+}
+.alfa-opportunity-metric,.alfa-opportunity-stage-card,.alfa-opportunity-funnel,.alfa-opportunity-queue,.alfa-opportunity-list,
+.alfa-module-record,.alfa-module-note{
+  border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-md)!important;
+  background:linear-gradient(145deg,#fff,#edf4f7)!important;color:var(--ad-ink)!important;box-shadow:var(--ad-shadow-sm)!important;
+}
+.alfa-opportunity-metric strong,.alfa-opportunity-stage-card strong,.alfa-module-record>b{color:var(--ad-ink)!important}
+.alfa-opportunity-metric small,.alfa-opportunity-stage-card small,.alfa-module-record>span,.alfa-module-record small{color:var(--ad-muted)!important}
+.alfa-opportunity-list-head input{min-height:var(--ad-control-height);border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important}
+.alfa-module-card{border-color:var(--ad-border-strong)!important;border-radius:var(--ad-radius-md)!important;box-shadow:var(--ad-shadow-sm)!important}
+.alfa-account-card{border-color:var(--ad-border-strong)!important;border-radius:var(--ad-radius-md)!important}
