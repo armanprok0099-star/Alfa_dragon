@@ -160,10 +160,11 @@ function renderOperationPreview(intent, validation) {
   };
   showJson("operation-preview-json", data);
   $("operation-preview").hidden = false;
-  $("read-data").hidden = !(op.mode === "read" || op.mode === "analysis");
+  const rootAllowed = bootstrap?.ready === true && bootstrap.modules.some(item => item.module_key === op.root && item.parent_key === null && item.is_enabled);
+  $("read-data").hidden = !(op.mode === "read" || op.mode === "analysis") || !rootAllowed;
   $("read-data").disabled = false;
   $("read-data").textContent = op.mode === "analysis" ? "خواندن داده‌های مجاز برای تحلیل" : "خواندن داده‌های مجاز";
-  setStatus("عملیات انتخاب شد؛ پیش از هر اقدام داده‌ای، جزئیات آن را بررسی کن.", "success");
+  setStatus(bootstrap?.ready === true ? "عملیات انتخاب شد؛ داده فقط با مجوز نشست خوانده می‌شود." : "طبقه‌بندی محلی انجام شد؛ برای خواندن داده باید نشست معتبر داشته باشی.", "success");
 }
 
 async function readAuthorizedData() {
@@ -238,10 +239,11 @@ $("run-local").addEventListener("click", () => {
   const request = requestInput.value.trim();
   if (!request) { setStatus("درخواست خالی است.", "warning"); return; }
   if (!modelReady) { setStatus("ابتدا مدل محلی را دانلود و آماده کن.", "warning"); return; }
-  if (!bootstrap || bootstrap.ready !== true) { setStatus("رجیستری معتبر و آماده نیست؛ اجرای عملیات متوقف شد.", "warning"); return; }
   const root = moduleSelect.value;
-  const allowedRoot = bootstrap.modules.some(item => item.module_key === root && item.parent_key === null && item.is_enabled);
-  if (!allowedRoot) { setStatus("این ماژول برای نشست فعلی مجاز نیست.", "warning"); return; }
+  if (bootstrap?.ready === true) {
+    const allowedRoot = bootstrap.modules.some(item => item.module_key === root && item.parent_key === null && item.is_enabled);
+    if (!allowedRoot) { setStatus("این ماژول برای نشست فعلی مجاز نیست.", "warning"); return; }
+  }
   lastRequest = request;
   pendingClassify = true;
   $("run-local").disabled = true;
