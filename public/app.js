@@ -433,7 +433,7 @@ function showRootChoices() {
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
   actions.append(missions,alerts);
   grid.append(actions);
-  mountEmbeddedAssistant(grid, { moduleKey: "smart", title: "دستیار هوشمند داشبورد", modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
+  mountEmbeddedAssistant(grid, { moduleKey: state.accessProfile === "taj_operator" ? "taj" : "smart", title: "دستیار هوشمند داشبورد", modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
 function renderBootstrapDiagnostics(checks) {
