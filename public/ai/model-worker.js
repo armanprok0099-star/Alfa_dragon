@@ -1,6 +1,7 @@
 import { env, pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 
 const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
+// Local response flow revision: backend-specific quantization plus Persian summaries.
 const MODEL_DTYPE_WEBGPU = "q4f16";
 const MODEL_DTYPE_WASM = "q4";
 let generator = null;
