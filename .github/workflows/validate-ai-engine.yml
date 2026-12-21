@@ -32,5 +32,8 @@ jobs:
           node --check public/ai/engine.js
           node --check public/ai/model-worker.js
           node --check public/ai/embedded.js
+          node --input-type=module --check < public/app.js
       - name: Run bounded-operation and privacy tests
         run: node scripts/validate_ai.mjs
+      - name: Validate integrated PWA shell
+        run: python scripts/validate_pwa.py
