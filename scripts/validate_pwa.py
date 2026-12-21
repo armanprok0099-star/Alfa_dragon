@@ -69,12 +69,12 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v52' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v53' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-5",
+    "./design-system.css?v=ad-design-system-20261221-6",
     "./app.js?v=unified-local-artwork-20261221-5",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
@@ -94,7 +94,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=ad-design-system-20261221-5" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=ad-design-system-20261221-6" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -120,3 +120,28 @@ for selector in (".alfa-profile-dialog", ".alfa-opportunity-dialog", ".mission-h
 
 for selector in (".learning-stat-card", ".learning-mission-card", ".alfa-opportunity-stage-card", ".alfa-module-record"):
     assert selector in design_system, f"Unified workspace styling is missing: {selector}"
+
+def get_design_token(name):
+    for line in design_system.splitlines():
+        if line.strip().startswith(name + ":"):
+            return line.split(":", 1)[1].split(";", 1)[0].strip()
+    raise AssertionError(f"Missing design token: {name}")
+
+def channel_value(value):
+    value = int(value, 16) / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+def relative_luminance(color):
+    values = [channel_value(color[i:i+2]) for i in (1, 3, 5)]
+    return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2]
+
+def contrast_ratio(foreground, background):
+    first = relative_luminance(foreground)
+    second = relative_luminance(background)
+    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+
+assert contrast_ratio(get_design_token("--ad-ink"), "#ffffff") >= 4.5, "Primary text contrast is below WCAG AA"
+assert contrast_ratio(get_design_token("--ad-muted"), get_design_token("--ad-surface-soft")) >= 4.5, "Muted text contrast is below WCAG AA"
+assert contrast_ratio(get_design_token("--ad-cyan-strong"), get_design_token("--ad-cyan-soft")) >= 4.5, "Accent text contrast is below WCAG AA"
+assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint-soft")) >= 4.5, "Success text contrast is below WCAG AA"
+assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
