@@ -35,6 +35,8 @@ assert.ok(engine.includes('action: "read"'));
 assert.ok(engine.includes("workflow.source_tables"));
 assert.ok(engine.includes("confirm_final_write") === false, "AI page must not implement an unreviewed write path");
 assert.ok(embedded.includes("mountEmbeddedAssistant"));
+assert.ok(embedded.includes("window.confirm"), "Model load must require user approval before a possible re-download");
+assert.ok(embedded.includes("requestId"), "Embedded model responses must be scoped to the active request");
 assert.ok(embedded.includes("allowedTables.includes(table)"));
 assert.ok(embedded.includes("limit: 25"));
 assert.ok(embedded.includes("پیش‌نویس"));
