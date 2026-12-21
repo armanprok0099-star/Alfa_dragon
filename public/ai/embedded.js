@@ -4,6 +4,8 @@ let worker = null;
 let workerReady = false;
 let activeView = null;
 let pendingRequest = null;
+let activeRequest = null;
+let requestSequence = 0;
 
 function getWorker() {
   if (worker) return worker;
@@ -29,14 +31,17 @@ function getWorker() {
         classify(task.view, task.request);
       }
     } else if (message.type === "classified") {
-      view.run.disabled = false;
-      const validation = validateModelIntent(message.intent, view.rootKey);
-      if (!validation.valid || !view.operations.some(item => item.id === validation.operation?.id)) {
-        view.status.textContent = (validation.reason || "عملیات خارج از محدوده این بخش است.") + " هیچ داده‌ای اجرا نشد.";
+      const task = activeRequest;
+      if (!task || message.requestId !== task.id || task.view !== activeView) return;
+      const responseView = task.view;
+      responseView.run.disabled = false;
+      const validation = validateModelIntent(message.intent, responseView.rootKey);
+      if (!validation.valid || !responseView.operations.some(item => item.id === validation.operation?.id)) {
+        responseView.status.textContent = (validation.reason || "عملیات خارج از محدوده این بخش است.") + " هیچ داده‌ای اجرا نشد.";
         return;
       }
-      view.currentIntent = validation;
-      view.result.replaceChildren();
+      responseView.currentIntent = validation;
+      responseView.result.replaceChildren();
       const summary = document.createElement("div");
       summary.className = "embedded-ai-operation";
       const title = document.createElement("strong");
@@ -51,7 +56,7 @@ function getWorker() {
         clarification.textContent = "ابهام: " + validation.clarification;
         summary.append(clarification);
       }
-      view.result.append(summary);
+      responseView.result.append(summary);
       const op = validation.operation;
       if (op.mode === "read" || op.mode === "analysis") {
         const read = document.createElement("button");
@@ -59,18 +64,23 @@ function getWorker() {
         read.className = "primary embedded-ai-read";
         read.textContent = op.mode === "analysis" ? "خواندن داده‌های مجاز برای تحلیل" : "خواندن داده‌های مجاز";
         read.addEventListener("click", () => readAuthorizedData(view));
-        view.result.append(read);
+        responseView.result.append(read);
       } else {
         const note = document.createElement("p");
         note.className = "embedded-ai-note";
         note.textContent = "این عملیات فقط پیش‌نویس است؛ از این مسیر هیچ ثبت یا تغییری در پایگاه داده انجام نمی‌شود.";
-        view.result.append(note);
+        responseView.result.append(note);
       }
-      view.status.textContent = "عملیات متناسب با این بخش تشخیص داده شد؛ برای خواندن اطلاعات، دکمه مربوط را جداگانه بزن.";
+      responseView.status.textContent = "عملیات متناسب با این بخش تشخیص داده شد؛ برای خواندن اطلاعات، دکمه مربوط را جداگانه بزن.";
     } else if (message.type === "error") {
-      view.run.disabled = false;
+      const task = activeRequest;
+      if (message.requestId && (!task || message.requestId !== task.id || task.view !== activeView)) return;
+      const errorView = task?.view === activeView ? task.view : (pendingRequest?.view === activeView ? pendingRequest.view : activeView);
+      if (!errorView) return;
+      errorView.run.disabled = false;
       pendingRequest = null;
-      view.status.textContent = "خطای مدل محلی: " + (message.message || "خطای نامشخص");
+      activeRequest = null;
+      errorView.status.textContent = "خطای مدل محلی: " + (message.message || "خطای نامشخص");
     } else if (message.type === "unloaded") {
       workerReady = false;
       view.status.textContent = "مدل از RAM آزاد شده؛ فایل‌های ذخیره‌شده در حافظه مرورگر باقی هستند.";
@@ -84,6 +94,8 @@ function getWorker() {
 }
 
 function classify(view, request) {
+  const requestId = ++requestSequence;
+  activeRequest = { id: requestId, view };
   view.currentIntent = null;
   view.result.replaceChildren();
   view.run.disabled = true;
@@ -91,6 +103,7 @@ function classify(view, request) {
   getWorker().postMessage({ type: "classify", payload: {
     moduleKey: view.rootKey,
     request,
+    requestId,
     operations: view.operations
   }});
 }
@@ -200,6 +213,8 @@ export function mountEmbeddedAssistant(container, {
   section.append(heading, input, shortcuts, controls, status, result);
   container.append(section);
   const view = { rootKey, moduleKey, operations: scoped, modules, workflows, bootstrap, session, accessProfile, api, input, run, backend, status, result, currentIntent: null };
+  pendingRequest = null;
+  activeRequest = null;
   activeView = view;
   function startRequest(request) {
     if (!request) { status.textContent = "ابتدا درخواست را بنویس."; return; }
