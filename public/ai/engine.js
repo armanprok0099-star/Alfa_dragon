@@ -199,11 +199,11 @@ async function readAuthorizedData() {
       const rows = terms.length
         ? result.rows.filter(row => terms.some(term => extractSearchText(row).includes(term)))
         : result.rows;
-      return { table: result.table, total_count_visible_to_user: result.total_count, returned: rows.length, rows: rows.slice(0, 15) };
+      return { table: result.table, scope: "نمونه محدود از حداکثر ۲۵ ردیف قابل مشاهده؛ نبود نتیجه در این نمونه به معنی نبود رکورد در کل پایگاه داده نیست.", total_count_visible_to_user: result.total_count, returned: rows.length, rows: rows.slice(0, 15) };
     });
     showJson("data-results-json", safeResults);
     $("data-results").hidden = false;
-    setStatus("خواندن زنده انجام شد. فقط ردیف‌های قابل مشاهده برای نشست کاربر دریافت شدند؛ هیچ داده‌ای تغییر نکرد.", "success");
+    setStatus("نمونه خواندن زنده دریافت شد؛ حداکثر ۲۵ ردیف بررسی شده و نتیجه منفی، نبود رکورد در کل پایگاه داده را ثابت نمی‌کند. هیچ داده‌ای تغییر نکرد.", "success");
   } catch (error) {
     setStatus("خواندن داده ناموفق بود: " + error.message, "warning");
   } finally {
@@ -311,6 +311,8 @@ $("unload-model").addEventListener("click", () => {
   $("run-local").disabled = true;
   $("model-status").textContent = "مدل از حافظه اجرایی آزاد شد؛ وزن‌های cache شده حذف نشدند.";
 });
+
+worker.addEventListener("error", event => { modelReady = false; $("load-model").disabled = false; $("run-local").disabled = true; setStatus("بارگذاری Worker مدل ناموفق بود: " + (event.message || "خطای ماژول یا مرورگر"), "warning"); });
 
 worker.addEventListener("message", event => {
   const message = event.data || {};
