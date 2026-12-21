@@ -19,6 +19,9 @@ function getWorker() {
       const p = message.progress || {};
       const percent = Number.isFinite(p.progress) ? Math.round(p.progress <= 1 ? p.progress * 100 : p.progress) + "%" : "";
       view.status.textContent = [p.status, p.file, percent].filter(Boolean).join(" · ") || "در حال دریافت فایل‌های مدل از حافظه مرورگر…";
+    } else if (message.type === "fallback-confirm") {
+      const approved = window.confirm(message.message || "برای دانلود نسخه جایگزین Q4 تأیید می‌دهی؟");
+      getWorker().postMessage({ type: "fallback-approval", approved });
     } else if (message.type === "status") {
       view.status.textContent = message.message || "مدل در حال آماده‌سازی است.";
     } else if (message.type === "backend") {
