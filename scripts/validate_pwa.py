@@ -2,6 +2,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 import json
 import re
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
@@ -71,4 +72,11 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=ad-design-system-20261221-1" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=ad-design-system-20261221-2" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+
+for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
+    asset = PUBLIC / "assets" / f"{key}.svg"
+    ET.parse(asset)
+    svg_text = asset.read_text(encoding="utf-8")
+    assert not re.search(r'(?:href|xlink:href)=["\\']https?://', svg_text), f"Remote SVG resource is not allowed: {asset.name}"
+    assert f'"./assets/{key}.svg"' in sw, f"Service worker offline shell is missing module artwork: {key}"
