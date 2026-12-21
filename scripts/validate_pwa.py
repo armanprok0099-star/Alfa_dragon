@@ -11,8 +11,17 @@ class AssetParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.assets = []
+        self.buttons = []
+        self.forms = []
+        self.inputs = []
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "button" and attrs.get("id"):
+            self.buttons.append(attrs["id"])
+        if tag == "form" and attrs.get("id"):
+            self.forms.append(attrs["id"])
+        if tag in ("input", "select", "textarea") and attrs.get("id"):
+            self.inputs.append(attrs["id"])
         if tag == "script" and attrs.get("src"):
             self.assets.append(attrs["src"])
         if tag == "link" and attrs.get("href"):
@@ -38,6 +47,13 @@ assert "alfazeus161@gmail.com" not in app, "Legacy owner email must not remain i
 assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
+for control_id in parser.buttons:
+    assert f'$(" {control_id} ")' not in app, f"Unexpected malformed control reference: {control_id}"
+    assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
+for form_id in parser.forms:
+    assert f'$("{form_id}").addEventListener("submit"' in app, f"Static form is missing a submit handler: {form_id}"
+for input_id in parser.inputs:
+    assert f'$("{input_id}")' in app, f"Static input is not wired to application logic: {input_id}"
 assert "function runQuickCommand" in app
 assert "alfa-dragon-api" in app
 assert "sb_publishable_" in app
