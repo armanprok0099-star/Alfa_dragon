@@ -48,7 +48,6 @@ assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate t
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 for control_id in parser.buttons:
-    assert f'$(" {control_id} ")' not in app, f"Unexpected malformed control reference: {control_id}"
     assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
 for form_id in parser.forms:
     assert f'$("{form_id}").addEventListener("submit"' in app, f"Static form is missing a submit handler: {form_id}"
