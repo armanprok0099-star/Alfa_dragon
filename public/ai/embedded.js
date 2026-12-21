@@ -58,6 +58,20 @@ function getWorker() {
       }
       responseView.result.append(summary);
       const op = validation.operation;
+      if (op.mode === "draft") {
+        const draft = document.createElement("details");
+        draft.className = "embedded-ai-draft-preview";
+        const draftTitle = document.createElement("summary");
+        draftTitle.textContent = "پیش‌نمایش فیلدهای استخراج‌شده";
+        const draftBody = document.createElement("pre");
+        draftBody.textContent = JSON.stringify(validation.fields, null, 2);
+        draft.append(draftTitle, draftBody);
+        responseView.result.append(draft);
+        const safety = document.createElement("p");
+        safety.className = "embedded-ai-note";
+        safety.textContent = "این فقط پیش‌نویس است؛ هیچ چیزی در پایگاه داده ثبت یا ویرایش نمی‌شود.";
+        responseView.result.append(safety);
+      }
       if (op.mode === "read" || op.mode === "analysis") {
         const read = document.createElement("button");
         read.type = "button";
