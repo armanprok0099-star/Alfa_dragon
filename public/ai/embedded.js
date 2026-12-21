@@ -1,4 +1,4 @@
-// Local response flow: operation routing, RLS-bound reads, and Persian summaries stay on-device.
+// Local response flow: operation routing, RLS-bound reads, Persian summaries, and safe draft previews stay on-device.
 import { getOperationsForModule, validateModelIntent } from "./operations.js";
 
 let worker = null;
