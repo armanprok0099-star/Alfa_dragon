@@ -33,6 +33,7 @@ async function loadModel() {
         send("backend", { backend: "webgpu" });
       } catch (gpuError) {
         generator = null;
+        await requestFallbackApproval();
         env.cacheKey = "alfa-dragon-local-model-qwen25-05b-wasm";
         send("status", { message: "شتاب‌دهی WebGPU در دسترس نبود؛ نسخه سازگار Q4 برای WASM/CPU آماده می‌شود…" });
       }
@@ -48,6 +49,21 @@ async function loadModel() {
   } finally {
     loading = false;
   }
+}
+
+async function requestFallbackApproval() {
+  const approved = await new Promise(resolve => {
+    const handler = event => {
+      if (event.data?.type !== "fallback-approval") return;
+      self.removeEventListener("message", handler);
+      resolve(event.data.approved === true);
+    };
+    self.addEventListener("message", handler);
+    send("fallback-confirm", {
+      message: "راه‌اندازی WebGPU موفق نشد. برای ادامه باید نسخه Q4 مخصوص WASM/CPU جداگانه دریافت شود و ممکن است چندصد مگابایت اینترنت مصرف کند. اجازه دانلود نسخه جایگزین را می‌دهی؟"
+    });
+  });
+  if (!approved) throw new Error("دانلود نسخه جایگزین WASM/CPU تأیید نشد؛ هیچ دانلود جایگزینی انجام نشد.");
 }
 
 function scheduleUnload() {
