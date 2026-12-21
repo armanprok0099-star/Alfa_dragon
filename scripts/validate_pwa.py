@@ -54,4 +54,7 @@ for asset in (
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
 assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
-assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"\nassert "resetPasswordForEmail" in app, "Supabase password recovery request is missing"\nassert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is missing"\nassert "updateUser({password})" in app, "Password update handler is missing"
+assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
+assert "resetPasswordForEmail" in app, "Supabase password recovery request is missing"
+assert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is missing"
+assert "updateUser({password})" in app, "Password update handler is missing"
