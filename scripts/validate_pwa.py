@@ -43,15 +43,15 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v45' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v46' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./app.js?v=mission-device-20261221-3",
+    "./app.js?v=password-recovery-20261221-1",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
 assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
-assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
+assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"\nassert "resetPasswordForEmail" in app, "Supabase password recovery request is missing"\nassert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is missing"\nassert "updateUser({password})" in app, "Password update handler is missing"
