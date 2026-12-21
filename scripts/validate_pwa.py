@@ -69,12 +69,12 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v51' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v52' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-4",
+    "./design-system.css?v=ad-design-system-20261221-5",
     "./app.js?v=unified-local-artwork-20261221-5",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
@@ -94,7 +94,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=ad-design-system-20261221-4" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=ad-design-system-20261221-5" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -117,3 +117,6 @@ assert manifest.get("background_color") == "#f5f8fa", "PWA background color must
 
 for selector in (".alfa-profile-dialog", ".alfa-opportunity-dialog", ".mission-hub-dialog", ".history-edit-panel", ".crm-history-item"):
     assert selector in design_system, f"Unified dialog/CRM styling is missing: {selector}"
+
+for selector in (".learning-stat-card", ".learning-mission-card", ".alfa-opportunity-stage-card", ".alfa-module-record"):
+    assert selector in design_system, f"Unified workspace styling is missing: {selector}"
