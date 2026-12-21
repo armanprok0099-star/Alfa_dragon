@@ -140,7 +140,13 @@ async function api(body) {
   if (sessionError) throw new Error(sessionError.message);
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("نشست معتبر پیدا نشد؛ دوباره وارد شو.");
-  const { data, error } = await supabase.functions.invoke(API_FUNCTION, { body });
+  const { data, error } = await supabase.functions.invoke(API_FUNCTION, {
+    body,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_PUBLISHABLE_KEY
+    }
+  });
   if (error) throw new Error(error.message || "خطا در ارتباط با API");
   if (data?.error) {
     const err = new Error(data.error);
