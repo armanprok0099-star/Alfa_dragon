@@ -2957,7 +2957,7 @@ $("owner-password-login-button").addEventListener("click", async () => {
   if(!password){message.textContent="رمز اختصاصی را وارد کن.";input.focus();return;}
   button.disabled=true; message.textContent="در حال بررسی رمز…";
   try{
-    const {data,error}=await supabase.auth.signInWithPassword({email:"alfazeus161@gmail.com",password});
+    const {data,error}=await supabase.auth.signInWithPassword({email:"armanprok0099@gmail.com",password});
     if(error)throw error;
     input.value=""; message.textContent="";
     showApp(data.session);
