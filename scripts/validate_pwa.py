@@ -46,19 +46,26 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v46' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v47' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-1",
-    "./app.js?v=mission-device-20261221-3",
+    "./design-system.css?v=ad-design-system-20261221-2",
+    "./app.js?v=unified-local-artwork-20261221-4",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
 assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
 assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
+
+for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", "./assets/smart.svg", "./assets/crm.svg", "./assets/history.svg", "./assets/newvisit.svg", "./assets/products.svg", "./assets/sales.svg", "./assets/missions.svg", "./assets/reports.svg", "./assets/accounts.svg", "./assets/opportunities.svg", "./assets/requirements.svg", "./assets/evidence.svg", "./assets/suppliers.svg", "./assets/quotes.svg", "./assets/proposals.svg", "./assets/followups.svg", "./assets/analytics.svg", "./assets/health.svg", "./assets/fitness.svg", "./assets/routine.svg", "./assets/finance.svg", "./assets/learning.svg", "./assets/habits.svg", "./assets/overview.svg", "./assets/cross_analysis.svg", "./assets/risks.svg", "./assets/priorities.svg", "./assets/default.svg",):
+    assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
+
+app_module_art = app[app.index("const MODULE_PHOTOS = {"):app.index("\n};", app.index("const MODULE_PHOTOS = {"))]
+assert all(f'"./assets/{key}.svg"' in app_module_art for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default")), "Every module must use bundled local artwork"
+assert "https://" not in app_module_art, "Remote module artwork URL must not be used"
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
