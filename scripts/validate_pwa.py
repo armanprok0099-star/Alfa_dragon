@@ -78,5 +78,5 @@ for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "pro
     asset = PUBLIC / "assets" / f"{key}.svg"
     ET.parse(asset)
     svg_text = asset.read_text(encoding="utf-8")
-    assert not re.search(r'(?:href|xlink:href)=["\\']https?://', svg_text), f"Remote SVG resource is not allowed: {asset.name}"
+    assert "http://" not in svg_text and "https://" not in svg_text, f"Remote SVG resource is not allowed: {asset.name}"
     assert f'"./assets/{key}.svg"' in sw, f"Service worker offline shell is missing module artwork: {key}"
