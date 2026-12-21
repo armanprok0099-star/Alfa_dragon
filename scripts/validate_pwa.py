@@ -22,7 +22,10 @@ assert index.is_file(), "public/index.html is missing"
 parser = AssetParser()
 parser.feed(index.read_text(encoding="utf-8"))
 for asset in parser.assets:
-    if asset.startswith("/") and not (PUBLIC / asset.lstrip("/")).is_file():
+    if asset.startswith(("http://", "https://", "data:")):
+        continue
+    local_asset = asset.split("?", 1)[0].removeprefix("./").lstrip("/")
+    if not (PUBLIC / local_asset).is_file():
         raise SystemExit(f"Missing PWA asset: {asset}")
 
 app = (PUBLIC / "app.js").read_text(encoding="utf-8")
@@ -43,11 +46,12 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v45' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v46' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
+    "./design-system.css?v=ad-design-system-20261221-1",
     "./app.js?v=mission-device-20261221-3",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
@@ -55,3 +59,9 @@ for asset in (
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
 assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
 assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
+
+design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
+for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
+    assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
+assert "./design-system.css?v=ad-design-system-20261221-1" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
