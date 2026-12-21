@@ -44,6 +44,7 @@ assert.ok(worker.includes("Qwen2.5-0.5B-Instruct"));
 assert.ok(worker.includes('dtype: MODEL_DTYPE'));
 assert.ok(worker.includes('const MODEL_DTYPE_WEBGPU = "q4f16"'));
 assert.ok(worker.includes('const MODEL_DTYPE_WASM = "q4"'));
+assert.ok(worker.includes('env.cacheKey = "alfa-dragon-local-model-qwen25-05b-q4f16-v2"'));
 assert.ok(worker.includes("async function summarize"));
 assert.ok(worker.includes('type === "summarize"'));
 assert.ok(embedded.includes('message.type === "summarized"'));
