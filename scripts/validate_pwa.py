@@ -29,7 +29,7 @@ app = (PUBLIC / "app.js").read_text(encoding="utf-8")
 embedded = (PUBLIC / "ai" / "embedded.js").read_text(encoding="utf-8")
 worker = (PUBLIC / "ai" / "model-worker.js").read_text(encoding="utf-8")
 assert "quick-command-form" in index.read_text(encoding="utf-8")
-assert "./ai/embedded.css?v=embedded-ai-20261221-5" in index.read_text(encoding="utf-8")
+assert "./ai/embedded.css?v=embedded-ai-20261221-6" in index.read_text(encoding="utf-8")
 assert "ai-workspace-launch" not in index.read_text(encoding="utf-8")
 assert "function runQuickCommand" in app
 assert "alfa-dragon-api" in app
@@ -54,13 +54,13 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v53-ai-response' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v54-ai-response' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./ai/embedded.css?v=embedded-ai-20261221-5",
-    "./app.js?v=embedded-ai-20261221-5",
+    "./ai/embedded.css?v=embedded-ai-20261221-6",
+    "./app.js?v=embedded-ai-20261221-6",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
