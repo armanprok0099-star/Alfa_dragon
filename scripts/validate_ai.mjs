@@ -35,6 +35,7 @@ assert.ok(engine.includes("workflow.source_tables"));
 assert.ok(engine.includes("confirm_final_write") === false, "AI page must not implement an unreviewed write path");
 assert.ok(worker.includes("Qwen2.5-0.5B-Instruct"));
 assert.ok(worker.includes('dtype: MODEL_DTYPE'));
+assert.ok(worker.includes('const MODEL_DTYPE = "q4"'));
 assert.ok(worker.includes('device: "webgpu"'));
 assert.ok(worker.includes('send("unloaded"'));
 assert.ok(!/service_role|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY/i.test(engine + worker));
