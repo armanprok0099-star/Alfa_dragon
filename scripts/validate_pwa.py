@@ -47,12 +47,12 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v47' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v48' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-2",
+    "./design-system.css?v=ad-design-system-20261221-3",
     "./app.js?v=unified-local-artwork-20261221-4",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
@@ -82,3 +82,9 @@ for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "pro
         for value in element.attrib.values():
             assert not value.startswith(("http://", "https://")), f"Remote SVG resource is not allowed: {asset.name}"
     assert f'"./assets/{key}.svg"' in sw, f"Service worker offline shell is missing module artwork: {key}"
+
+login_art = PUBLIC / "assets" / "login-future.svg"
+login_root = ET.parse(login_art).getroot()
+assert login_root.tag.endswith("svg"), "Login artwork is not a valid SVG"
+assert '"./assets/login-future.svg"' in sw, "Service worker offline shell is missing login artwork"
+assert 'url("./assets/login-future.svg")' in design_system, "Future login artwork is not wired into the design system"
