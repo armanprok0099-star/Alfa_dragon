@@ -4,6 +4,7 @@ const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct";
 const MODEL_DTYPE_WEBGPU = "q4f16";
 const MODEL_DTYPE_WASM = "q4";
 let generator = null;
+let activeDtype = null;
 let loading = false;
 let lastUsedAt = Date.now();
 let unloadTimer = null;
@@ -27,6 +28,7 @@ async function loadModel() {
         generator = await pipeline("text-generation", MODEL_ID, {
           dtype: MODEL_DTYPE_WEBGPU, device: "webgpu", progress_callback
         });
+        activeDtype = MODEL_DTYPE_WEBGPU;
         send("backend", { backend: "webgpu" });
       } catch (gpuError) {
         generator = null;
@@ -38,9 +40,10 @@ async function loadModel() {
       generator = await pipeline("text-generation", MODEL_ID, {
         dtype: MODEL_DTYPE_WASM, device: "wasm", progress_callback
       });
+      activeDtype = MODEL_DTYPE_WASM;
       send("backend", { backend: "wasm" });
     }
-    send("ready", { modelId: MODEL_ID, dtype: (typeof navigator !== "undefined" && navigator.gpu) ? MODEL_DTYPE_WEBGPU : MODEL_DTYPE_WASM });
+    send("ready", { modelId: MODEL_ID, dtype: activeDtype });
   } finally {
     loading = false;
   }
@@ -51,6 +54,7 @@ function scheduleUnload() {
   unloadTimer = setTimeout(() => {
     if (Date.now() - lastUsedAt >= 5 * 60 * 1000) {
       generator = null;
+      activeDtype = null;
       send("unloaded", { reason: "idle" });
     }
   }, 5 * 60 * 1000);
@@ -149,6 +153,7 @@ self.addEventListener("message", async (event) => {
     } else if (type === "unload") {
       clearTimeout(unloadTimer);
       generator = null;
+      activeDtype = null;
       send("unloaded", { reason: "manual" });
     }
   } catch (error) {
