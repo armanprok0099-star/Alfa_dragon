@@ -166,7 +166,7 @@ function renderOperationPreview(intent, validation) {
 }
 
 async function readAuthorizedData() {
-  if (!currentIntent || !bootstrap) return;
+  if (!currentIntent || !bootstrap || bootstrap.ready !== true) { setStatus("رجیستری معتبر نیست؛ خواندن داده متوقف شد.", "warning"); return; }
   const op = currentIntent.operation;
   const workflow = bootstrap.workflows.find(item => item.module_key === op.module_key && item.is_enabled);
   if (!workflow) {
@@ -237,7 +237,7 @@ $("run-local").addEventListener("click", () => {
   const request = requestInput.value.trim();
   if (!request) { setStatus("درخواست خالی است.", "warning"); return; }
   if (!modelReady) { setStatus("ابتدا مدل محلی را دانلود و آماده کن.", "warning"); return; }
-  if (!bootstrap) { setStatus("رجیستری و دسترسی ماژول هنوز تأیید نشده است.", "warning"); return; }
+  if (!bootstrap || bootstrap.ready !== true) { setStatus("رجیستری معتبر و آماده نیست؛ اجرای عملیات متوقف شد.", "warning"); return; }
   const root = moduleSelect.value;
   const allowedRoot = bootstrap.modules.some(item => item.module_key === root && item.parent_key === null && item.is_enabled);
   if (!allowedRoot) { setStatus("این ماژول برای نشست فعلی مجاز نیست.", "warning"); return; }
@@ -316,7 +316,7 @@ worker.addEventListener("message", event => {
   const message = event.data || {};
   if (message.type === "progress") {
     const p = message.progress || {};
-    const percent = Number.isFinite(p.progress) ? Math.round(p.progress) + "%" : "";
+    const percent = Number.isFinite(p.progress) ? Math.round(p.progress <= 1 ? p.progress * 100 : p.progress) + "%" : "";
     $("model-progress").textContent = [p.status, p.file, percent].filter(Boolean).join(" · ") || "در حال دریافت فایل‌های مدل…";
   } else if (message.type === "status") {
     $("model-status").textContent = message.message || "";
