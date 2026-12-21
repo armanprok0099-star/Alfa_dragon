@@ -31,5 +31,6 @@ jobs:
           node --check public/ai/operations.js
           node --check public/ai/engine.js
           node --check public/ai/model-worker.js
+          node --check public/ai/embedded.js
       - name: Run bounded-operation and privacy tests
         run: node scripts/validate_ai.mjs
