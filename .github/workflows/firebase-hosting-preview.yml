@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/alfa-intelligence-engine
+      - fix/alfa-ai-response-flow
     paths:
       - 'public/**'
       - 'firebase.json'
