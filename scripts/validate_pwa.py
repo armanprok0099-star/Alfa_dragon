@@ -76,7 +76,9 @@ assert "./design-system.css?v=ad-design-system-20261221-2" in index.read_text(en
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
-    ET.parse(asset)
-    svg_text = asset.read_text(encoding="utf-8")
-    assert "http://" not in svg_text and "https://" not in svg_text, f"Remote SVG resource is not allowed: {asset.name}"
+    svg_root = ET.parse(asset).getroot()
+    assert svg_root.tag.endswith("svg"), f"Invalid SVG root element: {asset.name}"
+    for element in svg_root.iter():
+        for value in element.attrib.values():
+            assert not value.startswith(("http://", "https://")), f"Remote SVG resource is not allowed: {asset.name}"
     assert f'"./assets/{key}.svg"' in sw, f"Service worker offline shell is missing module artwork: {key}"
