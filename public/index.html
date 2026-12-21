@@ -35,11 +35,25 @@
         <label for="owner-password-login">رمز اختصاصی</label>
         <input id="owner-password-login" type="password" autocomplete="current-password" placeholder="رمز ورود" minlength="12">
         <button id="owner-password-login-button" class="ghost" type="button">ورود با رمز اختصاصی</button>
+        <button id="forgot-owner-password" class="ghost" type="button">فراموشی رمز اختصاصی؟</button>
         <p id="password-login-message" class="message" role="status" aria-live="polite"></p>
         <p id="login-message" class="message" role="status" aria-live="polite"></p>
         <small class="footnote">ثبت‌نام عمومی غیرفعال است. فقط ایمیل حساب تأییدشده و موجود اجازه ورود دارد. لینک ورود یک‌بارمصرف است.</small>
       </form>
     </section>
+      <section id="password-recovery-view" class="login-card hidden" aria-labelledby="password-recovery-title">
+        <div class="card-kicker">SUPABASE SECURE RECOVERY</div>
+        <h2 id="password-recovery-title">بازیابی رمز اختصاصی</h2>
+        <p class="muted">لینک امن Supabase را از ایمیل باز کرده‌ای. رمز جدید را ثبت کن؛ این رمز در حساب مرکزی Supabase ذخیره می‌شود.</p>
+        <form id="password-recovery-form" class="security-password-form">
+          <label for="recovery-password">رمز اختصاصی جدید</label>
+          <input id="recovery-password" type="password" autocomplete="new-password" minlength="12" required placeholder="حداقل ۱۲ نویسه">
+          <label for="recovery-password-confirm">تکرار رمز جدید</label>
+          <input id="recovery-password-confirm" type="password" autocomplete="new-password" minlength="12" required placeholder="تکرار رمز">
+          <button class="primary" type="submit">ثبت رمز جدید</button>
+          <p id="password-recovery-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
     <section id="app-view" class="hidden">
       <details class="security-settings">
         <summary>تنظیم ورود با رمز اختصاصی</summary>
@@ -74,7 +88,7 @@
     <div id="global-message" class="global-message" role="status"></div>
   </main>
   <footer><span>ALFA DRAGON</span><span>PRIVATE • AUTHENTICATED • CONTROLLED</span></footer>
-  <script type="module" src="./app.js?v=mission-device-20261221-3"></script>
+  <script type="module" src="./app.js?v=password-recovery-20261221-1"></script>
   <script src="./products-mobile.js?v=alfa-full-release-20261220-1" defer></script>
 </body>
 </html>
