@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v48";
+const CACHE = "alfa-dragon-shell-v49";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
