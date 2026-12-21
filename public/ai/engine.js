@@ -4,7 +4,7 @@ import { MODULES, OPERATIONS, getOperationsForModule, validateModelIntent } from
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
-const MODEL_ESTIMATE_BYTES = 600 * 1024 * 1024;
+const MODEL_ESTIMATE_BYTES = 700 * 1024 * 1024;
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -152,6 +152,7 @@ function renderOperationPreview(intent, validation) {
     module_key: op.module_key,
     mode: op.mode,
     confidence: validation.confidence,
+    extracted_fields: validation.fields,
     search_terms: validation.searchTerms,
     clarification: validation.clarification,
     request: lastRequest,
