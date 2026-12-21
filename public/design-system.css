@@ -234,3 +234,53 @@ footer{color:var(--ad-muted)!important;border-color:var(--ad-border)!important}
 .login-layout::before{content:"";position:absolute;inset:-18px;z-index:-1;border-radius:var(--ad-radius-xl);background:url("./assets/login-future.svg") center/cover no-repeat;opacity:.28;pointer-events:none}
 .welcome-row{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--ad-radius-lg)}
 .welcome-row::after{content:"";position:absolute;left:0;top:-24px;bottom:-24px;width:min(34%,300px);z-index:-1;background:url("./assets/alfa.svg") center/contain no-repeat;opacity:.15;pointer-events:none}
+
+/* Unified overlay, dialog, history editor and CRM sub-surfaces. */
+.alfa-profile-overlay,.alfa-opportunity-overlay,.mission-hub-overlay{
+  background:rgba(27,45,54,.42)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(120%)!important;
+  backdrop-filter:blur(14px) saturate(120%)!important;
+}
+.alfa-profile-dialog,.alfa-opportunity-dialog,.mission-hub-dialog,.mission-completion-dialog{
+  color:var(--ad-ink)!important;
+  border:1px solid var(--ad-border-strong)!important;
+  border-radius:var(--ad-radius-xl)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(237,245,248,.98))!important;
+  box-shadow:var(--ad-shadow-lg),inset 0 1px #fff!important;
+}
+.alfa-profile-hero,.mission-hub-head{border-color:var(--ad-border)!important}
+.alfa-profile-identity p,.alfa-opportunity-dialog-head p,.mission-hub-muted,.mission-hub-description,.mission-hub-meta,
+.alfa-profile-fact small,.alfa-opportunity-card small{color:var(--ad-muted)!important}
+.alfa-profile-fact,.mission-hub-card,.alfa-opportunity-dialog .alfa-profile-facts{
+  border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important;
+}
+.alfa-profile-close,.mission-hub-close,.alfa-opportunity-dialog .ghost{
+  border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;
+  background:linear-gradient(145deg,#fff,#edf4f7)!important;color:var(--ad-ink)!important;
+}
+.alfa-profile-section{border-color:var(--ad-border)!important}
+.alfa-opportunity-stage-pill,.alfa-opportunity-probability,.mission-hub-module{
+  background:var(--ad-cyan-soft)!important;color:#276d83!important;border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-pill)!important;
+}
+.mission-hub-head h2,.alfa-opportunity-dialog-head h3,.alfa-profile-identity h3,.mission-hub-card-head strong{color:var(--ad-ink)!important}
+.mission-hub-summary span{background:var(--ad-surface-soft)!important;border:1px solid var(--ad-border)!important;color:var(--ad-ink-soft)!important}
+.mission-hub-status{background:var(--ad-surface-soft)!important;color:var(--ad-ink-soft)!important;border-radius:var(--ad-radius-xs)!important}
+.mission-hub-status.is-overdue{background:var(--ad-danger-soft)!important;color:var(--ad-danger)!important}
+.mission-hub-complete{border-color:var(--ad-border-strong)!important;color:var(--ad-ink)!important}
+.mission-completion-field{color:var(--ad-ink-soft)!important}
+.mission-completion-field select,.mission-completion-field textarea{
+  border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;
+  background:#fff!important;color:var(--ad-ink)!important;
+}
+.history-edit-panel{
+  border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-md)!important;
+  background:linear-gradient(145deg,#fff,#f0f6f8)!important;color:var(--ad-ink)!important;box-shadow:var(--ad-shadow-sm)!important;
+}
+.history-edit-preview{border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-sm)!important;background:var(--ad-surface-soft)!important;color:var(--ad-ink-soft)!important}
+.crm-history-item,.crm-live-meta span{
+  border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important;
+}
+.crm-history-filters select,.crm-boundary-grid input,.crm-boundary-grid select{
+  min-height:var(--ad-control-height);border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important;
+}
+.crm-suggestion{border:1px solid var(--ad-border)!important;border-radius:var(--ad-radius-pill)!important;background:var(--ad-cyan-soft)!important;color:#276d83!important}
