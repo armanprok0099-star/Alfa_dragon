@@ -30,6 +30,11 @@ for asset in parser.assets:
         raise SystemExit(f"Missing PWA asset: {asset}")
 
 app = (PUBLIC / "app.js").read_text(encoding="utf-8")
+edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
+assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
+assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
+assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
+assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 assert "function runQuickCommand" in app
 assert "alfa-dragon-api" in app
