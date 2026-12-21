@@ -14,7 +14,7 @@ async function loadModel() {
   if (loading) throw new Error("بارگذاری مدل در حال انجام است.");
   loading = true;
   env.useBrowserCache = true;
-  env.cacheKey = "alfa-dragon-local-model-qwen25-05b-q4f16-v1";
+  env.cacheKey = "alfa-dragon-local-model-qwen25-05b-q4-v1";
   env.allowRemoteModels = true;
   const progress_callback = (event) => {
     if (event && typeof event === "object") send("progress", { progress: event });
