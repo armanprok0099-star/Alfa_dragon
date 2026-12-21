@@ -1883,3 +1883,9 @@ h1 em{color:var(--champagne)}
 .security-settings summary { cursor: pointer; font-weight: 700; }
 .security-password-form { display: grid; gap: 10px; max-width: 460px; margin-top: 14px; }
 .security-password-form input { width: 100%; }
+
+/* ALFA AI workspace entry */
+.welcome-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.ai-workspace-launch{display:inline-flex;align-items:center;gap:10px;padding:11px 16px;border:1px solid #9fcbd3;border-radius:14px;background:linear-gradient(110deg,#c9f1f5,#d9e8ef 55%,#f0e2bd);color:#12333c;text-decoration:none;font-weight:750;box-shadow:0 8px 22px #24495b12;white-space:nowrap}
+.ai-workspace-launch:focus-visible{outline:3px solid #37b9d4;outline-offset:3px}
+@media(max-width:640px){.welcome-actions{width:100%;justify-content:space-between}.ai-workspace-launch{flex:1;justify-content:center}}
