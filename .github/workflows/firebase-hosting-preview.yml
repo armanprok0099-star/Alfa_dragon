@@ -4,12 +4,22 @@ on:
   push:
     branches:
       - feature/alfa-intelligence-engine
+      - fix/alfa-ai-response-flow
     paths:
       - 'public/**'
       - 'firebase.json'
       - '.firebaserc'
       - '.github/workflows/firebase-hosting-preview.yml'
   workflow_dispatch:
+
+  pull_request:
+    branches:
+      - feature/alfa-intelligence-engine
+    paths:
+      - 'public/**'
+      - 'firebase.json'
+      - '.firebaserc'
+      - '.github/workflows/firebase-hosting-preview.yml'
 
 permissions:
   contents: read

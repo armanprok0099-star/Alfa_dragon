@@ -2,13 +2,13 @@ name: Validate ALFA AI Engine
 
 on:
   push:
-    branches: [feature/alfa-intelligence-engine]
+    branches: [feature/alfa-intelligence-engine, fix/alfa-ai-response-flow]
     paths:
       - "public/ai/**"
       - "scripts/validate_ai.mjs"
       - ".github/workflows/validate-ai-engine.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feature/alfa-intelligence-engine]
     paths:
       - "public/ai/**"
       - "scripts/validate_ai.mjs"

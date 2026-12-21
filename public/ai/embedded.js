@@ -40,7 +40,7 @@ function getWorker() {
         responseView.status.textContent = (validation.reason || "عملیات خارج از محدوده این بخش است.") + " هیچ داده‌ای اجرا نشد.";
         return;
       }
-      responseView.currentIntent = validation;
+      responseView.currentIntent = { ...validation, originalRequest: task.request };
       responseView.result.replaceChildren();
       const summary = document.createElement("div");
       summary.className = "embedded-ai-operation";
@@ -72,6 +72,18 @@ function getWorker() {
         responseView.result.append(note);
       }
       responseView.status.textContent = "عملیات متناسب با این بخش تشخیص داده شد؛ برای خواندن اطلاعات، دکمه مربوط را جداگانه بزن.";
+    } else if (message.type === "summarized") {
+      const task = activeRequest;
+      if (!task || message.requestId !== task.id || task.view !== activeView) return;
+      const answer = document.createElement("section");
+      answer.className = "embedded-ai-answer";
+      const heading = document.createElement("strong");
+      heading.textContent = "پاسخ دستیار";
+      const body = document.createElement("p");
+      body.textContent = message.text || "پاسخی تولید نشد.";
+      answer.append(heading, body);
+      task.view.result.prepend(answer);
+      task.view.status.textContent = "تحلیل فارسی بر اساس داده‌های مجاز انجام شد؛ هیچ داده‌ای تغییر نکرد.";
     } else if (message.type === "error") {
       const task = activeRequest;
       if (message.requestId && (!task || message.requestId !== task.id || task.view !== activeView)) return;
@@ -152,11 +164,25 @@ async function readAuthorizedData(view) {
       const rows = terms.length ? result.rows.filter(row => terms.some(term => JSON.stringify(row).toLocaleLowerCase("fa").includes(term))) : result.rows;
       return { table: result.table, scope: "نمونه حداکثر ۲۵ ردیفی؛ نبود نتیجه در این نمونه به معنی نبود رکورد در کل پایگاه داده نیست.", visible_total: result.total_count, returned: rows.length, rows: rows.slice(0,15) };
     });
+    const details = document.createElement("details");
+    details.className = "embedded-ai-data-details";
+    const summary = document.createElement("summary");
+    summary.textContent = "نمایش جزئیات داده‌های خوانده‌شده";
     const output = document.createElement("pre");
     output.className = "embedded-ai-data";
     output.textContent = JSON.stringify(safe, null, 2);
-    view.result.append(output);
-    view.status.textContent = "خواندن داده انجام شد؛ هیچ اطلاعاتی تغییر نکرد.";
+    details.append(summary, output);
+    view.result.append(details);
+    view.status.textContent = "داده‌های مجاز خوانده شد؛ در حال تهیه پاسخ فارسی روی همین دستگاه…";
+    const task = activeRequest;
+    if (!task || task.view !== view) throw new Error("درخواست فعال برای ساخت پاسخ پیدا نشد.");
+    getWorker().postMessage({ type: "summarize", payload: {
+      moduleKey: view.rootKey,
+      request: intent.originalRequest || "",
+      operationTitle: op.title,
+      results: safe,
+      requestId: task.id
+    }});
   } catch (error) {
     view.status.textContent = "خواندن داده ناموفق بود: " + error.message;
   } finally {
