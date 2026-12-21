@@ -1,11 +1,11 @@
-const CACHE = "alfa-dragon-shell-v47";
+const CACHE = "alfa-dragon-shell-v48";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
   "./styles.css?v=alfa-full-release-20261220-1",
   "./products-mobile.css?v=alfa-full-release-20261220-1",
   "./visual-system.css?v=pearl-light-20261221-1",
-  "./design-system.css?v=ad-design-system-20261221-2",
+  "./design-system.css?v=ad-design-system-20261221-3",
   "./app.js?v=unified-local-artwork-20261221-4",
   "./assets/taj.svg",
   "./assets/alfa.svg",
@@ -38,6 +38,7 @@ const VERSIONED_SHELL = [
   "./assets/risks.svg",
   "./assets/priorities.svg",
   "./assets/default.svg",
+  "./assets/login-future.svg",
   "./products-mobile.js?v=alfa-full-release-20261220-1",
   "./manifest.webmanifest",
   "./icon.svg"
