@@ -47,7 +47,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v48' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v49' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
@@ -88,3 +88,7 @@ login_root = ET.parse(login_art).getroot()
 assert login_root.tag.endswith("svg"), "Login artwork is not a valid SVG"
 assert '"./assets/login-future.svg"' in sw, "Service worker offline shell is missing login artwork"
 assert 'url("./assets/login-future.svg")' in design_system, "Future login artwork is not wired into the design system"
+
+manifest = json.loads((PUBLIC / "manifest.webmanifest").read_text(encoding="utf-8"))
+assert manifest.get("theme_color") == "#f5f8fa", "PWA theme color must match the unified pearl shell"
+assert manifest.get("background_color") == "#f5f8fa", "PWA background color must match the unified pearl shell"
