@@ -72,7 +72,7 @@ assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v56-alfa-dragon-release-20261222-3' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v57-alfa-dragon-release-20261222-3' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-dragon-release-20261222-3",
     "./products-mobile.css?v=alfa-dragon-release-20261222-3",
