@@ -65,6 +65,9 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
+assert "'wasm-unsafe-eval'" in headers, "CSP must permit the local WASM model runtime"
+assert "https://huggingface.co" in headers and "https://cdn-lfs.huggingface.co" in headers, "CSP must permit model weight downloads"
+assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker blobs"
 
 print("PWA static integrity checks passed.")
 
