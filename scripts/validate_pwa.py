@@ -72,15 +72,15 @@ assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v55-ai' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v56-alfa-dragon-release-20261222-2' in sw, "Service worker cache version was not bumped"
 for asset in (
-    "./styles.css?v=alfa-full-release-20261220-1",
-    "./products-mobile.css?v=alfa-full-release-20261220-1",
-    "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-6",
-    "./app.js?v=alfa-ai-integrated-20261222-1",
-    "./ai/embedded.css?v=alfa-ai-embedded-20261222-1",
-    "./products-mobile.js?v=alfa-full-release-20261220-1",
+    "./styles.css?v=alfa-dragon-release-20261222-2",
+    "./products-mobile.css?v=alfa-dragon-release-20261222-2",
+    "./visual-system.css?v=alfa-dragon-release-20261222-2",
+    "./design-system.css?v=alfa-dragon-release-20261222-2",
+    "./app.js?v=alfa-dragon-release-20261222-2",
+    "./ai/embedded.css?v=alfa-dragon-release-20261222-2",
+    "./products-mobile.js?v=alfa-dragon-release-20261222-2",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -108,7 +108,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=ad-design-system-20261221-6" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-release-20261222-2" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -168,8 +168,8 @@ ai_operations = (PUBLIC / "ai" / "operations.js").read_text(encoding="utf-8")
 assert 'from "./ai/embedded.js"' in app, "Main dashboard must import the embedded local AI"
 assert "mountEmbeddedAssistant(grid" in app, "Dashboard root must mount the local assistant"
 assert "mountEmbeddedAssistant(content" in app, "Module workspaces must mount the local assistant"
-assert "./ai/embedded.css?v=alfa-ai-embedded-20261222-1" in index.read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v55-ai' in sw
+assert "./ai/embedded.css?v=alfa-dragon-release-20261222-2" in index.read_text(encoding="utf-8")
+assert 'alfa-dragon-shell-v56-alfa-dragon-release-20261222-2' in sw
 for asset in ("./ai/embedded.js", "./ai/embedded.css", "./ai/model-worker.js", "./ai/operations.js", "./ai/engine.js", "./ai/engine.css", "./ai/index.html"):
     assert f'"{asset}"' in sw, f"Service worker must precache {asset}"
 assert "Qwen2.5-0.5B-Instruct" in ai_worker
