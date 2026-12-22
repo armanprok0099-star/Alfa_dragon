@@ -1883,3 +1883,9 @@ h1 em{color:var(--champagne)}
 .security-settings summary { cursor: pointer; font-weight: 700; }
 .security-password-form { display: grid; gap: 10px; max-width: 460px; margin-top: 14px; }
 .security-password-form input { width: 100%; }
+
+
+/* ALFA AI workspace entry */
+.welcome-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.welcome-actions .session-chip{white-space:nowrap}
+@media(max-width:640px){.welcome-actions{width:100%;justify-content:flex-start}}
