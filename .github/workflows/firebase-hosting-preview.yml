@@ -5,6 +5,7 @@ on:
     branches:
       - feature/dragon-pwa-no-cloudflare
       - fix/edge-function-auth-headers
+      - feature/alfa-intelligence-engine-main-sync
     paths:
       - 'public/**'
       - 'firebase.json'
