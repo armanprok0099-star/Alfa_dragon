@@ -42,8 +42,8 @@ app = (PUBLIC / "app.js").read_text(encoding="utf-8")
 edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
 assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
 assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
-assert 'email:"armanprok0099@gmail.com"' in app, "Dedicated-password login must use the current project owner account"
-assert "alfazeus161@gmail.com" not in app, "Legacy owner email must not remain in the frontend"
+assert 'email:"alfazeus161@gmail.com"' in app, "Dedicated-password login must use the confirmed project owner account"
+assert "armanprok0099@gmail.com" not in app, "Legacy owner email must not remain in the frontend"
 assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
@@ -69,13 +69,13 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v53' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v54' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
     "./design-system.css?v=ad-design-system-20261221-6",
-    "./app.js?v=unified-local-artwork-20261221-5",
+    "./app.js?v=route-guard-20261222-1",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
