@@ -2853,19 +2853,19 @@ function organizeModuleWorkspace(content,module,workflow) {
   content.replaceChildren();
   if(back)content.append(back);
   const titleFor=(node,fallback)=>{
-    const heading=node.querySelector?.("h2,h3,h4,.data-table-head b,.data-table-head h3");
+    const heading=node.querySelector?.("h1,h2,h3,h4,h5,h6,legend,.card-kicker,.card-title,.data-table-head b,.data-table-head h3,strong,b");
     const text=heading?.textContent?.trim();
-    return text||fallback;
+    return text||node.getAttribute?.("aria-label")||fallback;
   };
-  const appendNested=(target,node,kind)=>{
-    if(kind==="records"||node.classList?.contains("operational-workspace")||node.hasAttribute?.("data-entry-table")||node.classList?.contains("crm-workspace")||node.classList?.contains("alfa-accounts-workspace")||node.classList?.contains("alfa-opportunities-workspace")||node.classList?.contains("alfa-additional-workspace")||node.classList?.contains("growth-learning-workspace")){
-      const details=make("details","workspace-subcategory");
-      const summary=make("summary","workspace-subcategory-trigger",titleFor(node,kind==="records"?"جدول سوابق":"بخش عملیاتی"));
-      const body=make("div","workspace-subcategory-body");
-      body.append(node);
-      details.append(summary,body);
-      target.append(details);
-    }else target.append(node);
+  const appendNested=(target,node,kind,index)=>{
+    const fallback=kind==="records"?"جدول سوابق":kind==="guide"?"راهنمای تخصصی":kind==="assistant"?"دستیار هوشمند":kind==="overview"?"نمای وضعیت":kind==="other"?"بخش تکمیلی":"بخش عملیاتی";
+    const details=make("details","workspace-subcategory");
+    const summary=make("summary","workspace-subcategory-trigger",titleFor(node,fallback));
+    const body=make("div","workspace-subcategory-body");
+    body.append(node);
+    details.open=kind==="overview"&&index===0;
+    details.append(summary,body);
+    target.append(details);
   };
   const addCategory=(key,label,items,open=false)=>{
     if(!items.length)return;
@@ -2874,7 +2874,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     const summary=make("summary","workspace-category-trigger");
     summary.append(make("b","",label),make("small","",new Intl.NumberFormat("fa-IR").format(items.length)+" بخش"));
     const body=make("div","workspace-category-body");
-    items.forEach(node=>appendNested(body,node,key));
+    items.forEach((node,index)=>appendNested(body,node,key,index));
     details.append(summary,body);
     content.append(details);
   };
