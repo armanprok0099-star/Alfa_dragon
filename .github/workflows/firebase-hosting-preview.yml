@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/dragon-pwa-no-cloudflare
+      - fix/edge-function-auth-headers
     paths:
       - 'public/**'
       - 'firebase.json'
