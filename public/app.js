@@ -2847,7 +2847,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
     else if(is(node,".data-table-card"))buckets.records.push(node);
     else if(is(node,".embedded-assistant,.embedded-assistant-shell,.ai-assistant-panel,[data-embedded-assistant]"))buckets.assistant.push(node);
-    else if(is(node,".crm-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
+    else if(is(node,".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
     else buckets.other.push(node);
   }
   content.replaceChildren();
