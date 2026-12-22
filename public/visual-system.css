@@ -776,3 +776,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #module-panel :where(button,summary){max-width:100%;overflow-wrap:anywhere}
 #module-panel :where(h1,h2,h3,h4,p,span,b,strong,label,small){overflow-wrap:anywhere}
 #module-panel :where(.data-table-card,.read-summary,.crm-workspace,.operational-workspace,.specialized-flow){min-width:0;max-width:100%}
+
+
+/* Expandable internal sections inside each specialized workspace */
+.workspace-internal-sections{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  min-width:0;
+  width:100%;
+}
+.workspace-internal-sections>.workspace-subcategory{
+  width:100%;
+  min-width:0;
+}
+.workspace-internal-sections>.workspace-subcategory:first-child[open]{
+  border-color:rgba(57,155,190,.42);
+}
+.workspace-subcategory-body>.crm-history-panel,
+.workspace-subcategory-body>.crm-area-panel,
+.workspace-subcategory-body>.crm-rows-panel,
+.workspace-subcategory-body>.taj-report-chart-grid,
+.workspace-subcategory-body>.alfa-module-card-grid{
+  margin-block:0;
+  min-width:0;
+  max-width:100%;
+}
