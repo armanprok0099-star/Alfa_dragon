@@ -2857,7 +2857,40 @@ function organizeModuleWorkspace(content,module,workflow) {
     const text=heading?.textContent?.trim();
     return text||node.getAttribute?.("aria-label")||fallback;
   };
+  const organizeWorkspaceInternals=(node,kind)=>{
+    if(node.dataset.workspaceSectionsReady==="true")return;
+    const kids=Array.from(node.children);
+    if(kids.length<2)return;
+    const header=[],sections=[];
+    let keptHeading=false,keptIntro=false;
+    for(const child of kids){
+      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head");
+      const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
+      const isIntro=!keptIntro&&child.matches?.("p.muted,.workspace-intro,.module-description");
+      if(isKicker||isHeading||isIntro){
+        header.push(child);
+        if(isHeading||isKicker)keptHeading=true;
+        if(isIntro)keptIntro=true;
+      }else sections.push(child);
+    }
+    if(!sections.length)return;
+    const internal=make("div","workspace-internal-sections");
+    sections.forEach((child,index)=>{
+      const details=make("details","workspace-subcategory");
+      const fallback=kind==="records"?"بخش سوابق":kind==="guide"?"بخش راهنما":kind==="assistant"?"ابزار دستیار":kind==="overview"?"شاخص و وضعیت":"بخش اجرایی";
+      const summary=make("summary","workspace-subcategory-trigger",titleFor(child,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1)));
+      const body=make("div","workspace-subcategory-body");
+      body.append(child);
+      details.open=index===0;
+      details.append(summary,body);
+      internal.append(details);
+    });
+    node.replaceChildren(...header,internal);
+    node.dataset.workspaceSectionsReady="true";
+  };
   const appendNested=(target,node,kind,index)=>{
+    const workspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,[data-entry-table]";
+    if(node.matches?.(workspaceSelector))organizeWorkspaceInternals(node,kind);
     const fallback=kind==="records"?"جدول سوابق":kind==="guide"?"راهنمای تخصصی":kind==="assistant"?"دستیار هوشمند":kind==="overview"?"نمای وضعیت":kind==="other"?"بخش تکمیلی":"بخش عملیاتی";
     const details=make("details","workspace-subcategory");
     const summary=make("summary","workspace-subcategory-trigger",titleFor(node,fallback));
