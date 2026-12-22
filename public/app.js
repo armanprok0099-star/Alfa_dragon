@@ -2818,6 +2818,65 @@ function renderSpecializedFlow(content, module, workflow) {
   content.append(section);
 }
 
+function organizeModuleWorkspace(content,module,workflow) {
+  const children=Array.from(content.children);
+  const back=children.find(node=>node.classList?.contains("orbit-back"));
+  const buckets={
+    overview:[],
+    operations:[],
+    records:[],
+    guide:[],
+    assistant:[],
+    other:[]
+  };
+  const is=(node,selector)=>node.matches?.(selector);
+  for(const node of children){
+    if(node===back)continue;
+    if(is(node,".specialized-flow"))buckets.guide.push(node);
+    else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
+    else if(is(node,".data-table-card"))buckets.records.push(node);
+    else if(is(node,".embedded-assistant,.embedded-assistant-shell,.ai-assistant-panel,[data-embedded-assistant]"))buckets.assistant.push(node);
+    else if(is(node,".crm-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
+    else buckets.other.push(node);
+  }
+  content.replaceChildren();
+  if(back)content.append(back);
+  const titleFor=(node,fallback)=>{
+    const heading=node.querySelector?.("h2,h3,h4,.data-table-head b,.data-table-head h3");
+    const text=heading?.textContent?.trim();
+    return text||fallback;
+  };
+  const appendNested=(target,node,kind)=>{
+    if(kind==="records"||node.classList?.contains("operational-workspace")||node.hasAttribute?.("data-entry-table")||node.classList?.contains("crm-workspace")||node.classList?.contains("alfa-accounts-workspace")||node.classList?.contains("alfa-opportunities-workspace")||node.classList?.contains("alfa-additional-workspace")||node.classList?.contains("growth-learning-workspace")){
+      const details=make("details","workspace-subcategory");
+      const summary=make("summary","workspace-subcategory-trigger",titleFor(node,kind==="records"?"جدول سوابق":"بخش عملیاتی"));
+      const body=make("div","workspace-subcategory-body");
+      body.append(node);
+      details.append(summary,body);
+      target.append(details);
+    }else target.append(node);
+  };
+  const addCategory=(key,label,items,open=false)=>{
+    if(!items.length)return;
+    const details=make("details","workspace-category workspace-category-"+key);
+    details.open=open;
+    const summary=make("summary","workspace-category-trigger");
+    summary.append(make("b","",label),make("small","",new Intl.NumberFormat("fa-IR").format(items.length)+" بخش"));
+    const body=make("div","workspace-category-body");
+    items.forEach(node=>appendNested(body,node,key));
+    details.append(summary,body);
+    content.append(details);
+  };
+  addCategory("overview","نمای کلی و وضعیت",buckets.overview,true);
+  addCategory("operations","ثبت و اجرای عملیات",buckets.operations,false);
+  addCategory("records","سوابق و منابع داده",buckets.records,false);
+  addCategory("guide","راهنمای گردش‌کار تخصصی",buckets.guide,false);
+  addCategory("assistant","دستیار و ابزارهای تکمیلی",buckets.assistant,false);
+  addCategory("other","سایر بخش‌ها",buckets.other,false);
+  content.dataset.workspaceModule=module.module_key;
+  content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+}
+
 async function openModule(module) {
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
@@ -2866,6 +2925,7 @@ async function openModule(module) {
   if (!sourceTables.length) {
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
     mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
+    organizeModuleWorkspace(content,module,workflow);
     return;
   }
   const requestId = ++state.requestId;
@@ -2948,6 +3008,7 @@ async function openModule(module) {
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
   mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
+  organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
