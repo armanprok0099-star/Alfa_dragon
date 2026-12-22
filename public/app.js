@@ -5,6 +5,20 @@ const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
 const PRODUCTION_AUTH_REDIRECT = "https://armanprok0099-star.github.io/Alfa_dragon/";
+const AUTH_REDIRECT_ORIGINS = new Set([
+  "https://armanprok0099-star.github.io",
+  "https://alfa-dragon.armanprok0099.workers.dev",
+  "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
+  "https://alfa-dragon.web.app",
+  "https://alfa-dragon.firebaseapp.com"
+]);
+function resolveAuthRedirectUrl() {
+  const current = new URL(window.location.href);
+  if (!AUTH_REDIRECT_ORIGINS.has(current.origin)) return PRODUCTION_AUTH_REDIRECT;
+  current.search = "";
+  current.hash = "";
+  return new URL("./", current).href;
+}
 const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
 const REGISTRY_CACHE_KEY = "alfa-dragon-registry-2026-12-20-r1";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -3015,7 +3029,7 @@ $("login-form").addEventListener("submit", async (event) => {
   try {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: PRODUCTION_AUTH_REDIRECT, shouldCreateUser: false }
+      options: { emailRedirectTo: resolveAuthRedirectUrl(), shouldCreateUser: false }
     });
     if (error) throw error;
     message.textContent = "لینک ورود به ایمیل ارسال شد. صندوق ورودی و پوشه هرزنامه را بررسی کن؛ لینک فقط برای حساب موجود است.";

@@ -84,8 +84,18 @@ for asset in (
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
-assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect is missing"
-assert 'emailRedirectTo: PRODUCTION_AUTH_REDIRECT' in app, "Magic links must return to the canonical production URL"
+assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect fallback is missing"
+assert 'const AUTH_REDIRECT_ORIGINS = new Set([' in app, "Auth callback origin allowlist is missing"
+assert 'emailRedirectTo: resolveAuthRedirectUrl()' in app, "Magic links must return to the validated current deployment origin"
+assert "return PRODUCTION_AUTH_REDIRECT;" in app, "Unknown origins must fall back to the canonical production URL"
+for auth_origin in (
+    "https://armanprok0099-star.github.io",
+    "https://alfa-dragon.armanprok0099.workers.dev",
+    "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
+    "https://alfa-dragon.web.app",
+    "https://alfa-dragon.firebaseapp.com",
+):
+    assert auth_origin in app, f"Auth callback origin is not allowlisted: {auth_origin}"
 
 for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", "./assets/smart.svg", "./assets/crm.svg", "./assets/history.svg", "./assets/newvisit.svg", "./assets/products.svg", "./assets/sales.svg", "./assets/missions.svg", "./assets/reports.svg", "./assets/accounts.svg", "./assets/opportunities.svg", "./assets/requirements.svg", "./assets/evidence.svg", "./assets/suppliers.svg", "./assets/quotes.svg", "./assets/proposals.svg", "./assets/followups.svg", "./assets/analytics.svg", "./assets/health.svg", "./assets/fitness.svg", "./assets/routine.svg", "./assets/finance.svg", "./assets/learning.svg", "./assets/habits.svg", "./assets/overview.svg", "./assets/cross_analysis.svg", "./assets/risks.svg", "./assets/priorities.svg", "./assets/default.svg",):
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
