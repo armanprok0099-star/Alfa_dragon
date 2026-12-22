@@ -169,7 +169,7 @@ assert 'from "./ai/embedded.js"' in app, "Main dashboard must import the embedde
 assert "mountEmbeddedAssistant(grid" in app, "Dashboard root must mount the local assistant"
 assert "mountEmbeddedAssistant(content" in app, "Module workspaces must mount the local assistant"
 assert "./ai/embedded.css?v=alfa-dragon-release-20261222-3" in index.read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v56-alfa-dragon-release-20261222-3' in sw
+assert 'alfa-dragon-shell-v57-alfa-dragon-release-20261222-3' in sw
 for asset in ("./ai/embedded.js", "./ai/embedded.css", "./ai/model-worker.js", "./ai/operations.js", "./ai/engine.js", "./ai/engine.css", "./ai/index.html"):
     assert f'"{asset}"' in sw, f"Service worker must precache {asset}"
 assert "Qwen2.5-0.5B-Instruct" in ai_worker
