@@ -267,8 +267,8 @@ async function runQuickCommand(raw) {
       const crm = state.modules.find(m => m.module_key === "taj.crm" && m.is_enabled);
       if (!crm) throw new Error("زیرپنل taj.crm در ساختار زنده پیدا نشد.");
       await openModule(crm);
-      if (action === "history") document.querySelector(".crm-history-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (action === "newvisit") document.querySelector(".crm-area-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (action === "history") revealWorkspaceTarget(document.querySelector(".crm-history-panel"),{behavior:"smooth",block:"start"});
+      if (action === "newvisit") revealWorkspaceTarget(document.querySelector(".crm-area-panel"),{behavior:"smooth",block:"start"});
       result.textContent = action === "history" ? "تاریخچه بازدید در CRM بارگذاری شد." : action === "newvisit" ? "فرم گزارش بازدید جدید در CRM باز شد." : "فضای CRM باز شد.";
       return;
     }
@@ -2618,7 +2618,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     primary.type="button";
     primary.addEventListener("click",()=>{
       const target=content.querySelector('[data-entry-table="'+entryTable+'"]')||content.querySelector('[data-table-name="'+entryTable+'"]');
-      if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("domain-cockpit-target");setTimeout(()=>target.classList.remove("domain-cockpit-target"),1300);}
+      if(target){revealWorkspaceTarget(target,{behavior:"smooth",block:"center"});target.classList.add("domain-cockpit-target");setTimeout(()=>target.classList.remove("domain-cockpit-target"),1300);}
       else showMessage("فرم عملیاتی این بخش به دلیل نبود سازمان یا داده مرجع در حالت ثبت فعال نیست.");
     });
     actions.append(primary);
@@ -2627,7 +2627,7 @@ function renderOperationalCockpit(content,module,workflow,results){
   source.type="button";
   source.addEventListener("click",()=>{
     const target=content.querySelector(".data-table-card");
-    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    if(target)revealWorkspaceTarget(target,{behavior:"smooth",block:"start"});
     else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
   });
   actions.append(source);
@@ -2759,7 +2759,7 @@ function renderSpecializedFlow(content, module, workflow) {
     jump.addEventListener("click",()=>{
       const target=stageTarget(stageDefinitions[activeStage]||{});
       if(!target)return;
-      target.scrollIntoView({behavior:"smooth",block:"center"});
+      revealWorkspaceTarget(target,{behavior:"smooth",block:"center"});
       target.classList.add("workflow-stage-target");
       setTimeout(()=>target.classList.remove("workflow-stage-target"),1500);
     });
@@ -2816,6 +2816,17 @@ function renderSpecializedFlow(content, module, workflow) {
     }
   }
   content.append(section);
+}
+
+function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}) {
+  if(!target)return false;
+  let parent=target.parentElement;
+  while(parent && parent!==document.body){
+    if(parent.tagName==="DETAILS")parent.open=true;
+    parent=parent.parentElement;
+  }
+  target.scrollIntoView(options);
+  return true;
 }
 
 function organizeModuleWorkspace(content,module,workflow) {
