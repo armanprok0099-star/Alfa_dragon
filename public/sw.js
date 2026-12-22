@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v56-alfa-dragon-release-20261222-3";
+const CACHE = "alfa-dragon-shell-v57-alfa-dragon-release-20261222-3";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
