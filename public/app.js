@@ -410,8 +410,15 @@ function moduleDashboardCard(module, kind="child") {
 function renderRoots() {
   showRootChoices();
 }
+function restoreModulePanelPlacement() {
+  const grid=$("root-grid"), panel=$("module-panel");
+  if(panel.parentElement===grid && grid.parentElement) grid.parentElement.insertBefore(panel,grid.nextSibling);
+  panel.classList.add("hidden");
+  grid.classList.remove("dashboard-inplace-workspace");
+}
 function showRootChoices() {
   const grid=$("root-grid");
+  restoreModulePanelPlacement();
   const roots=rootModules();
   const lockedRoots=state.accessProfile==="taj_operator"
     ? ["alfa","growth","smart"].map((key,index)=>({module_key:key,title:({alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[key],is_enabled:true,sort_order:index+2}))
@@ -508,6 +515,7 @@ function renderModules(module) {
   if(!children.length){openModule(module);return;}
 
   const grid=$("root-grid");
+  restoreModulePanelPlacement();
   grid.replaceChildren();
   grid.className="root-grid dashboard-card-grid dashboard-child-cards";
   grid.style.removeProperty("min-height");
@@ -2816,10 +2824,14 @@ async function openModule(module) {
     return;
   }
   document.querySelector(".command-dock")?.classList.add("hidden");
-  $("root-grid").classList.add("hidden");
-  $("app-view").classList.remove("dashboard-root-view");
-  $("module-panel").dataset.moduleKey = module.module_key;
-  $("module-panel").classList.remove("hidden");
+  const grid=$("root-grid"), panel=$("module-panel");
+  grid.replaceChildren();
+  grid.className="root-grid dashboard-inplace-workspace";
+  grid.classList.remove("hidden");
+  $("app-view").classList.add("dashboard-root-view");
+  grid.append(panel);
+  panel.dataset.moduleKey = module.module_key;
+  panel.classList.remove("hidden");
   const content = $("module-content");
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
