@@ -509,9 +509,25 @@ function renderModules(module) {
 
   children.forEach(child=>{
     const card=moduleDashboardCard(child,"child");
-    card.addEventListener("click",()=>{
-      const nested=state.modules.some(item=>item.parent_key===child.module_key&&item.is_enabled);
-      if(nested)renderModules(child);else openModule(child);
+    card.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      // Resolve the destination from the clicked card's immutable module key.
+      // This prevents a stale loop closure or overlapping navigation event from
+      // opening a neighboring submodule.
+      const clickedKey=event.currentTarget.dataset.moduleKey;
+      const selected=state.modules.find(item=>
+        item.module_key===clickedKey &&
+        item.parent_key===module.module_key &&
+        item.is_enabled
+      );
+      if(!selected){
+        showMessage("زیرماژول انتخاب‌شده در ساختار فعال پیدا نشد؛ فهرست را تازه‌سازی کن.");
+        return;
+      }
+      const nested=state.modules.some(item=>item.parent_key===selected.module_key&&item.is_enabled);
+      if(nested)renderModules(selected);
+      else openModule(selected).catch(error=>showMessage("باز کردن زیرماژول ناموفق بود: "+error.message));
     });
     grid.append(card);
   });
@@ -2807,8 +2823,9 @@ async function openModule(module) {
   });
   content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
-  if (!workflow) {
-    content.append(make("p", "message", "برای این زیرپنل Workflow فعال پیدا نشد."));
+  if (!workflow || workflow.module_key !== module.module_key) {
+    content.append(make("p", "message", "Workflow دقیق این زیرماژول پیدا نشد؛ برای جلوگیری از نمایش دادهٔ بخش دیگر، بارگذاری متوقف شد."));
+    showMessage("تطبیق کلید زیرماژول و Workflow ناموفق بود؛ هیچ عملیات نوشتنی اجرا نشد.");
     return;
   }
   applyModuleBackdrop(module, workflow);
