@@ -6,6 +6,7 @@ on:
       - feature/dragon-pwa-no-cloudflare
       - fix/edge-function-auth-headers
       - feature/alfa-intelligence-engine-main-sync
+      - feature/in-place-submodule-workspaces-20261222
     paths:
       - 'public/**'
       - 'firebase.json'
@@ -39,4 +40,4 @@ jobs:
         run: npm install --global firebase-tools@15.22.3
 
       - name: Deploy preview channel
-        run: firebase hosting:channel:deploy dragon-preview --expires 30d --project alfa-dragon --non-interactive
+        run: firebase hosting:channel:deploy dragon-preview-21b83ivn --expires 30d --project alfa-dragon --non-interactive
