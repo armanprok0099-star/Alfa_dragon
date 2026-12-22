@@ -1,0 +1,39 @@
+name: Validate ALFA AI Engine
+
+on:
+  push:
+    branches: [feature/alfa-intelligence-engine, fix/alfa-ai-response-flow]
+    paths:
+      - "public/ai/**"
+      - "scripts/validate_ai.mjs"
+      - ".github/workflows/validate-ai-engine.yml"
+  pull_request:
+    branches: [main, feature/alfa-intelligence-engine]
+    paths:
+      - "public/ai/**"
+      - "scripts/validate_ai.mjs"
+      - ".github/workflows/validate-ai-engine.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-ai-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check AI engine JavaScript syntax
+        run: |
+          node --check public/ai/operations.js
+          node --check public/ai/engine.js
+          node --check public/ai/model-worker.js
+          node --check public/ai/embedded.js
+          node --input-type=module --check < public/app.js
+      - name: Run bounded-operation and privacy tests
+        run: node scripts/validate_ai.mjs
+      - name: Validate integrated PWA shell
+        run: python scripts/validate_pwa.py
