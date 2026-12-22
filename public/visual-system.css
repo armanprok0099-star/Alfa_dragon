@@ -705,3 +705,74 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .workspace-category-body,.workspace-subcategory-body{padding:8px;gap:9px}
   .workspace-category-trigger small{font-size:11px}
 }
+
+
+/* Override legacy ID-specific dark workspace rules from styles.css */
+#app-view.dashboard-root-view{
+  color:#182f3d;
+  background:linear-gradient(145deg,#f9fcfe,#eaf2f7);
+}
+#app-view.dashboard-root-view::before{opacity:.12;filter:none}
+#module-panel{
+  color:#182f3d;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(235,243,248,.97));
+  border:1px solid rgba(91,132,153,.3);
+  box-shadow:0 18px 44px rgba(34,61,73,.12),inset 0 1px #fff;
+}
+#module-panel::before{display:none!important;background:none!important;opacity:0!important}
+#module-panel .panel-head,
+#module-panel .panel-head h2,
+#module-panel .panel-head .eyebrow,
+#module-panel .panel-head .muted,
+#module-panel .module-content,
+#module-panel .module-content h1,
+#module-panel .module-content h2,
+#module-panel .module-content h3,
+#module-panel .module-content h4,
+#module-panel .module-content p,
+#module-panel .module-content label,
+#module-panel .module-content small,
+#module-panel .module-content strong,
+#module-panel .module-content b{
+  color:#183448;
+}
+#module-panel .module-content{
+  background:transparent;
+  border-radius:14px;
+}
+#module-panel .read-summary,
+#module-panel .data-table-card{
+  color:#183448;
+  background:linear-gradient(145deg,#fff,#edf4f8);
+  border:1px solid rgba(91,132,153,.28);
+}
+#module-panel .read-summary b,
+#module-panel .data-table-head h3{color:#173e57}
+#module-panel .read-summary span,
+#module-panel .read-summary small,
+#module-panel .data-meta,
+#module-panel .muted{color:#536b7a}
+#module-panel .ghost{color:#183448;background:#f4f8fa;border:1px solid rgba(91,132,153,.32)}
+#module-panel .crm-workspace,
+#module-panel .operational-workspace,
+#module-panel .alfa-module-workspace{
+  color:#183448;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(238,245,249,.96));
+  border-color:rgba(91,132,153,.3);
+  box-shadow:0 10px 28px rgba(34,61,73,.08);
+  backdrop-filter:none;
+}
+#module-panel .crm-workspace :where(h1,h2,h3,h4,p,label,small,b,strong),
+#module-panel .operational-workspace :where(h1,h2,h3,h4,p,label,small,b,strong),
+#module-panel .alfa-module-workspace :where(h1,h2,h3,h4,p,label,small,b,strong){color:#183448}
+#module-panel :where(input,select,textarea){
+  color:#183448;
+  background:#fff;
+  border:1px solid rgba(91,132,153,.38);
+  max-width:100%;
+  min-width:0;
+}
+#module-panel :where(input,select,textarea)::placeholder{color:#71818c}
+#module-panel :where(button,summary){max-width:100%;overflow-wrap:anywhere}
+#module-panel :where(h1,h2,h3,h4,p,span,b,strong,label,small){overflow-wrap:anywhere}
+#module-panel :where(.data-table-card,.read-summary,.crm-workspace,.operational-workspace,.specialized-flow){min-width:0;max-width:100%}
