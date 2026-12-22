@@ -65,17 +65,21 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
+assert "'wasm-unsafe-eval'" in headers, "CSP must permit the local WASM model runtime"
+assert "https://huggingface.co" in headers and "https://cdn-lfs.huggingface.co" in headers, "CSP must permit model weight downloads"
+assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker blobs"
 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v54' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v55-ai' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-full-release-20261220-1",
     "./products-mobile.css?v=alfa-full-release-20261220-1",
     "./visual-system.css?v=pearl-light-20261221-1",
     "./design-system.css?v=ad-design-system-20261221-6",
-    "./app.js?v=route-guard-20261222-1",
+    "./app.js?v=alfa-ai-integrated-20261222-1",
+    "./ai/embedded.css?v=alfa-ai-embedded-20261222-1",
     "./products-mobile.js?v=alfa-full-release-20261220-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
@@ -145,3 +149,26 @@ assert contrast_ratio(get_design_token("--ad-muted"), get_design_token("--ad-sur
 assert contrast_ratio(get_design_token("--ad-cyan-strong"), get_design_token("--ad-cyan-soft")) >= 4.5, "Accent text contrast is below WCAG AA"
 assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint-soft")) >= 4.5, "Success text contrast is below WCAG AA"
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
+
+
+ai_embedded = (PUBLIC / "ai" / "embedded.js").read_text(encoding="utf-8")
+ai_worker = (PUBLIC / "ai" / "model-worker.js").read_text(encoding="utf-8")
+ai_engine = (PUBLIC / "ai" / "engine.js").read_text(encoding="utf-8")
+ai_operations = (PUBLIC / "ai" / "operations.js").read_text(encoding="utf-8")
+assert 'from "./ai/embedded.js"' in app, "Main dashboard must import the embedded local AI"
+assert "mountEmbeddedAssistant(grid" in app, "Dashboard root must mount the local assistant"
+assert "mountEmbeddedAssistant(content" in app, "Module workspaces must mount the local assistant"
+assert "./ai/embedded.css?v=alfa-ai-embedded-20261222-1" in index.read_text(encoding="utf-8")
+assert 'alfa-dragon-shell-v55-ai' in sw
+for asset in ("./ai/embedded.js", "./ai/embedded.css", "./ai/model-worker.js", "./ai/operations.js", "./ai/engine.js", "./ai/engine.css", "./ai/index.html"):
+    assert f'"{asset}"' in sw, f"Service worker must precache {asset}"
+assert "Qwen2.5-0.5B-Instruct" in ai_worker
+assert 'const MODEL_DTYPE_WEBGPU = "q4f16"' in ai_worker
+assert 'const MODEL_DTYPE_WASM = "q4"' in ai_worker
+assert "mountEmbeddedAssistant" in ai_embedded
+assert "allowedTables.includes(table)" in ai_embedded
+assert "limit: 25" in ai_embedded
+assert "workflow.source_tables" in ai_embedded or "source_tables" in ai_embedded
+assert "getOperationsForModule" in ai_operations
+assert "sb_publishable_" in ai_engine
+assert not re.search(r"service_role|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY", ai_worker + ai_embedded + ai_engine, re.I), "Private credential reference found in AI frontend"

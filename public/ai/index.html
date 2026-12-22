@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7fbfc"><title>ALFA DRAGON · AI Workspace</title>
+<link rel="stylesheet" href="./engine.css">
+</head>
+<body>
+<main>
+<header class="top">
+<div><small>ALFA DRAGON · FEATURE PREVIEW</small><h1>فضای هوشمند ALFA</h1><p class="muted">نسخهٔ آزمایشی مستقل · اجرای مدل محلی بدون ورود · خواندن داده با نشست کاربر</p></div>
+<a href="../index.html">بازگشت به برنامه اصلی</a>
+</header>
+
+<section class="panel">
+<h2>۱. مدل محلی روی دستگاه</h2>
+<p>مدل Qwen2.5-0.5B-Instruct با کوانتیزه‌سازی Q4F16؛ وزن‌ها پس از دریافت در Cache Storage مرورگر می‌مانند. مدل فقط هنگام تحلیل درخواست در RAM بارگذاری می‌شود.</p>
+<div class="model-meta">
+<span id="model-status">مدل هنوز دریافت نشده است.</span>
+<span id="model-backend">شتاب‌دهنده هنوز بررسی نشده است.</span>
+</div>
+<p id="storage-status" class="muted">ذخیره‌سازی پایدار هنوز بررسی نشده است.</p>
+<p id="model-progress" class="muted">حجم مورد انتظار فایل وزن اصلی حدود ۴۸۳ مگابایت است؛ برای فایل‌های جانبی و cache حداقل ۷۰۰ مگابایت فضای آزاد توصیه می‌شود.</p>
+<div class="actions">
+<button id="load-model" class="primary" type="button">دانلود و نگهداری مدل روی این دستگاه</button>
+<button id="unload-model" type="button">آزادسازی RAM مدل</button>
+</div>
+<p class="notice">دانلود فقط پس از فشردن دکمه انجام می‌شود. اتصال اینترنت برای دریافت اولیه لازم است. پس از cache شدن، بارگذاری‌های بعدی از حافظه مرورگر انجام می‌شوند؛ مرورگر همچنان می‌تواند cache را در شرایط کمبود فضا پاک کند.</p>
+</section>
+
+<section class="panel">
+<h2>۲. انتخاب ماژول و درخواست</h2>
+<p id="access-status" class="muted">در حال بررسی نشست کاربر…</p>
+<div class="grid">
+<div><label for="module">ماژول مقصد</label><select id="module">
+<option value="taj">TAJ</option><option value="alfa">ALFA</option><option value="growth">GROWTH</option><option value="smart">SMART</option>
+</select></div>
+<div><label for="evidence">فایل یا تصویر (اختیاری)</label><input id="evidence" type="file" accept="image/*,.pdf,.csv,.txt,.xlsx,.docx"></div>
+</div>
+<p id="file-info" class="muted">فایلی انتخاب نشده است.</p>
+<img id="image-preview" alt="پیش‌نمایش تصویر انتخاب‌شده" hidden>
+<div class="actions"><button id="clear-file" type="button">حذف انتخاب فایل</button></div>
+<label for="request">درخواست خود را بنویس</label>
+<textarea id="request" placeholder="مثلاً: سابقه بازدیدهای کافه‌های این محدوده را پیدا کن…"></textarea>
+<div class="actions">
+<button id="run-local" class="primary" type="button" disabled>تحلیل درخواست با مدل محلی</button>
+</div>
+</section>
+
+<section class="panel">
+<div class="top"><h2>۳. رجیستری عملیات مجاز</h2><span id="operation-count" class="muted"></span></div>
+<ol id="operation-list"></ol>
+</section>
+
+<section class="panel" id="operation-preview" hidden>
+<h2>۴. پیش‌نمایش عملیات تشخیص‌داده‌شده</h2>
+<pre id="operation-preview-json"></pre>
+<div class="actions">
+<button id="read-data" class="primary" type="button" hidden>خواندن داده‌های مجاز</button>
+</div>
+<p class="muted">مدل فقط شناسه عملیات را پیشنهاد می‌دهد. نام جدول و مجوز خواندن را رجیستری زنده تعیین می‌کند؛ مدل نمی‌تواند جدول یا مجوز بنویسد.</p>
+</section>
+
+<section class="panel" id="data-results" hidden>
+<h2>۵. نتیجه خواندن زنده از پایگاه داده</h2>
+<pre id="data-results-json"></pre>
+<p class="muted">نتایج فقط از API موجود، نشست کاربر و RLS دریافت شده‌اند. هیچ ثبت، ویرایش یا حذفی انجام نشده است.</p>
+</section>
+
+<section class="panel">
+<h2>۶. انتقال دستی تحلیل پیچیده به ChatGPT</h2>
+<p class="muted">این مسیر جای مدل محلی را نمی‌گیرد. فقط برای درخواست‌های پیچیده‌تر است و انتقال متن یا فایل خودکار انجام نمی‌شود.</p>
+<textarea id="prompt-output" readonly placeholder="متن درخواست پس از آماده‌سازی نمایش داده می‌شود."></textarea>
+<div class="actions"><button id="copy-prompt" type="button">کپی متن</button><button id="open-chatgpt" class="primary" type="button">باز کردن ChatGPT</button></div>
+<label for="chatgpt-result">پاسخ برگشتی ChatGPT</label>
+<textarea id="chatgpt-result" placeholder="در صورت استفاده از مسیر دستی، پاسخ را اینجا بچسبان…"></textarea>
+<div class="actions"><button id="save-response" type="button">نمایش پیش‌نویس</button><button id="clear-all" type="button">پاک‌کردن محتوای موقت</button></div>
+<pre id="response-preview" hidden></pre>
+</section>
+
+<p id="status" role="status" aria-live="polite">در حال آماده‌سازی…</p>
+<p class="notice"><strong>مرزهای اجرا:</strong> این نسخه فقط عملیات خواندنی را از مسیر API موجود اجرا می‌کند. عملیات نوشتن، از جمله ثبت بازدید، فقط پیش‌نویس می‌سازد و تا زمان تکمیل فرم تخصصی و تأیید نهایی به دیتابیس ارسال نمی‌شود. حذف و overwrite در دسترس نیست. هیچ تغییر schema، RLS یا Edge Function در این شاخه انجام نشده است.</p>
+</main>
+<script type="module" src="./engine.js"></script>
+</body></html>

@@ -1,4 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+import { mountEmbeddedAssistant } from "./ai/embedded.js";
 
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
@@ -440,6 +441,7 @@ function showRootChoices() {
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
   actions.append(missions,alerts);
   grid.append(actions);
+  mountEmbeddedAssistant(grid, { moduleKey: state.accessProfile === "taj_operator" ? "taj" : "smart", title: "دستیار هوشمند داشبورد", modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
 function renderBootstrapDiagnostics(checks) {
@@ -2837,6 +2839,7 @@ async function openModule(module) {
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
   if (!sourceTables.length) {
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
+    mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
     return;
   }
   const requestId = ++state.requestId;
@@ -2918,6 +2921,7 @@ async function openModule(module) {
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
+  mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
