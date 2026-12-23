@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v57-alfa-dragon-release-20261222-3";
+const CACHE = "alfa-dragon-shell-v58-no-local-model-20261223-1";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
@@ -6,7 +6,6 @@ const VERSIONED_SHELL = [
   "./products-mobile.css?v=alfa-dragon-release-20261222-3",
   "./visual-system.css?v=alfa-dragon-release-20261222-3",
   "./design-system.css?v=alfa-dragon-release-20261222-3",
-  "./ai/embedded.css?v=alfa-dragon-release-20261222-3",
   "./app.js?v=alfa-dragon-release-20261222-3",
   "./assets/taj.svg",
   "./assets/alfa.svg",
@@ -43,13 +42,6 @@ const VERSIONED_SHELL = [
   "./products-mobile.js?v=alfa-dragon-release-20261222-3",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./ai/index.html",
-  "./ai/engine.css",
-  "./ai/engine.js",
-  "./ai/operations.js",
-  "./ai/model-worker.js",
-  "./ai/embedded.js",
-  "./ai/embedded.css"
 ];
 
 self.addEventListener("install", (event) => {
