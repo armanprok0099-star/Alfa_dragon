@@ -6,11 +6,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ
 const API_FUNCTION = "alfa-dragon-api";
 const PRODUCTION_AUTH_REDIRECT = "https://armanprok0099-star.github.io/Alfa_dragon/";
 const AUTH_REDIRECT_ORIGINS = new Set([
-  "https://armanprok0099-star.github.io",
-  "https://alfa-dragon.armanprok0099.workers.dev",
-  "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
-  "https://alfa-dragon.web.app",
-  "https://alfa-dragon.firebaseapp.com"
+  "https://armanprok0099-star.github.io"
 ]);
 function resolveAuthRedirectUrl() {
   const current = new URL(window.location.href);
