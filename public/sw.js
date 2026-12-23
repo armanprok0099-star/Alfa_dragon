@@ -1,12 +1,12 @@
-const CACHE = "alfa-dragon-shell-v58-no-local-model-20261223-1";
+const CACHE = "alfa-dragon-shell-v59-password-recovery-20261224-1";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=alfa-dragon-release-20261222-3",
-  "./products-mobile.css?v=alfa-dragon-release-20261222-3",
-  "./visual-system.css?v=alfa-dragon-release-20261222-3",
-  "./design-system.css?v=alfa-dragon-release-20261222-3",
-  "./app.js?v=alfa-dragon-release-20261222-3",
+  "./styles.css?v=alfa-dragon-release-20261224-1",
+  "./products-mobile.css?v=alfa-dragon-release-20261224-1",
+  "./visual-system.css?v=alfa-dragon-release-20261224-1",
+  "./design-system.css?v=alfa-dragon-release-20261224-1",
+  "./app.js?v=alfa-dragon-release-20261224-1",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -39,7 +39,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-release-20261222-3",
+  "./products-mobile.js?v=alfa-dragon-release-20261224-1",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
