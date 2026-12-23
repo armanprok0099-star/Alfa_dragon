@@ -1,10 +1,23 @@
 # ALFA DRAGON — AI Engineering Handoff
-Version: 1.1 | Snapshot: 2026-12-09
+Version: 1.2 | Snapshot: 2026-12-24
 Repository: https://github.com/armanprok0099-star/Alfa_dragon
 Supabase project ref: lfzpyxfpktkpoemsivyj
-Production URL previously observed: https://alfa-dragon.armanprok0099.workers.dev (current deployment not independently verified)
+Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/ (GitHub Pages). The legacy Cloudflare Worker URL is not verified as disabled; this release candidate removes its application references but does not disable the external Worker.
 
 > Purpose: Give a new AI agent enough verified context to understand the system, preserve boundaries, inspect source, and execute work in the correct order. This is an engineering handoff, not a credential bundle or a guarantee that every planned feature is deployed.
+
+## Latest verified state — 2026-12-24
+
+- Supabase project status: `ACTIVE_HEALTHY`; PostgreSQL 17.
+- Live registry: 4 roots + 24 children; 28 enabled workflows (18 confirmation-gated, 10 read-only including the four root shells).
+- Live `alfa-dragon-api`: version 33, `verify_jwt=false` at gateway, with explicit bearer-token validation via `userDb.auth.getUser()` before any business operation.
+- Current release candidate: PR #27, Draft, on `feature/in-place-submodule-workspaces-20261222`; not merged or deployed to Production. Local Qwen runtime and its app references have been removed from this branch.
+- Password recovery is integrated in the release candidate: reset email, `PASSWORD_RECOVERY` callback, new password update, local sign-out and callback/session race guard.
+- Latest checked GitHub Actions on commit `078168c187b85b98a3a380336b4ced3be5b12005`: dashboard, PWA, demo and backend passed. Later documentation-only commits are being revalidated.
+- Separate Cloudflare Workers Build check failed for the legacy Worker. This is not a successful deployment; the repository change does not disable the external Worker.
+- Backup date 2026-12-23: operational events, logical database snapshot and storage archives all `verified`; Dropbox remote hashes registered for all three; daily health `complete`, no missing types. Isolated database restore remains untested.
+- Supabase security findings: no critical security findings; warnings remain for leaked-password protection disabled and email OTP expiry over one hour. Do not alter auth settings without a separate reviewed change.
+- Runtime acceptance remains open: authenticated desktop/Android tests, all 24 child workflows, TAJ operator isolation and a real isolated restore.
 
 ## 1. Mission and system boundaries
 ALFA DRAGON is an operational workspace with exactly four top-level areas:
@@ -13,14 +26,14 @@ ALFA DRAGON is an operational workspace with exactly four top-level areas:
 - GROWTH: health, fitness, routine, finance, learning, habits.
 - ANALYSIS (`smart`): read-only cross-module KPI, risk/opportunity analysis, prioritization and next-best-action across TAJ, ALFA and GROWTH.
 
-The canonical navigation/workflow registry is in Supabase tables public.dashboard_modules and public.dashboard_workflows. The approved registry contains 4 roots + 20 child modules (24 entries total). `alfa.analytics` remains a child of ALFA and is distinct from the cross-module ANALYSIS root.
+The canonical navigation/workflow registry is in Supabase tables public.dashboard_modules and public.dashboard_workflows. The live registry currently contains 4 roots + 24 child modules (28 active module entries) and 28 active workflows. `alfa.analytics` remains a child of ALFA and is distinct from the cross-module ANALYSIS root.
 
 This project is distinct from ALFA BUSINESS, ALFA COMPANY, ALFA COMMAND, and other Floot projects. Never modify those projects when working on ALFA DRAGON.
 
 Primary operational interface is the ChatGPT conversation/dashboard shell. The hosted PWA is secondary. Do not assume chat history is automatically synchronized to Supabase.
 
 ## 2. Repository map and source of truth
-Repository: private GitHub repo armanprok0099-star/Alfa_dragon, default branch main.
+Repository: public GitHub repo armanprok0099-star/Alfa_dragon, default branch main.
 README currently describes:
 - schema/: data contracts
 - demo/: synthetic fixtures only
@@ -41,18 +54,20 @@ The repository is a versioned source/specification repository. Do not assume tha
 Project ref: lfzpyxfpktkpoemsivyj; PostgreSQL 17; previously observed state ACTIVE_HEALTHY.
 Live schema is authoritative for actual tables, columns, constraints, views, triggers and RLS. Always introspect before schema changes.
 
-Active Edge Functions observed on 2026-12-09:
+Active Edge Functions verified on 2026-12-24:
 | Function | Version | JWT verification | Purpose/status |
 |---|---:|---|---|
-| alfa-dragon-api | 15 | true | Authenticated operational API + four-root bootstrap |
-| alfa-dragon-backup | 20 | false | Backup orchestration; function-level authorization required |
+| alfa-dragon-api | 33 | false | Operational API; validates the user JWT with `auth.getUser()` and uses user-scoped RLS clients |
+| alfa-dragon-backup | 23 | false | Backup orchestration; function-level authorization required |
 | alfa-dragon-dropbox-oauth | 2 | false | Dropbox OAuth callback; token stored in Vault |
-| alfa-dragon-oauth-consent | 3 | false | Retired stub; returns HTTP 410 |
-| alfa-dragon-mcp | 3 | false | Retired stub; returns HTTP 410 |
+| alfa-dragon-oauth-consent | 4 | false | Legacy endpoint; not used by the current PWA |
+| alfa-dragon-mcp | 6 | false | Legacy endpoint; ignored by the current PWA and not referenced by its source |
 | alfa-owner-invite | 3 | false | Owner invitation bootstrap; inspect before use |
 | alfa-dragon-operational-report | 3 | false | Operational report worker |
-| alfa-password-recovery | 2 | false | Password recovery worker; inspect before use |
-| taj-pdf-worker | 8 | false | PDF generation worker |
+| alfa-password-recovery | 2 | false | Legacy password recovery worker; current UI uses Supabase Auth recovery directly |
+| taj-pdf-worker | 11 | false | PDF generation worker |
+| alfa-taj-operator-invite | 4 | true | TAJ operator invitation; JWT verification enabled |
+| alfa-dragon-push | 1 | false | Push notification dispatch worker |
 
 Do not infer that verify_jwt=false means public business-data access is safe; inspect function-level authorization and token validation.
 
