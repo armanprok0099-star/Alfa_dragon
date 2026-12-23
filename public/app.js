@@ -199,6 +199,8 @@ function showApp(session) {
   refreshTajOperatorInviteControl(session).catch(()=>{});
 }
 function showLogin() {
+  $("login-form").classList.remove("hidden");
+  $("password-recovery-view").classList.add("hidden");
   state.session = null;
   state.modules = [];
   state.workflows = [];
@@ -3092,6 +3094,56 @@ async function loadDashboard({forceRefresh=false} = {}) {
   }
 }
 
+$("forgot-owner-password").addEventListener("click", async () => {
+  const email=$("email").value.trim();
+  const message=$("login-message");
+  const button=$("forgot-owner-password");
+  if(!email){message.textContent="ابتدا ایمیل حساب را وارد کن."; $("email").focus(); return;}
+  button.disabled=true;
+  message.textContent="در حال ارسال لینک امن بازیابی…";
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:resolveAuthRedirectUrl()});
+    if(error)throw error;
+    message.textContent="اگر حسابی با این ایمیل ثبت شده باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و هرزنامه را بررسی کن.";
+  }catch(error){
+    message.textContent="ارسال لینک بازیابی ناموفق بود: "+(error.message||"خطای نامشخص");
+  }finally{button.disabled=false;}
+});
+
+function showPasswordRecovery(){
+  $("login-view").classList.remove("hidden");
+  $("login-form").classList.add("hidden");
+  $("password-recovery-view").classList.remove("hidden");
+  $("app-view").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  setConnection("بازیابی رمز");
+}
+
+$("password-recovery-form").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const password=$("recovery-password").value;
+  const confirmation=$("recovery-password-confirm").value;
+  const message=$("password-recovery-message");
+  const button=$("password-recovery-form").querySelector("button[type=submit]");
+  if(password.length<12){message.textContent="رمز باید حداقل ۱۲ نویسه داشته باشد.";return;}
+  if(password!==confirmation){message.textContent="دو رمز یکسان نیستند.";return;}
+  button.disabled=true;
+  message.textContent="در حال ثبت رمز جدید در Supabase Auth…";
+  try{
+    const {error}=await supabase.auth.updateUser({password});
+    if(error)throw error;
+    $("recovery-password").value="";
+    $("recovery-password-confirm").value="";
+    message.textContent="رمز جدید ثبت شد. در حال بازگشت به صفحه ورود…";
+    await supabase.auth.signOut({scope:"local"});
+    history.replaceState(null,document.title,window.location.pathname+window.location.search);
+    showLogin();
+    $("login-message").textContent="رمز اختصاصی با موفقیت تغییر کرد؛ اکنون با رمز جدید وارد شو.";
+  }catch(error){
+    message.textContent="ثبت رمز جدید انجام نشد: "+(error.message||"خطای نامشخص");
+  }finally{button.disabled=false;}
+});
+
 $("owner-password-login-button").addEventListener("click", async () => {
   const input=$("owner-password-login"), message=$("password-login-message"), button=$("owner-password-login-button");
   const password=input.value;
@@ -3199,6 +3251,7 @@ $("taj-operator-invite").addEventListener("click",async()=>{
 
 let authLoadInProgress = false;
 supabase.auth.onAuthStateChange((event, session) => {
+  if(event==="PASSWORD_RECOVERY" && session){showPasswordRecovery();return;}
   if (!session) { showLogin(); return; }
   showApp(session);
   if (event === "SIGNED_IN" && !authLoadInProgress) {
