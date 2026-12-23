@@ -71,12 +71,12 @@ print("PWA static integrity checks passed.")
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
 assert 'alfa-dragon-shell-v58-no-local-model-20261223-1' in sw, "Service worker cache version was not bumped"
 for asset in (
-    "./styles.css?v=alfa-dragon-release-20261222-3",
-    "./products-mobile.css?v=alfa-dragon-release-20261222-3",
-    "./visual-system.css?v=alfa-dragon-release-20261222-3",
-    "./design-system.css?v=alfa-dragon-release-20261222-3",
-    "./app.js?v=alfa-dragon-release-20261222-3",
-    "./products-mobile.js?v=alfa-dragon-release-20261222-3",
+    "./styles.css?v=alfa-dragon-release-20261224-1",
+    "./products-mobile.css?v=alfa-dragon-release-20261224-1",
+    "./visual-system.css?v=alfa-dragon-release-20261224-1",
+    "./design-system.css?v=alfa-dragon-release-20261224-1",
+    "./app.js?v=alfa-dragon-release-20261224-1",
+    "./products-mobile.js?v=alfa-dragon-release-20261224-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -84,6 +84,12 @@ assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect fallback is m
 assert 'const AUTH_REDIRECT_ORIGINS = new Set([' in app, "Auth callback origin allowlist is missing"
 assert 'emailRedirectTo: resolveAuthRedirectUrl()' in app, "Magic links must return to the validated current deployment origin"
 assert "return PRODUCTION_AUTH_REDIRECT;" in app, "Unknown origins must fall back to the canonical production URL"
+assert "resetPasswordForEmail" in app, "Supabase password recovery request is missing"
+assert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is missing"
+assert "updateUser({password})" in app, "Password update handler is missing"
+assert 'id="forgot-owner-password"' in index.read_text(encoding="utf-8"), "Password recovery entry point is missing"
+assert 'id="password-recovery-form"' in index.read_text(encoding="utf-8"), "Password recovery form is missing"
+assert "alfa-dragon-shell-v59-password-recovery-20261224-1" in sw, "PWA cache version was not bumped for password recovery"
 canonical_origin = "https://armanprok0099-star.github.io"
 assert canonical_origin in app, "Canonical GitHub Pages origin must be allowlisted"
 for legacy_origin in (
@@ -119,7 +125,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=alfa-dragon-release-20261222-3" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-release-20261224-1" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
