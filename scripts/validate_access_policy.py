@@ -21,6 +21,8 @@ assert "private.can_write_taj_crm_org" in migration
 assert "current_setting('app.taj_crm_write', true) = 'on'" in migration
 assert "perform set_config('app.taj_crm_write','on',true);" in migration
 assert "not private.can_write_taj_crm_org(v_org)" in migration
+assert "CREATE OR REPLACE FUNCTION public.alfa_dragon_finalize_crm_draft" in migration
+assert "perform set_config('app.taj_crm_write','on',true);" in migration
 assert "CREATE OR REPLACE FUNCTION private.can_write_org" in migration
 assert "dashboard_role" in migration and "<> 'taj_operator'" in migration
 assert "CREATE OR REPLACE FUNCTION private.can_manage_org" in migration
