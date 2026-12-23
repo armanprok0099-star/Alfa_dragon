@@ -346,7 +346,7 @@ USING (
 );
 
 DROP POLICY IF EXISTS taj_operator_scope_guard ON public.operation_events;
-CREATE POLICY taj_operator_scope_guard ON public.operation_events FOR ALL TO authenticated
+CREATE POLICY taj_operator_scope_guard ON public.operation_events AS RESTRICTIVE FOR ALL TO authenticated
 USING (
   coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
   OR module_key = 'taj.crm'
