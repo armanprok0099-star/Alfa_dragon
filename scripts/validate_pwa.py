@@ -69,7 +69,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v58-no-local-model-20261223-1' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v59-password-recovery-20261224-1' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-dragon-release-20261224-1",
     "./products-mobile.css?v=alfa-dragon-release-20261224-1",
@@ -178,7 +178,7 @@ assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
 
 
-assert 'alfa-dragon-shell-v58-no-local-model-20261223-1' in sw, "Service worker cache version was not bumped after removing local AI"
+assert 'alfa-dragon-shell-v59-password-recovery-20261224-1' in sw, "Service worker cache version was not bumped after removing local AI"
 for source in (app, index.read_text(encoding="utf-8"), sw, headers):
     assert "./ai/" not in source, "Local AI asset reference remains in the PWA"
     assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
