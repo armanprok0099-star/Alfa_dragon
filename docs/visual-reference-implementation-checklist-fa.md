@@ -1,10 +1,10 @@
 # ALFA DRAGON — Visual Reference & Workflow Acceptance Specification
 
-Date: 2026-12-20
-Target branch: feature/shared-identity-profile-cards-alfa-accounts
+Date: 2026-12-24
+Target branch: feature/in-place-submodule-workspaces-20261222 (PR #27, Draft)
 
 ## Source reference
-The supplied 3x3 collage was split into nine ordered panel crops (panel-01 through panel-09) in the working session. The source collage is not to be used as a single page background. The extracted crops are currently working artifacts and have not yet been committed as nine binary assets in the repository.
+The supplied 3x3 collage was split into nine ordered panel crops (panel-01 through panel-09) in the working session. The source collage is not to be used as a single page background. The nine binary crops are not committed; they are not a release blocker if the final UI follows the approved visual language. The current candidate bundles local SVG artwork for all module cards and login identity, avoiding remote image fetches.
 
 ## Approved product scope
 - Four root modules only: TAJ, ALFA, GROWTH, SMART.
@@ -86,10 +86,10 @@ No operational rows were created or modified during this inventory check.
 | Desktop web | Login/session restore, all four modules, nested navigation/back, tables/forms/modals, keyboard, errors/loading | Not run in a real browser session |
 | Android mobile web | Chrome portrait/landscape, 360–430 CSS px widths, touch targets, scrolling, drawers/dialogs, keyboard resize | Not run on a physical Android device |
 | Android installed PWA | Install prompt/installation, standalone launch, cold restart, offline shell, update activation, auth redirect/return, push notification tap | Manifest and SW inspected; device runtime not run |
-| Tablet-like viewport | Responsive overflow and grid behavior | CSS rules present; runtime not run |
+| Tablet-like viewport | Out of scope; user removed tablet support from required targets | Not required |
 | CRM authenticated write path | Preview -> explicit confirmation -> authenticated RPC -> audit record; no write without confirmation | Not executed; requires user session and explicit record-level preview |
 | TAJ operator isolation | TAJ access allowed; ALFA/GROWTH/SMART blocked in UI and RLS | Policy/code review still required with operator session |
 | Workflow coverage | Open each of 28 workflows; verify source tables, empty/error states, filters, forms, histories and actions | Not run end-to-end |
 
 ### Release gate
-A successful GitHub Actions run validates only the checks included in that workflow. It does not prove browser rendering, physical Android behavior, authenticated RLS behavior, push delivery, or correctness of every workflow. Do not mark the project complete or merge PR #14 until the runtime rows above have evidence. Production remains unchanged.
+A successful GitHub Actions run validates only the checks included in that workflow. It does not prove browser rendering, physical Android behavior, authenticated RLS behavior, push delivery, or correctness of every workflow. Do not mark the project complete or merge PR #27 until the runtime rows above have evidence. This release-candidate branch has not been merged or deployed to Production.
