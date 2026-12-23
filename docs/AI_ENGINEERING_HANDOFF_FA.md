@@ -71,12 +71,12 @@ Active Edge Functions verified on 2026-12-24:
 
 Do not infer that verify_jwt=false means public business-data access is safe; inspect function-level authorization and token validation.
 
-### Cloudflare
-A Workers URL was previously observed: https://alfa-dragon.armanprok0099.workers.dev
-Cloudflare project alfa-dragon exists per prior review. Latest production deployment/runtime was not independently verified in this snapshot. GitHub validation success does not equal deployment success. No Cloudflare deployment credentials belong in Git.
+### Frontend hosting and legacy Cloudflare
+Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/
+The current release candidate removes legacy Cloudflare Worker and Firebase origins from the application source. The external Cloudflare Worker project is not disabled or deleted by a Git change. Its separate Workers Builds check failed on release-candidate commit `078168c187b85b98a3a380336b4ced3be5b12005`; this is not a successful deployment. The newest documentation-only commit has a separate check in progress. Do not treat GitHub Actions success as proof of deployment. No Cloudflare deployment credentials belong in Git.
 
 ### Dropbox backups
-Dropbox is connected; the existing connection was last updated 2026-12-08. On 2026-12-08, database, storage and operational-event archives were marked verified in Supabase and copied to Dropbox. The database archive contains 51 tables / 892 rows; the storage archive contains 107 objects. The latest Dropbox content hashes match the recorded remote hashes. Seven daily cron jobs are active, including backup, health-check, database, storage, Dropbox and report jobs. Archive integrity and remote-copy presence are verified; isolated restore testing is still pending. Never call a backup restore-tested unless an isolated restore test has succeeded.
+A read-only live check on 2026-12-24 confirmed that the 2026-12-23 operational-events, logical-database and storage archives are all `verified`; each has a Dropbox copy with a registered `remote_content_hash`. The daily health record for 2026-12-23 is `complete` with no missing archive types. The backup worker verifies ZIP SHA-256 and checks extracted manifest/table/row or file counts before registering each archive. A separate isolated database restore has not been run; archive integrity is not the same as a full restore test. Never call a backup fully restore-tested unless an isolated restore test has succeeded.
 
 ## 4. Approved navigation catalog
 ### TAJ (5)
