@@ -7,10 +7,6 @@ const allowedOrigin = (origin: string | null) => {
   try {
     const u = new URL(origin);
     const allowedHosts = new Set([
-      "alfa-dragon.armanprok0099.workers.dev",
-      "alfa-dragon--dragon-preview-21b83ivn.web.app",
-      "alfa-dragon.web.app",
-      "alfa-dragon.firebaseapp.com",
       "armanprok0099-star.github.io"
     ]);
     return u.protocol === "https:" && allowedHosts.has(u.hostname);
