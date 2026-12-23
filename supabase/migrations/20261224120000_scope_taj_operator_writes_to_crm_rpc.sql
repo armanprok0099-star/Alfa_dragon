@@ -82,6 +82,7 @@ declare
   v_contact public.customer_contacts%rowtype;
 begin
   if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
+  perform set_config('app.taj_crm_write','on',true);
   if v_org is null or not private.can_write_taj_crm_org(v_org) then raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501'; end if;
   if p_operation_id is null then raise exception 'OPERATION_ID_REQUIRED' using errcode='22023'; end if;
   if p_cafe is null or jsonb_typeof(p_cafe) <> 'object' then raise exception 'CAFE_REQUIRED' using errcode='22023'; end if;
