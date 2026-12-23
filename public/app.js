@@ -1,5 +1,4 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
-import { mountEmbeddedAssistant } from "./ai/embedded.js";
 
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
@@ -458,7 +457,6 @@ function showRootChoices() {
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
   actions.append(missions,alerts);
   grid.append(actions);
-  mountEmbeddedAssistant(grid, { moduleKey: state.accessProfile === "taj_operator" ? "taj" : "smart", title: "دستیار هوشمند داشبورد", modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
 function renderBootstrapDiagnostics(checks) {
@@ -2833,7 +2831,6 @@ function organizeModuleWorkspace(content,module,workflow) {
     operations:[],
     records:[],
     guide:[],
-    assistant:[],
     other:[]
   };
   const is=(node,selector)=>node.matches?.(selector);
@@ -2842,7 +2839,6 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(is(node,".specialized-flow"))buckets.guide.push(node);
     else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
     else if(is(node,".data-table-card"))buckets.records.push(node);
-    else if(is(node,".embedded-assistant,.embedded-assistant-shell,.ai-assistant-panel,[data-embedded-assistant]"))buckets.assistant.push(node);
     else if(is(node,".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
     else buckets.other.push(node);
   }
@@ -2911,7 +2907,6 @@ function organizeModuleWorkspace(content,module,workflow) {
   addCategory("operations","ثبت و اجرای عملیات",buckets.operations,false);
   addCategory("records","سوابق و منابع داده",buckets.records,false);
   addCategory("guide","راهنمای گردش‌کار تخصصی",buckets.guide,false);
-  addCategory("assistant","دستیار و ابزارهای تکمیلی",buckets.assistant,false);
   addCategory("other","سایر بخش‌ها",buckets.other,false);
   content.dataset.workspaceModule=module.module_key;
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
@@ -2964,7 +2959,6 @@ async function openModule(module) {
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
   if (!sourceTables.length) {
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
-    mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
     organizeModuleWorkspace(content,module,workflow);
     return;
   }
@@ -3047,7 +3041,6 @@ async function openModule(module) {
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
-  mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
