@@ -7,11 +7,13 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "scripts/validate_access_policy.py"
       - ".github/workflows/validate-backend.yml"
   pull_request:
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "scripts/validate_access_policy.py"
       - ".github/workflows/validate-backend.yml"
 
 permissions:
@@ -27,6 +29,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate TAJ operator authorization boundaries
+        run: python scripts/validate_access_policy.py
       - name: Type-check authenticated API and backup worker
         working-directory: supabase/functions
         run: deno check alfa-dragon-api/index.ts alfa-dragon-backup/index.ts
