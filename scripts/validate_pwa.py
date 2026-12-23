@@ -88,14 +88,29 @@ assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect fallback is m
 assert 'const AUTH_REDIRECT_ORIGINS = new Set([' in app, "Auth callback origin allowlist is missing"
 assert 'emailRedirectTo: resolveAuthRedirectUrl()' in app, "Magic links must return to the validated current deployment origin"
 assert "return PRODUCTION_AUTH_REDIRECT;" in app, "Unknown origins must fall back to the canonical production URL"
-for auth_origin in (
-    "https://armanprok0099-star.github.io",
+canonical_origin = "https://armanprok0099-star.github.io"
+assert canonical_origin in app, "Canonical GitHub Pages origin must be allowlisted"
+for legacy_origin in (
     "https://alfa-dragon.armanprok0099.workers.dev",
     "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
     "https://alfa-dragon.web.app",
     "https://alfa-dragon.firebaseapp.com",
 ):
-    assert auth_origin in app, f"Auth callback origin is not allowlisted: {auth_origin}"
+    assert legacy_origin not in app, f"Legacy hosting origin must be removed: {legacy_origin}"
+
+api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
+assert canonical_origin.removeprefix("https://") in api, "Canonical GitHub Pages host must be allowed by API CORS"
+for legacy_host in (
+    "alfa-dragon.armanprok0099.workers.dev",
+    "alfa-dragon--dragon-preview-21b83ivn.web.app",
+    "alfa-dragon.web.app",
+    "alfa-dragon.firebaseapp.com",
+):
+    assert legacy_host not in api, f"Legacy API CORS host must be removed: {legacy_host}"
+
+assert not (ROOT / "firebase.json").exists(), "Firebase Hosting config must be removed"
+assert not (ROOT / ".firebaserc").exists(), "Firebase project binding must be removed"
+assert not (ROOT / ".github" / "workflows" / "firebase-hosting-preview.yml").exists(), "Firebase preview workflow must be removed"
 
 for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", "./assets/smart.svg", "./assets/crm.svg", "./assets/history.svg", "./assets/newvisit.svg", "./assets/products.svg", "./assets/sales.svg", "./assets/missions.svg", "./assets/reports.svg", "./assets/accounts.svg", "./assets/opportunities.svg", "./assets/requirements.svg", "./assets/evidence.svg", "./assets/suppliers.svg", "./assets/quotes.svg", "./assets/proposals.svg", "./assets/followups.svg", "./assets/analytics.svg", "./assets/health.svg", "./assets/fitness.svg", "./assets/routine.svg", "./assets/finance.svg", "./assets/learning.svg", "./assets/habits.svg", "./assets/overview.svg", "./assets/cross_analysis.svg", "./assets/risks.svg", "./assets/priorities.svg", "./assets/default.svg",):
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
