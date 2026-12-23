@@ -26,11 +26,19 @@ assert "dashboard_role" in migration and "<> 'taj_operator'" in migration
 assert "CREATE OR REPLACE FUNCTION private.can_manage_org" in migration
 assert "CREATE POLICY taj_operator_scope_guard ON public.operation_events AS RESTRICTIVE" in migration
 
-for table in ("cafes", "customer_contacts", "customer_followups", "territories", "visit_reports"):
-    assert f"private.can_write_taj_crm_org(organization_id)" in migration, f"CRM RLS helper missing for {table}"
-assert "followup_notifications_recipient_insert" in migration
-assert "operation_events_org_insert" in migration
-assert "operation_events_org_read" in migration
+policy_map = {
+    "cafes": ("cafes_org_insert", "cafes_org_update"),
+    "customer_contacts": ("customer_contacts_org_insert", "customer_contacts_org_update"),
+    "customer_followups": ("customer_followups_org_insert", "customer_followups_org_update"),
+    "territories": ("territories_org_insert", "territories_org_update"),
+    "visit_reports": ("visit_reports_org_insert", "visit_reports_org_update"),
+}
+for table, policy_names in policy_map.items():
+    for policy_name in policy_names:
+        assert f"CREATE POLICY {policy_name} ON public.{table}" in migration, f"Missing CRM RLS policy: {policy_name}"
+assert "CREATE POLICY followup_notifications_recipient_insert ON public.followup_notifications" in migration
+assert "CREATE POLICY operation_events_org_insert ON public.operation_events" in migration
+assert "CREATE POLICY operation_events_org_read ON public.operation_events" in migration
 assert "module_key = 'taj.crm'" in migration
 
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
