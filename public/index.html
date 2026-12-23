@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f8fa">
   <meta name="description" content="ALFA DRAGON — فضای کاری عملیاتی">
-  <meta name="alfa-release" content="alfa-dragon-release-20261222-3">
+  <meta name="alfa-release" content="alfa-dragon-release-20261224-1">
   <title>ALFA DRAGON</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=alfa-dragon-release-20261222-3">
-  <link rel="stylesheet" href="./products-mobile.css?v=alfa-dragon-release-20261222-3">
-  <link rel="stylesheet" href="./visual-system.css?v=alfa-dragon-release-20261222-3">
-  <link rel="stylesheet" href="./design-system.css?v=alfa-dragon-release-20261222-3">
+  <link rel="stylesheet" href="./styles.css?v=alfa-dragon-release-20261224-1">
+  <link rel="stylesheet" href="./products-mobile.css?v=alfa-dragon-release-20261224-1">
+  <link rel="stylesheet" href="./visual-system.css?v=alfa-dragon-release-20261224-1">
+  <link rel="stylesheet" href="./design-system.css?v=alfa-dragon-release-20261224-1">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -37,10 +37,24 @@
         <label for="owner-password-login">رمز اختصاصی</label>
         <input id="owner-password-login" type="password" autocomplete="current-password" placeholder="رمز ورود" minlength="12">
         <button id="owner-password-login-button" class="ghost" type="button">ورود با رمز اختصاصی</button>
+        <button id="forgot-owner-password" class="ghost" type="button">فراموشی رمز اختصاصی؟</button>
         <p id="password-login-message" class="message" role="status" aria-live="polite"></p>
         <p id="login-message" class="message" role="status" aria-live="polite"></p>
         <small class="footnote">ثبت‌نام عمومی غیرفعال است. فقط ایمیل حساب تأییدشده و موجود اجازه ورود دارد. لینک ورود یک‌بارمصرف است.</small>
       </form>
+      <section id="password-recovery-view" class="login-card hidden" aria-labelledby="password-recovery-title">
+        <div class="card-kicker">SUPABASE SECURE RECOVERY</div>
+        <h2 id="password-recovery-title">بازیابی رمز اختصاصی</h2>
+        <p class="muted">لینک امن Supabase را از ایمیل باز کرده‌ای. رمز جدید را ثبت کن؛ این رمز در حساب مرکزی Supabase ذخیره می‌شود.</p>
+        <form id="password-recovery-form" class="security-password-form">
+          <label for="recovery-password">رمز اختصاصی جدید</label>
+          <input id="recovery-password" type="password" autocomplete="new-password" minlength="12" required placeholder="حداقل ۱۲ نویسه">
+          <label for="recovery-password-confirm">تکرار رمز جدید</label>
+          <input id="recovery-password-confirm" type="password" autocomplete="new-password" minlength="12" required placeholder="تکرار رمز">
+          <button class="primary" type="submit">ثبت رمز جدید</button>
+          <p id="password-recovery-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
     </section>
     <section id="app-view" class="hidden">
       <details class="security-settings">
@@ -76,7 +90,7 @@
     <div id="global-message" class="global-message" role="status"></div>
   </main>
   <footer><span>ALFA DRAGON</span><span>PRIVATE • AUTHENTICATED • CONTROLLED</span></footer>
-  <script type="module" src="./app.js?v=alfa-dragon-release-20261222-3"></script>
-  <script src="./products-mobile.js?v=alfa-dragon-release-20261222-3" defer></script>
+  <script type="module" src="./app.js?v=alfa-dragon-release-20261224-1"></script>
+  <script src="./products-mobile.js?v=alfa-dragon-release-20261224-1" defer></script>
 </body>
 </html>
