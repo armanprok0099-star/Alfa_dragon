@@ -358,3 +358,130 @@ WITH CHECK (
 
 COMMENT ON FUNCTION private.can_write_taj_crm_org(uuid) IS
 'Allows organization writes for regular members, but TAJ operators only inside the controlled CRM visit transaction.';
+
+
+-- Draft finalization is a second approved CRM write path and needs the same transaction-local scope.
+CREATE OR REPLACE FUNCTION public.alfa_dragon_finalize_crm_draft(p_organization_id uuid, p_operation_id uuid, p_visit_report_id uuid, p_territory_id uuid, p_territory jsonb, p_cafe jsonb, p_contact jsonb, p_update_profile boolean DEFAULT false, p_followup jsonb DEFAULT NULL::jsonb, p_events jsonb DEFAULT '[]'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_actor uuid := auth.uid();
+  v_org uuid := p_organization_id;
+  v_report public.visit_reports%rowtype;
+  v_territory_id uuid := p_territory_id;
+  v_cafe_id uuid;
+  v_contact_id uuid;
+  v_followup_id uuid;
+  v_status text;
+  v_cafe_name text;
+  v_event jsonb;
+begin
+  if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
+  perform set_config('app.taj_crm_write','on',true);
+  if v_org is null or not private.can_write_taj_crm_org(v_org) then raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501'; end if;
+  if p_operation_id is null or p_visit_report_id is null then raise exception 'OPERATION_OR_REPORT_ID_REQUIRED' using errcode='22023'; end if;
+  if p_cafe is null or jsonb_typeof(p_cafe) <> 'object' then raise exception 'CAFE_REQUIRED' using errcode='22023'; end if;
+
+  select * into v_report
+    from public.visit_reports
+   where id=p_visit_report_id and organization_id=v_org
+   for update;
+  if not found then raise exception 'DRAFT_NOT_FOUND' using errcode='P0002'; end if;
+  if v_report.status <> 'draft' then raise exception 'REPORT_IS_NOT_DRAFT' using errcode='22023'; end if;
+
+  v_cafe_name := coalesce(nullif(btrim(p_cafe->>'name'),''),v_report.cafe_name_snapshot);
+  if v_cafe_name is null then raise exception 'CAFE_NAME_REQUIRED' using errcode='22023'; end if;
+  v_status := coalesce(nullif(v_report.cooperation_status,''),'negotiation');
+  if v_status not in ('active','negotiation','near_purchase','temporarily_paused','unsuccessful') then
+    raise exception 'INVALID_COOPERATION_STATUS' using errcode='22023';
+  end if;
+
+  if v_territory_id is null then
+    if nullif(btrim(p_territory->>'name'),'') is null then raise exception 'TERRITORY_NAME_REQUIRED' using errcode='22023'; end if;
+    insert into public.territories(name,north_boundary,south_boundary,east_boundary,west_boundary,description,organization_id)
+    values (btrim(p_territory->>'name'),nullif(btrim(p_territory->>'north_boundary'),''),nullif(btrim(p_territory->>'south_boundary'),''),nullif(btrim(p_territory->>'east_boundary'),''),nullif(btrim(p_territory->>'west_boundary'),''),nullif(p_territory->>'description',''),v_org)
+    returning id into v_territory_id;
+  else
+    perform 1 from public.territories where id=v_territory_id and organization_id=v_org;
+    if not found then raise exception 'TERRITORY_NOT_FOUND' using errcode='P0002'; end if;
+  end if;
+
+  v_cafe_id := v_report.cafe_id;
+  if v_cafe_id is null then
+    insert into public.cafes(name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note)
+    values (v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,v_status,now(),v_report.cooperation_status_note)
+    returning id into v_cafe_id;
+  elsif p_update_profile then
+    update public.cafes set
+      name=v_cafe_name, territory_id=v_territory_id,
+      address=nullif(p_cafe->>'address',''), phone=nullif(p_cafe->>'phone',''),
+      needs_summary=nullif(p_cafe->>'needs_summary',''),
+      monthly_consumption_kg=nullif(p_cafe->>'monthly_consumption_kg','')::numeric,
+      current_supplier=nullif(p_cafe->>'current_supplier',''), notes=nullif(p_cafe->>'notes',''),
+      cooperation_status=v_status,
+      cooperation_status_note=v_report.cooperation_status_note,
+      cooperation_status_updated_at=now(), updated_at=now(), updated_by=v_actor
+    where id=v_cafe_id and organization_id=v_org;
+    if not found then raise exception 'CAFE_NOT_FOUND' using errcode='P0002'; end if;
+  else
+    update public.cafes set
+      cooperation_status=v_status,
+      cooperation_status_note=v_report.cooperation_status_note,
+      cooperation_status_updated_at=now(), updated_at=now(), updated_by=v_actor
+    where id=v_cafe_id and organization_id=v_org;
+    if not found then raise exception 'CAFE_NOT_FOUND' using errcode='P0002'; end if;
+  end if;
+
+  if p_contact is not null and nullif(btrim(p_contact->>'full_name'),'') is not null then
+    if nullif(p_contact->>'id','') is not null then
+      v_contact_id := (p_contact->>'id')::uuid;
+      update public.customer_contacts set
+        full_name=btrim(p_contact->>'full_name'),
+        role_title=nullif(p_contact->>'role_title',''),
+        phone=nullif(p_contact->>'phone',''),
+        contact_role=coalesce(nullif(p_contact->>'contact_role',''),'purchasing'),
+        is_primary=true, notes=nullif(p_contact->>'notes',''), updated_at=now(), updated_by=v_actor
+      where id=v_contact_id and cafe_id=v_cafe_id and organization_id=v_org;
+      if not found then raise exception 'CONTACT_NOT_FOUND' using errcode='P0002'; end if;
+    else
+      insert into public.customer_contacts(cafe_id,full_name,role_title,phone,contact_role,is_primary,is_decision_maker,notes,organization_id,created_by,updated_by)
+      values(v_cafe_id,btrim(p_contact->>'full_name'),nullif(p_contact->>'role_title',''),nullif(p_contact->>'phone',''),coalesce(nullif(p_contact->>'contact_role',''),'purchasing'),true,coalesce((p_contact->>'is_decision_maker')::boolean,false),nullif(p_contact->>'notes',''),v_org,v_actor,v_actor)
+      returning id into v_contact_id;
+    end if;
+  end if;
+
+  update public.visit_reports set
+    cafe_id=v_cafe_id,
+    cafe_name_snapshot=v_cafe_name,
+    manager_name_snapshot=coalesce(nullif(p_contact->>'full_name',''),manager_name_snapshot),
+    phone_snapshot=coalesce(nullif(p_contact->>'phone',''),phone_snapshot),
+    address_snapshot=coalesce(nullif(p_cafe->>'address',''),address_snapshot),
+    needs_snapshot=coalesce(nullif(p_cafe->>'needs_summary',''),needs_snapshot),
+    status='final',
+    finalized_at=now(),
+    updated_at=now(),
+    updated_by=v_actor
+  where id=p_visit_report_id and organization_id=v_org and status='draft';
+
+  if p_followup is not null and nullif(p_followup->>'due_at','') is not null then
+    insert into public.customer_followups(cafe_id,visit_report_id,due_at,title,details,status,organization_id,created_by,updated_by)
+    values(v_cafe_id,p_visit_report_id,(p_followup->>'due_at')::timestamptz,coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری'),nullif(p_followup->>'details',''),'open',v_org,v_actor,v_actor)
+    returning id into v_followup_id;
+    insert into public.followup_notifications(organization_id,followup_id,recipient_id,scheduled_for,payload)
+    values(v_org,v_followup_id,v_actor,(p_followup->>'due_at')::timestamptz,jsonb_build_object('cafe_name',v_cafe_name,'title',coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری')))
+    on conflict (followup_id,recipient_id,scheduled_for) do nothing;
+  end if;
+
+  if jsonb_typeof(p_events)='array' then
+    for v_event in select value from jsonb_array_elements(p_events) loop
+      insert into public.operation_events(operation_id,organization_id,actor_id,module_key,entity_table,entity_id,stage_key,event_type,result_status,payload)
+      values(p_operation_id,v_org,v_actor,'taj.crm',nullif(v_event->>'entity_table',''),case when nullif(v_event->>'entity_id','') is null then null else (v_event->>'entity_id')::uuid end,coalesce(nullif(v_event->>'stage_key',''),'finalize'),coalesce(nullif(v_event->>'event_type',''),'draft_finalized'),coalesce(nullif(v_event->>'result_status',''),'succeeded'),coalesce(v_event->'payload','{}'::jsonb));
+    end loop;
+  end if;
+
+  return jsonb_build_object('saved',true,'draft_promoted',true,'visit_report_id',p_visit_report_id,'cafe_id',v_cafe_id,'contact_id',v_contact_id,'followup_id',v_followup_id,'cooperation_status',v_status);
+end;
+$function$
+;
