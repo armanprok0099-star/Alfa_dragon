@@ -75,6 +75,15 @@ Deno.serve(async (req: Request) => {
   const isTajOperator = authData.user?.app_metadata?.dashboard_role === "taj_operator";
   const canAccessModule = (key: string) => !isTajOperator || key === "taj" || key.startsWith("taj.");
 
+  // TAJ operators may read TAJ workspaces and submit CRM visits only through
+  // the validated, confirmation-gated CRM RPC. Generic table writes bypass it.
+  if (isTajOperator && action === "write") {
+    return json(req, 403, { error: "TAJ_OPERATOR_CRM_RPC_REQUIRED" });
+  }
+  if (isTajOperator && action === "event") {
+    return json(req, 403, { error: "TAJ_OPERATOR_EVENTS_REQUIRE_CRM_COMMIT" });
+  }
+
   if (action === "modules") {
     const { data, error } = await registryDb.from("dashboard_modules").select("module_key,title,is_enabled,parent_key,sort_order").eq("is_enabled", true).order("sort_order");
     if (error) return json(req, 500, { error: "MODULE_CATALOG_UNAVAILABLE" });
