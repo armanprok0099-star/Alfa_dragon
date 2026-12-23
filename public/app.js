@@ -21,7 +21,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -189,6 +189,7 @@ async function registerCurrentDeviceForActiveOrganizations(){
   return result;
 }
 function showApp(session) {
+  if(state.passwordRecovery)return;
   state.session = session;
   state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
   $("login-view").classList.add("hidden");
@@ -199,6 +200,7 @@ function showApp(session) {
   refreshTajOperatorInviteControl(session).catch(()=>{});
 }
 function showLogin() {
+  state.passwordRecovery = false;
   $("login-form").classList.remove("hidden");
   $("password-recovery-view").classList.add("hidden");
   state.session = null;
@@ -3111,6 +3113,7 @@ $("forgot-owner-password").addEventListener("click", async () => {
 });
 
 function showPasswordRecovery(){
+  state.passwordRecovery = true;
   $("login-view").classList.remove("hidden");
   $("login-form").classList.add("hidden");
   $("password-recovery-view").classList.remove("hidden");
@@ -3267,6 +3270,8 @@ const { data: initial, error: initialError } = await supabase.auth.getSession();
 if (initialError) {
   showLogin();
   showMessage("خواندن نشست ناموفق بود: " + initialError.message);
+} else if (initial.session && state.passwordRecovery) {
+  showPasswordRecovery();
 } else if (initial.session) {
   showApp(initial.session);
   try { await loadDashboard(); }
