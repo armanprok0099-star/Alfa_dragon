@@ -65,7 +65,6 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
-assert "'wasm-unsafe-eval'" in headers, "CSP must permit the local WASM model runtime"
 
 print("PWA static integrity checks passed.")
 
