@@ -69,14 +69,13 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v57-alfa-dragon-release-20261222-3' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v58-no-local-model-20261223-1' in sw, "Service worker cache version was not bumped"
 for asset in (
     "./styles.css?v=alfa-dragon-release-20261222-3",
     "./products-mobile.css?v=alfa-dragon-release-20261222-3",
     "./visual-system.css?v=alfa-dragon-release-20261222-3",
     "./design-system.css?v=alfa-dragon-release-20261222-3",
     "./app.js?v=alfa-dragon-release-20261222-3",
-    "./ai/embedded.css?v=alfa-dragon-release-20261222-3",
     "./products-mobile.js?v=alfa-dragon-release-20261222-3",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
