@@ -66,8 +66,6 @@ headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
 assert "'wasm-unsafe-eval'" in headers, "CSP must permit the local WASM model runtime"
-assert "https://huggingface.co" in headers and "https://cdn-lfs.huggingface.co" in headers, "CSP must permit model weight downloads"
-assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker blobs"
 
 print("PWA static integrity checks passed.")
 
@@ -176,24 +174,9 @@ assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
 
 
-ai_embedded = (PUBLIC / "ai" / "embedded.js").read_text(encoding="utf-8")
-ai_worker = (PUBLIC / "ai" / "model-worker.js").read_text(encoding="utf-8")
-ai_engine = (PUBLIC / "ai" / "engine.js").read_text(encoding="utf-8")
-ai_operations = (PUBLIC / "ai" / "operations.js").read_text(encoding="utf-8")
-assert 'from "./ai/embedded.js"' in app, "Main dashboard must import the embedded local AI"
-assert "mountEmbeddedAssistant(grid" in app, "Dashboard root must mount the local assistant"
-assert "mountEmbeddedAssistant(content" in app, "Module workspaces must mount the local assistant"
-assert "./ai/embedded.css?v=alfa-dragon-release-20261222-3" in index.read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v57-alfa-dragon-release-20261222-3' in sw
-for asset in ("./ai/embedded.js", "./ai/embedded.css", "./ai/model-worker.js", "./ai/operations.js", "./ai/engine.js", "./ai/engine.css", "./ai/index.html"):
-    assert f'"{asset}"' in sw, f"Service worker must precache {asset}"
-assert "Qwen2.5-0.5B-Instruct" in ai_worker
-assert 'const MODEL_DTYPE_WEBGPU = "q4f16"' in ai_worker
-assert 'const MODEL_DTYPE_WASM = "q4"' in ai_worker
-assert "mountEmbeddedAssistant" in ai_embedded
-assert "allowedTables.includes(table)" in ai_embedded
-assert "limit: 25" in ai_embedded
-assert "workflow.source_tables" in ai_embedded or "source_tables" in ai_embedded
-assert "getOperationsForModule" in ai_operations
-assert "sb_publishable_" in ai_engine
-assert not re.search(r"service_role|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY", ai_worker + ai_embedded + ai_engine, re.I), "Private credential reference found in AI frontend"
+assert 'alfa-dragon-shell-v58-no-local-model-20261223-1' in sw, "Service worker cache version was not bumped after removing local AI"
+for source in (app, index.read_text(encoding="utf-8"), sw, headers):
+    assert "./ai/" not in source, "Local AI asset reference remains in the PWA"
+    assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
+assert not (PUBLIC / "ai").exists(), "Local AI runtime directory must be removed"
+assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "Model-specific CSP permissions must be removed"
