@@ -160,6 +160,13 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
+      const childWorkflow = workflows.find(item => item.module_key === child.module_key);
+      if (childWorkflow.source_tables.length) {
+        await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+      } else {
+        await expect(page.locator("#module-content .empty-state")).toBeVisible();
+      }
+      await expect(page.locator("#module-content .loading")).toHaveCount(0);
 
       const guide = page.locator("details.workspace-category-guide");
       await expect(guide).toBeVisible();
