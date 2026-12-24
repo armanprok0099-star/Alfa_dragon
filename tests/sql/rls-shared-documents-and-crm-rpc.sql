@@ -42,6 +42,16 @@ VALUES (
   '00000000-0000-4000-8000-000000000601'
 );
 
+INSERT INTO public.visit_reports (
+  id,cafe_id,visit_type,cafe_name_snapshot,organization_id,status,created_by
+) VALUES (
+  '00000000-0000-4000-8000-000000000803',
+  '00000000-0000-4000-8000-000000000802',
+  'new','CI Existing Cafe',
+  '00000000-0000-4000-8000-000000000601',
+  'draft','00000000-0000-4000-8000-000000000501'
+);
+
 ALTER TABLE public.operational_missions DISABLE TRIGGER USER;
 INSERT INTO public.operational_missions (id,title,status,source_module,organization_id,assigned_to)
 VALUES
@@ -258,6 +268,34 @@ BEGIN
   IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create exactly one finalized visit report'; END IF;
   SELECT count(*) INTO v_count FROM public.operation_events WHERE operation_id='00000000-0000-4000-8000-000000000703' AND module_key='taj.crm';
   IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create the TAJ CRM operation event'; END IF;
+
+  PERFORM set_config('app.taj_crm_write','',true);
+  IF private.can_write_taj_crm_org('00000000-0000-4000-8000-000000000601') THEN
+    RAISE EXCEPTION 'TAJ CRM write marker did not reset before draft finalization';
+  END IF;
+
+  v_result := public.alfa_dragon_finalize_crm_draft(
+    '00000000-0000-4000-8000-000000000601',
+    '00000000-0000-4000-8000-000000000704',
+    '00000000-0000-4000-8000-000000000803',
+    '00000000-0000-4000-8000-000000000801',
+    NULL,
+    '{"name":"CI Existing Cafe","address":"CI Finalized Address","phone":"0000000000"}'::jsonb,
+    '{"full_name":"CI Finalized Contact","phone":"0000000000","contact_role":"purchasing"}'::jsonb,
+    false,
+    NULL,
+    '[{"stage_key":"draft_finalized","event_type":"draft_finalized","result_status":"succeeded","payload":{"origin":"isolated-ci"}}]'::jsonb
+  );
+
+  IF coalesce(v_result->>'draft_promoted','false') <> 'true' THEN
+    RAISE EXCEPTION 'Approved CRM draft finalization did not report success: %', v_result;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.visit_reports
+   WHERE id='00000000-0000-4000-8000-000000000803' AND status='final';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM draft finalization did not promote the draft'; END IF;
+  SELECT count(*) INTO v_count FROM public.operation_events
+   WHERE operation_id='00000000-0000-4000-8000-000000000704' AND module_key='taj.crm';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM draft finalization did not create the TAJ CRM operation event'; END IF;
 END
 $scope_check$;
 
