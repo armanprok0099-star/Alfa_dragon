@@ -1657,13 +1657,13 @@ begin
  perform public.queue_pdf_document('daily_mission',new.id,'daily-mission-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.set_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
-begin new.updated_at = now(); return new; end; $function$
+begin new.updated_at = now(); return new; end; $function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_contact()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1674,7 +1674,7 @@ begin
  perform public.queue_pdf_document('customer_contact',new.id,'contact-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_invoice()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1687,7 +1687,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_visit()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1700,7 +1700,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_operational_mission()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1713,7 +1713,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_growth_day()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1726,7 +1726,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.recalculate_invoice_totals()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1741,7 +1741,7 @@ begin
   updated_at=now()
  where i.id=target_invoice;
  return coalesce(new,old);
-end; $function$
+end; $function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_cafe()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1752,7 +1752,7 @@ begin
  perform public.queue_pdf_document('cafe',new.id,'customer-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_territory()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1763,7 +1763,7 @@ begin
  perform public.queue_pdf_document('territory',new.id,'territory-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.refresh_growth_day_progress()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1788,7 +1788,7 @@ begin
  where id=target_day;
  return coalesce(new,old);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.notify_operational_mission_changes()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1815,7 +1815,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.enqueue_pdf_worker()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1850,7 +1850,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_growth_action()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1863,7 +1863,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.prevent_organization_change()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1875,7 +1875,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.set_actor_columns()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1890,7 +1890,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.write_audit_event()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1919,7 +1919,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.bootstrap_owner_from_auth()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1945,7 +1945,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_product()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1956,7 +1956,7 @@ begin
  perform public.queue_pdf_document('product',new.id,'product-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_product_price()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1967,7 +1967,7 @@ begin
  perform public.queue_pdf_document('product_price',new.id,'product-price-'||new.id||'.pdf');
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_daily_task()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1980,7 +1980,7 @@ begin
  end if;
  return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_for_customer_followup()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1995,7 +1995,7 @@ begin
   );
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.queue_pdf_document(p_type text, p_id uuid, p_name text)
  RETURNS void
  LANGUAGE plpgsql
@@ -2039,7 +2039,7 @@ begin
   values
     (v_org,p_type,p_id,p_name,'pending');
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.capture_backup_event()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2099,7 +2099,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_register_dropbox_copy(p_archive_id uuid, p_remote_path text, p_remote_file_id text, p_remote_content_hash text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2114,7 +2114,7 @@ begin
       remote_content_hash=excluded.remote_content_hash,status='uploaded',uploaded_at=now(),error_message=null;
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_register_backup_archive(p_archive_date date, p_file_name text, p_storage_path text, p_size_bytes bigint, p_sha256 text, p_event_count integer, p_table_count integer, p_first_event_at timestamp with time zone, p_last_event_at timestamp with time zone, p_manifest jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2136,7 +2136,7 @@ begin
  ) returning archive_id into v_id;
  return v_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_register_storage_archive(p_archive_date date, p_file_name text, p_storage_path text, p_size_bytes bigint, p_sha256 text, p_manifest jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2158,7 +2158,7 @@ begin
  ) returning archive_id into v_id;
  return v_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_commit_crm_visit(p_organization_id uuid, p_operation_id uuid, p_territory_id uuid, p_territory jsonb, p_cafe_id uuid, p_cafe jsonb, p_contact_id uuid, p_contact jsonb, p_update_profile boolean, p_visit jsonb, p_followup jsonb, p_events jsonb DEFAULT '[]'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2357,7 +2357,7 @@ begin
     'cooperation_status',v_cooperation_status,'saved',true
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_create_dropbox_oauth_session(p_state text, p_verifier text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2370,7 +2370,7 @@ begin
   values(p_state,p_verifier,now()+interval '10 minutes');
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_consume_dropbox_oauth_session(p_state text)
  RETURNS text
  LANGUAGE plpgsql
@@ -2385,7 +2385,7 @@ begin
   returning code_verifier into v_verifier;
   return v_verifier;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_register_database_archive(p_archive_date date, p_file_name text, p_storage_path text, p_size_bytes bigint, p_sha256 text, p_manifest jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -2407,7 +2407,7 @@ begin
  ) returning archive_id into v_id;
  return v_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_store_dropbox_connection(p_refresh_token text, p_account_id text, p_account_email text, p_display_name text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2427,7 +2427,7 @@ begin
   on conflict(singleton) do update set account_id=excluded.account_id,account_email=excluded.account_email,display_name=excluded.display_name,connected_at=now(),token_updated_at=now();
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_store_dropbox_app_key(p_app_key text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2447,7 +2447,7 @@ begin
   end if;
   return true;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_consume_dropbox_setup_token(p_token text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2462,7 +2462,7 @@ begin
   where token_hash=v_hash and consumed_at is null and expires_at>now();
   return found;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_dispatch_due_followups()
  RETURNS integer
  LANGUAGE plpgsql
@@ -2505,7 +2505,7 @@ begin
   select count(*) into v_count from updated;
   return v_count;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.crm_sync_cafe_cooperation_status()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2526,7 +2526,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_check_daily_backup_health()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2606,7 +2606,7 @@ begin
     'checked_at',now()
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_export_database_snapshot()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2730,7 +2730,7 @@ begin
     ),'[]'::jsonb)
   );
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_prevent_duplicate_cafe()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2781,7 +2781,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_find_cafe_candidates(p_organization_id uuid, p_name text DEFAULT NULL::text, p_phone text DEFAULT NULL::text, p_address text DEFAULT NULL::text, p_territory_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(cafe_id uuid, cafe_name text, phone text, address text, territory_id uuid, similarity_score real, match_reason text)
  LANGUAGE plpgsql
@@ -2839,7 +2839,7 @@ begin
     c.name
   limit 20;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_finalize_crm_draft(p_organization_id uuid, p_operation_id uuid, p_visit_report_id uuid, p_territory_id uuid, p_territory jsonb, p_cafe jsonb, p_contact jsonb, p_update_profile boolean DEFAULT false, p_followup jsonb DEFAULT NULL::jsonb, p_events jsonb DEFAULT '[]'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2961,7 +2961,7 @@ begin
 
   return jsonb_build_object('saved',true,'draft_promoted',true,'visit_report_id',p_visit_report_id,'cafe_id',v_cafe_id,'contact_id',v_contact_id,'followup_id',v_followup_id,'cooperation_status',v_status);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.assign_taj_cafe_code()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2978,7 +2978,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.is_org_member(target_org uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -2991,7 +2991,7 @@ AS $function$
       and m.user_id = auth.uid()
       and m.status = 'active'
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.can_write_org(target_org uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -3005,7 +3005,7 @@ AS $function$
       and m.status = 'active'
       and m.role in ('owner','admin','member')
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION private.can_manage_org(target_org uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -3019,7 +3019,7 @@ AS $function$
       and m.status = 'active'
       and m.role in ('owner','admin')
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_export_backup_events(p_from timestamp with time zone, p_to timestamp with time zone, p_limit integer DEFAULT 1000, p_offset integer DEFAULT 0)
  RETURNS jsonb
  LANGUAGE sql
@@ -3052,7 +3052,7 @@ AS $function$
       '[]'::jsonb
     )
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_validate_backup_token(p_token text)
  RETURNS boolean
  LANGUAGE sql
@@ -3063,7 +3063,7 @@ AS $function$
    p_token = (select decrypted_secret from vault.decrypted_secrets where name='alfa_backup_cron_token'),
    false
  );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_latest_backup_cursor()
  RETURNS timestamp with time zone
  LANGUAGE sql
@@ -3075,7 +3075,7 @@ AS $function$
   where archive_type='operational_events'
     and status='verified'
     and manifest ? 'range_to';
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_get_dropbox_credentials()
  RETURNS jsonb
  LANGUAGE sql
@@ -3089,7 +3089,7 @@ AS $function$
     'account_email',(select account_email from private.dropbox_connection where singleton=true),
     'display_name',(select display_name from private.dropbox_connection where singleton=true)
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_get_dropbox_status()
  RETURNS jsonb
  LANGUAGE sql
@@ -3104,7 +3104,7 @@ AS $function$
     'display_name',(select display_name from private.dropbox_connection where singleton=true),
     'connected_at',(select connected_at from private.dropbox_connection where singleton=true)
   );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_get_dropbox_app_key()
  RETURNS text
  LANGUAGE sql
@@ -3112,7 +3112,7 @@ CREATE OR REPLACE FUNCTION public.alfa_dragon_get_dropbox_app_key()
  SET search_path TO ''
 AS $function$
   select decrypted_secret from vault.decrypted_secrets where name='alfa_dropbox_app_key' limit 1;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_list_pending_dropbox_archives()
  RETURNS jsonb
  LANGUAGE sql
@@ -3129,7 +3129,7 @@ AS $function$
       select 1 from private.backup_external_copies c
       where c.archive_id=a.archive_id and c.provider='dropbox' and c.status='uploaded'
     );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_list_unverified_dropbox_archives()
  RETURNS jsonb
  LANGUAGE sql
@@ -3150,7 +3150,7 @@ AS $function$
   where a.status='verified'
     and c.status='uploaded'
     and nullif(c.remote_content_hash,'') is null;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_normalize_cafe_identity(p_value text)
  RETURNS text
  LANGUAGE sql
@@ -3164,7 +3164,7 @@ AS $function$
     ),
     ''
   );
-$function$
+$function$;
 
 -- Triggers
 CREATE TRIGGER invoice_items_recalculate AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION public.recalculate_invoice_totals()
