@@ -241,10 +241,9 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await panel.evaluate(el => {
           for (let parent = el.parentElement; parent; parent = parent.parentElement) {
             if (parent.hidden) parent.hidden = false;
-            if (parent.tagName === "DETAILS") {
-              parent.open = true;
-              const body = parent.querySelector(":scope > .workspace-subcategory-body, :scope > .workspace-category-body");
-              if (body) body.hidden = false;
+            if (parent.tagName === "DETAILS") parent.open = true;
+            for (const child of parent.children) {
+              if (child.hidden) child.hidden = false;
             }
           }
           if (el.hidden) el.hidden = false;
