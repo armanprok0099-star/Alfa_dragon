@@ -1,6 +1,15 @@
 -- Data-free baseline reconstructed from verified 2026-12-17 ALFA DRAGON logical snapshot.
 -- No customer, account, credential, token, or operational rows are included.
 -- Consolidates schema migrations through 2026-12-15; migrations from 2026-12-18 onward remain separate.
+-- LOCAL RESET ONLY. Refuse to run against any existing ALFA DRAGON database.
+DO $baseline_guard$
+BEGIN
+  IF to_regclass('public.organizations') IS NOT NULL
+     OR to_regclass('public.dashboard_modules') IS NOT NULL THEN
+    RAISE EXCEPTION 'LOCAL_BASELINE_ONLY: refusing to apply a consolidated snapshot over an existing database';
+  END IF;
+END
+$baseline_guard$;
 SET LOCAL search_path TO public, extensions, private;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE SCHEMA IF NOT EXISTS extensions;
