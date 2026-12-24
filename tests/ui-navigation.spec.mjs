@@ -90,6 +90,10 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
+  const rootImages = page.locator(".dashboard-root-card .orbit-photo");
+  await expect(rootImages).toHaveCount(4);
+  const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
+  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
@@ -160,6 +164,9 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
+      await expect(page.locator("#module-panel")).toHaveAttribute("data-background-asset-status", "bundled");
+      const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
+      expect(backdrop).toContain("./assets/");
       const childWorkflow = workflows.find(item => item.module_key === child.module_key);
       if (childWorkflow.source_tables.length) {
         await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
