@@ -154,6 +154,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  const backgroundAssets = new Set();
 
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
@@ -167,6 +168,25 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toHaveAttribute("data-background-asset-status", "bundled");
       const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
       expect(backdrop).toContain("./assets/");
+      backgroundAssets.add(backdrop);
+      const appearance = await page.locator("#module-panel").evaluate(el => {
+        const card = el.querySelector(".specialized-flow");
+        return {
+          panelColor: getComputedStyle(el).color,
+          panelBackground: getComputedStyle(el).backgroundImage,
+          contentColor: getComputedStyle(el.querySelector(".module-content")).color,
+          cardColor: card ? getComputedStyle(card).color : null,
+          cardBackground: card ? getComputedStyle(card).backgroundImage : null
+        };
+      });
+      expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
+      expect(appearance.panelBackground).toContain("0.88");
+      expect(appearance.panelBackground).toContain("url(");
+      expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
+      if (appearance.cardColor) {
+        expect(appearance.cardColor).toBe("rgb(32, 49, 59)");
+        expect(appearance.cardBackground).toContain("0.99");
+      }
       const childWorkflow = workflows.find(item => item.module_key === child.module_key);
       if (childWorkflow.source_tables.length) {
         await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
@@ -246,6 +266,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await page.locator(".dashboard-level-back").click();
     await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
   }
+  expect(backgroundAssets.size).toBe(24);
 });
 
 
