@@ -502,6 +502,19 @@ $function$
 ;
 
 
+-- Combine overlapping generated-document INSERT grants without changing their effective authorization.
+DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents;
+DROP POLICY IF EXISTS generated_documents_org_insert ON public.generated_documents;
+CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated
+WITH CHECK (
+  private.can_write_org(organization_id)
+  OR (
+    record_type = 'section_report'
+    AND private.is_org_member(organization_id)
+    AND created_by = (select auth.uid())
+  )
+);
+
 -- Keep JWT-derived policy predicates as initplans instead of evaluating auth.jwt() for every row.
 DO $policy_initplan$
 DECLARE
