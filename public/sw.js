@@ -1,12 +1,12 @@
-const CACHE = "alfa-dragon-shell-v59-password-recovery-20261224-1";
+const CACHE = "alfa-dragon-shell-v60-ultra-silver-20261224-2";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=alfa-dragon-release-20261224-1",
-  "./products-mobile.css?v=alfa-dragon-release-20261224-1",
-  "./visual-system.css?v=alfa-dragon-release-20261224-1",
-  "./design-system.css?v=alfa-dragon-release-20261224-1",
-  "./app.js?v=alfa-dragon-release-20261224-1",
+  "./styles.css?v=alfa-dragon-ultra-silver-20261224-2",
+  "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-2",
+  "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-2",
+  "./design-system.css?v=alfa-dragon-ultra-silver-20261224-2",
+  "./app.js?v=alfa-dragon-ultra-silver-20261224-2",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -39,7 +39,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-release-20261224-1",
+  "./products-mobile.js?v=alfa-dragon-ultra-silver-20261224-2",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
