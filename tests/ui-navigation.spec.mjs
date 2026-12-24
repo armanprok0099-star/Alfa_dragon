@@ -70,11 +70,14 @@ async function exerciseWorkspacePanels(container) {
   const count = await panels.count();
   for (let index = 0; index < count; index++) {
     const panel = panels.nth(index);
+    if (await panel.getAttribute("data-qa-accordion-tested") === "true") continue;
     const summary = panel.locator(":scope > summary");
     if (!(await summary.isVisible())) continue;
     if (await panel.evaluate(el => el.open)) await summary.click();
     await summary.click();
     await expect(panel).toHaveAttribute("open", "");
+    await expect(summary).toBeVisible();
+    await panel.evaluate(el => el.setAttribute("data-qa-accordion-tested", "true"));
     const body = panel.locator(":scope > .workspace-subcategory-body");
     if (await body.count()) {
       await expect(body).toBeVisible();
