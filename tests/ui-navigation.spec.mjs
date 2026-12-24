@@ -166,6 +166,10 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
+  const rootImages = page.locator(".dashboard-root-card .orbit-photo");
+  await expect(rootImages).toHaveCount(4);
+  const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
+  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
 
   const roots = modules.filter(module => !module.parent_key);
   const childrenByRoot = new Map(roots.map(root => [
