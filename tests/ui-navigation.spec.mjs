@@ -1743,7 +1743,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await stages.nth(1).click();
   await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
 
-  await page.locator("#back-home").click();
+  await page.locator("#module-content > .orbit-back").click();
   await expect(page.locator("#module-panel")).toBeHidden();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
 
@@ -1826,7 +1826,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       }
 
       await expectNoHorizontalOverflow(page);
-      await page.locator("#back-home").click();
+      await page.locator("#module-content > .orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
     }
 
