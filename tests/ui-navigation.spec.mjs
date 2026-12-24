@@ -35,7 +35,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
                 }
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const rows = table === "organizations" ? [{ id: "test-org", name: "سازمان آزمایشی" }] : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const rows = table === "organizations"\n                    ? [{ id: "test-org", name: "سازمان آزمایشی" }]\n                    : table === "alfa_accounts"\n                      ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]\n                      : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
             },
@@ -359,4 +359,44 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
   await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
+});
+
+
+test("ALFA account profile modal supports search, filters, Escape, close, and outside click", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+
+  const card = page.locator('.alfa-account-card[data-account-id="test-account"]');
+  await expect(card).toBeVisible();
+  await card.click();
+  let dialog = page.locator(".alfa-profile-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#alfa-profile-title")).toHaveText("حساب آزمایشی");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await card.click();
+  await page.locator(".alfa-profile-close").click();
+  await expect(dialog).toHaveCount(0);
+
+  await card.click();
+  await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
+  await expect(dialog).toHaveCount(0);
+
+  const search = page.locator(".alfa-account-controls input[type='search']");
+  await search.fill("موجود نیست");
+  await expect(page.locator(".alfa-account-card")).toHaveCount(0);
+  await search.fill("حساب آزمایشی");
+  await expect(card).toBeVisible();
+
+  const status = page.locator(".alfa-account-controls select");
+  await status.selectOption("qualified");
+  await expect(card).toBeVisible();
+  await status.selectOption("inactive");
+  await expect(card).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
 });
