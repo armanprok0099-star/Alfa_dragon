@@ -1,0 +1,47 @@
+name: Validate isolated Supabase database (pinned CLI)
+
+on:
+  push:
+    branches:
+      - feature/in-place-submodule-workspaces-20261222
+    paths:
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-isolated-database-branch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+
+      - name: Set up pinned Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+
+      - name: Verify Supabase CLI version
+        run: supabase --version
+
+      - name: Initialize ephemeral local Supabase config
+        run: supabase init --force
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply every migration to the isolated database
+        run: supabase db reset --local
+
+      - name: Verify local database status
+        run: |
+          supabase status
+          supabase migration list --local
+
+      - name: Stop isolated stack
+        if: always()
+        run: supabase stop --no-backup
