@@ -85,6 +85,7 @@ for asset in (
     "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-6",
     "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-6",
     "./design-system.css?v=alfa-dragon-ultra-silver-20261224-6",
+    "./professional-layout.css?v=alfa-dragon-professional-20261224-1",
     "./app.js?v=alfa-dragon-ultra-silver-20261224-6",
     "./products-mobile.js?v=alfa-dragon-ultra-silver-20261224-6",
 ):
@@ -133,6 +134,8 @@ assert "https://" not in app_module_art, "Remote module artwork URL must not be 
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
+professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="utf-8")
+assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
 assert "./design-system.css?v=alfa-dragon-ultra-silver-20261224-6" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
