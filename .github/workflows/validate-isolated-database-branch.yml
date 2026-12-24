@@ -9,14 +9,6 @@ on:
       - "supabase/migrations/**"
       - "supabase/ci/verify-taj-operator-scope.sql"
       - ".github/workflows/validate-isolated-database-branch.yml"
-  pull_request:
-    branches:
-      - main
-      - feature/in-place-submodule-workspaces-20261222
-    paths:
-      - "supabase/migrations/**"
-      - "supabase/ci/verify-taj-operator-scope.sql"
-      - ".github/workflows/validate-isolated-database-branch.yml"
   workflow_dispatch:
 
 permissions:
