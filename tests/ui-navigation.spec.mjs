@@ -420,6 +420,8 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const month = history.locator('[name="history_filter_date"]');
   const territory = history.locator('[name="history_filter_territory"]');
   const product = history.locator('[name="history_filter_product"]');
+  const activity = history.locator('[name="history_filter_activity"]');
+  const goal = history.locator('[name="history_filter_goal"]');
   await expect(month.locator("option")).toHaveCount(3);
   await expect(territory.locator("option")).toHaveCount(3);
   await expect(month).toHaveValue("all");
@@ -428,7 +430,12 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await month.selectOption(monthValue);
   await territory.selectOption("یوسف‌آباد");
   await product.fill("50/50");
+  await activity.fill("new");
+  await goal.fill("تست محصول");
   await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(1);
+  await activity.fill("تماس");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(0);
+  await activity.fill("new");
   await product.fill("لاته");
   await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(0);
   await product.fill("50/50");
