@@ -6,6 +6,7 @@ on:
       - main
       - test/isolated-db-main-20261224
       - feature/in-place-submodule-workspaces-20261222
+      - feature/ta-operator-documents-crm-rpc-20261224
     paths:
       - "supabase/migrations/**"
       - "tests/sql/**"
