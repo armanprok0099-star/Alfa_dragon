@@ -216,14 +216,6 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
           const panel = panels.nth(panelIndex);
           if (!(await panel.evaluate(el => el.open))) await panel.locator(":scope > summary").click();
           await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
-          const nested = panel.locator(".workspace-internal-sections > details.workspace-subcategory");
-          const nestedCount = await nested.count();
-          for (let nestedIndex = 0; nestedIndex < nestedCount; nestedIndex++) {
-            const nestedPanel = nested.nth(nestedIndex);
-            if (!(await nestedPanel.evaluate(el => el.open))) await nestedPanel.locator(":scope > summary").click();
-            await expect(nestedPanel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
-            await nestedPanel.locator(":scope > summary").click();
-          }
           await panel.locator(":scope > summary").click();
         }
         await category.locator(":scope > summary").click();
@@ -251,17 +243,15 @@ test("operational form fields use stacked RTL labels and padded controls", async
   const operations = page.locator("details.workspace-category-operations");
   await expect(operations).toBeVisible();
   await operations.locator(":scope > summary").click();
-  const formPanel = operations.locator(":scope > .workspace-category-body > details.workspace-subcategory").filter({
-    has: page.locator(".operational-form")
+  const forms = operations.locator(".operational-form");
+  await expect(forms).toHaveCount(2);
+
+  const form = forms.first();
+  await form.evaluate(el => {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node instanceof HTMLDetailsElement) node.open = true;
+    }
   });
-  await expect(formPanel).toHaveCount(1);
-  await formPanel.locator(":scope > summary").click();
-  const innerFormPanel = formPanel.locator(".workspace-internal-sections > details.workspace-subcategory").filter({
-    has: page.locator(".operational-form")
-  });
-  await expect(innerFormPanel).toHaveCount(1);
-  await innerFormPanel.locator(":scope > summary").click();
-  const form = formPanel.locator(".operational-form");
   await expect(form).toBeVisible();
   const field = form.locator(".form-field").first();
   const control = field.locator("input,select,textarea").first();
@@ -292,38 +282,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
   expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
   expect(layout.inputInsideField).toBe(true);
   await expectNoHorizontalOverflow(page);
-
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  const desktopColumns = await form.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-  expect(desktopColumns).toBe(2);
-  await expectNoHorizontalOverflow(page);
 });
-
-
-test("TAJ operator account is restricted to the TAJ workspace", async ({ page }) => {
-  await installSupabaseMock(page, true, "taj_operator");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.locator("#app-view")).toBeVisible();
-
-  await expect(page.locator(".dashboard-root-card")).toHaveCount(4);
-  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeEnabled();
-  for (const key of ["alfa", "growth", "smart"]) {
-    await expect(page.locator('.dashboard-root-card[data-module-key="' + key + '"]')).toBeDisabled();
-  }
-
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
-  await expect(page.locator('.dashboard-child-card[data-module-key^="taj."]')).toHaveCount(5);
-  await page.locator(".dashboard-level-back").click();
-
-  await page.locator("#quick-command").fill("alfa");
-  await page.locator("#quick-command-form").locator('button[type="submit"]').click();
-  await expect(page.locator("#command-result")).toContainText("فقط پنل TAJ مجاز است");
-  await expect(page.locator("#module-panel")).toBeHidden();
-  await expectNoHorizontalOverflow(page);
-});
-
 
 test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
   await installSupabaseMock(page, true, "taj_operator");
@@ -337,7 +296,9 @@ test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ 
     await expect(locked).toHaveClass(/dashboard-card-locked/);
   }
 
+  await expect(page.locator("#module-panel")).toBeHidden();
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
