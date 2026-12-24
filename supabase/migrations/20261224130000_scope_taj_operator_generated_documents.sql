@@ -24,8 +24,10 @@ USING (
   )
   OR (
     record_type = 'section_report'
-    AND coalesce(report_payload->>'module','') = 'taj'
-    OR coalesce(report_payload->>'module','') LIKE 'taj.%'
+    AND (
+      coalesce(report_payload->>'module','') = 'taj'
+      OR coalesce(report_payload->>'module','') LIKE 'taj.%'
+    )
   )
   OR (
     record_type = 'operational_mission'
@@ -53,7 +55,10 @@ WITH CHECK (
   )
   OR (
     record_type = 'section_report'
-    AND coalesce(report_payload->>'module','') LIKE 'taj.%'
+    AND (
+      coalesce(report_payload->>'module','') = 'taj'
+      OR coalesce(report_payload->>'module','') LIKE 'taj.%'
+    )
   )
   OR (
     record_type = 'operational_mission'
