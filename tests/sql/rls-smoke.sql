@@ -53,7 +53,7 @@ BEGIN
   IF mission_count <> 1 OR step_count <> 1 OR progress_count <> 1 THEN
     RAISE EXCEPTION 'Owner RLS smoke test failed: missions %, steps %, progress %', mission_count, step_count, progress_count;
   END IF;
-END
+END;
 $owner_check$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000102',true);
@@ -85,7 +85,7 @@ BEGIN
   IF NOT insert_denied THEN
     RAISE EXCEPTION 'TAJ operator unexpectedly inserted a Growth mission';
   END IF;
-END
+END;
 $taj_check$;
 
 ROLLBACK;
