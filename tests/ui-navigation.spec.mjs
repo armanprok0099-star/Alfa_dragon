@@ -138,7 +138,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await stages.nth(1).click();
   await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
 
-  await page.locator("#back-home").click();
+  await page.locator(".orbit-back").click();
   await expect(page.locator("#module-panel")).toBeHidden();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
 
@@ -212,7 +212,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
 
       await expectNoHorizontalOverflow(page);
-      await page.locator("#back-home").click();
+      await page.locator(".orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
     }
 
@@ -237,7 +237,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
   });
   await expect(formPanel).toHaveCount(1);
   await formPanel.locator(":scope > summary").click();
-  const innerFormPanel = formPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+  const innerFormPanel = formPanel.locator(".workspace-internal-sections > details.workspace-subcategory").filter({
     has: page.locator(".operational-form")
   });
   await expect(innerFormPanel).toHaveCount(1);
