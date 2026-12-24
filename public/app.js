@@ -947,6 +947,8 @@ function createCrmWorkspace(content, module, results) {
   const historyGoalFilter = addField(historyFilters,"هدف مراجعه","history_filter_goal","text");
   historyGoalFilter.placeholder = "مثلاً تست محصول یا پیگیری";
   const historyTerritoryFilter = addField(historyFilters,"محدوده / محله","history_filter_territory","select",false,[{value:"all",label:"تمام محدوده‌ها"}]);
+  historyMonthFilter.value = "all";
+  historyTerritoryFilter.value = "all";
   historyBody.append(historyFilters);
   const getFilteredHistoryReports = () => {
     const monthKey = historyMonthFilter.value;
