@@ -125,7 +125,13 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   const guide = page.locator("details.workspace-category-guide");
   await expect(guide).toBeVisible();
   await guide.locator(":scope > summary").click();
-  await guide.locator(":scope > .workspace-category-body > details.workspace-subcategory").filter({ hasText: "مسیر عملیاتی این زیرماژول" }).locator(":scope > summary").click();
+  const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
+  await flowPanel.locator(":scope > summary").click();
+  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+    has: page.locator(".workflow-stage-navigator")
+  });
+  await expect(stageSection).toHaveCount(1);
+  await stageSection.locator(":scope > summary").click();
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
@@ -183,8 +189,10 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const guide = page.locator("details.workspace-category-guide");
       await expect(guide).toBeVisible();
       await guide.locator(":scope > summary").click();
-      const stageSection = guide.locator("details.workspace-subcategory").filter({
-        hasText: "مسیر عملیاتی این زیرماژول"
+      const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
+      await flowPanel.locator(":scope > summary").click();
+      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+        has: page.locator(".workflow-stage-navigator")
       });
       await expect(stageSection).toHaveCount(1);
       await stageSection.locator(":scope > summary").click();
@@ -219,7 +227,15 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
 
-  const form = page.locator("#module-content .operational-form");
+  const operations = page.locator("details.workspace-category-operations");
+  await expect(operations).toBeVisible();
+  await operations.locator(":scope > summary").click();
+  const formPanel = operations.locator(":scope > .workspace-category-body > details.workspace-subcategory").filter({
+    has: page.locator(".operational-form")
+  });
+  await expect(formPanel).toHaveCount(1);
+  await formPanel.locator(":scope > summary").click();
+  const form = formPanel.locator(".operational-form");
   await expect(form).toBeVisible();
   const field = form.locator(".form-field").first();
   const control = field.locator("input,select,textarea").first();
