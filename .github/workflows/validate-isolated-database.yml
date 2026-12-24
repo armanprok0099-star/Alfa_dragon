@@ -43,6 +43,14 @@ jobs:
       - name: Apply every migration to the isolated database
         run: supabase db reset --local
 
+      - name: Test TAJ operator row-level security boundaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          eval "$(supabase status -o env)"
+          test -n "$DB_URL"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/sql/rls-smoke.sql
+
       - name: Verify local database status
         run: |
           supabase status
