@@ -63,6 +63,7 @@ GRANT EXECUTE ON FUNCTION private.can_write_taj_crm_org(uuid) TO authenticated;
 CREATE OR REPLACE FUNCTION public.alfa_dragon_commit_crm_visit(p_organization_id uuid, p_operation_id uuid, p_territory_id uuid, p_territory jsonb, p_cafe_id uuid, p_cafe jsonb, p_contact_id uuid, p_contact jsonb, p_update_profile boolean, p_visit jsonb, p_followup jsonb, p_events jsonb DEFAULT '[]'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
+ SECURITY INVOKER
  SET search_path TO 'pg_catalog', 'public', 'private'
 AS $function$
 declare
@@ -364,6 +365,7 @@ COMMENT ON FUNCTION private.can_write_taj_crm_org(uuid) IS
 CREATE OR REPLACE FUNCTION public.alfa_dragon_finalize_crm_draft(p_organization_id uuid, p_operation_id uuid, p_visit_report_id uuid, p_territory_id uuid, p_territory jsonb, p_cafe jsonb, p_contact jsonb, p_update_profile boolean DEFAULT false, p_followup jsonb DEFAULT NULL::jsonb, p_events jsonb DEFAULT '[]'::jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
+ SECURITY INVOKER
  SET search_path TO 'pg_catalog', 'public', 'private'
 AS $function$
 declare
