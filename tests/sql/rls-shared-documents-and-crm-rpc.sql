@@ -2,16 +2,14 @@
 -- Run only against the isolated Supabase database. All rows are rolled back.
 BEGIN;
 
-ALTER TABLE auth.users DISABLE TRIGGER USER;
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
 ) VALUES (
   '00000000-0000-4000-8000-000000000501',
   'authenticated','authenticated','ci-ta-operator-docs@example.invalid','',
-  now(),now(),now(),'{"dashboard_role":"taj_operator"}'::jsonb,'{}'::jsonb
+  now(),now(),now(),'{}'::jsonb,'{}'::jsonb
 );
-ALTER TABLE auth.users ENABLE TRIGGER USER;
 
 INSERT INTO public.organizations (id,name,slug,status)
 VALUES (
