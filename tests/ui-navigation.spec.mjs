@@ -1,34 +1,36 @@
 import { test, expect } from "@playwright/test";
 
-const modules = [
-  { module_key: "taj", title: "TAJ", parent_key: null, is_enabled: true, sort_order: 1 },
-  { module_key: "alfa", title: "ALFA", parent_key: null, is_enabled: true, sort_order: 2 },
-  { module_key: "growth", title: "GROWTH", parent_key: null, is_enabled: true, sort_order: 3 },
-  { module_key: "smart", title: "SMART", parent_key: null, is_enabled: true, sort_order: 4 },
-  { module_key: "taj.crm", title: "CRM", parent_key: "taj", is_enabled: true, sort_order: 1 }
+const moduleRows = [
+  ["taj","TAJ",null,1], ["alfa","ALFA",null,2], ["growth","GROWTH",null,3], ["smart","SMART",null,4],
+  ["taj.products","محصولات","taj",1], ["taj.crm","مشتریان و CRM","taj",2], ["taj.sales","فروش و سفارش","taj",3], ["taj.missions","مأموریت و ویزیت روزانه","taj",4], ["taj.reports","گزارش مدیریتی","taj",5],
+  ["alfa.accounts","سازمان‌ها و پیمانکاران","alfa",1], ["alfa.opportunities","فرصت‌های قرارداد","alfa",2], ["alfa.requirements","نیازسنجی و برآورد مصرف","alfa",3], ["alfa.evidence","سوابق خرید و اسناد تأمین","alfa",4], ["alfa.suppliers","تأمین‌کنندگان و شبکه تأمین","alfa",5], ["alfa.quotes","قیمت‌گیری و پیشنهاد تأمین","alfa",6], ["alfa.proposals","پیشنهادهای تجاری و قراردادها","alfa",7], ["alfa.followups","مذاکرات و پیگیری‌ها","alfa",8], ["alfa.analytics","تحلیل و اولویت‌بندی","alfa",9],
+  ["growth.health","سلامت و انرژی روزانه","growth",1], ["growth.fitness","ورزش و آمادگی جسمانی","growth",2], ["growth.routine","برنامه روزانه و نظم شخصی","growth",3], ["growth.finance","امور مالی و پس‌انداز","growth",4], ["growth.learning","یادگیری و توسعه مهارت","growth",5], ["growth.habits","عادت‌ها و پیگیری پیشرفت","growth",6],
+  ["smart.overview","نمای کلان مدیریتی","smart",1], ["smart.cross_analysis","تحلیل بین‌ماژولی","smart",2], ["smart.risks","ریسک‌ها و فرصت‌ها","smart",3], ["smart.priorities","مأموریت‌های اولویت‌دار","smart",4]
 ];
-
-const workflows = [{
-  module_key: "taj.crm",
-  is_enabled: true,
-  workflow_version: 1,
-  write_policy: "read_only",
-  source_tables: [],
-  workflow: {
-    stages: [
-      { id: "history", label: "تاریخچه" },
-      { id: "new_visit", label: "گزارش جدید" }
+const modules = moduleRows.map(([module_key,title,parent_key,sort_order]) => ({
+  module_key,title,parent_key,sort_order,is_enabled:true
+}));
+const workflows = modules.filter(module => module.parent_key).map(module => ({
+  module_key:module.module_key,
+  is_enabled:true,
+  workflow_version:1,
+  write_policy:"read_only",
+  source_tables:[],
+  workflow:{
+    stages:[
+      {id:"history",label:"تاریخچه"},
+      {id:"new_visit",label:"گزارش جدید"}
     ],
-    specialized_flow: {
-      contract_version: "1.0.0",
-      purpose: "آزمون گردش‌کار CRM",
-      execution_sequence: ["مشاهده سوابق", "آماده‌سازی گزارش جدید"],
-      validation_rules: [],
-      outputs: []
+    specialized_flow:{
+      contract_version:"1.0.0",
+      purpose:"آزمون گردش‌کار "+module.title,
+      execution_sequence:["مشاهده سوابق","آماده‌سازی عملیات"],
+      validation_rules:[],
+      outputs:[]
     },
-    operational_contract: { entry_table: null, write_tables: [] }
+    operational_contract:{entry_table:null,write_tables:[]}
   }
-}];
+}));
 
 async function installSupabaseMock(page, authenticated = false) {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
@@ -123,7 +125,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   const guide = page.locator("details.workspace-category-guide");
   await expect(guide).toBeVisible();
   await guide.locator(":scope > summary").click();
-  await guide.locator("summary.workspace-subcategory-trigger").click();
+  await guide.locator("summary.workspace-subcategory-trigger").filter({ hasText: "مسیر عملیاتی این زیرماژول" }).click();
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
@@ -151,4 +153,60 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
   await expectNoHorizontalOverflow(page);
+});
+
+
+test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+
+  const roots = modules.filter(module => !module.parent_key);
+  const childrenByRoot = new Map(roots.map(root => [
+    root.module_key,
+    modules.filter(module => module.parent_key === root.module_key)
+  ]));
+  expect(roots).toHaveLength(4);
+  expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+
+  for (const root of roots) {
+    await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
+    const children = childrenByRoot.get(root.module_key);
+    await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
+
+    for (const child of children) {
+      await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
+      await expect(page.locator("#module-panel")).toBeVisible();
+      await expect(page.locator("#module-title")).toHaveText(child.title);
+
+      const guide = page.locator("details.workspace-category-guide");
+      await expect(guide).toBeVisible();
+      await guide.locator(":scope > summary").click();
+      const stageSection = guide.locator("details.workspace-subcategory").filter({
+        has: page.locator(".workflow-stage-navigator")
+      });
+      await expect(stageSection).toHaveCount(1);
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+      const stages = page.locator(".workflow-stage-chip");
+      await expect(stages).toHaveCount(2);
+      await stages.nth(1).click();
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
+
+      const other = page.locator("details.workspace-category-other");
+      await expect(other).toBeVisible();
+      await other.locator(":scope > summary").click();
+      await expect(other).toHaveAttribute("open", "");
+      await other.locator(":scope > summary").click();
+      await expect(other).not.toHaveAttribute("open", "");
+
+      await expectNoHorizontalOverflow(page);
+      await page.locator("#back-home").click();
+      await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
+    }
+
+    await page.locator(".dashboard-level-back").click();
+    await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
+  }
 });
