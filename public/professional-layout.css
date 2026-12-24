@@ -125,3 +125,91 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
+
+
+/* Operational form layout: consistent RTL labels, field spacing, and control padding. */
+#module-panel .operational-form{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:14px 16px;
+  width:100%;
+  min-width:0;
+  direction:rtl;
+  text-align:right;
+}
+#module-panel .form-field{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  margin:0;
+  color:var(--ad-ink,#17232c);
+  font-size:13px;
+  font-weight:650;
+  line-height:1.75;
+  text-align:right;
+}
+#module-panel .form-field>span{
+  display:block;
+  min-width:0;
+  overflow-wrap:anywhere;
+  line-height:1.7;
+}
+#module-panel .form-field :where(input,select,textarea){
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:48px;
+  margin:0;
+  padding:10px 12px;
+  box-sizing:border-box;
+  direction:rtl;
+  text-align:right;
+  font:inherit;
+  font-weight:400;
+  line-height:1.65;
+}
+#module-panel .form-field textarea{min-height:104px;resize:vertical;white-space:pre-wrap}
+#module-panel .form-field input[type="checkbox"]{
+  width:20px;
+  min-width:20px;
+  min-height:20px;
+  align-self:flex-start;
+  padding:0;
+}
+#module-panel .operational-form>button{
+  width:auto;
+  min-width:140px;
+  max-width:100%;
+  margin:0;
+  align-self:start;
+}
+#module-panel .operational-form>.message,
+#module-panel .operational-form>.operational-preview{
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  margin:0;
+  overflow-wrap:anywhere;
+}
+#module-panel .operational-form>.operational-preview{
+  padding:12px;
+  border:1px solid var(--ad-border,#d7e1e6);
+  border-radius:12px;
+  background:#f7fafb;
+  color:#243b49;
+  white-space:pre-wrap;
+  overflow-x:auto;
+  direction:ltr;
+  text-align:left;
+  line-height:1.8;
+}
+@media(max-width:600px){
+  #module-panel .operational-form{grid-template-columns:minmax(0,1fr);gap:12px}
+  #module-panel .operational-form>button{width:100%;min-height:46px}
+}
