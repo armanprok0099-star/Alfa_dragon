@@ -510,7 +510,7 @@ function renderModules(module) {
   }
   state.requestId++;
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
-  if(!children.length){openModule(module);return;}
+  if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
   const grid=$("root-grid");
   restoreModulePanelPlacement();
@@ -2918,6 +2918,19 @@ function organizeModuleWorkspace(content,module,workflow) {
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
 }
 
+function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+  state.requestId++;
+  const current = state.modules.find(item => item.module_key === moduleKey);
+  const parent = current ? state.modules.find(item => item.module_key === current.parent_key) : null;
+  if (parent) {
+    renderModules(parent);
+    $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  showRootChoices();
+  $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 async function openModule(module) {
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
@@ -2937,18 +2950,9 @@ async function openModule(module) {
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
   content.append(loading);
   $("module-title").textContent = module.title || module.module_key;
-  const parent = state.modules.find(m => m.module_key === module.parent_key);
   const backButton = make("button", "ghost orbit-back", "← بازگشت یک مرحله");
   backButton.type = "button";
-  backButton.addEventListener("click", () => {
-    state.requestId++;
-    if (parent) renderModules(parent);
-    else {
-      $("module-panel").classList.add("hidden");
-      showRootChoices();
-      $("root-grid").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  });
+  backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));
   content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow || workflow.module_key !== module.module_key) {
@@ -3209,12 +3213,7 @@ $("logout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   showLogin();
 });
-$("back-home").addEventListener("click", () => {
-  state.requestId++;
-  $("module-panel").classList.add("hidden");
-  $("root-grid").classList.remove("hidden","selected-root-view");
-  $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+$("back-home").addEventListener("click", () => navigateBackOneLevel());
 
 async function refreshTajOperatorInviteControl(session) {
   const button=$("taj-operator-invite");
