@@ -1,12 +1,12 @@
-const CACHE = "alfa-dragon-shell-v61-ultra-silver-20261224-3";
+const CACHE = "alfa-dragon-shell-v62-ultra-silver-20261224-4";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=alfa-dragon-ultra-silver-20261224-3",
-  "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-3",
-  "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-3",
-  "./design-system.css?v=alfa-dragon-ultra-silver-20261224-3",
-  "./app.js?v=alfa-dragon-ultra-silver-20261224-3",
+  "./styles.css?v=alfa-dragon-ultra-silver-20261224-4",
+  "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-4",
+  "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-4",
+  "./design-system.css?v=alfa-dragon-ultra-silver-20261224-4",
+  "./app.js?v=alfa-dragon-ultra-silver-20261224-4",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -39,7 +39,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-ultra-silver-20261224-3",
+  "./products-mobile.js?v=alfa-dragon-ultra-silver-20261224-4",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
