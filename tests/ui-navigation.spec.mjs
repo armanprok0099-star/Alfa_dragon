@@ -401,6 +401,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.route("https://example.invalid/qa-report.pdf", route => route.fulfill({
     status: 200,
     contentType: "application/pdf",
+    headers: { "content-disposition": 'attachment; filename="qa-report.pdf"' },
     body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
   }));
   await page.setViewportSize({ width: 390, height: 844 });
