@@ -10,7 +10,7 @@ AS RESTRICTIVE
 FOR ALL
 TO authenticated
 USING (
-  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  coalesce(((select auth.jwt())->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
   OR record_type IN (
     'cafe',
     'customer_contact',
@@ -41,7 +41,7 @@ USING (
   )
 )
 WITH CHECK (
-  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  coalesce(((select auth.jwt())->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
   OR record_type IN (
     'cafe',
     'customer_contact',
@@ -81,7 +81,7 @@ IS 'Restricts TAJ operator accounts to TAJ PDFs and TAJ section reports.';
 ALTER POLICY generated_documents_taj_operator_section_scope
 ON public.generated_documents
 USING (
-  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  coalesce(((select auth.jwt())->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
   OR record_type <> 'section_report'
   OR coalesce(report_payload->>'module','') = 'taj'
   OR coalesce(report_payload->>'module','') LIKE 'taj.%'
@@ -90,7 +90,7 @@ USING (
 ALTER POLICY generated_documents_taj_operator_section_insert_scope
 ON public.generated_documents
 WITH CHECK (
-  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  coalesce(((select auth.jwt())->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
   OR record_type <> 'section_report'
   OR coalesce(report_payload->>'module','') = 'taj'
   OR coalesce(report_payload->>'module','') LIKE 'taj.%'
