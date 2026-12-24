@@ -24,7 +24,8 @@ USING (
   )
   OR (
     record_type = 'section_report'
-    AND coalesce(report_payload->>'module','') LIKE 'taj.%'
+    AND coalesce(report_payload->>'module','') = 'taj'
+    OR coalesce(report_payload->>'module','') LIKE 'taj.%'
   )
   OR (
     record_type = 'operational_mission'
@@ -69,3 +70,23 @@ WITH CHECK (
 COMMENT ON POLICY generated_documents_taj_operator_module_scope_guard
 ON public.generated_documents
 IS 'Restricts TAJ operator accounts to TAJ PDFs and TAJ section reports.';
+
+
+-- Root-level TAJ reports are part of the TAJ workspace, not a separate module.
+ALTER POLICY generated_documents_taj_operator_section_scope
+ON public.generated_documents
+USING (
+  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  OR record_type <> 'section_report'
+  OR coalesce(report_payload->>'module','') = 'taj'
+  OR coalesce(report_payload->>'module','') LIKE 'taj.%'
+);
+
+ALTER POLICY generated_documents_taj_operator_section_insert_scope
+ON public.generated_documents
+WITH CHECK (
+  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  OR record_type <> 'section_report'
+  OR coalesce(report_payload->>'module','') = 'taj'
+  OR coalesce(report_payload->>'module','') LIKE 'taj.%'
+);
