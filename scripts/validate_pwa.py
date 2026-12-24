@@ -243,3 +243,12 @@ assert "background:linear-gradient(145deg,rgba(255,255,255,.99)" in design_syste
 
 assert ".dashboard-grid-heading h2{color:#17232c!important}" in design_system
 assert ".dashboard-quick-card" in design_system and "dashboard-quick-card>small{color:#53636d!important}" in design_system
+
+
+# Back navigation must restore the correct parent workspace, never leave an empty dashboard shell.
+index_html = index.read_text(encoding="utf-8")
+assert 'id="back-home" class="ghost" type="button">بازگشت یک مرحله</button>' in index_html
+assert "function navigateBackOneLevel(" in app
+assert '$("back-home").addEventListener("click", () => navigateBackOneLevel());' in app
+assert 'backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));' in app
+assert 'if(!children.length){openModule(module).catch(error=>showMessage(' in app
