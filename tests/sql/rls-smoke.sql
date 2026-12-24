@@ -1,19 +1,16 @@
 -- Local-only RLS smoke test. All records use synthetic IDs and are rolled back.
 BEGIN;
 
-ALTER TABLE auth.users DISABLE TRIGGER USER;
+INSERT INTO public.organizations (id,name,slug,status)
+VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
+
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
 ) VALUES
   ('00000000-0000-0000-0000-000000000101','authenticated','authenticated','qa-owner@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
-  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{"dashboard_role":"taj_operator"}'::jsonb,'{}'::jsonb);
-ALTER TABLE auth.users ENABLE TRIGGER USER;
+  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
 
-INSERT INTO public.organizations (id,name,slug,status)
-VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
-
-ALTER TABLE public.growth_learning_missions DISABLE TRIGGER USER;
 INSERT INTO public.growth_learning_missions (
   id, organization_id, user_id, title, skill, current_level,
   expected_result, starts_on, duration_days, status, created_by, updated_by
@@ -26,7 +23,6 @@ INSERT INTO public.growth_learning_missions (
   '00000000-0000-0000-0000-000000000101',
   '00000000-0000-0000-0000-000000000101'
 );
-ALTER TABLE public.growth_learning_missions ENABLE TRIGGER USER;
 
 INSERT INTO public.growth_learning_mission_steps (
   id, mission_id, organization_id, user_id, step_order,
