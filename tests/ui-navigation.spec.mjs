@@ -1785,6 +1785,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
     const children = childrenByRoot.get(root.module_key);
+    await expect(page.locator(".dashboard-grid-heading h2")).toHaveText(root.title);
+    await expect(page.locator(".dashboard-root-card")).toHaveCount(0);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
     for (const child of children) {
@@ -1831,6 +1833,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     }
 
     await page.locator(".dashboard-level-back").click();
+    await expect(page.locator(".dashboard-root-card")).toHaveCount(4);
     await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
   }
 });
