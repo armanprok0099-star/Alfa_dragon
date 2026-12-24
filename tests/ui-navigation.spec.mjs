@@ -426,6 +426,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(territory.locator("option")).toHaveCount(3);
   await expect(month).toHaveValue("all");
   await expect(territory).toHaveValue("all");
+  await expect(month.locator("option").nth(2)).toContainText("دی");
   const monthValue = await month.locator("option").nth(2).getAttribute("value");
   await month.selectOption(monthValue);
   await territory.selectOption("یوسف‌آباد");
