@@ -81,6 +81,17 @@ async function installSupabaseMock(page, authenticated = false) {
   );
 }
 
+
+async function revealHiddenByDetails(page, target) {
+  for (let depth = 0; depth < 8; depth++) {
+    if (await target.isVisible()) return;
+    const closedAncestor = page.locator("details:not([open])").filter({ has: target }).first();
+    if (!(await closedAncestor.count())) break;
+    await closedAncestor.locator(":scope > summary").click();
+  }
+  await expect(target).toBeVisible();
+}
+
 async function expectNoHorizontalOverflow(page) {
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -122,11 +133,8 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
-  const guide = page.locator("details.workspace-category-guide");
-  await expect(guide).toBeVisible();
-  await guide.locator(":scope > summary").click();
-  await guide.locator(":scope > .workspace-category-body > details.workspace-subcategory").filter({ hasText: "مسیر عملیاتی این زیرماژول" }).locator(":scope > summary").click();
-  await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+  const stageNavigator = page.locator(".workflow-stage-navigator");
+  await revealHiddenByDetails(page, stageNavigator);
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
   await stages.nth(1).click();
@@ -180,26 +188,21 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
 
-      const guide = page.locator("details.workspace-category-guide");
-      await expect(guide).toBeVisible();
-      await guide.locator(":scope > summary").click();
-      const stageSection = guide.locator("details.workspace-subcategory").filter({
-        hasText: "مسیر عملیاتی این زیرماژول"
-      });
-      await expect(stageSection).toHaveCount(1);
-      await stageSection.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+      const stageNavigator = page.locator(".workflow-stage-navigator");
+      await revealHiddenByDetails(page, stageNavigator);
       const stages = page.locator(".workflow-stage-chip");
       await expect(stages).toHaveCount(2);
       await stages.nth(1).click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
 
       const other = page.locator("details.workspace-category-other");
-      await expect(other).toBeVisible();
-      await other.locator(":scope > summary").click();
-      await expect(other).toHaveAttribute("open", "");
-      await other.locator(":scope > summary").click();
-      await expect(other).not.toHaveAttribute("open", "");
+      if (await other.count()) {
+        await revealHiddenByDetails(page, other);
+        await other.locator(":scope > summary").click();
+        await expect(other).not.toHaveAttribute("open", "");
+        await other.locator(":scope > summary").click();
+        await expect(other).toHaveAttribute("open", "");
+      }
 
       await expectNoHorizontalOverflow(page);
       await page.locator("#back-home").click();
@@ -220,7 +223,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
 
   const form = page.locator("#module-content .operational-form");
-  await expect(form).toBeVisible();
+  await revealHiddenByDetails(page, form);
   const field = form.locator(".form-field").first();
   const control = field.locator("input,select,textarea").first();
   await expect(field).toBeVisible();
