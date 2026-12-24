@@ -420,9 +420,9 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const month = history.locator('[name="history_filter_date"]');
   const territory = history.locator('[name="history_filter_territory"]');
   const product = history.locator('[name="history_filter_product"]');
-  await expect(month.locator("option")).toHaveCount(2);
-  await expect(territory.locator("option")).toHaveCount(2);
-  const monthValue = await month.locator("option").nth(1).getAttribute("value");
+  await expect(month.locator("option")).toHaveCount(3);
+  await expect(territory.locator("option")).toHaveCount(3);
+  const monthValue = await month.locator("option").nth(2).getAttribute("value");
   await month.selectOption(monthValue);
   await territory.selectOption("یوسف‌آباد");
   await product.fill("50/50");
