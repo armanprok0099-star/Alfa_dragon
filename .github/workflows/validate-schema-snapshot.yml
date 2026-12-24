@@ -7,6 +7,8 @@ on:
       - feature/schema-snapshot-ci-20261224
     paths:
       - "supabase/ci/production-schema-baseline.sql"
+      - "supabase/ci/verify-taj-operator-scope.sql"
+      - "supabase/migrations/20261224000000_scope_taj_operator_shared_notifications_and_documents.sql"
       - ".github/workflows/validate-schema-snapshot.yml"
   pull_request:
     paths:
@@ -48,6 +50,22 @@ jobs:
           test -n "$DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$GITHUB_WORKSPACE/supabase/ci/production-schema-baseline.sql"
 
+      - name: Apply TAJ operator shared-data scope migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$GITHUB_WORKSPACE/supabase/migrations/20261224000000_scope_taj_operator_shared_notifications_and_documents.sql"
+
+      - name: Verify TAJ operator RLS isolation with synthetic identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$GITHUB_WORKSPACE/supabase/ci/verify-taj-operator-scope.sql"
+
       - name: Verify reconstructed schema and security metadata
         shell: bash
         run: |
@@ -70,7 +88,7 @@ jobs:
           test "$columns" -ge 864
           test "$constraints" -ge 413
           test "$indexes" -ge 271
-          test "$policies" -ge 205
+          test "$policies" -ge 207
           test "$functions" -ge 67
           test "$views" -ge 9
           test "$triggers" -ge 216
