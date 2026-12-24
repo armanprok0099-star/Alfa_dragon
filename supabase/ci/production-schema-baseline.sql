@@ -1910,23 +1910,14 @@ ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_updated_by_fk
 
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_visit_type_check" CHECK (visit_type = ANY (ARRAY['new'::text, 'existing'::text]));
 
-ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
 
-ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_owner_email_key" UNIQUE (owner_email);
 
-ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_pkey" PRIMARY KEY (organization_id);
 
-ALTER TABLE "private"."dropbox_connection" ADD CONSTRAINT "dropbox_connection_pkey" PRIMARY KEY (singleton);
 
-ALTER TABLE "private"."dropbox_connection" ADD CONSTRAINT "dropbox_connection_singleton_check" CHECK (singleton);
 
-ALTER TABLE "private"."dropbox_oauth_sessions" ADD CONSTRAINT "dropbox_oauth_sessions_pkey" PRIMARY KEY (state);
 
-ALTER TABLE "private"."dropbox_setup_tokens" ADD CONSTRAINT "dropbox_setup_tokens_pkey" PRIMARY KEY (token_hash);
 
-ALTER TABLE "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_pkey" PRIMARY KEY (singleton);
 
-ALTER TABLE "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_singleton_check" CHECK (singleton);
 
 CREATE INDEX daily_missions_date_idx ON public.daily_missions USING btree (mission_date DESC);
 
@@ -5407,3 +5398,9 @@ CREATE TRIGGER sync_operational_mission_from_source AFTER INSERT OR UPDATE ON pu
 CREATE TRIGGER sync_operational_mission_from_source AFTER INSERT OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.sync_operational_mission_from_source();
 
 CREATE TRIGGER sync_operational_mission_from_source AFTER INSERT OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.sync_operational_mission_from_source();
+
+
+-- Project-owned auth.users triggers from production metadata (no auth data).
+CREATE TRIGGER alfa_bootstrap_owner_auth_user AFTER INSERT OR UPDATE OF email_confirmed_at ON auth.users FOR EACH ROW EXECUTE FUNCTION private.bootstrap_owner_from_auth();
+CREATE TRIGGER assign_taj_operator_role_on_auth_user BEFORE INSERT OR UPDATE OF email ON auth.users FOR EACH ROW EXECUTE FUNCTION private.assign_taj_operator_role();
+CREATE TRIGGER sync_taj_operator_membership_on_auth_user AFTER INSERT OR UPDATE OF email_confirmed_at ON auth.users FOR EACH ROW EXECUTE FUNCTION private.sync_taj_operator_membership();
