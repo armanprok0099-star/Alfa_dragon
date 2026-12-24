@@ -47,3 +47,13 @@ for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in migration.upper(), f"Destructive SQL is not allowed: {forbidden}"
 
 print("PASS: TAJ operator access is limited to CRM RPC writes and CRM-scoped RLS policies.")
+
+
+# Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
+for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
+    start = migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
+    end = migration.find("$function$;", start)
+    assert start >= 0 and end > start
+    signature = migration[start:end]
+    assert "SECURITY INVOKER" in signature
+    assert "SECURITY DEFINER" not in signature
