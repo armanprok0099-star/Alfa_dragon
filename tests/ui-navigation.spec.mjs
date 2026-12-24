@@ -220,13 +220,20 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const panel = panels.nth(panelIndex);
         await panel.evaluate(el => {
           for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-            if (parent.tagName === "DETAILS") parent.open = true;
+            if (parent.hidden) parent.hidden = false;
+            if (parent.tagName === "DETAILS") {
+              parent.open = true;
+              const body = parent.querySelector(":scope > .workspace-subcategory-body");
+              if (body) body.hidden = false;
+            }
           }
+          if (el.hidden) el.hidden = false;
         });
         const summary = panel.locator(":scope > summary");
         if (!(await panel.evaluate(el => el.open))) await summary.click();
         await expect(panel).toHaveAttribute("open", "");
         await expect(summary).toBeVisible();
+        await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
         await summary.click();
         await expect(panel).not.toHaveAttribute("open", "");
       }
