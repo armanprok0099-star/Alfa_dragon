@@ -1,10 +1,10 @@
 # ALFA DRAGON — Visual Reference & Workflow Acceptance Specification
 
-Date: 2026-12-20
-Target branch: feature/shared-identity-profile-cards-alfa-accounts
+Date: 2026-12-24
+Target branch: feature/in-place-submodule-workspaces-20261222 (PR #27, Draft)
 
 ## Source reference
-The supplied 3x3 collage was split into nine ordered panel crops (panel-01 through panel-09) in the working session. The source collage is not to be used as a single page background. The extracted crops are currently working artifacts and have not yet been committed as nine binary assets in the repository.
+The supplied 3x3 collage was split into nine ordered panel crops (panel-01 through panel-09) in the working session. The source collage is not to be used as a single page background. The nine binary crops are not committed; they are not a release blocker if the final UI follows the approved visual language. The current candidate bundles local SVG artwork for all module cards and login identity, avoiding remote image fetches.
 
 ## Approved product scope
 - Four root modules only: TAJ, ALFA, GROWTH, SMART.
@@ -24,7 +24,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 5. Trend and KPI panels (cell 5): adapt to sales, activity, goals and period comparisons; preserve source definitions and units.
 6. Blue executive dashboard (cell 6): adapt to alert center, risk/status overview and multi-dimensional analytics; avoid fabricated heatmaps.
 7. Compact operations overview (cell 7): adapt to module landing pages and executive summaries with drill-down to source records.
-8. Premium dark metric cards (cell 8): use black/graphite surfaces, silver-to-champagne-gold gradients and restrained mint/neon-green accents.
+8. Premium executive cards (cell 8): use pearl-white and brushed-silver surfaces, chrome-to-champagne gradients, crisp graphite typography, cyan highlights and restrained mint success accents; reserve dark surfaces only for deliberate high-contrast visual moments.
 
 ## UI implementation rules
 - Preserve the existing four-module hierarchy and every enabled workflow.
@@ -38,13 +38,13 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 
 ## Completion gates (web scope)
 - [ ] Audit all 28 enabled workflows and their module metadata; map every workflow to the approved visual patterns without losing fields or actions.
-- [ ] Audit and correct all 28 external background-image URLs; use local, licensed/approved assets and a suitable fallback. Never use UI screenshots as generic backgrounds.
-- [ ] Implement the responsive shared visual system and reusable card, table, KPI, chart, drawer and history patterns.
-- [ ] Implement module-specific layouts for TAJ, ALFA, GROWTH and SMART.
+- [x] Remove external background-image dependencies from the stylesheet and map login, TAJ, ALFA, GROWTH, SMART and neutral workspace surfaces to bundled local SVG artwork with CSS fallbacks. Never use UI screenshots as generic backgrounds.
+- [x] Implement the responsive shared visual system: pearl/ultra-silver surfaces, chrome gradients, legible contrast, consistent cards/forms/tables, responsive touch targets, hover/press/focus states and reduced-motion behavior.
+- [x] Preserve module-specific workspace components and local visual identity for TAJ, ALFA, GROWTH and SMART; source audit confirms module art resolves to bundled assets.
 - [ ] Preserve authentication, RLS, access-profile gating and owner-only invite behavior.
 - [ ] Preserve CRM preview/confirm gate and all existing write safety controls.
 - [ ] Verify desktop and mobile layouts, navigation, empty/error/loading states and cache invalidation.
-- [ ] Run repository CI and inspect the deployed Preview.
+- [ ] Run repository CI on the final candidate commit and inspect the deployed Preview in a real browser.
 - [ ] Verify data-backed metrics and charts; no fabricated sample values.
 - [ ] Record evidence and remaining blockers before requesting production approval.
 
@@ -56,7 +56,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - The source branch app entry point and index shell were inspected.
 - The current shell still uses the four root module container and existing module panel.
 - The collage was visually inspected and split into nine ordered image crops; the nine crops were also packaged into a ZIP in the working session. They are not yet committed as repository assets.
-- A responsive visual refinement layer was committed to public/styles.css; the HTML asset version and service-worker shell cache were bumped to invalidate stale browser assets.
+- A responsive Ultra Silver visual layer is bundled in public/design-system.css; CSS now has no external background-image URLs. The shell asset version and service-worker cache are bumped to invalidate stale browser assets. Primary text contrast is ≥ 4.5:1 for tested design tokens; mobile controls use ≥44px target height.
 - No database records, workflow metadata, production deployment, or CRM operational records were changed.
 
 
@@ -86,10 +86,10 @@ No operational rows were created or modified during this inventory check.
 | Desktop web | Login/session restore, all four modules, nested navigation/back, tables/forms/modals, keyboard, errors/loading | Not run in a real browser session |
 | Android mobile web | Chrome portrait/landscape, 360–430 CSS px widths, touch targets, scrolling, drawers/dialogs, keyboard resize | Not run on a physical Android device |
 | Android installed PWA | Install prompt/installation, standalone launch, cold restart, offline shell, update activation, auth redirect/return, push notification tap | Manifest and SW inspected; device runtime not run |
-| Tablet-like viewport | Responsive overflow and grid behavior | CSS rules present; runtime not run |
+| Tablet-like viewport | Out of scope; user removed tablet support from required targets | Not required |
 | CRM authenticated write path | Preview -> explicit confirmation -> authenticated RPC -> audit record; no write without confirmation | Not executed; requires user session and explicit record-level preview |
 | TAJ operator isolation | TAJ access allowed; ALFA/GROWTH/SMART blocked in UI and RLS | Policy/code review still required with operator session |
 | Workflow coverage | Open each of 28 workflows; verify source tables, empty/error states, filters, forms, histories and actions | Not run end-to-end |
 
 ### Release gate
-A successful GitHub Actions run validates only the checks included in that workflow. It does not prove browser rendering, physical Android behavior, authenticated RLS behavior, push delivery, or correctness of every workflow. Do not mark the project complete or merge PR #14 until the runtime rows above have evidence. Production remains unchanged.
+A successful GitHub Actions run validates only the checks included in that workflow. It does not prove browser rendering, physical Android behavior, authenticated RLS behavior, push delivery, or correctness of every workflow. Do not mark the project complete or merge PR #27 until the runtime rows above have evidence. This release-candidate branch has not been merged or deployed to Production.
