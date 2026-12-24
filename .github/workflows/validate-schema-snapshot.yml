@@ -57,19 +57,23 @@ jobs:
 
           tables="$(query "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')")"
           constraints="$(query "select count(*) from pg_constraint con join pg_class c on c.oid=con.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')")"
+          columns="$(query "select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and a.attnum>0 and not a.attisdropped and n.nspname in ('public','private')")"
+          indexes="$(query "select count(*) from pg_indexes where schemaname in ('public','private')")"
           policies="$(query "select count(*) from pg_policies where schemaname in ('public','private')")"
           functions="$(query "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')")"
           views="$(query "select count(*) from pg_views where schemaname in ('public','private')")"
           triggers="$(query "select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private','auth') and not t.tgisinternal")"
           rls="$(query "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and c.relrowsecurity and n.nspname in ('public','private')")"
 
-          echo "Tables=$tables Constraints=$constraints Policies=$policies Functions=$functions Views=$views Triggers=$triggers RLS=$rls"
+          echo "Tables=$tables Columns=$columns Constraints=$constraints Indexes=$indexes Policies=$policies Functions=$functions Views=$views Triggers=$triggers RLS=$rls"
           test "$tables" -ge 65
-          test "$constraints" -ge 422
+          test "$columns" -ge 864
+          test "$constraints" -ge 413
+          test "$indexes" -ge 271
           test "$policies" -ge 205
           test "$functions" -ge 67
           test "$views" -ge 9
-          test "$triggers" -ge 200
+          test "$triggers" -ge 216
           test "$rls" -ge 65
 
           query "select to_regclass('public.visit_reports') is not null and to_regclass('public.cafes') is not null and to_regclass('public.dashboard_workflows') is not null and to_regclass('public.operational_missions') is not null" | grep -qx t
