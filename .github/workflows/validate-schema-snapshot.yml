@@ -13,6 +13,8 @@ on:
   pull_request:
     paths:
       - "supabase/ci/production-schema-baseline.sql"
+      - "supabase/ci/verify-taj-operator-scope.sql"
+      - "supabase/migrations/20261224000000_scope_taj_operator_shared_notifications_and_documents.sql"
       - ".github/workflows/validate-schema-snapshot.yml"
   workflow_dispatch:
 
