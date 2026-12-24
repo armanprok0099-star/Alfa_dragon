@@ -201,6 +201,6 @@ assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html"
 # Audit every shipped stylesheet for remote background dependencies and verify local artwork.
 for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "products-mobile.css"):
     css_text = (PUBLIC / stylesheet).read_text(encoding="utf-8")
-    assert not re.search(r"url\(\s*['"]?https?://", css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
+    assert not re.search(r'''url\(\s*["']?https?://''', css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
 for artwork in ("login-future.svg", "default.svg", "taj.svg", "alfa.svg", "growth.svg", "smart.svg"):
     assert (PUBLIC / "assets" / artwork).is_file(), f"Bundled artwork is missing: {artwork}"
