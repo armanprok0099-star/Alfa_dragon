@@ -393,6 +393,59 @@ test("operational writes require preview and explicit final confirmation", async
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
 });
 
+test("TAJ CRM PDF export opens a signed preview and downloads on request", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  });
+  await page.route("https://example.invalid/qa-report.pdf", route => route.fulfill({
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+
+  const historyToggle = page.locator("#module-content .crm-history-toggle");
+  await expect(historyToggle).toBeVisible();
+  await historyToggle.click();
+  const exports = page.locator("#module-content .crm-pdf-exports");
+  await exports.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.hidden) parent.hidden = false;
+      if (parent.tagName === "DETAILS") {
+        parent.open = true;
+        const body = parent.querySelector(":scope > .workspace-subcategory-body, :scope > .workspace-category-body");
+        if (body) body.hidden = false;
+      }
+    }
+  });
+  const button = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
+  await expect(button).toBeVisible();
+  await button.click();
+
+  const dialog = page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({ timeout: 15000 });
+  await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
+  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "https://example.invalid/qa-report.pdf");
+  expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(1);
+  const request = await page.evaluate(() => window.__qaPdfRequests[0]);
+  expect(request.name).toBe("request_pdf_section_report");
+  expect(request.args.p_table_name).toBe("visit_reports");
+  expect(request.args.p_confirm).toBe(true);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    dialog.locator("#ad-pdf-save").click()
+  ]);
+  expect(download.suggestedFilename()).toBe("qa-report.pdf");
+  await dialog.locator("[data-pdf-cancel]").first().click();
+  await expect(dialog).not.toBeVisible();
+});
+
 test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
   await installSupabaseMock(page, true, "taj_operator");
   await page.setViewportSize({ width: 390, height: 844 });
