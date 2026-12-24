@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v64-ultra-silver-20261224-6";
+const CACHE = "alfa-dragon-shell-v65-professional-20261224-1";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const VERSIONED_SHELL = [
   "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-6",
   "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-6",
   "./design-system.css?v=alfa-dragon-ultra-silver-20261224-6",
+  "./professional-layout.css?v=alfa-dragon-professional-20261224-1",
   "./app.js?v=alfa-dragon-ultra-silver-20261224-6",
   "./assets/taj.svg",
   "./assets/alfa.svg",
