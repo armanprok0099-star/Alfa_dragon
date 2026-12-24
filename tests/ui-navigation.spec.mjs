@@ -167,10 +167,13 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
       const stages = page.locator(".workflow-stage-chip");
-      const expectedStages = workflows.find(item => item.module_key === child.module_key).workflow.stages;
-      await expect(stages).toHaveCount(expectedStages.length);
+      const workflow = workflows.find(item => item.module_key === child.module_key).workflow;
+      const expectedStages = workflow.stages.length > 1
+        ? workflow.stages
+        : (workflow.specialized_flow.execution_sequence || []).map(label => ({ label }));
+      await expect(stages).toHaveCount(expectedStages.length || workflow.stages.length);
       await stages.last().click();
-      await expect(page.locator(".workflow-stage-detail > b")).toHaveText(expectedStages.at(-1).label);
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
 
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
