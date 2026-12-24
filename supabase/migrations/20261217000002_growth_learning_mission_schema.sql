@@ -67,7 +67,7 @@ CREATE INDEX growth_learning_steps_mission_order_idx
 ALTER TABLE public.growth_learning_missions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.growth_learning_mission_steps ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.growth_learning_missions FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.growth_learning_missions FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON TABLE public.growth_learning_mission_steps FROM PUBLIC, anon;
 GRANT ALL ON TABLE public.growth_learning_missions TO service_role;
 GRANT ALL ON TABLE public.growth_learning_mission_steps TO service_role;
@@ -82,7 +82,7 @@ CREATE POLICY growth_learning_missions_owner_update
   ON public.growth_learning_missions FOR UPDATE TO authenticated
   USING (user_id = (SELECT auth.uid()) AND private.can_write_org(organization_id))
   WITH CHECK (user_id = (SELECT auth.uid()) AND private.can_write_org(organization_id));
-CREATE POLICY growth_learning_missions_taj_operator_scope_guard
+CREATE POLICY taj_operator_scope_guard
   ON public.growth_learning_missions AS RESTRICTIVE FOR ALL TO authenticated
   USING (COALESCE(((auth.jwt()->'app_metadata')->>'dashboard_role'),'') <> 'taj_operator')
   WITH CHECK (COALESCE(((auth.jwt()->'app_metadata')->>'dashboard_role'),'') <> 'taj_operator');
@@ -97,7 +97,7 @@ CREATE POLICY growth_learning_steps_owner_update
   ON public.growth_learning_mission_steps FOR UPDATE TO authenticated
   USING (user_id = (SELECT auth.uid()) AND private.can_write_org(organization_id))
   WITH CHECK (user_id = (SELECT auth.uid()) AND private.can_write_org(organization_id));
-CREATE POLICY growth_learning_steps_taj_operator_scope_guard
+CREATE POLICY taj_operator_scope_guard
   ON public.growth_learning_mission_steps AS RESTRICTIVE FOR ALL TO authenticated
   USING (COALESCE(((auth.jwt()->'app_metadata')->>'dashboard_role'),'') <> 'taj_operator')
   WITH CHECK (COALESCE(((auth.jwt()->'app_metadata')->>'dashboard_role'),'') <> 'taj_operator');
@@ -129,4 +129,5 @@ FROM public.growth_learning_missions m
 LEFT JOIN public.growth_learning_mission_steps s ON s.mission_id = m.id
 GROUP BY m.id;
 
+REVOKE ALL ON TABLE public.growth_learning_mission_progress FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.growth_learning_mission_progress TO service_role;
