@@ -48,7 +48,7 @@ assert "source_module LIKE 'taj.%'" in migration
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in migration.upper(), f"Destructive SQL is not allowed: {forbidden}"
 
-print("PASS: TAJ operator access is limited to CRM RPC writes and CRM-scoped RLS policies.")
+print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
