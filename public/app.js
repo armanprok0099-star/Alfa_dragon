@@ -2679,6 +2679,7 @@ function applyModuleBackdrop(module, workflow) {
 }
 
 function renderSpecializedFlow(content, module, workflow) {
+  content.querySelectorAll(".specialized-flow").forEach(node => node.remove());
   const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
   const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
   if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
