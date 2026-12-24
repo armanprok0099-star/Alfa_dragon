@@ -19,7 +19,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
         export function createClient() {
           const session = ${JSON.stringify(session)};
           const qaWrites = [];
+          const qaPdfRequests = [];
           window.__qaWrites = qaWrites;
+          window.__qaPdfRequests = qaPdfRequests;
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
@@ -32,6 +34,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             functions: {
               invoke: async (_name, options = {}) => {
+                if (_name === "taj-pdf-worker") return { data: { signed_url: "https://example.invalid/qa-report.pdf" }, error: null };
                 const action = options.body?.action;
                 if (action === "bootstrap") {
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
@@ -45,15 +48,24 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 return { data: {}, error: null };
               }
             },
-            from: () => {
+            from: table => {
               const query = {
                 select() { return this; },
                 eq() { return this; },
-                limit: async () => ({ data: [], error: null })
+                limit: async () => ({ data: [], error: null }),
+                maybeSingle: async () => ({
+                  data: table === "generated_documents"
+                    ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
+                    : null,
+                  error: null
+                })
               };
               return query;
             },
-            rpc: async () => ({ data: {}, error: null })
+            rpc: async (name, args) => {
+              qaPdfRequests.push({ name, args });
+              return { data: { document_id: "qa-pdf-document" }, error: null };
+            }
           };
         }
       `
