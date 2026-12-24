@@ -1805,14 +1805,16 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stages.nth(lastStage).click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText(expectedStageLabels[lastStage]);
 
-      const other = page.locator("details.workspace-category-other");
-      if (await other.count()) {
-        await expect(other).toBeVisible();
-        await expect(other).not.toHaveAttribute("open", "");
-        await other.locator(":scope > summary").click();
-        await expect(other).toHaveAttribute("open", "");
-        await other.locator(":scope > summary").click();
-        await expect(other).not.toHaveAttribute("open", "");
+      const categories = page.locator("#module-content > details.workspace-category");
+      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
+        const category = categories.nth(categoryIndex);
+        const summary = category.locator(":scope > summary");
+        const wasOpen = await category.getAttribute("open") !== null;
+        await summary.click();
+        await expect(category).toHaveAttribute("open", wasOpen ? "" : /./);
+        await summary.click();
+        if (wasOpen) await expect(category).toHaveAttribute("open", "");
+        else await expect(category).not.toHaveAttribute("open", "");
       }
 
       await expectNoHorizontalOverflow(page);
