@@ -54,8 +54,10 @@ print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
     start = migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
-    end = migration.find("$function$;", start)
-    assert start >= 0 and end > start
-    signature = migration[start:end]
+    body_start = migration.find("AS $function$", start)
+    body_end = migration.find("$function$", body_start + len("AS $function$"))
+    assert start >= 0 and body_start > start and body_end > body_start
+    signature = migration[start:body_start]
     assert "SECURITY INVOKER" in signature
     assert "SECURITY DEFINER" not in signature
+    assert migration[body_end + len("$function$"):].lstrip().startswith(";")
