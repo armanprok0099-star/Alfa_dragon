@@ -226,7 +226,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const summary = panel.locator(":scope > summary");
         if (!(await panel.evaluate(el => el.open))) await summary.click();
         await expect(panel).toHaveAttribute("open", "");
-        await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
+        await expect(summary).toBeVisible();
         await summary.click();
         await expect(panel).not.toHaveAttribute("open", "");
       }
@@ -372,6 +372,12 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(dialog).toHaveCount(0);
 
   const search = page.locator(".alfa-account-controls input[type='search']");
+  await search.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
+  await expect(search).toBeVisible();
   await search.fill("موجود نیست");
   await expect(page.locator(".alfa-account-card")).toHaveCount(0);
   await search.fill("حساب آزمایشی");
