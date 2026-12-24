@@ -1,12 +1,18 @@
-name: Validate isolated Supabase database (pinned CLI)
+name: Validate isolated Supabase database
 
 on:
   push:
     branches:
+      - main
+      - test/isolated-db-main-20261224
       - feature/in-place-submodule-workspaces-20261222
     paths:
       - "supabase/migrations/**"
-      - ".github/workflows/validate-isolated-database-branch.yml"
+      - ".github/workflows/validate-isolated-database.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
 
 permissions:
