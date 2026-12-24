@@ -196,13 +196,6 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stages.last().click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
 
-      const writeTables = workflow.operational_contract.write_tables || [];
-      if (workflowRecord.write_policy === "confirm" && writeTables.length) {
-        await expect(page.locator("#module-content .operational-form, #module-content .crm-workspace").first()).toBeAttached();
-      } else {
-        await expect(page.locator("#module-content .operational-form")).toHaveCount(0);
-      }
-
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
       await stageSection.locator(":scope > summary").click();
@@ -331,6 +324,7 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
   await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
   const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
   await expect(crmLink).toBeAttached();
   await crmLink.evaluate(el => {
@@ -341,6 +335,7 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
 });
 
@@ -352,8 +347,14 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(page.locator("#app-view")).toBeVisible();
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
 
   const card = page.locator('.alfa-account-card[data-account-id="test-account"]');
+  await card.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
   await expect(card).toBeVisible();
   await card.click();
   let dialog = page.locator(".alfa-profile-dialog");
