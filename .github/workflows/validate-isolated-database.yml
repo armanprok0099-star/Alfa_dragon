@@ -44,13 +44,12 @@ jobs:
       - name: Apply every migration to the isolated database
         run: supabase db reset --local
 
-      - name: Test TAJ operator row-level security boundaries
+      - name: Test TAJ operator CRM-only row-level security boundaries
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-          eval "$(supabase status -o env)"
-          test -n "$DB_URL"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/sql/rls-smoke.sql
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running isolated RLS smoke test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/rls-smoke.sql
 
       - name: Verify local database status
         run: |
