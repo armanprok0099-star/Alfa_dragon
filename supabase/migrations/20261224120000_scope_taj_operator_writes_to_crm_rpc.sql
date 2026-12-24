@@ -279,7 +279,7 @@ begin
     'cooperation_status',v_cooperation_status,'saved',true
   );
 end;
-$function$
+$function$;
 
 -- CRM tables needed by alfa_dragon_commit_crm_visit.
 DROP POLICY IF EXISTS cafes_org_insert ON public.cafes;
