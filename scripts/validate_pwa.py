@@ -70,6 +70,14 @@ print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
 assert 'alfa-dragon-shell-v61-ultra-silver-20261224-3' in sw, "Service worker cache version was not bumped"
+cached_artwork = re.findall(r'''["']\\./assets/([^"']+)["']''', sw)
+for artwork in cached_artwork:
+    assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
+assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
+
+stylesheet_links = re.findall(r'<link\\s+rel="stylesheet"\\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
+assert stylesheet_links and stylesheet_links[-1].startswith("./design-system.css?"), "Ultra Silver overrides must load after the base stylesheets"
+
 for asset in (
     "./styles.css?v=alfa-dragon-ultra-silver-20261224-3",
     "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-3",
