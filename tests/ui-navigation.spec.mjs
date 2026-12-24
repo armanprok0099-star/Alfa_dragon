@@ -44,7 +44,21 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"\n                    ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]\n                    : table === "organizations"\n                      ? [{ id: "test-org", name: "سازمان آزمایشی" }]\n                      : table === "alfa_accounts"\n                        ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]\n                        : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
+                    ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
+                    : table === "organizations"
+                      ? [{ id: "test-org", name: "سازمان آزمایشی" }]
+                      : table === "alfa_accounts"
+                        ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]
+                        : table === "visit_reports"
+                          ? [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
+                          : table === "cafes"
+                            ? [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
+                            : table === "territories"
+                              ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
+                              : table === "customer_contacts"
+                                ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
+                                : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
             },
