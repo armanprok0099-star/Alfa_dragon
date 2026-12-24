@@ -153,10 +153,14 @@ for selector in (".learning-stat-card", ".learning-mission-card", ".alfa-opportu
     assert selector in design_system, f"Unified workspace styling is missing: {selector}"
 
 def get_design_token(name):
-    for line in design_system.splitlines():
-        if line.strip().startswith(name + ":"):
-            return line.split(":", 1)[1].split(";", 1)[0].strip()
-    raise AssertionError(f"Missing design token: {name}")
+    matches = [
+        line.split(":", 1)[1].split(";", 1)[0].strip()
+        for line in design_system.splitlines()
+        if line.strip().startswith(name + ":")
+    ]
+    if not matches:
+        raise AssertionError(f"Missing design token: {name}")
+    return matches[-1]
 
 def channel_value(value):
     value = int(value, 16) / 255
@@ -192,3 +196,11 @@ assert "alfa-dragon-shell-v61-ultra-silver-20261224-3" in sw
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html").read_text(encoding="utf-8")
+
+
+# Audit every shipped stylesheet for remote background dependencies and verify local artwork.
+for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "products-mobile.css"):
+    css_text = (PUBLIC / stylesheet).read_text(encoding="utf-8")
+    assert not re.search(r"url\(\s*['"]?https?://", css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
+for artwork in ("login-future.svg", "default.svg", "taj.svg", "alfa.svg", "growth.svg", "smart.svg"):
+    assert (PUBLIC / "assets" / artwork).is_file(), f"Bundled artwork is missing: {artwork}"
