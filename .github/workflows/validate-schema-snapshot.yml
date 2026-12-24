@@ -1,0 +1,85 @@
+name: Validate ALFA DRAGON schema snapshot in isolated Supabase
+
+on:
+  push:
+    branches:
+      - feature/schema-snapshot-ci-20261224
+    paths:
+      - "supabase/ci/production-schema-baseline.sql"
+      - ".github/workflows/validate-schema-snapshot.yml"
+  pull_request:
+    paths:
+      - "supabase/ci/production-schema-baseline.sql"
+      - ".github/workflows/validate-schema-snapshot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start clean isolated Supabase stack without repository migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/alfa-dragon-schema-ci
+          cd /tmp/alfa-dragon-schema-ci
+          supabase init --force
+          supabase start
+          echo "SUPABASE_CI_WORKDIR=/tmp/alfa-dragon-schema-ci" >> "$GITHUB_ENV"
+
+      - name: Apply schema-only snapshot (no production rows or secrets)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$GITHUB_WORKSPACE/supabase/ci/production-schema-baseline.sql"
+
+      - name: Verify reconstructed schema and security metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          query() { docker exec "$DB_CONTAINER" psql -U postgres -d postgres -Atqc "$1"; }
+
+          tables="$(query "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')")"
+          constraints="$(query "select count(*) from pg_constraint con join pg_class c on c.oid=con.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')")"
+          policies="$(query "select count(*) from pg_policies where schemaname in ('public','private')")"
+          functions="$(query "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')")"
+          views="$(query "select count(*) from pg_views where schemaname in ('public','private')")"
+          triggers="$(query "select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private','auth') and not t.tgisinternal")"
+          rls="$(query "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and c.relrowsecurity and n.nspname in ('public','private')")"
+
+          echo "Tables=$tables Constraints=$constraints Policies=$policies Functions=$functions Views=$views Triggers=$triggers RLS=$rls"
+          test "$tables" -ge 65
+          test "$constraints" -ge 422
+          test "$policies" -ge 205
+          test "$functions" -ge 67
+          test "$views" -ge 9
+          test "$triggers" -ge 200
+          test "$rls" -ge 65
+
+          query "select to_regclass('public.visit_reports') is not null and to_regclass('public.cafes') is not null and to_regclass('public.dashboard_workflows') is not null and to_regclass('public.operational_missions') is not null" | grep -qx t
+          query "select is_identity='YES' from information_schema.columns where table_schema='public' and table_name='invoices' and column_name='invoice_number'" | grep -qx t
+          query "select is_generated='ALWAYS' from information_schema.columns where table_schema='public' and table_name='invoice_items' and column_name='line_total'" | grep -qx t
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d /tmp/alfa-dragon-schema-ci ]; then
+            cd /tmp/alfa-dragon-schema-ci
+            supabase stop --no-backup
+          fi
