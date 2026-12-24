@@ -180,13 +180,21 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
       const stages = page.locator(".workflow-stage-chip");
-      const workflow = workflows.find(item => item.module_key === child.module_key).workflow;
+      const workflowRecord = workflows.find(item => item.module_key === child.module_key);
+      const workflow = workflowRecord.workflow;
       const expectedStages = workflow.stages.length > 1
         ? workflow.stages
         : (workflow.specialized_flow.execution_sequence || []).map(label => ({ label }));
       await expect(stages).toHaveCount(expectedStages.length || workflow.stages.length);
       await stages.last().click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
+
+      const writeTables = workflow.operational_contract.write_tables || [];
+      if (workflowRecord.write_policy === "confirm" && writeTables.length) {
+        await expect(page.locator("#module-content .operational-form, #module-content .crm-workspace").first()).toBeAttached();
+      } else {
+        await expect(page.locator("#module-content .operational-form")).toHaveCount(0);
+      }
 
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
@@ -330,4 +338,20 @@ test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ 
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
   await expectNoHorizontalOverflow(page);
+});
+
+
+test("TAJ field mission hands off visit reporting to the CRM workspace", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
+  const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
+  await expect(crmLink).toBeVisible();
+  await crmLink.click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
 });
