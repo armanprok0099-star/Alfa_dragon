@@ -342,19 +342,32 @@ USING (
   private.is_org_member(organization_id)
   AND (
     coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
-    OR module_key = 'taj.crm'
+    OR module_key = 'taj' OR module_key LIKE 'taj.%'
   )
+);
+
+
+-- Notifications can be broadcast to an organization; restrict TAJ operators to TAJ-origin notifications.
+DROP POLICY IF EXISTS taj_operator_scope_guard ON public.notifications;
+CREATE POLICY taj_operator_scope_guard ON public.notifications AS RESTRICTIVE FOR ALL TO authenticated
+USING (
+  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  OR source_module = 'taj' OR source_module LIKE 'taj.%'
+)
+WITH CHECK (
+  coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
+  OR source_module = 'taj' OR source_module LIKE 'taj.%'
 );
 
 DROP POLICY IF EXISTS taj_operator_scope_guard ON public.operation_events;
 CREATE POLICY taj_operator_scope_guard ON public.operation_events AS RESTRICTIVE FOR ALL TO authenticated
 USING (
   coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
-  OR module_key = 'taj.crm'
+  OR module_key = 'taj' OR module_key LIKE 'taj.%'
 )
 WITH CHECK (
   coalesce((auth.jwt()->'app_metadata'->>'dashboard_role'), '') <> 'taj_operator'
-  OR module_key = 'taj.crm'
+  OR module_key = 'taj' OR module_key LIKE 'taj.%'
 );
 
 COMMENT ON FUNCTION private.can_write_taj_crm_org(uuid) IS
