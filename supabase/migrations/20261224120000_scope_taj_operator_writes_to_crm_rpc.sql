@@ -500,3 +500,42 @@ begin
 end;
 $function$
 ;
+
+
+-- Keep JWT-derived policy predicates as initplans instead of evaluating auth.jwt() for every row.
+DO $policy_initplan$
+DECLARE
+  policy_row record;
+  using_expr text;
+  check_expr text;
+  alter_sql text;
+BEGIN
+  FOR policy_row IN
+    SELECT schemaname, tablename, policyname, qual, with_check
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND (
+        coalesce(qual, '') LIKE '%auth.jwt()%'
+        OR coalesce(with_check, '') LIKE '%auth.jwt()%'
+      )
+  LOOP
+    using_expr := CASE
+      WHEN policy_row.qual IS NULL THEN NULL
+      ELSE replace(policy_row.qual, 'auth.jwt()', '(select auth.jwt())')
+    END;
+    check_expr := CASE
+      WHEN policy_row.with_check IS NULL THEN NULL
+      ELSE replace(policy_row.with_check, 'auth.jwt()', '(select auth.jwt())')
+    END;
+    alter_sql := format('ALTER POLICY %I ON %I.%I',
+      policy_row.policyname, policy_row.schemaname, policy_row.tablename);
+    IF using_expr IS NOT NULL THEN
+      alter_sql := alter_sql || format(' USING (%s)', using_expr);
+    END IF;
+    IF check_expr IS NOT NULL THEN
+      alter_sql := alter_sql || format(' WITH CHECK (%s)', check_expr);
+    END IF;
+    EXECUTE alter_sql;
+  END LOOP;
+END
+$policy_initplan$;
