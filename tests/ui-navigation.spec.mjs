@@ -15,7 +15,7 @@ const workflows = modules.filter(module => module.parent_key).map(module => ({
   is_enabled:true,
   workflow_version:1,
   write_policy:"read_only",
-  source_tables:[],
+  source_tables:module.module_key==="alfa.accounts"?["organizations","alfa_accounts"]:[],
   workflow:{
     stages:[
       {id:"history",label:"تاریخچه"},
@@ -28,7 +28,7 @@ const workflows = modules.filter(module => module.parent_key).map(module => ({
       validation_rules:[],
       outputs:[]
     },
-    operational_contract:{entry_table:null,write_tables:[]}
+    operational_contract:module.module_key==="alfa.accounts"?{entry_table:"alfa_accounts",write_tables:["alfa_accounts"]}:{entry_table:null,write_tables:[]}
   }
 }));
 
@@ -61,7 +61,7 @@ async function installSupabaseMock(page, authenticated = false) {
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
                 }
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
-                if (action === "read") return { data: { rows: [], total_count: 0 }, error: null };
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const rows = table === "organizations" ? [{ id: "test-org", name: "سازمان آزمایشی" }] : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
             },
@@ -209,4 +209,45 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await page.locator(".dashboard-level-back").click();
     await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
   }
+});
+
+
+test("operational form fields use stacked RTL labels and padded controls", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+
+  const form = page.locator("#module-content .operational-form");
+  await expect(form).toBeVisible();
+  const field = form.locator(".form-field").first();
+  const control = field.locator("input,select,textarea").first();
+  await expect(field).toBeVisible();
+  await expect(control).toBeVisible();
+
+  const layout = await field.evaluate(el => {
+    const control = el.querySelector("input,select,textarea");
+    const style = getComputedStyle(el);
+    const inputStyle = getComputedStyle(control);
+    const fieldBox = el.getBoundingClientRect();
+    const controlBox = control.getBoundingClientRect();
+    return {
+      display: style.display,
+      direction: style.direction,
+      flexDirection: style.flexDirection,
+      inputDirection: inputStyle.direction,
+      paddingLeft: parseFloat(inputStyle.paddingLeft),
+      paddingRight: parseFloat(inputStyle.paddingRight),
+      inputInsideField: controlBox.left >= fieldBox.left - 1 && controlBox.right <= fieldBox.right + 1
+    };
+  });
+  expect(layout.display).toBe("flex");
+  expect(layout.direction).toBe("rtl");
+  expect(layout.flexDirection).toBe("column");
+  expect(layout.inputDirection).toBe("rtl");
+  expect(layout.paddingLeft).toBeGreaterThanOrEqual(10);
+  expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
+  expect(layout.inputInsideField).toBe(true);
+  await expectNoHorizontalOverflow(page);
 });
