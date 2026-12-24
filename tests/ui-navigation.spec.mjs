@@ -335,6 +335,52 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await expectNoHorizontalOverflow(page);
 });
 
+test("operational writes require preview and explicit final confirmation", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+
+  const workspace = page.locator('.operational-workspace[data-entry-table="alfa_accounts"]');
+  await workspace.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.hidden) parent.hidden = false;
+      if (parent.tagName === "DETAILS") {
+        parent.open = true;
+        const body = parent.querySelector(":scope > .workspace-subcategory-body, :scope > .workspace-category-body");
+        if (body) body.hidden = false;
+      }
+    }
+  });
+  const form = workspace.locator("form.operational-form");
+  await expect(form).toBeVisible();
+  await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
+  await form.locator('[name="account_type"]').selectOption("company");
+  await form.locator('[name="contact_status"]').selectOption("uncontacted");
+
+  const confirm = form.locator('button[type="button"]');
+  await expect(confirm).toBeDisabled();
+  expect(await page.evaluate(() => window.__qaWrites.length)).toBe(0);
+
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator(".operational-preview")).toBeVisible();
+  await expect(form.locator(".message").last()).toContainText("پیش‌نمایش آماده است");
+  await expect(confirm).toBeEnabled();
+  expect(await page.evaluate(() => window.__qaWrites.length)).toBe(0);
+
+  await confirm.click();
+  await expect.poll(() => page.evaluate(() => window.__qaWrites.length)).toBe(1);
+  const write = await page.evaluate(() => window.__qaWrites[0]);
+  expect(write.action).toBe("write");
+  expect(write.module_key).toBe("alfa.accounts");
+  expect(write.table).toBe("alfa_accounts");
+  expect(write.operation).toBe("insert");
+  expect(write.confirm_final_write).toBe(true);
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+});
+
 test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
   await installSupabaseMock(page, true, "taj_operator");
   await page.setViewportSize({ width: 390, height: 844 });
