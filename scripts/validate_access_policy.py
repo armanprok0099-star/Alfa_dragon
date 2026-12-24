@@ -61,3 +61,10 @@ for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_
     assert "SECURITY INVOKER" in signature
     assert "SECURITY DEFINER" not in signature
     assert migration[body_end + len("$function$"):].lstrip().startswith(";")
+
+
+# Preserve the same RLS predicates while hoisting JWT reads into initplans.
+assert "ALTER POLICY %I ON %I.%I" in migration
+assert "replace(policy_row.qual, 'auth.jwt()', '(select auth.jwt())')" in migration
+assert "replace(policy_row.with_check, 'auth.jwt()', '(select auth.jwt())')" in migration
+assert "$policy_initplan$" in migration
