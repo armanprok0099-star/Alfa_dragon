@@ -507,7 +507,7 @@ body{
 .login-card .message{color:#315d6c!important}
 #module-panel.module-panel.has-module-backdrop{
   color:#17232c!important;
-  background-image:linear-gradient(145deg,rgba(250,252,253,.95),rgba(232,240,244,.92) 58%,rgba(247,250,251,.94)),var(--module-backdrop-image)!important;
+  background-image:linear-gradient(145deg,rgba(250,252,253,.88),rgba(232,240,244,.82) 58%,rgba(247,250,251,.90)),var(--module-backdrop-image)!important;
   background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;
   border:1px solid rgba(104,135,150,.36)!important;
   box-shadow:0 22px 58px rgba(27,48,60,.13),inset 0 1px #fff!important;
