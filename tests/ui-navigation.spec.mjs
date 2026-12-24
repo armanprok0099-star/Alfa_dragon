@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
-async function installSupabaseMock(page, authenticated = false) {
+async function installSupabaseMock(page, authenticated = false, dashboardRole = null) {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
     route.fulfill({
       status: 200,
@@ -10,7 +10,7 @@ async function installSupabaseMock(page, authenticated = false) {
       body: `
         export function createClient() {
           const session = ${JSON.stringify(authenticated ? {
-            user: { id: "test-user", email: "qa@example.invalid", app_metadata: {} },
+            user: { id: "test-user", email: "qa@example.invalid", app_metadata: ${JSON.stringify(dashboardRole ? { dashboard_role: dashboardRole } : {})} },
             access_token: "test-access-token"
           } : null)};
           return {
@@ -242,5 +242,30 @@ test("operational form fields use stacked RTL labels and padded controls", async
   expect(layout.paddingLeft).toBeGreaterThanOrEqual(10);
   expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
   expect(layout.inputInsideField).toBe(true);
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("TAJ operator account is restricted to the TAJ workspace", async ({ page }) => {
+  await installSupabaseMock(page, true, "taj_operator");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+
+  await expect(page.locator(".dashboard-root-card")).toHaveCount(4);
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeEnabled();
+  for (const key of ["alfa", "growth", "smart"]) {
+    await expect(page.locator('.dashboard-root-card[data-module-key="' + key + '"]')).toBeDisabled();
+  }
+
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
+  await expect(page.locator('.dashboard-child-card[data-module-key^="taj."]')).toHaveCount(5);
+  await page.locator(".dashboard-level-back").click();
+
+  await page.locator("#quick-command").fill("alfa");
+  await page.locator("#quick-command-form").locator('button[type="submit"]').click();
+  await expect(page.locator("#command-result")).toContainText("فقط پنل TAJ مجاز است");
+  await expect(page.locator("#module-panel")).toBeHidden();
   await expectNoHorizontalOverflow(page);
 });
