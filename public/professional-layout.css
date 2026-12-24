@@ -1,0 +1,127 @@
+/* ALFA DRAGON — professional Persian layout refinement
+   Presentation-only layer. Keeps existing workflows, data and access rules unchanged. */
+:root{
+  --ad-type-body:clamp(14px,1.02rem,16px);
+  --ad-type-small:clamp(12px,.88rem,14px);
+  --ad-leading:1.82;
+  --ad-copy-width:78ch;
+}
+html{scroll-padding-top:88px;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%}
+body{
+  font-size:var(--ad-type-body)!important;
+  line-height:var(--ad-leading)!important;
+  letter-spacing:0!important;
+  direction:rtl;
+  text-align:right;
+  font-kerning:normal;
+}
+body :where(p,li,label,small,summary,th,td,.muted,.footnote,.notice,.command-examples,.crm-row-footnote,.module-card p,.root-card p){
+  text-indent:0!important;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  text-align:start;
+  line-height:var(--ad-leading);
+}
+body :where(h1,h2,h3,h4,h5,h6){
+  text-indent:0!important;
+  line-height:1.48;
+  letter-spacing:0!important;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+body :where(p){max-width:var(--ad-copy-width);margin-block:.55em}
+body :where(button,a,input,select,textarea){letter-spacing:0!important}
+body :where(input,select,textarea){
+  direction:rtl;
+  text-align:right;
+  line-height:1.65;
+  padding-inline:14px!important;
+  min-width:0;
+}
+body :where(input[type=email]){direction:ltr;text-align:left}
+body :where(textarea){padding-block:12px!important;min-height:104px;resize:vertical}
+body :where(button){white-space:normal;line-height:1.55;padding:10px 16px}
+.wrap{width:min(100% - 32px,1320px)!important;margin-inline:auto;padding-inline:clamp(14px,2.4vw,28px)!important}
+.topbar{padding-inline:clamp(16px,3vw,34px)!important;gap:16px}
+.top-actions,.welcome-actions,.panel-head,.data-table-head{min-width:0;flex-wrap:wrap}
+.login-layout{gap:clamp(22px,4vw,64px);align-items:center}
+.intro{min-width:0}
+.intro p,.muted,.footnote{max-width:62ch}
+.login-card,.module-panel{padding:clamp(20px,3vw,36px)!important}
+.login-card :where(label){display:block;margin:18px 0 7px;line-height:1.7}
+.login-card :where(input){width:100%;min-height:48px}
+.login-card :where(.primary,.ghost){width:100%;margin-block:8px}
+.root-grid.dashboard-card-grid,.root-grid{align-items:stretch}
+.root-grid .root-card,.root-grid .dashboard-module-card,.module-card{
+  min-width:0;
+  padding:clamp(16px,2vw,24px)!important;
+  text-align:right;
+}
+.root-grid .root-card :where(h2),.root-grid .dashboard-module-card :where(h2){margin-block:14px 8px;line-height:1.5}
+.module-panel{min-width:0}
+.module-content{align-items:stretch;gap:clamp(12px,1.6vw,20px)!important}
+.module-content>*{min-width:0;max-width:100%}
+.command-dock,.notice,.workflow-box,.crm-workspace,.operational-workspace,.domain-operational-cockpit{
+  padding:clamp(14px,2vw,22px)!important;
+}
+.command-dock-head,.command-dock-head>div{min-width:0}
+.quick-command-form{align-items:stretch;gap:10px}
+.quick-command-form input{min-height:48px}
+.crm-form,.crm-territory,.crm-boundary-grid,.crm-twenty-form{
+  align-items:start;
+  gap:clamp(12px,1.4vw,18px)!important;
+}
+.crm-field{min-width:0;gap:8px;line-height:1.7}
+.crm-field label{font-weight:650;line-height:1.65}
+.crm-field :where(input,select,textarea){width:100%;min-width:0;max-width:100%}
+.crm-field textarea{min-height:112px}
+.crm-review,.crm-territory,.crm-history-panel,.crm-area-panel,.crm-rows-panel{min-width:0;padding:clamp(13px,1.7vw,20px)!important}
+.crm-history-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.crm-history-item,.crm-row-card,.record-profile-card{min-width:0;padding:14px!important;gap:10px}
+.crm-history-item-head{align-items:flex-start;flex-wrap:wrap}
+.crm-report-entry,.crm-profile-preview{gap:10px}
+.live-table{font-size:var(--ad-type-small)!important;min-width:640px}
+.live-table th,.live-table td{padding:12px 14px!important;line-height:1.75!important}
+.table-scroll{border-radius:12px;overscroll-behavior-inline:contain}
+.workflow-stage-navigator,.workflow-stage-detail{padding:14px!important}
+.workflow-stage-chip,.taj-products-tabs button{padding:9px 13px!important;line-height:1.5}
+.taj-products-shell,.taj-products-panel,.taj-products-card,.taj-products-fact{min-width:0}
+.taj-products-card{padding:16px!important}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px clamp(16px,3vw,34px);line-height:1.7}
+:where(.message,.global-message,[role=status],[aria-live]){line-height:1.8;overflow-wrap:anywhere}
+:where(.hidden,[hidden]){display:none!important}
+@media(max-width:900px){
+  .login-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0;gap:18px}
+  .intro{padding:12px 2px}
+  .intro h1{font-size:clamp(34px,8vw,48px)}
+  .root-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .root-grid .root-card,.root-grid .dashboard-module-card{min-height:150px}
+  .crm-form,.crm-territory{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  :root{--ad-type-body:14px;--ad-leading:1.78}
+  .wrap{width:100%!important;padding:20px 14px 42px!important}
+  .topbar{padding:12px 14px!important;min-height:64px;flex-wrap:wrap}
+  .brand{gap:9px}
+  .brand-mark{width:38px;height:38px}
+  .top-actions{gap:8px}
+  .login-card,.module-panel{border-radius:18px!important;padding:18px!important}
+  .root-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .root-grid .root-card,.root-grid .dashboard-module-card{min-height:132px;padding:13px!important}
+  .root-grid .root-card h2,.root-grid .dashboard-module-card h2{font-size:16px;margin:10px 0 6px}
+  .root-grid .root-card p{font-size:12px;line-height:1.65}
+  .module-content{grid-template-columns:minmax(0,1fr)!important}
+  .crm-form,.crm-territory,.crm-boundary-grid,.crm-twenty-form{grid-template-columns:minmax(0,1fr)!important}
+  .crm-workspace{padding:14px!important}
+  .quick-command-form{flex-direction:column}
+  .quick-command-form .primary{width:100%}
+  .welcome-row,.panel-head{align-items:stretch;gap:12px}
+  .welcome-row h1{font-size:clamp(28px,7vw,38px)}
+  .panel-head>div{min-width:0}
+  .panel-head #back-home{width:100%}
+  .command-dock{padding:14px!important}
+  footer{justify-content:center;text-align:center;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+}
