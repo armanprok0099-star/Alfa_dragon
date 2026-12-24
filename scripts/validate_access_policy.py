@@ -68,3 +68,9 @@ assert "ALTER POLICY %I ON %I.%I" in migration
 assert "replace(policy_row.qual, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "replace(policy_row.with_check, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "$policy_initplan$" in migration
+
+
+# Preserve report-only member inserts while consolidating overlapping INSERT policies.
+assert "DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents" in migration
+assert "CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated" in migration
+assert "record_type = 'section_report'" in migration
