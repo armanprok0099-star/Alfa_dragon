@@ -26,15 +26,13 @@ INSERT INTO public.growth_learning_missions (
 
 INSERT INTO public.growth_learning_mission_steps (
   id, mission_id, organization_id, user_id, step_order,
-  title, expected_result, created_by, updated_by
+  title, acceptance_criteria
 ) VALUES (
   '00000000-0000-0000-0000-000000000401',
   '00000000-0000-0000-0000-000000000301',
   '00000000-0000-0000-0000-000000000201',
   '00000000-0000-0000-0000-000000000101',
-  1,'Synthetic RLS step','Owner-only step',
-  '00000000-0000-0000-0000-000000000101',
-  '00000000-0000-0000-0000-000000000101'
+  1,'Synthetic RLS step','Owner-only step'
 );
 
 SET LOCAL ROLE authenticated;
