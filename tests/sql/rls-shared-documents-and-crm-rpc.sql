@@ -105,6 +105,10 @@ VALUES
   '00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000501','{"module":"taj.crm"}'::jsonb
  ),
  (
+  'section_report','00000000-0000-4000-8000-000000000501','ci-taj-root-section.pdf',
+  '00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000501','{"module":"taj"}'::jsonb
+ ),
+ (
   'operational_mission','00000000-0000-4000-8000-000000000701','ci-alfa-mission.pdf',
   '00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000501','{}'::jsonb
  ),
@@ -180,6 +184,9 @@ BEGIN
   IF (SELECT count(*) FROM public.generated_documents WHERE file_name='ci-taj-section.pdf') <> 1 THEN
     RAISE EXCEPTION 'TAJ operator cannot read a TAJ section report';
   END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='ci-taj-root-section.pdf') <> 1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read a root-level TAJ report';
+  END IF;
   IF (SELECT count(*) FROM public.generated_documents WHERE file_name='ci-alfa-mission.pdf') <> 0 THEN
     RAISE EXCEPTION 'TAJ operator can read an ALFA mission PDF';
   END IF;
@@ -207,6 +214,8 @@ BEGIN
 
   INSERT INTO public.generated_documents(record_type,record_id,file_name,organization_id,created_by,report_payload)
   VALUES('section_report','00000000-0000-4000-8000-000000000501','ci-allowed-taj-insert.pdf','00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000501','{"module":"taj.crm"}'::jsonb);
+  INSERT INTO public.generated_documents(record_type,record_id,file_name,organization_id,created_by,report_payload)
+  VALUES('section_report','00000000-0000-4000-8000-000000000501','ci-allowed-taj-root-insert.pdf','00000000-0000-4000-8000-000000000601','00000000-0000-4000-8000-000000000501','{"module":"taj"}'::jsonb);
 
   v_denied := false;
   BEGIN
