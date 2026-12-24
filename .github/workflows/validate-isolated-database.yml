@@ -6,8 +6,10 @@ on:
       - main
       - test/isolated-db-main-20261224
       - feature/in-place-submodule-workspaces-20261222
+      - feature/ta-operator-scope-db-ci-final6-20261224
     paths:
       - "supabase/migrations/**"
+      - "supabase/ci/verify-taj-operator-scope.sql"
       - ".github/workflows/validate-isolated-database.yml"
   pull_request:
     paths:
@@ -42,6 +44,14 @@ jobs:
 
       - name: Apply every migration to the isolated database
         run: supabase db reset --local
+
+      - name: Verify TAJ operator RLS isolation with synthetic identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$GITHUB_WORKSPACE/supabase/ci/verify-taj-operator-scope.sql"
 
       - name: Verify local database status
         run: |
