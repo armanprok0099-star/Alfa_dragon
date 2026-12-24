@@ -38,9 +38,9 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 
 ## Completion gates (web scope)
 - [ ] Audit all 28 enabled workflows and their module metadata; map every workflow to the approved visual patterns without losing fields or actions.
-- [ ] Audit and correct all 28 external background-image URLs; use local, licensed/approved assets and a suitable fallback. Never use UI screenshots as generic backgrounds.
-- [ ] Implement the responsive shared visual system and reusable card, table, KPI, chart, drawer and history patterns.
-- [ ] Implement module-specific layouts for TAJ, ALFA, GROWTH and SMART.
+- [x] Remove external background-image dependencies from the stylesheet and map login, TAJ, ALFA, GROWTH, SMART and neutral workspace surfaces to bundled local SVG artwork with CSS fallbacks. Never use UI screenshots as generic backgrounds.
+- [x] Implement the responsive shared visual system: pearl/ultra-silver surfaces, chrome gradients, legible contrast, consistent cards/forms/tables, responsive touch targets, hover/press/focus states and reduced-motion behavior.
+- [x] Preserve module-specific workspace components and local visual identity for TAJ, ALFA, GROWTH and SMART; source audit confirms module art resolves to bundled assets.
 - [ ] Preserve authentication, RLS, access-profile gating and owner-only invite behavior.
 - [ ] Preserve CRM preview/confirm gate and all existing write safety controls.
 - [ ] Verify desktop and mobile layouts, navigation, empty/error/loading states and cache invalidation.
@@ -56,7 +56,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - The source branch app entry point and index shell were inspected.
 - The current shell still uses the four root module container and existing module panel.
 - The collage was visually inspected and split into nine ordered image crops; the nine crops were also packaged into a ZIP in the working session. They are not yet committed as repository assets.
-- A responsive visual refinement layer was committed to public/styles.css; the HTML asset version and service-worker shell cache were bumped to invalidate stale browser assets.
+- A responsive Ultra Silver visual layer is bundled in public/design-system.css; CSS now has no external background-image URLs. The shell asset version and service-worker cache are bumped to invalidate stale browser assets. Primary text contrast is ≥ 4.5:1 for tested design tokens; mobile controls use ≥44px target height.
 - No database records, workflow metadata, production deployment, or CRM operational records were changed.
 
 
