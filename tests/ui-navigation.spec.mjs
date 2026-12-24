@@ -202,12 +202,14 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stages.nth(1).click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
 
-      const other = page.locator("details.workspace-category-other");
-      await expect(other).toBeVisible();
-      await other.locator(":scope > summary").click();
-      await expect(other).toHaveAttribute("open", "");
-      await other.locator(":scope > summary").click();
-      await expect(other).not.toHaveAttribute("open", "");
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+      await guide.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
+      await guide.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
 
       await expectNoHorizontalOverflow(page);
       await page.locator("#back-home").click();
@@ -235,6 +237,11 @@ test("operational form fields use stacked RTL labels and padded controls", async
   });
   await expect(formPanel).toHaveCount(1);
   await formPanel.locator(":scope > summary").click();
+  const innerFormPanel = formPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+    has: page.locator(".operational-form")
+  });
+  await expect(innerFormPanel).toHaveCount(1);
+  await innerFormPanel.locator(":scope > summary").click();
   const form = formPanel.locator(".operational-form");
   await expect(form).toBeVisible();
   const field = form.locator(".form-field").first();
