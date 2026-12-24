@@ -2402,6 +2402,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
 }
 
 function renderTajReportsWorkspace(content,module,workflow,results){
+  const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(n)||0);
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
   const cafes=rows.cafes||[],visits=rows.visit_reports||[],invoices=rows.invoices||[],followups=rows.customer_followups||[],missions=rows.daily_missions||[],territories=rows.territories||[];
   const cafeMap=new Map(cafes.map(x=>[x.id,x]));
