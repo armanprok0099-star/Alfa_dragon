@@ -1,36 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-const moduleRows = [
-  ["taj","TAJ",null,1], ["alfa","ALFA",null,2], ["growth","GROWTH",null,3], ["smart","SMART",null,4],
-  ["taj.products","محصولات","taj",1], ["taj.crm","مشتریان و CRM","taj",2], ["taj.sales","فروش و سفارش","taj",3], ["taj.missions","مأموریت و ویزیت روزانه","taj",4], ["taj.reports","گزارش مدیریتی","taj",5],
-  ["alfa.accounts","سازمان‌ها و پیمانکاران","alfa",1], ["alfa.opportunities","فرصت‌های قرارداد","alfa",2], ["alfa.requirements","نیازسنجی و برآورد مصرف","alfa",3], ["alfa.evidence","سوابق خرید و اسناد تأمین","alfa",4], ["alfa.suppliers","تأمین‌کنندگان و شبکه تأمین","alfa",5], ["alfa.quotes","قیمت‌گیری و پیشنهاد تأمین","alfa",6], ["alfa.proposals","پیشنهادهای تجاری و قراردادها","alfa",7], ["alfa.followups","مذاکرات و پیگیری‌ها","alfa",8], ["alfa.analytics","تحلیل و اولویت‌بندی","alfa",9],
-  ["growth.health","سلامت و انرژی روزانه","growth",1], ["growth.fitness","ورزش و آمادگی جسمانی","growth",2], ["growth.routine","برنامه روزانه و نظم شخصی","growth",3], ["growth.finance","امور مالی و پس‌انداز","growth",4], ["growth.learning","یادگیری و توسعه مهارت","growth",5], ["growth.habits","عادت‌ها و پیگیری پیشرفت","growth",6],
-  ["smart.overview","نمای کلان مدیریتی","smart",1], ["smart.cross_analysis","تحلیل بین‌ماژولی","smart",2], ["smart.risks","ریسک‌ها و فرصت‌ها","smart",3], ["smart.priorities","مأموریت‌های اولویت‌دار","smart",4]
-];
-const modules = moduleRows.map(([module_key,title,parent_key,sort_order]) => ({
-  module_key,title,parent_key,sort_order,is_enabled:true
-}));
-const workflows = modules.filter(module => module.parent_key).map(module => ({
-  module_key:module.module_key,
-  is_enabled:true,
-  workflow_version:1,
-  write_policy:module.module_key==="alfa.accounts"?"confirm":"read_only",
-  source_tables:module.module_key==="alfa.accounts"?["organizations","alfa_accounts"]:[],
-  workflow:{
-    stages:[
-      {id:"history",label:"تاریخچه"},
-      {id:"new_visit",label:"گزارش جدید"}
-    ],
-    specialized_flow:{
-      contract_version:"1.0.0",
-      purpose:"آزمون گردش‌کار "+module.title,
-      execution_sequence:["مشاهده سوابق","آماده‌سازی عملیات"],
-      validation_rules:[],
-      outputs:[]
-    },
-    operational_contract:module.module_key==="alfa.accounts"?{entry_table:"alfa_accounts",write_tables:["alfa_accounts"]}:{entry_table:null,write_tables:[]}
-  }
-}));
+import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false) {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
@@ -136,7 +105,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
   await stages.nth(1).click();
-  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
+  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
 
   await page.locator(".orbit-back").click();
   await expect(page.locator("#module-panel")).toBeHidden();
@@ -198,9 +167,10 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
       const stages = page.locator(".workflow-stage-chip");
-      await expect(stages).toHaveCount(2);
-      await stages.nth(1).click();
-      await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
+      const expectedStages = workflows.find(item => item.module_key === child.module_key).workflow.stages;
+      await expect(stages).toHaveCount(expectedStages.length);
+      await stages.last().click();
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText(expectedStages.at(-1).label);
 
       await stageSection.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
