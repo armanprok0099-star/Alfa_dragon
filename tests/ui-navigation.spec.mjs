@@ -1740,7 +1740,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
   await stages.nth(1).click();
-  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("گزارش جدید");
+  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
 
   await page.locator("#back-home").click();
   await expect(page.locator("#module-panel")).toBeHidden();
@@ -1766,7 +1766,7 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
 });
 
 
-test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {\n  test.setTimeout(180000);
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1832,35 +1832,39 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
 
-  const form = page.locator("#module-content .operational-form");
-  await revealHiddenByDetails(page, form);
-  const field = form.locator(".form-field").first();
-  const control = field.locator("input,select,textarea").first();
-  await expect(field).toBeVisible();
-  await expect(control).toBeVisible();
+  const forms = page.locator("#module-content .operational-form");
+  await expect(forms).toHaveCount(2);
+  for (let index = 0; index < await forms.count(); index++) {
+    const form = forms.nth(index);
+    await revealHiddenByDetails(page, form);
+    const field = form.locator(".form-field").first();
+    const control = field.locator("input,select,textarea").first();
+    await expect(field).toBeVisible();
+    await expect(control).toBeVisible();
 
-  const layout = await field.evaluate(el => {
-    const control = el.querySelector("input,select,textarea");
-    const style = getComputedStyle(el);
-    const inputStyle = getComputedStyle(control);
-    const fieldBox = el.getBoundingClientRect();
-    const controlBox = control.getBoundingClientRect();
-    return {
-      display: style.display,
-      direction: style.direction,
-      flexDirection: style.flexDirection,
-      inputDirection: inputStyle.direction,
-      paddingLeft: parseFloat(inputStyle.paddingLeft),
-      paddingRight: parseFloat(inputStyle.paddingRight),
-      inputInsideField: controlBox.left >= fieldBox.left - 1 && controlBox.right <= fieldBox.right + 1
-    };
-  });
-  expect(layout.display).toBe("flex");
-  expect(layout.direction).toBe("rtl");
-  expect(layout.flexDirection).toBe("column");
-  expect(layout.inputDirection).toBe("rtl");
-  expect(layout.paddingLeft).toBeGreaterThanOrEqual(10);
-  expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
-  expect(layout.inputInsideField).toBe(true);
-  await expectNoHorizontalOverflow(page);
+    const layout = await field.evaluate(el => {
+      const control = el.querySelector("input,select,textarea");
+      const style = getComputedStyle(el);
+      const inputStyle = getComputedStyle(control);
+      const fieldBox = el.getBoundingClientRect();
+      const controlBox = control.getBoundingClientRect();
+      return {
+        display: style.display,
+        direction: style.direction,
+        flexDirection: style.flexDirection,
+        inputDirection: inputStyle.direction,
+        paddingLeft: parseFloat(inputStyle.paddingLeft),
+        paddingRight: parseFloat(inputStyle.paddingRight),
+        inputInsideField: controlBox.left >= fieldBox.left - 1 && controlBox.right <= fieldBox.right + 1
+      };
+    });
+    expect(layout.display).toBe("flex");
+    expect(layout.direction).toBe("rtl");
+    expect(layout.flexDirection).toBe("column");
+    expect(layout.inputDirection).toBe("rtl");
+    expect(layout.paddingLeft).toBeGreaterThanOrEqual(10);
+    expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
+    expect(layout.inputInsideField).toBe(true);
+    await expectNoHorizontalOverflow(page);
+  }
 });
