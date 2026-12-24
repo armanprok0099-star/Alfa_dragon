@@ -43,6 +43,10 @@ reports_start = app.index("function renderTajReportsWorkspace(")
 reports_end = app.find("\\nfunction ", reports_start + 1)
 reports_renderer = app[reports_start:reports_end if reports_end >= 0 else len(app)]
 assert 'const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0})' in reports_renderer, "TAJ reports renderer must define its local fa-IR number formatter"
+specialized_renderer_start = app.index("function renderSpecializedFlow(")
+specialized_renderer_end = app.find("\\nfunction ", specialized_renderer_start + 1)
+specialized_renderer = app[specialized_renderer_start:specialized_renderer_end if specialized_renderer_end >= 0 else len(app)]
+assert 'content.querySelectorAll(".specialized-flow").forEach(node => node.remove())' in specialized_renderer, "Specialized workflow rendering must replace prior panels instead of duplicating them"
 edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
 assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
 assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
