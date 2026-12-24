@@ -131,7 +131,7 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
 });
 
 
-test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {\n  test.setTimeout(120000);
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -183,6 +183,31 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
       await guide.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+
+      // Exercise every available top-level accordion category and its nested panels.
+      for (const categoryKey of ["overview", "operations", "records", "other"]) {
+        const category = page.locator("details.workspace-category-" + categoryKey);
+        if (!(await category.count())) continue;
+        if (!(await category.evaluate(el => el.open))) await category.locator(":scope > summary").click();
+        const panels = category.locator(":scope > .workspace-category-body > details.workspace-subcategory");
+        const panelCount = await panels.count();
+        for (let panelIndex = 0; panelIndex < panelCount; panelIndex++) {
+          const panel = panels.nth(panelIndex);
+          if (!(await panel.evaluate(el => el.open))) await panel.locator(":scope > summary").click();
+          await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
+          const nested = panel.locator(".workspace-internal-sections > details.workspace-subcategory");
+          const nestedCount = await nested.count();
+          for (let nestedIndex = 0; nestedIndex < nestedCount; nestedIndex++) {
+            const nestedPanel = nested.nth(nestedIndex);
+            if (!(await nestedPanel.evaluate(el => el.open))) await nestedPanel.locator(":scope > summary").click();
+            await expect(nestedPanel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
+            await nestedPanel.locator(":scope > summary").click();
+          }
+          await panel.locator(":scope > summary").click();
+        }
+        await category.locator(":scope > summary").click();
+        await expect(category).not.toHaveAttribute("open", "");
+      }
 
       await expectNoHorizontalOverflow(page);
       await page.locator(".orbit-back").click();
