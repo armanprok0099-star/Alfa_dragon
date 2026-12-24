@@ -13,6 +13,16 @@ $baseline_guard$;
 SET LOCAL search_path TO public, extensions, private;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE SCHEMA IF NOT EXISTS extensions;
+
+-- Manually consumed by the SECURITY DEFINER cafe-code trigger; preserve the live start value.
+CREATE SEQUENCE private.cafe_code_seq
+  AS bigint
+  START WITH 6
+  INCREMENT BY 1
+  MINVALUE 1
+  MAXVALUE 9223372036854775807
+  CACHE 1
+  NO CYCLE;
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
