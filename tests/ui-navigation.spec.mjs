@@ -1634,7 +1634,7 @@ const workflows = modules.filter(module => module.parent_key).map(module => {
   };
 });
 
-async function installSupabaseMock(page, authenticated = false) {
+async function installSupabaseMock(page, authenticated = false, dashboardRole = "") {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
     route.fulfill({
       status: 200,
@@ -1643,7 +1643,7 @@ async function installSupabaseMock(page, authenticated = false) {
       body: `
         export function createClient() {
           const session = ${JSON.stringify(authenticated ? {
-            user: { id: "test-user", email: "qa@example.invalid", app_metadata: {} },
+            user: { id: "test-user", email: "qa@example.invalid", app_metadata: dashboardRole === "taj_operator" ? { dashboard_role: dashboardRole } : {} },
             access_token: "test-access-token"
           } : null)};
           return {
@@ -1725,12 +1725,18 @@ test("signed-out desktop login preserves RTL and contained controls", async ({ p
   await expectNoHorizontalOverflow(page);
 });
 
-test("authenticated TAJ navigation opens accordion workflow and returns one level", async ({ page }) => {
-  await installSupabaseMock(page, true);
+test("TAJ operator is restricted to TAJ and can navigate its workflow", async ({ page }) => {
+  await installSupabaseMock(page, true, "taj_operator");
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
-  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeEnabled();
+  for (const key of ["alfa","growth","smart"]) {
+    await expect(page.locator('.dashboard-root-card[data-module-key="' + key + '"]')).toBeDisabled();
+  }
+  await expect(page.locator(".dashboard-root-card")).toHaveCount(4);
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
@@ -1749,6 +1755,9 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
 
   await page.locator(".dashboard-level-back").click();
   await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
+  for (const key of ["alfa","growth","smart"]) {
+    await expect(page.locator('.dashboard-root-card[data-module-key="' + key + '"]')).toBeDisabled();
+  }
   await expectNoHorizontalOverflow(page);
 });
 
