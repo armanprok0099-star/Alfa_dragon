@@ -269,3 +269,24 @@ test("TAJ operator account is restricted to the TAJ workspace", async ({ page })
   await expect(page.locator("#module-panel")).toBeHidden();
   await expectNoHorizontalOverflow(page);
 });
+
+
+test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
+  await installSupabaseMock(page, true, "taj_operator");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+
+  for (const key of ["alfa", "growth", "smart"]) {
+    const locked = page.locator('.dashboard-root-card[data-module-key="' + key + '"]');
+    await expect(locked).toBeDisabled();
+    await expect(locked).toHaveClass(/dashboard-card-locked/);
+  }
+
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-panel")).toBeVisible();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expectNoHorizontalOverflow(page);
+});
