@@ -2,6 +2,14 @@ import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null) {
+  const session = authenticated ? {
+    user: {
+      id: "test-user",
+      email: "qa@example.invalid",
+      app_metadata: dashboardRole ? { dashboard_role: dashboardRole } : {}
+    },
+    access_token: "test-access-token"
+  } : null;
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
     route.fulfill({
       status: 200,
@@ -9,10 +17,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
       headers: { "access-control-allow-origin": "*" },
       body: `
         export function createClient() {
-          const session = ${JSON.stringify(authenticated ? {
-            user: { id: "test-user", email: "qa@example.invalid", app_metadata: ${JSON.stringify(dashboardRole ? { dashboard_role: dashboardRole } : {})} },
-            access_token: "test-access-token"
-          } : null)};
+          const session = ${JSON.stringify(session)};
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
