@@ -54,6 +54,9 @@ INSERT INTO public.growth_learning_mission_steps (
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
 SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
+SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
+       current_setting('request.jwt.claim.sub',true) AS qa_claim_sub,
+       current_setting('request.jwt.claims',true) AS qa_claims;
 
 DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
