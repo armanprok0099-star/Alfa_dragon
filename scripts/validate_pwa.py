@@ -226,3 +226,7 @@ for selector in (
     assert selector in design_system, f"Missing pearl-silver visual override: {selector}"
 assert "color-scheme:light!important" in design_system
 assert "background:linear-gradient(145deg,rgba(255,255,255,.99)" in design_system
+
+
+assert ".dashboard-grid-heading h2{color:#17232c!important}" in design_system
+assert ".dashboard-quick-card" in design_system and "dashboard-quick-card>small{color:#53636d!important}" in design_system
