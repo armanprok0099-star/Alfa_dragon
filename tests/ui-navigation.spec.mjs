@@ -197,11 +197,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
 
       const other = page.locator("details.workspace-category-other");
       if (await other.count()) {
-        await revealHiddenByDetails(page, other);
-        await other.locator(":scope > summary").click();
+        await expect(other).toBeVisible();
         await expect(other).not.toHaveAttribute("open", "");
         await other.locator(":scope > summary").click();
         await expect(other).toHaveAttribute("open", "");
+        await other.locator(":scope > summary").click();
+        await expect(other).not.toHaveAttribute("open", "");
       }
 
       await expectNoHorizontalOverflow(page);
