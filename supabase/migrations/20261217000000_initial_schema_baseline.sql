@@ -3535,6 +3535,8 @@ CREATE POLICY "profiles_self_read" ON "public"."profiles" AS PERMISSIVE FOR SELE
 CREATE POLICY "members_self_or_admin_read" ON "public"."organization_members" AS PERMISSIVE FOR SELECT TO "authenticated" USING (((user_id = ( SELECT auth.uid() AS uid)) OR private.can_manage_org(organization_id)));
 CREATE POLICY "dashboard_modules_deny_client" ON "public"."dashboard_modules" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
 CREATE POLICY "pdf_worker_config_deny_client" ON "public"."pdf_worker_config" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+REVOKE ALL ON TABLE "public"."pdf_worker_config" FROM "anon", "authenticated";
+GRANT ALL ON TABLE "public"."pdf_worker_config" TO "service_role";
 CREATE POLICY "alfa_accounts_org_select" ON "public"."alfa_accounts" AS PERMISSIVE FOR SELECT TO "authenticated" USING (private.is_org_member(organization_id));
 CREATE POLICY "alfa_accounts_org_insert" ON "public"."alfa_accounts" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (private.can_write_org(organization_id));
 CREATE POLICY "alfa_accounts_org_update" ON "public"."alfa_accounts" AS PERMISSIVE FOR UPDATE TO "authenticated" USING (private.can_write_org(organization_id)) WITH CHECK (private.can_write_org(organization_id));
