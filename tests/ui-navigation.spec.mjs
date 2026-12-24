@@ -127,7 +127,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await guide.locator(":scope > summary").click();
   const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
   await flowPanel.locator(":scope > summary").click();
-  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
     has: page.locator(".workflow-stage-navigator")
   });
   await expect(stageSection).toHaveCount(1);
@@ -191,7 +191,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await guide.locator(":scope > summary").click();
       const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
       await flowPanel.locator(":scope > summary").click();
-      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .workspace-internal-sections > details.workspace-subcategory").filter({
+      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
         has: page.locator(".workflow-stage-navigator")
       });
       await expect(stageSection).toHaveCount(1);
