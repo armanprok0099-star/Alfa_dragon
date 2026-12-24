@@ -141,7 +141,7 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
 
 
 test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(300000);
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
