@@ -3167,201 +3167,201 @@ AS $function$
 $function$;
 
 -- Triggers
-CREATE TRIGGER invoice_items_recalculate AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION public.recalculate_invoice_totals()
-CREATE TRIGGER dashboard_modules_set_updated_at BEFORE UPDATE ON public.dashboard_modules FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER territories_set_updated_at BEFORE UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER products_set_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER cafes_set_updated_at BEFORE UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER customer_contacts_set_updated_at BEFORE UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER daily_missions_set_updated_at BEFORE UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER visit_reports_set_updated_at BEFORE UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER customer_followups_set_updated_at BEFORE UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER invoices_set_updated_at BEFORE UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER operational_missions_set_updated_at BEFORE UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_days_set_updated_at BEFORE UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_actions_set_updated_at BEFORE UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER cafes_queue_pdf AFTER INSERT OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_cafe()
-CREATE TRIGGER customer_contacts_queue_pdf AFTER INSERT OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_contact()
-CREATE TRIGGER territories_queue_pdf AFTER INSERT OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_territory()
-CREATE TRIGGER products_queue_pdf AFTER INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_product()
-CREATE TRIGGER product_prices_queue_pdf AFTER INSERT OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_product_price()
-CREATE TRIGGER daily_missions_queue_pdf AFTER INSERT OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_daily_mission()
-CREATE TRIGGER invoices_queue_pdf AFTER INSERT OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_invoice()
-CREATE TRIGGER visit_reports_queue_pdf AFTER INSERT OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_visit()
-CREATE TRIGGER operational_missions_queue_pdf AFTER INSERT OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_operational_mission()
-CREATE TRIGGER growth_days_queue_pdf AFTER INSERT OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_growth_day()
-CREATE TRIGGER growth_actions_queue_pdf AFTER INSERT OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_growth_action()
-CREATE TRIGGER growth_actions_refresh_progress AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.refresh_growth_day_progress()
-CREATE TRIGGER operational_missions_notify AFTER INSERT OR UPDATE OF status ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.notify_operational_mission_changes()
-CREATE TRIGGER daily_tasks_refresh_progress AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION public.refresh_growth_day_progress()
-CREATE TRIGGER daily_tasks_queue_pdf AFTER INSERT OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_daily_task()
-CREATE TRIGGER trg_generated_documents_enqueue_pdf AFTER INSERT OR UPDATE OF status ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.enqueue_pdf_worker()
-CREATE TRIGGER customer_followups_queue_pdf AFTER INSERT OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_customer_followup()
-CREATE TRIGGER territories_org_immutable BEFORE UPDATE OF organization_id ON public.territories FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER territories_set_actor BEFORE INSERT OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER products_org_immutable BEFORE UPDATE OF organization_id ON public.products FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER products_set_actor BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER product_price_versions_org_immutable BEFORE UPDATE OF organization_id ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER product_price_versions_set_actor BEFORE INSERT OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER cafes_org_immutable BEFORE UPDATE OF organization_id ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER cafes_set_actor BEFORE INSERT OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER customer_contacts_org_immutable BEFORE UPDATE OF organization_id ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER customer_contacts_set_actor BEFORE INSERT OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER daily_missions_org_immutable BEFORE UPDATE OF organization_id ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER daily_missions_set_actor BEFORE INSERT OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER mission_stops_org_immutable BEFORE UPDATE OF organization_id ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER mission_stops_set_actor BEFORE INSERT OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER visit_reports_org_immutable BEFORE UPDATE OF organization_id ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER visit_reports_set_actor BEFORE INSERT OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER customer_followups_org_immutable BEFORE UPDATE OF organization_id ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER customer_followups_set_actor BEFORE INSERT OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER invoices_org_immutable BEFORE UPDATE OF organization_id ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER invoices_set_actor BEFORE INSERT OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER invoice_items_org_immutable BEFORE UPDATE OF organization_id ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER invoice_items_set_actor BEFORE INSERT OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER operational_missions_org_immutable BEFORE UPDATE OF organization_id ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER operational_missions_set_actor BEFORE INSERT OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER mission_requirements_org_immutable BEFORE UPDATE OF organization_id ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER mission_requirements_set_actor BEFORE INSERT OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER notifications_org_immutable BEFORE UPDATE OF organization_id ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER notifications_set_actor BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_days_org_immutable BEFORE UPDATE OF organization_id ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_days_set_actor BEFORE INSERT OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_actions_org_immutable BEFORE UPDATE OF organization_id ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_actions_set_actor BEFORE INSERT OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER generated_documents_org_immutable BEFORE UPDATE OF organization_id ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER generated_documents_set_actor BEFORE INSERT OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER activity_logs_org_immutable BEFORE UPDATE OF organization_id ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER activity_logs_set_actor BEFORE INSERT OR UPDATE ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER daily_tasks_org_immutable BEFORE UPDATE OF organization_id ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER daily_tasks_set_actor BEFORE INSERT OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER territories_audit AFTER INSERT OR DELETE OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER products_audit AFTER INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER product_price_versions_audit AFTER INSERT OR DELETE OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER cafes_audit AFTER INSERT OR DELETE OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER customer_contacts_audit AFTER INSERT OR DELETE OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER daily_missions_audit AFTER INSERT OR DELETE OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER mission_stops_audit AFTER INSERT OR DELETE OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER visit_reports_audit AFTER INSERT OR DELETE OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER customer_followups_audit AFTER INSERT OR DELETE OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER invoices_audit AFTER INSERT OR DELETE OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER invoice_items_audit AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER operational_missions_audit AFTER INSERT OR DELETE OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER mission_requirements_audit AFTER INSERT OR DELETE OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER notifications_audit AFTER INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_days_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_actions_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER generated_documents_audit AFTER INSERT OR DELETE OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER daily_tasks_audit AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_accounts_actor BEFORE INSERT OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_accounts_org_immutable BEFORE UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_accounts_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_opportunities_actor BEFORE INSERT OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_opportunities_org_immutable BEFORE UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_opportunities_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_requirements_actor BEFORE INSERT OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_requirements_org_immutable BEFORE UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_requirements_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_evidence_actor BEFORE INSERT OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_evidence_org_immutable BEFORE UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_evidence_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_suppliers_actor BEFORE INSERT OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_suppliers_org_immutable BEFORE UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_suppliers_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_supplier_quotes_actor BEFORE INSERT OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_supplier_quotes_org_immutable BEFORE UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_supplier_quotes_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_proposals_actor BEFORE INSERT OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_proposals_org_immutable BEFORE UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_proposals_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_followups_actor BEFORE INSERT OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_followups_org_immutable BEFORE UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_followups_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_contracts_actor BEFORE INSERT OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_contracts_org_immutable BEFORE UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_contracts_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_strategy_settings_actor BEFORE INSERT OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER alfa_strategy_settings_org_immutable BEFORE UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER alfa_strategy_settings_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_health_logs_set_actor BEFORE INSERT OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_health_logs_set_updated_at BEFORE UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_health_logs_org_immutable BEFORE UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_health_logs_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_workouts_set_actor BEFORE INSERT OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_workouts_set_updated_at BEFORE UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_workouts_org_immutable BEFORE UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_workouts_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_finance_entries_set_actor BEFORE INSERT OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_finance_entries_set_updated_at BEFORE UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_finance_entries_org_immutable BEFORE UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_finance_entries_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_learning_sessions_set_actor BEFORE INSERT OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_learning_sessions_set_updated_at BEFORE UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_learning_sessions_org_immutable BEFORE UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_learning_sessions_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_habits_set_actor BEFORE INSERT OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_habits_set_updated_at BEFORE UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_habits_org_immutable BEFORE UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_habits_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_habit_logs_set_actor BEFORE INSERT OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_habit_logs_set_updated_at BEFORE UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_habit_logs_org_immutable BEFORE UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_habit_logs_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER growth_goals_set_actor BEFORE INSERT OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns()
-CREATE TRIGGER growth_goals_set_updated_at BEFORE UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
-CREATE TRIGGER growth_goals_org_immutable BEFORE UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change()
-CREATE TRIGGER growth_goals_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.dashboard_modules FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.dashboard_workflows FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.organizations FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.organization_members FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER trg_crm_sync_cafe_cooperation_status AFTER INSERT OR UPDATE OF status, cooperation_status, cooperation_status_note, cafe_id ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.crm_sync_cafe_cooperation_status()
-CREATE TRIGGER alfa_dragon_cafe_duplicate_guard BEFORE INSERT OR UPDATE OF name, phone, address, organization_id ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.alfa_dragon_prevent_duplicate_cafe()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.operation_events FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.followup_notifications FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER cafes_assign_taj_code BEFORE INSERT OR UPDATE OF cafe_code ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.assign_taj_cafe_code()
-CREATE TRIGGER taj_neighborhood_catalog_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.taj_neighborhood_catalog FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER taj_neighborhood_aliases_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.taj_neighborhood_aliases FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER territory_neighborhoods_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event()
-CREATE TRIGGER territory_neighborhoods_audit AFTER INSERT OR DELETE OR UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION private.write_audit_event()
-CREATE TRIGGER territory_neighborhoods_set_updated_at BEFORE UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()
+CREATE TRIGGER invoice_items_recalculate AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION public.recalculate_invoice_totals();
+CREATE TRIGGER dashboard_modules_set_updated_at BEFORE UPDATE ON public.dashboard_modules FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER territories_set_updated_at BEFORE UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER products_set_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER cafes_set_updated_at BEFORE UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER customer_contacts_set_updated_at BEFORE UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER daily_missions_set_updated_at BEFORE UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER visit_reports_set_updated_at BEFORE UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER customer_followups_set_updated_at BEFORE UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER invoices_set_updated_at BEFORE UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER operational_missions_set_updated_at BEFORE UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_days_set_updated_at BEFORE UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_actions_set_updated_at BEFORE UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER cafes_queue_pdf AFTER INSERT OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_cafe();
+CREATE TRIGGER customer_contacts_queue_pdf AFTER INSERT OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_contact();
+CREATE TRIGGER territories_queue_pdf AFTER INSERT OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_territory();
+CREATE TRIGGER products_queue_pdf AFTER INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_product();
+CREATE TRIGGER product_prices_queue_pdf AFTER INSERT OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_product_price();
+CREATE TRIGGER daily_missions_queue_pdf AFTER INSERT OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_daily_mission();
+CREATE TRIGGER invoices_queue_pdf AFTER INSERT OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_invoice();
+CREATE TRIGGER visit_reports_queue_pdf AFTER INSERT OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_visit();
+CREATE TRIGGER operational_missions_queue_pdf AFTER INSERT OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_operational_mission();
+CREATE TRIGGER growth_days_queue_pdf AFTER INSERT OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_growth_day();
+CREATE TRIGGER growth_actions_queue_pdf AFTER INSERT OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_growth_action();
+CREATE TRIGGER growth_actions_refresh_progress AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION public.refresh_growth_day_progress();
+CREATE TRIGGER operational_missions_notify AFTER INSERT OR UPDATE OF status ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION public.notify_operational_mission_changes();
+CREATE TRIGGER daily_tasks_refresh_progress AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION public.refresh_growth_day_progress();
+CREATE TRIGGER daily_tasks_queue_pdf AFTER INSERT OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_daily_task();
+CREATE TRIGGER trg_generated_documents_enqueue_pdf AFTER INSERT OR UPDATE OF status ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.enqueue_pdf_worker();
+CREATE TRIGGER customer_followups_queue_pdf AFTER INSERT OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION public.queue_pdf_for_customer_followup();
+CREATE TRIGGER territories_org_immutable BEFORE UPDATE OF organization_id ON public.territories FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER territories_set_actor BEFORE INSERT OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER products_org_immutable BEFORE UPDATE OF organization_id ON public.products FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER products_set_actor BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER product_price_versions_org_immutable BEFORE UPDATE OF organization_id ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER product_price_versions_set_actor BEFORE INSERT OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER cafes_org_immutable BEFORE UPDATE OF organization_id ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER cafes_set_actor BEFORE INSERT OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER customer_contacts_org_immutable BEFORE UPDATE OF organization_id ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER customer_contacts_set_actor BEFORE INSERT OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER daily_missions_org_immutable BEFORE UPDATE OF organization_id ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER daily_missions_set_actor BEFORE INSERT OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER mission_stops_org_immutable BEFORE UPDATE OF organization_id ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER mission_stops_set_actor BEFORE INSERT OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER visit_reports_org_immutable BEFORE UPDATE OF organization_id ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER visit_reports_set_actor BEFORE INSERT OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER customer_followups_org_immutable BEFORE UPDATE OF organization_id ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER customer_followups_set_actor BEFORE INSERT OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER invoices_org_immutable BEFORE UPDATE OF organization_id ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER invoices_set_actor BEFORE INSERT OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER invoice_items_org_immutable BEFORE UPDATE OF organization_id ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER invoice_items_set_actor BEFORE INSERT OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER operational_missions_org_immutable BEFORE UPDATE OF organization_id ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER operational_missions_set_actor BEFORE INSERT OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER mission_requirements_org_immutable BEFORE UPDATE OF organization_id ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER mission_requirements_set_actor BEFORE INSERT OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER notifications_org_immutable BEFORE UPDATE OF organization_id ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER notifications_set_actor BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_days_org_immutable BEFORE UPDATE OF organization_id ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_days_set_actor BEFORE INSERT OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_actions_org_immutable BEFORE UPDATE OF organization_id ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_actions_set_actor BEFORE INSERT OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER generated_documents_org_immutable BEFORE UPDATE OF organization_id ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER generated_documents_set_actor BEFORE INSERT OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER activity_logs_org_immutable BEFORE UPDATE OF organization_id ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER activity_logs_set_actor BEFORE INSERT OR UPDATE ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER daily_tasks_org_immutable BEFORE UPDATE OF organization_id ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER daily_tasks_set_actor BEFORE INSERT OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER territories_audit AFTER INSERT OR DELETE OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER products_audit AFTER INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER product_price_versions_audit AFTER INSERT OR DELETE OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER cafes_audit AFTER INSERT OR DELETE OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER customer_contacts_audit AFTER INSERT OR DELETE OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER daily_missions_audit AFTER INSERT OR DELETE OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER mission_stops_audit AFTER INSERT OR DELETE OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER visit_reports_audit AFTER INSERT OR DELETE OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER customer_followups_audit AFTER INSERT OR DELETE OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER invoices_audit AFTER INSERT OR DELETE OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER invoice_items_audit AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER operational_missions_audit AFTER INSERT OR DELETE OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER mission_requirements_audit AFTER INSERT OR DELETE OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER notifications_audit AFTER INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_days_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_actions_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER generated_documents_audit AFTER INSERT OR DELETE OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER daily_tasks_audit AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_accounts_actor BEFORE INSERT OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_accounts_org_immutable BEFORE UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_accounts_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_opportunities_actor BEFORE INSERT OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_opportunities_org_immutable BEFORE UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_opportunities_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_requirements_actor BEFORE INSERT OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_requirements_org_immutable BEFORE UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_requirements_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_evidence_actor BEFORE INSERT OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_evidence_org_immutable BEFORE UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_evidence_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_suppliers_actor BEFORE INSERT OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_suppliers_org_immutable BEFORE UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_suppliers_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_supplier_quotes_actor BEFORE INSERT OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_supplier_quotes_org_immutable BEFORE UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_supplier_quotes_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_proposals_actor BEFORE INSERT OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_proposals_org_immutable BEFORE UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_proposals_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_followups_actor BEFORE INSERT OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_followups_org_immutable BEFORE UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_followups_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_contracts_actor BEFORE INSERT OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_contracts_org_immutable BEFORE UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_contracts_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_strategy_settings_actor BEFORE INSERT OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER alfa_strategy_settings_org_immutable BEFORE UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER alfa_strategy_settings_audit AFTER INSERT OR DELETE OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_health_logs_set_actor BEFORE INSERT OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_health_logs_set_updated_at BEFORE UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_health_logs_org_immutable BEFORE UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_health_logs_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_workouts_set_actor BEFORE INSERT OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_workouts_set_updated_at BEFORE UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_workouts_org_immutable BEFORE UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_workouts_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_finance_entries_set_actor BEFORE INSERT OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_finance_entries_set_updated_at BEFORE UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_finance_entries_org_immutable BEFORE UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_finance_entries_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_learning_sessions_set_actor BEFORE INSERT OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_learning_sessions_set_updated_at BEFORE UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_learning_sessions_org_immutable BEFORE UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_learning_sessions_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_habits_set_actor BEFORE INSERT OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_habits_set_updated_at BEFORE UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_habits_org_immutable BEFORE UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_habits_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_habit_logs_set_actor BEFORE INSERT OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_habit_logs_set_updated_at BEFORE UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_habit_logs_org_immutable BEFORE UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_habit_logs_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER growth_goals_set_actor BEFORE INSERT OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.set_actor_columns();
+CREATE TRIGGER growth_goals_set_updated_at BEFORE UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE TRIGGER growth_goals_org_immutable BEFORE UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.prevent_organization_change();
+CREATE TRIGGER growth_goals_audit AFTER INSERT OR DELETE OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.activity_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_accounts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_contracts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_evidence FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_followups FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_opportunities FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_proposals FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_requirements FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_strategy_settings FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_supplier_quotes FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.alfa_suppliers FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.cafes FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.customer_contacts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.customer_followups FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.daily_missions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.daily_tasks FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.generated_documents FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_actions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_days FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_finance_entries FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_goals FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_habit_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_habits FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_health_logs FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_learning_sessions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.growth_workouts FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.invoice_items FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.invoices FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.mission_requirements FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.mission_stops FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.operational_missions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.product_price_versions FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.territories FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.dashboard_modules FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.dashboard_workflows FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.organizations FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.organization_members FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_backup_event AFTER INSERT OR DELETE OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER trg_crm_sync_cafe_cooperation_status AFTER INSERT OR UPDATE OF status, cooperation_status, cooperation_status_note, cafe_id ON public.visit_reports FOR EACH ROW EXECUTE FUNCTION public.crm_sync_cafe_cooperation_status();
+CREATE TRIGGER alfa_dragon_cafe_duplicate_guard BEFORE INSERT OR UPDATE OF name, phone, address, organization_id ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.alfa_dragon_prevent_duplicate_cafe();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.operation_events FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER alfa_dragon_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.followup_notifications FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER cafes_assign_taj_code BEFORE INSERT OR UPDATE OF cafe_code ON public.cafes FOR EACH ROW EXECUTE FUNCTION public.assign_taj_cafe_code();
+CREATE TRIGGER taj_neighborhood_catalog_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.taj_neighborhood_catalog FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER taj_neighborhood_aliases_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.taj_neighborhood_aliases FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER territory_neighborhoods_backup_capture AFTER INSERT OR DELETE OR UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION private.capture_backup_event();
+CREATE TRIGGER territory_neighborhoods_audit AFTER INSERT OR DELETE OR UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION private.write_audit_event();
+CREATE TRIGGER territory_neighborhoods_set_updated_at BEFORE UPDATE ON public.territory_neighborhoods FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- RLS and policies
 ALTER TABLE "private"."backup_archives" ENABLE ROW LEVEL SECURITY;
