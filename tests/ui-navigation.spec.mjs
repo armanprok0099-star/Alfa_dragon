@@ -65,6 +65,26 @@ async function expectNoHorizontalOverflow(page) {
   expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
 }
 
+async function exerciseWorkspacePanels(container) {
+  const panels = container.locator("details.workspace-subcategory");
+  const count = await panels.count();
+  for (let index = 0; index < count; index++) {
+    const panel = panels.nth(index);
+    const summary = panel.locator(":scope > summary");
+    if (!(await summary.isVisible())) continue;
+    if (await panel.evaluate(el => el.open)) await summary.click();
+    await summary.click();
+    await expect(panel).toHaveAttribute("open", "");
+    const body = panel.locator(":scope > .workspace-subcategory-body");
+    if (await body.count()) {
+      await expect(body).toBeVisible();
+      await exerciseWorkspacePanels(body);
+    }
+    await summary.click();
+    await expect(panel).not.toHaveAttribute("open", "");
+  }
+}
+
 test("signed-out desktop login preserves RTL and contained controls", async ({ page }) => {
   await installSupabaseMock(page, false);
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -225,7 +245,20 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await guide.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
 
-      // Toggle every category and every nested panel, opening ancestors as setup.
+      // Exercise every category and recursively open/close every visible nested panel.
+      const categories = page.locator("#module-content details.workspace-category");
+      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
+        const category = categories.nth(categoryIndex);
+        const summary = category.locator(":scope > summary");
+        if (await category.evaluate(el => el.open)) await summary.click();
+        await summary.click();
+        await expect(category).toHaveAttribute("open", "");
+        const body = category.locator(":scope > .workspace-category-body");
+        await expect(body).toBeVisible();
+        await exerciseWorkspacePanels(body);
+        await summary.click();
+        await expect(category).not.toHaveAttribute("open", "");
+      }
       await expectNoHorizontalOverflow(page);
       await page.locator(".orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
