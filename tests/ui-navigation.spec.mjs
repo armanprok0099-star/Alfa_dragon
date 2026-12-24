@@ -212,21 +212,30 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await guide.locator(":scope > summary").click();
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
 
-      // Exercise every available top-level accordion category and its nested panels.
-      for (const categoryKey of ["overview", "operations", "records", "other"]) {
-        const category = page.locator("details.workspace-category-" + categoryKey);
-        if (!(await category.count())) continue;
+      // Toggle every category and every nested panel, opening ancestors as setup.
+      const categories = page.locator("#module-content details.workspace-category");
+      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
+        const category = categories.nth(categoryIndex);
         if (!(await category.evaluate(el => el.open))) await category.locator(":scope > summary").click();
-        const panels = category.locator(":scope > .workspace-category-body > details.workspace-subcategory");
-        const panelCount = await panels.count();
-        for (let panelIndex = 0; panelIndex < panelCount; panelIndex++) {
-          const panel = panels.nth(panelIndex);
-          if (!(await panel.evaluate(el => el.open))) await panel.locator(":scope > summary").click();
-          await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
-          await panel.locator(":scope > summary").click();
-        }
+        await expect(category.locator(":scope > .workspace-category-body")).toBeVisible();
         await category.locator(":scope > summary").click();
         await expect(category).not.toHaveAttribute("open", "");
+      }
+      const panels = page.locator("#module-content details.workspace-subcategory");
+      const panelCount = await panels.count();
+      for (let panelIndex = 0; panelIndex < panelCount; panelIndex++) {
+        const panel = panels.nth(panelIndex);
+        await panel.evaluate(el => {
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            if (parent.tagName === "DETAILS") parent.open = true;
+          }
+        });
+        const summary = panel.locator(":scope > summary");
+        if (!(await panel.evaluate(el => el.open))) await summary.click();
+        await expect(panel).toHaveAttribute("open", "");
+        await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
+        await summary.click();
+        await expect(panel).not.toHaveAttribute("open", "");
       }
 
       await expectNoHorizontalOverflow(page);
@@ -323,6 +332,12 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
   await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
   const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
+  await expect(crmLink).toBeAttached();
+  await crmLink.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
