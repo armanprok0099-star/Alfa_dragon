@@ -41,7 +41,9 @@ for table, policy_names in policy_map.items():
 assert "CREATE POLICY followup_notifications_recipient_insert ON public.followup_notifications" in migration
 assert "CREATE POLICY operation_events_org_insert ON public.operation_events" in migration
 assert "CREATE POLICY operation_events_org_read ON public.operation_events" in migration
-assert "module_key = 'taj.crm'" in migration
+assert "module_key LIKE 'taj.%'" in migration
+assert "CREATE POLICY taj_operator_scope_guard ON public.notifications AS RESTRICTIVE" in migration
+assert "source_module LIKE 'taj.%'" in migration
 
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in migration.upper(), f"Destructive SQL is not allowed: {forbidden}"
