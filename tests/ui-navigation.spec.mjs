@@ -184,7 +184,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(guide).toBeVisible();
       await guide.locator(":scope > summary").click();
       const stageSection = guide.locator("details.workspace-subcategory").filter({
-        has: page.locator(".workflow-stage-navigator")
+        hasText: "مسیر عملیاتی این زیرماژول"
       });
       await expect(stageSection).toHaveCount(1);
       await stageSection.locator(":scope > summary").click();
