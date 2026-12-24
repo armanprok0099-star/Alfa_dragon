@@ -212,3 +212,17 @@ for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "prod
     assert not re.search(r'''url\(\s*["']?https?://''', css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
 for artwork in ("login-future.svg", "default.svg", "taj.svg", "alfa.svg", "growth.svg", "smart.svg"):
     assert (PUBLIC / "assets" / artwork).is_file(), f"Bundled artwork is missing: {artwork}"
+
+
+# Final light-surface regression guards for formerly dark workspace regions.
+design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+for selector in (
+    "#module-panel.module-panel.has-module-backdrop",
+    "#module-panel :where(.crm-workspace",
+    "#module-panel :where(.learning-hero",
+    "#module-panel .learning-orb.learning-progress-orb:before",
+    "#module-panel :where(.crm-history-item",
+):
+    assert selector in design_system, f"Missing pearl-silver visual override: {selector}"
+assert "color-scheme:light!important" in design_system
+assert "background:linear-gradient(145deg,rgba(255,255,255,.99)" in design_system
