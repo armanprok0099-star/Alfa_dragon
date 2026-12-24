@@ -24,7 +24,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 5. Trend and KPI panels (cell 5): adapt to sales, activity, goals and period comparisons; preserve source definitions and units.
 6. Blue executive dashboard (cell 6): adapt to alert center, risk/status overview and multi-dimensional analytics; avoid fabricated heatmaps.
 7. Compact operations overview (cell 7): adapt to module landing pages and executive summaries with drill-down to source records.
-8. Premium dark metric cards (cell 8): use black/graphite surfaces, silver-to-champagne-gold gradients and restrained mint/neon-green accents.
+8. Premium executive cards (cell 8): use pearl-white and brushed-silver surfaces, chrome-to-champagne gradients, crisp graphite typography, cyan highlights and restrained mint success accents; reserve dark surfaces only for deliberate high-contrast visual moments.
 
 ## UI implementation rules
 - Preserve the existing four-module hierarchy and every enabled workflow.
@@ -44,7 +44,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - [ ] Preserve authentication, RLS, access-profile gating and owner-only invite behavior.
 - [ ] Preserve CRM preview/confirm gate and all existing write safety controls.
 - [ ] Verify desktop and mobile layouts, navigation, empty/error/loading states and cache invalidation.
-- [ ] Run repository CI and inspect the deployed Preview.
+- [ ] Run repository CI on the final candidate commit and inspect the deployed Preview in a real browser.
 - [ ] Verify data-backed metrics and charts; no fabricated sample values.
 - [ ] Record evidence and remaining blockers before requesting production approval.
 
