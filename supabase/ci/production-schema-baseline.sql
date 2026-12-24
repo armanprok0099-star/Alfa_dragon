@@ -1085,830 +1085,830 @@ CREATE TABLE "public"."pdf_worker_config" (
 );
 
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_archive_date_archive_version_archive_type_key" UNIQUE (archive_date, archive_version, archive_type);
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_archive_type_check" CHECK (archive_type = ANY (ARRAY['operational_events'::text, 'logical_database_snapshot'::text, 'full_database'::text, 'storage_objects'::text]));
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_archive_version_check" CHECK (archive_version > 0);
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_event_count_check" CHECK (event_count >= 0);
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_pkey" PRIMARY KEY (archive_id);
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_size_bytes_check" CHECK (size_bytes IS NULL OR size_bytes >= 0);
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_status_check" CHECK (status = ANY (ARRAY['prepared'::text, 'uploaded'::text, 'verified'::text, 'failed'::text]));
-
 ALTER TABLE "private"."backup_archives" ADD CONSTRAINT "backup_archives_table_count_check" CHECK (table_count >= 0);
-
 ALTER TABLE "private"."backup_daily_health" ADD CONSTRAINT "backup_daily_health_pkey" PRIMARY KEY (archive_date);
-
 ALTER TABLE "private"."backup_daily_health" ADD CONSTRAINT "backup_daily_health_status_check" CHECK (status = ANY (ARRAY['complete'::text, 'partial'::text]));
-
 ALTER TABLE "private"."backup_events" ADD CONSTRAINT "backup_events_operation_check" CHECK (operation = ANY (ARRAY['INSERT'::text, 'UPDATE'::text, 'DELETE'::text, 'BASELINE'::text]));
-
 ALTER TABLE "private"."backup_events" ADD CONSTRAINT "backup_events_pkey" PRIMARY KEY (event_id);
-
-ALTER TABLE "private"."backup_external_copies" ADD CONSTRAINT "backup_external_copies_archive_id_fkey" FOREIGN KEY (archive_id) REFERENCES private.backup_archives(archive_id) ON DELETE CASCADE;
-
 ALTER TABLE "private"."backup_external_copies" ADD CONSTRAINT "backup_external_copies_pkey" PRIMARY KEY (archive_id, provider);
-
 ALTER TABLE "private"."backup_external_copies" ADD CONSTRAINT "backup_external_copies_provider_check" CHECK (provider = 'dropbox'::text);
-
 ALTER TABLE "private"."backup_external_copies" ADD CONSTRAINT "backup_external_copies_status_check" CHECK (status = ANY (ARRAY['uploaded'::text, 'failed'::text]));
-
-ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_owner_email_key" UNIQUE (owner_email);
-
 ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_pkey" PRIMARY KEY (organization_id);
-
 ALTER TABLE "private"."dropbox_connection" ADD CONSTRAINT "dropbox_connection_pkey" PRIMARY KEY (singleton);
-
 ALTER TABLE "private"."dropbox_connection" ADD CONSTRAINT "dropbox_connection_singleton_check" CHECK (singleton);
-
 ALTER TABLE "private"."dropbox_oauth_sessions" ADD CONSTRAINT "dropbox_oauth_sessions_pkey" PRIMARY KEY (state);
-
 ALTER TABLE "private"."dropbox_setup_tokens" ADD CONSTRAINT "dropbox_setup_tokens_pkey" PRIMARY KEY (token_hash);
-
-ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_account_type_check" CHECK (account_type = ANY (ARRAY['organization'::text, 'contractor'::text, 'distributor'::text, 'hotel_group'::text, 'catering'::text, 'government'::text, 'private_company'::text, 'other'::text]));
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_contact_status_check" CHECK (contact_status = ANY (ARRAY['uncontacted'::text, 'identified'::text, 'contacted'::text, 'qualified'::text, 'disqualified'::text, 'active_customer'::text]));
-
-ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_organization_id_id_key" UNIQUE (organization_id, id);
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_organization_id_national_id_key" UNIQUE (organization_id, national_id);
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_priority_score_check" CHECK (priority_score >= 0 AND priority_score <= 100);
-
 ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_check" CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at >= starts_at);
-
-ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
 ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'internal_approval'::text, 'submitted'::text, 'awarded'::text, 'signed'::text, 'active'::text, 'suspended'::text, 'completed'::text, 'terminated'::text, 'expired'::text]));
-
 ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_evidence_type_check" CHECK (evidence_type = ANY (ARRAY['purchase_order'::text, 'invoice'::text, 'tender_notice'::text, 'contract_award'::text, 'supplier_record'::text, 'product_catalog'::text, 'website'::text, 'public_statement'::text, 'other'::text]));
-
-ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
-
-ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
 ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_verification_status_check" CHECK (verification_status = ANY (ARRAY['unverified'::text, 'partially_verified'::text, 'verified'::text, 'rejected'::text]));
-
 ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_channel_check" CHECK (channel = ANY (ARRAY['call'::text, 'email'::text, 'meeting'::text, 'visit'::text, 'messaging'::text, 'tender_portal'::text, 'other'::text]));
-
-ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
-
-ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
 ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_evidence_quality_check" CHECK (evidence_quality = ANY (ARRAY['unverified'::text, 'secondary'::text, 'documented'::text, 'confirmed'::text]));
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_opportunity_type_check" CHECK (opportunity_type = ANY (ARRAY['supply_contract'::text, 'tender'::text, 'framework_agreement'::text, 'private_label'::text, 'recurring_supply'::text, 'other'::text]));
-
-ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
-
-ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_organization_id_id_key" UNIQUE (organization_id, id);
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_probability_percent_check" CHECK (probability_percent >= 0 AND probability_percent <= 100);
-
 ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_stage_check" CHECK (stage = ANY (ARRAY['research'::text, 'qualified'::text, 'discovery'::text, 'supplier_check'::text, 'costing'::text, 'proposal'::text, 'negotiation'::text, 'won'::text, 'lost'::text, 'on_hold'::text]));
-
 ALTER TABLE "public"."alfa_password_recovery" ADD CONSTRAINT "alfa_password_recovery_hash_iterations_check" CHECK (hash_iterations >= 200000);
-
 ALTER TABLE "public"."alfa_password_recovery" ADD CONSTRAINT "alfa_password_recovery_pkey" PRIMARY KEY (user_id);
-
-ALTER TABLE "public"."alfa_password_recovery" ADD CONSTRAINT "alfa_password_recovery_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."alfa_password_recovery_attempts" ADD CONSTRAINT "alfa_password_recovery_attempts_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
 ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_proposal_type_check" CHECK (proposal_type = ANY (ARRAY['commercial'::text, 'technical'::text, 'final_offer'::text, 'contract_draft'::text]));
-
 ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'internal_review'::text, 'approved'::text, 'sent'::text, 'revised'::text, 'accepted'::text, 'rejected'::text, 'expired'::text]));
-
 ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_certainty_check" CHECK (certainty = ANY (ARRAY['estimated'::text, 'customer_stated'::text, 'documented'::text, 'confirmed'::text]));
-
-ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
 ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_strategy_settings" ADD CONSTRAINT "alfa_strategy_settings_check" CHECK (target_invoice_max >= target_invoice_min);
-
-ALTER TABLE "public"."alfa_strategy_settings" ADD CONSTRAINT "alfa_strategy_settings_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_strategy_settings" ADD CONSTRAINT "alfa_strategy_settings_organization_id_id_key" UNIQUE (organization_id, id);
-
 ALTER TABLE "public"."alfa_strategy_settings" ADD CONSTRAINT "alfa_strategy_settings_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_id_key" UNIQUE (organization_id, id);
-
-ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
-
-ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_supplier_id_fkey" FOREIGN KEY (organization_id, supplier_id) REFERENCES public.alfa_suppliers(organization_id, id);
-
 ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_quote_status_check" CHECK (quote_status = ANY (ARRAY['requested'::text, 'received'::text, 'under_review'::text, 'approved'::text, 'rejected'::text, 'expired'::text]));
-
 ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_unit_price_check" CHECK (unit_price >= 0::numeric);
-
-ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
-
 ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_organization_id_id_key" UNIQUE (organization_id, id);
-
 ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_supplier_type_check" CHECK (supplier_type = ANY (ARRAY['manufacturer'::text, 'roaster'::text, 'wholesaler'::text, 'importer'::text, 'distributor'::text, 'logistics'::text, 'other'::text]));
-
 ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_verification_status_check" CHECK (verification_status = ANY (ARRAY['unverified'::text, 'contacted'::text, 'verified'::text, 'approved'::text, 'blocked'::text]));
-
 ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_cooperation_status_check" CHECK (cooperation_status = ANY (ARRAY['active'::text, 'negotiation'::text, 'near_purchase'::text, 'temporarily_paused'::text, 'unsuccessful'::text]));
-
-ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_status_check" CHECK (status = ANY (ARRAY['active'::text, 'prospect'::text, 'inactive'::text, 'archived'::text]));
-
-ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_contact_role_check" CHECK (contact_role = ANY (ARRAY['manager'::text, 'purchasing'::text, 'other'::text]));
-
-ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_status_check" CHECK (status = ANY (ARRAY['open'::text, 'done'::text, 'cancelled'::text]));
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_visit_report_id_fkey" FOREIGN KEY (visit_report_id) REFERENCES public.visit_reports(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_visit_report_org_fkey" FOREIGN KEY (visit_report_id, organization_id) REFERENCES public.visit_reports(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_status_check" CHECK (status = ANY (ARRAY['planned'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text]));
-
-ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."daily_operation_reports" ADD CONSTRAINT "daily_operation_reports_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."daily_operation_reports" ADD CONSTRAINT "daily_operation_reports_organization_id_report_date_key" UNIQUE (organization_id, report_date);
-
 ALTER TABLE "public"."daily_operation_reports" ADD CONSTRAINT "daily_operation_reports_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."daily_operation_reports" ADD CONSTRAINT "daily_operation_reports_status_check" CHECK (status = ANY (ARRAY['queued'::text, 'processing'::text, 'complete'::text, 'partial'::text, 'failed'::text]));
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_id_fkey" FOREIGN KEY (growth_day_id) REFERENCES public.growth_days(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_org_fkey" FOREIGN KEY (growth_day_id, organization_id) REFERENCES public.growth_days(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_org_user_fk" FOREIGN KEY (growth_day_id, organization_id, user_id) REFERENCES public.growth_days(id, organization_id, user_id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_config_check" CHECK (jsonb_typeof(config) = 'object'::text);
-
 ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_config_version_check" CHECK (config_version > 0);
-
 ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_pkey" PRIMARY KEY (singleton);
-
 ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_singleton_check" CHECK (singleton);
-
-ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 ALTER TABLE "public"."dashboard_modules" ADD CONSTRAINT "dashboard_modules_module_key_key" UNIQUE (module_key);
-
 ALTER TABLE "public"."dashboard_modules" ADD CONSTRAINT "dashboard_modules_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_module_key_fkey" FOREIGN KEY (module_key) REFERENCES public.dashboard_modules(module_key) ON UPDATE CASCADE ON DELETE CASCADE;
-
 ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_navigation_mode_check" CHECK (navigation_mode = 'in_place'::text);
-
 ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_pkey" PRIMARY KEY (module_key);
-
 ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_workflow_check" CHECK (jsonb_typeof(workflow) = 'object'::text);
-
 ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_workflow_version_check" CHECK (workflow_version > 0);
-
 ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_write_policy_check" CHECK (write_policy = ANY (ARRAY['confirm'::text, 'read_only'::text]));
-
-ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_followup_id_fkey" FOREIGN KEY (followup_id) REFERENCES public.customer_followups(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_followup_id_recipient_id_scheduled_f_key" UNIQUE (followup_id, recipient_id, scheduled_for);
-
-ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_recipient_id_fkey" FOREIGN KEY (recipient_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'delivered'::text, 'dismissed'::text, 'failed'::text]));
-
-ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_record_type_check" CHECK (record_type = ANY (ARRAY['cafe'::text, 'customer_contact'::text, 'territory'::text, 'product'::text, 'product_price'::text, 'daily_mission'::text, 'invoice'::text, 'visit_report'::text, 'operational_mission'::text, 'growth_day'::text, 'growth_action'::text, 'daily_task'::text, 'customer_followup'::text, 'section_report'::text]));
-
 ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'ready'::text, 'failed'::text]));
-
-ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_id_fkey" FOREIGN KEY (growth_day_id) REFERENCES public.growth_days(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_org_fkey" FOREIGN KEY (growth_day_id, organization_id) REFERENCES public.growth_days(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_org_user_fk" FOREIGN KEY (growth_day_id, organization_id, user_id) REFERENCES public.growth_days(id, organization_id, user_id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_daily_progress_percent_check" CHECK (daily_progress_percent >= 0::numeric AND daily_progress_percent <= 100::numeric);
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_id_org_unique" UNIQUE (id, organization_id);
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_id_org_user_unique" UNIQUE (id, organization_id, user_id);
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_org_user_date_unique" UNIQUE (organization_id, user_id, growth_date);
-
-ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_status_check" CHECK (status = ANY (ARRAY['planned'::text, 'in_progress'::text, 'completed'::text]));
-
-ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_amount_check" CHECK (amount > 0::numeric);
-
-ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_currency_check" CHECK (length(btrim(currency)) > 0);
-
 ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_entry_type_check" CHECK (entry_type = ANY (ARRAY['income'::text, 'expense'::text, 'saving'::text, 'debt_payment'::text]));
-
 ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_dates_check" CHECK (target_date IS NULL OR target_date >= starts_on);
-
 ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_status_check" CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'completed'::text, 'abandoned'::text]));
-
-ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_habit_day_unique" UNIQUE (habit_id, log_date);
-
-ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_habit_user_org_fk" FOREIGN KEY (habit_id, organization_id, user_id) REFERENCES public.growth_habits(id, organization_id, user_id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_status_check" CHECK (status = ANY (ARRAY['done'::text, 'partial'::text, 'skipped'::text]));
-
-ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_dates_check" CHECK (ends_on IS NULL OR ends_on >= starts_on);
-
 ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_id_org_user_unique" UNIQUE (id, organization_id, user_id);
-
-ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_target_per_week_check" CHECK (target_per_week >= 1 AND target_per_week <= 7);
-
-ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_energy_score_check" CHECK (energy_score >= 1 AND energy_score <= 10);
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_sleep_hours_check" CHECK (sleep_hours >= 0::numeric AND sleep_hours <= 24::numeric);
-
-ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_user_day_unique" UNIQUE (organization_id, user_id, log_date);
-
-ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_water_ml_check" CHECK (water_ml >= 0 AND water_ml <= 20000);
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_acceptance_criteria_check" CHECK (length(btrim(acceptance_criteria)) >= 3 AND length(btrim(acceptance_criteria)) <= 2000);
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_check" CHECK (status <> 'rejected'::text OR length(btrim(COALESCE(rejection_reason, ''::text))) >= 3);
-
-ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.growth_learning_missions(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_mission_id_step_order_key" UNIQUE (mission_id, step_order);
-
-ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_reviewed_by_fkey" FOREIGN KEY (reviewed_by) REFERENCES auth.users(id);
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'submitted'::text, 'accepted'::text, 'rejected'::text]));
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_step_order_check" CHECK (step_order > 0);
-
 ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_title_check" CHECK (length(btrim(title)) >= 2 AND length(btrim(title)) <= 240);
-
-ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_duration_days_check" CHECK (duration_days >= 1 AND duration_days <= 3650);
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_expected_result_check" CHECK (length(btrim(expected_result)) >= 5 AND length(btrim(expected_result)) <= 3000);
-
-ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_skill_check" CHECK (length(btrim(skill)) >= 2 AND length(btrim(skill)) <= 120);
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_status_check" CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'completed'::text, 'abandoned'::text]));
-
 ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_title_check" CHECK (length(btrim(title)) >= 3 AND length(btrim(title)) <= 180);
-
-ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
-ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_duration_minutes_check" CHECK (duration_minutes > 0);
-
 ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_duration_minutes_check" CHECK (duration_minutes > 0);
-
 ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_exercises_check" CHECK (jsonb_typeof(exercises) = 'array'::text);
-
 ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_id_org_unique" UNIQUE (id, organization_id);
-
 ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_intensity_check" CHECK (intensity = ANY (ARRAY['light'::text, 'moderate'::text, 'high'::text]));
-
-ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_fkey" FOREIGN KEY (invoice_id) REFERENCES public.invoices(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_invoice_org_fkey" FOREIGN KEY (invoice_id, organization_id) REFERENCES public.invoices(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_product_id_fkey" FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_product_org_fkey" FOREIGN KEY (product_id, organization_id) REFERENCES public.products(id, organization_id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_quantity_check" CHECK (quantity > 0::numeric);
-
 ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_unit_price_check" CHECK (unit_price >= 0::numeric);
-
-ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_discount_check" CHECK (discount >= 0::numeric);
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_id_org_unique" UNIQUE (id, organization_id);
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_invoice_number_key" UNIQUE (invoice_number);
-
-ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'final'::text, 'void'::text]));
-
 ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_tax_check" CHECK (tax >= 0::numeric);
-
-ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_mission_org_fkey" FOREIGN KEY (operational_mission_id, organization_id) REFERENCES public.operational_missions(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_operational_mission_id_fkey" FOREIGN KEY (operational_mission_id) REFERENCES public.operational_missions(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.daily_missions(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_mission_id_stop_number_key" UNIQUE (mission_id, stop_number);
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_mission_org_fkey" FOREIGN KEY (mission_id, organization_id) REFERENCES public.daily_missions(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'visited'::text, 'skipped'::text]));
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_stop_number_check" CHECK (stop_number >= 1 AND stop_number <= 20);
-
 ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_stop_type_check" CHECK (stop_type = ANY (ARRAY['new'::text, 'existing'::text]));
-
-ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_notification_type_check" CHECK (notification_type = ANY (ARRAY['info'::text, 'reminder'::text, 'warning'::text, 'success'::text]));
-
-ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_recipient_id_fkey" FOREIGN KEY (recipient_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_source_module_check" CHECK (source_module = ANY (ARRAY['taj'::text, 'alfa'::text, 'growth'::text, 'system'::text]));
-
-ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_actor_id_fkey" FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_result_status_check" CHECK (result_status = ANY (ARRAY['recorded'::text, 'succeeded'::text, 'failed'::text, 'cancelled'::text]));
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_allocated_minutes_check" CHECK (allocated_minutes IS NULL OR allocated_minutes > 0);
-
-ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_assigned_to_fkey" FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_completion_confirmed_by_fkey" FOREIGN KEY (completion_confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_completion_outcome_check" CHECK (completion_outcome IS NULL OR (completion_outcome = ANY (ARRAY['success'::text, 'failure'::text])));
-
-ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_source_module_check" CHECK (source_module = ANY (ARRAY['taj'::text, 'alfa'::text, 'growth'::text]));
-
 ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_status_check" CHECK (status = ANY (ARRAY['planned'::text, 'in_progress'::text, 'awaiting_review'::text, 'completed'::text, 'needs_followup'::text, 'cancelled'::text]));
-
-ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_organization_id_user_id_key" UNIQUE (organization_id, user_id);
-
 ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_role_check" CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text, 'viewer'::text]));
-
 ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_status_check" CHECK (status = ANY (ARRAY['active'::text, 'invited'::text, 'suspended'::text]));
-
-ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."organizations" ADD CONSTRAINT "organizations_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."organizations" ADD CONSTRAINT "organizations_slug_key" UNIQUE (slug);
-
 ALTER TABLE "public"."organizations" ADD CONSTRAINT "organizations_status_check" CHECK (status = ANY (ARRAY['active'::text, 'suspended'::text]));
-
 ALTER TABLE "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_pkey" PRIMARY KEY (singleton);
-
 ALTER TABLE "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_singleton_check" CHECK (singleton);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_currency_nonempty_chk" CHECK (currency IS NULL OR length(btrim(currency)) > 0);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_dates_check" CHECK (effective_to IS NULL OR effective_to >= effective_from);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_effective_range_chk" CHECK (effective_to IS NULL OR effective_to >= effective_from);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_label_nonempty_chk" CHECK (length(btrim(price_label)) > 0);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_unit_nonempty_chk" CHECK (length(btrim(unit)) > 0);
-
-ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_price_check" CHECK (price >= 0::numeric);
-
-ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_product_id_fkey" FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_product_org_fkey" FOREIGN KEY (product_id, organization_id) REFERENCES public.products(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_blend_percent_check" CHECK (product_type <> 'blend'::text OR arabica_percent IS NOT NULL AND robusta_percent IS NOT NULL AND arabica_percent >= 0::numeric AND arabica_percent <= 100::numeric AND robusta_percent >= 0::numeric AND robusta_percent <= 100::numeric AND (arabica_percent + robusta_percent) = 100::numeric);
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_coffee_group_type_check" CHECK (group_code = 'coffee'::text AND (product_type = ANY (ARRAY['single_origin'::text, 'blend'::text])) OR group_code = 'powder'::text AND product_type = 'powder'::text OR group_code = 'tea'::text AND product_type = 'tea'::text);
-
-ALTER TABLE "public"."products" ADD CONSTRAINT "products_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_grade_check" CHECK (grade = ANY (ARRAY['A'::text, 'B'::text, 'AB'::text]));
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_group_code_check" CHECK (group_code = ANY (ARRAY['coffee'::text, 'powder'::text, 'tea'::text]));
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."products" ADD CONSTRAINT "products_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_product_type_check" CHECK (product_type = ANY (ARRAY['single_origin'::text, 'blend'::text, 'powder'::text, 'tea'::text]));
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_sku_key" UNIQUE (sku);
-
 ALTER TABLE "public"."products" ADD CONSTRAINT "products_species_check" CHECK (species = ANY (ARRAY['arabica'::text, 'robusta'::text]));
-
-ALTER TABLE "public"."products" ADD CONSTRAINT "products_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."profiles" ADD CONSTRAINT "profiles_email_key" UNIQUE (email);
-
-ALTER TABLE "public"."profiles" ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."profiles" ADD CONSTRAINT "profiles_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_organization_id_user_id_identity_key" UNIQUE (organization_id, user_id, identity);
-
 ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."push_worker_config" ADD CONSTRAINT "push_worker_config_pkey" PRIMARY KEY (singleton);
-
 ALTER TABLE "public"."push_worker_config" ADD CONSTRAINT "push_worker_config_singleton_check" CHECK (singleton);
-
-ALTER TABLE "public"."taj_neighborhood_aliases" ADD CONSTRAINT "taj_neighborhood_aliases_neighborhood_id_fkey" FOREIGN KEY (neighborhood_id) REFERENCES public.taj_neighborhood_catalog(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."taj_neighborhood_aliases" ADD CONSTRAINT "taj_neighborhood_aliases_neighborhood_id_normalized_alias_key" UNIQUE (neighborhood_id, normalized_alias);
-
 ALTER TABLE "public"."taj_neighborhood_aliases" ADD CONSTRAINT "taj_neighborhood_aliases_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."taj_neighborhood_aliases" ADD CONSTRAINT "taj_neighborhood_aliases_validation_status_check" CHECK (validation_status = ANY (ARRAY['verified'::text, 'needs_review'::text, 'unverified'::text]));
-
 ALTER TABLE "public"."taj_neighborhood_catalog" ADD CONSTRAINT "taj_neighborhood_catalog_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."taj_neighborhood_catalog" ADD CONSTRAINT "taj_neighborhood_catalog_source_key_key" UNIQUE (source_key);
-
 ALTER TABLE "public"."taj_neighborhood_catalog" ADD CONSTRAINT "taj_neighborhood_catalog_validation_status_check" CHECK (validation_status = ANY (ARRAY['verified'::text, 'needs_review'::text, 'unverified'::text]));
-
-ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_neighborhood_id_fkey" FOREIGN KEY (neighborhood_id) REFERENCES public.taj_neighborhood_catalog(id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_org_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_organization_id_territory_id_neighb_key" UNIQUE (organization_id, territory_id, neighborhood_id);
-
 ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_validation_status_check" CHECK (validation_status = ANY (ARRAY['verified'::text, 'needs_review'::text, 'unverified'::text]));
-
 ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_device_type_check" CHECK (device_type = ANY (ARRAY['android_pwa'::text, 'android_browser'::text, 'desktop_pwa'::text, 'desktop_web'::text, 'other'::text]));
-
 ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_notification_permission_check" CHECK (notification_permission = ANY (ARRAY['default'::text, 'granted'::text, 'denied'::text, 'unsupported'::text]));
-
-ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_organization_id_user_id_identity_key" UNIQUE (organization_id, user_id, identity);
-
 ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-ALTER TABLE "public"."user_files" ADD CONSTRAINT "user_files_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."user_files" ADD CONSTRAINT "user_files_pkey" PRIMARY KEY (id);
-
-ALTER TABLE "public"."user_files" ADD CONSTRAINT "user_files_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cafe_grade_snapshot_check" CHECK (cafe_grade_snapshot IS NULL OR (cafe_grade_snapshot = ANY (ARRAY['A+'::text, 'A'::text, 'B+'::text, 'B'::text, 'C'::text])));
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cooperation_status_check" CHECK (cooperation_status IS NULL OR (cooperation_status = ANY (ARRAY['active'::text, 'negotiation'::text, 'near_purchase'::text, 'temporarily_paused'::text, 'unsuccessful'::text])));
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_id_org_unique" UNIQUE (id, organization_id);
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.daily_missions(id) ON DELETE SET NULL;
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_org_fkey" FOREIGN KEY (mission_id, organization_id) REFERENCES public.daily_missions(id, organization_id) ON DELETE RESTRICT;
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_stop_id_fkey" FOREIGN KEY (mission_stop_id) REFERENCES public.mission_stops(id) ON DELETE SET NULL;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_no_cooperation_followup_days_check" CHECK (no_cooperation_followup_days IS NULL OR no_cooperation_followup_days >= 1 AND no_cooperation_followup_days <= 365);
-
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_pkey" PRIMARY KEY (id);
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'final'::text]));
-
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_visit_type_check" CHECK (visit_type = ANY (ARRAY['new'::text, 'existing'::text]));
+ALTER TABLE "private"."backup_external_copies" ADD CONSTRAINT "backup_external_copies_archive_id_fkey" FOREIGN KEY (archive_id) REFERENCES private.backup_archives(archive_id) ON DELETE CASCADE;
+ALTER TABLE "private"."bootstrap_owner" ADD CONSTRAINT "bootstrap_owner_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."activity_logs" ADD CONSTRAINT "activity_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."alfa_accounts" ADD CONSTRAINT "alfa_accounts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_contracts" ADD CONSTRAINT "alfa_contracts_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
+ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_evidence" ADD CONSTRAINT "alfa_evidence_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
+ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_followups" ADD CONSTRAINT "alfa_followups_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_organization_id_account_id_fkey" FOREIGN KEY (organization_id, account_id) REFERENCES public.alfa_accounts(organization_id, id);
+ALTER TABLE "public"."alfa_opportunities" ADD CONSTRAINT "alfa_opportunities_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_password_recovery" ADD CONSTRAINT "alfa_password_recovery_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_proposals" ADD CONSTRAINT "alfa_proposals_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_requirements" ADD CONSTRAINT "alfa_requirements_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_strategy_settings" ADD CONSTRAINT "alfa_strategy_settings_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_opportunity_id_fkey" FOREIGN KEY (organization_id, opportunity_id) REFERENCES public.alfa_opportunities(organization_id, id);
+ALTER TABLE "public"."alfa_supplier_quotes" ADD CONSTRAINT "alfa_supplier_quotes_organization_id_supplier_id_fkey" FOREIGN KEY (organization_id, supplier_id) REFERENCES public.alfa_suppliers(organization_id, id);
+ALTER TABLE "public"."alfa_suppliers" ADD CONSTRAINT "alfa_suppliers_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id);
+ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE SET NULL;
+ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."cafes" ADD CONSTRAINT "cafes_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE CASCADE;
+ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."customer_contacts" ADD CONSTRAINT "customer_contacts_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE CASCADE;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_visit_report_id_fkey" FOREIGN KEY (visit_report_id) REFERENCES public.visit_reports(id) ON DELETE SET NULL;
+ALTER TABLE "public"."customer_followups" ADD CONSTRAINT "customer_followups_visit_report_org_fkey" FOREIGN KEY (visit_report_id, organization_id) REFERENCES public.visit_reports(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE SET NULL;
+ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_missions" ADD CONSTRAINT "daily_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."daily_operation_reports" ADD CONSTRAINT "daily_operation_reports_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_id_fkey" FOREIGN KEY (growth_day_id) REFERENCES public.growth_days(id) ON DELETE CASCADE;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_org_fkey" FOREIGN KEY (growth_day_id, organization_id) REFERENCES public.growth_days(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_growth_day_org_user_fk" FOREIGN KEY (growth_day_id, organization_id, user_id) REFERENCES public.growth_days(id, organization_id, user_id) ON DELETE CASCADE;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."daily_tasks" ADD CONSTRAINT "daily_tasks_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."dashboard_config" ADD CONSTRAINT "dashboard_config_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+ALTER TABLE "public"."dashboard_workflows" ADD CONSTRAINT "dashboard_workflows_module_key_fkey" FOREIGN KEY (module_key) REFERENCES public.dashboard_modules(module_key) ON UPDATE CASCADE ON DELETE CASCADE;
+ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_followup_id_fkey" FOREIGN KEY (followup_id) REFERENCES public.customer_followups(id) ON DELETE CASCADE;
+ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."followup_notifications" ADD CONSTRAINT "followup_notifications_recipient_id_fkey" FOREIGN KEY (recipient_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."generated_documents" ADD CONSTRAINT "generated_documents_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_id_fkey" FOREIGN KEY (growth_day_id) REFERENCES public.growth_days(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_org_fkey" FOREIGN KEY (growth_day_id, organization_id) REFERENCES public.growth_days(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_growth_day_org_user_fk" FOREIGN KEY (growth_day_id, organization_id, user_id) REFERENCES public.growth_days(id, organization_id, user_id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_actions" ADD CONSTRAINT "growth_actions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_days" ADD CONSTRAINT "growth_days_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_finance_entries" ADD CONSTRAINT "growth_finance_entries_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_goals" ADD CONSTRAINT "growth_goals_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_habit_user_org_fk" FOREIGN KEY (habit_id, organization_id, user_id) REFERENCES public.growth_habits(id, organization_id, user_id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_habit_logs" ADD CONSTRAINT "growth_habit_logs_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_habits" ADD CONSTRAINT "growth_habits_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_health_logs" ADD CONSTRAINT "growth_health_logs_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.growth_learning_missions(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_reviewed_by_fkey" FOREIGN KEY (reviewed_by) REFERENCES auth.users(id);
+ALTER TABLE "public"."growth_learning_mission_steps" ADD CONSTRAINT "growth_learning_mission_steps_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+ALTER TABLE "public"."growth_learning_missions" ADD CONSTRAINT "growth_learning_missions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_learning_sessions" ADD CONSTRAINT "growth_learning_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."growth_workouts" ADD CONSTRAINT "growth_workouts_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_fkey" FOREIGN KEY (invoice_id) REFERENCES public.invoices(id) ON DELETE CASCADE;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_invoice_org_fkey" FOREIGN KEY (invoice_id, organization_id) REFERENCES public.invoices(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_product_id_fkey" FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_product_org_fkey" FOREIGN KEY (product_id, organization_id) REFERENCES public.products(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."invoice_items" ADD CONSTRAINT "invoice_items_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
+ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."invoices" ADD CONSTRAINT "invoices_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_mission_org_fkey" FOREIGN KEY (operational_mission_id, organization_id) REFERENCES public.operational_missions(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_operational_mission_id_fkey" FOREIGN KEY (operational_mission_id) REFERENCES public.operational_missions(id) ON DELETE CASCADE;
+ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."mission_requirements" ADD CONSTRAINT "mission_requirements_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.daily_missions(id) ON DELETE CASCADE;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_mission_org_fkey" FOREIGN KEY (mission_id, organization_id) REFERENCES public.daily_missions(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."mission_stops" ADD CONSTRAINT "mission_stops_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_recipient_id_fkey" FOREIGN KEY (recipient_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_actor_id_fkey" FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."operation_events" ADD CONSTRAINT "operation_events_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_assigned_to_fkey" FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_completion_confirmed_by_fkey" FOREIGN KEY (completion_confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."operational_missions" ADD CONSTRAINT "operational_missions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."organization_members" ADD CONSTRAINT "organization_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_product_id_fkey" FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_product_org_fkey" FOREIGN KEY (product_id, organization_id) REFERENCES public.products(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."product_price_versions" ADD CONSTRAINT "product_price_versions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."products" ADD CONSTRAINT "products_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."products" ADD CONSTRAINT "products_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."products" ADD CONSTRAINT "products_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."profiles" ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."taj_neighborhood_aliases" ADD CONSTRAINT "taj_neighborhood_aliases_neighborhood_id_fkey" FOREIGN KEY (neighborhood_id) REFERENCES public.taj_neighborhood_catalog(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."territories" ADD CONSTRAINT "territories_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_neighborhood_id_fkey" FOREIGN KEY (neighborhood_id) REFERENCES public.taj_neighborhood_catalog(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_org_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."territory_neighborhoods" ADD CONSTRAINT "territory_neighborhoods_territory_org_fkey" FOREIGN KEY (territory_id, organization_id) REFERENCES public.territories(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."user_devices" ADD CONSTRAINT "user_devices_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."user_files" ADD CONSTRAINT "user_files_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
+ALTER TABLE "public"."user_files" ADD CONSTRAINT "user_files_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cafe_id_fkey" FOREIGN KEY (cafe_id) REFERENCES public.cafes(id) ON DELETE SET NULL;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_cafe_org_fkey" FOREIGN KEY (cafe_id, organization_id) REFERENCES public.cafes(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_id_fkey" FOREIGN KEY (mission_id) REFERENCES public.daily_missions(id) ON DELETE SET NULL;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_org_fkey" FOREIGN KEY (mission_id, organization_id) REFERENCES public.daily_missions(id, organization_id) ON DELETE RESTRICT;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_mission_stop_id_fkey" FOREIGN KEY (mission_stop_id) REFERENCES public.mission_stops(id) ON DELETE SET NULL;
+ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE RESTRICT;
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_stop_org_fkey" FOREIGN KEY (mission_stop_id, organization_id) REFERENCES public.mission_stops(id, organization_id) ON DELETE RESTRICT;
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_territory_id_fkey" FOREIGN KEY (territory_id) REFERENCES public.territories(id);
-
 ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 
-ALTER TABLE "public"."visit_reports" ADD CONSTRAINT "visit_reports_visit_type_check" CHECK (visit_type = ANY (ARRAY['new'::text, 'existing'::text]));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
