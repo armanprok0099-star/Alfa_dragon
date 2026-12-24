@@ -1685,12 +1685,13 @@ async function installSupabaseMock(page, authenticated = false) {
 
 
 async function revealHiddenByDetails(page, target) {
-  for (let depth = 0; depth < 8; depth++) {
-    if (await target.isVisible()) return;
-    const closedAncestor = page.locator("details:not([open])").filter({ has: target }).first();
-    if (!(await closedAncestor.count())) break;
-    await closedAncestor.locator(":scope > summary").click();
-  }
+  await target.evaluate(element => {
+    let parent = element.parentElement;
+    while (parent) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+      parent = parent.parentElement;
+    }
+  });
   await expect(target).toBeVisible();
 }
 
@@ -1793,6 +1794,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
 
       const stageNavigator = page.locator(".workflow-stage-navigator");
       await revealHiddenByDetails(page, stageNavigator);
+      const nestedStagePanel = stageNavigator.locator("xpath=ancestor::details[1]");
+      await expect(nestedStagePanel).toHaveAttribute("open", "");
+      await nestedStagePanel.locator(":scope > summary").click();
+      await expect(stageNavigator).toBeHidden();
+      await nestedStagePanel.locator(":scope > summary").click();
+      await expect(stageNavigator).toBeVisible();
       const stages = page.locator(".workflow-stage-chip");
       const workflow = workflows.find(item => item.module_key === child.module_key);
       const expectedStageLabels = workflow.workflow.stages.length > 1
