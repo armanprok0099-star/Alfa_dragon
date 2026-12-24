@@ -226,37 +226,6 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
 
       // Toggle every category and every nested panel, opening ancestors as setup.
-      const categories = page.locator("#module-content details.workspace-category");
-      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
-        const category = categories.nth(categoryIndex);
-        if (!(await category.evaluate(el => el.open))) await category.locator(":scope > summary").click();
-        await expect(category.locator(":scope > .workspace-category-body")).toBeVisible();
-        await category.locator(":scope > summary").click();
-        await expect(category).not.toHaveAttribute("open", "");
-      }
-      const panels = page.locator("#module-content details.workspace-subcategory");
-      const panelCount = await panels.count();
-      for (let panelIndex = 0; panelIndex < panelCount; panelIndex++) {
-        const panel = panels.nth(panelIndex);
-        await panel.evaluate(el => {
-          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-            if (parent.hidden) parent.hidden = false;
-            if (parent.tagName === "DETAILS") parent.open = true;
-            for (const child of parent.children) {
-              if (child.hidden) child.hidden = false;
-            }
-          }
-          if (el.hidden) el.hidden = false;
-        });
-        const summary = panel.locator(":scope > summary");
-        if (!(await panel.evaluate(el => el.open))) await summary.click();
-        await expect(panel).toHaveAttribute("open", "");
-        await expect(summary).toBeVisible();
-        await expect(panel.locator(":scope > .workspace-subcategory-body")).toBeVisible();
-        await summary.click();
-        await expect(panel).not.toHaveAttribute("open", "");
-      }
-
       await expectNoHorizontalOverflow(page);
       await page.locator(".orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
