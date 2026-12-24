@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/ci/verify-taj-operator-scope.sql"
       - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
 
