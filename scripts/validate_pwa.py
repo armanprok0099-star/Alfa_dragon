@@ -69,7 +69,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v64-ultra-silver-20261224-6' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v65-professional-20261224-1' in sw, "Service worker cache version was not bumped"
 cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
@@ -78,7 +78,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert stylesheet_links and stylesheet_links[-1].startswith("./design-system.css?"), "Ultra Silver overrides must load after the base stylesheets"
+assert stylesheet_links and stylesheet_links[-1].startswith("./professional-layout.css?"), "Ultra Silver overrides must load after the base stylesheets"
 
 for asset in (
     "./styles.css?v=alfa-dragon-ultra-silver-20261224-6",
@@ -99,7 +99,7 @@ assert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is miss
 assert "updateUser({password})" in app, "Password update handler is missing"
 assert 'id="forgot-owner-password"' in index.read_text(encoding="utf-8"), "Password recovery entry point is missing"
 assert 'id="password-recovery-form"' in index.read_text(encoding="utf-8"), "Password recovery form is missing"
-assert "alfa-dragon-shell-v64-ultra-silver-20261224-6" in sw, "PWA cache version was not bumped for password recovery"
+assert "alfa-dragon-shell-v65-professional-20261224-1" in sw, "PWA cache version was not bumped for password recovery"
 canonical_origin = "https://armanprok0099-star.github.io"
 assert canonical_origin in app, "Canonical GitHub Pages origin must be allowlisted"
 for legacy_origin in (
@@ -192,7 +192,7 @@ assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
 
 
-assert 'alfa-dragon-shell-v64-ultra-silver-20261224-6' in sw, "Service worker cache version was not bumped after removing local AI"
+assert 'alfa-dragon-shell-v65-professional-20261224-1' in sw, "Service worker cache version was not bumped after removing local AI"
 for source in (app, index.read_text(encoding="utf-8"), sw, headers):
     assert "./ai/" not in source, "Local AI asset reference remains in the PWA"
     assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
@@ -202,14 +202,14 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
 assert "alfa-dragon-ultra-silver-20261224-6" in (PUBLIC / "index.html").read_text(encoding="utf-8")
-assert "alfa-dragon-shell-v64-ultra-silver-20261224-6" in sw
+assert "alfa-dragon-shell-v65-professional-20261224-1" in sw
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html").read_text(encoding="utf-8")
 
 
 # Audit every shipped stylesheet for remote background dependencies and verify local artwork.
-for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "products-mobile.css"):
+for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "products-mobile.css", "professional-layout.css"):
     css_text = (PUBLIC / stylesheet).read_text(encoding="utf-8")
     assert not re.search(r'''url\(\s*["']?https?://''', css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
 for artwork in ("login-future.svg", "default.svg", "taj.svg", "alfa.svg", "growth.svg", "smart.svg"):
