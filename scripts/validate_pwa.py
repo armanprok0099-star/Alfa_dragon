@@ -219,7 +219,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 for selector in (
     "#module-panel.module-panel.has-module-backdrop",
     "#module-panel :where(.crm-workspace",
-    "#module-panel :where(.learning-hero",
+    ".learning-hero,.learning-stat-card",
     "#module-panel .learning-orb.learning-progress-orb:before",
     "#module-panel :where(.crm-history-item",
 ):
