@@ -14,7 +14,7 @@ const workflows = modules.filter(module => module.parent_key).map(module => ({
   module_key:module.module_key,
   is_enabled:true,
   workflow_version:1,
-  write_policy:"read_only",
+  write_policy:module.module_key==="alfa.accounts"?"confirm":"read_only",
   source_tables:module.module_key==="alfa.accounts"?["organizations","alfa_accounts"]:[],
   workflow:{
     stages:[
@@ -120,12 +120,12 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
-  await expect(page.locator("#module-title")).toHaveText("CRM");
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
   const guide = page.locator("details.workspace-category-guide");
   await expect(guide).toBeVisible();
   await guide.locator(":scope > summary").click();
-  await guide.locator("summary.workspace-subcategory-trigger").filter({ hasText: "مسیر عملیاتی این زیرماژول" }).click();
+  await guide.locator(":scope > .workspace-category-body > details.workspace-subcategory").filter({ hasText: "مسیر عملیاتی این زیرماژول" }).locator(":scope > summary").click();
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
