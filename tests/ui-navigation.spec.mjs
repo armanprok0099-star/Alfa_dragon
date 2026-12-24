@@ -292,6 +292,11 @@ test("operational form fields use stacked RTL labels and padded controls", async
   expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
   expect(layout.inputInsideField).toBe(true);
   await expectNoHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const desktopColumns = await form.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(desktopColumns).toBe(2);
+  await expectNoHorizontalOverflow(page);
 });
 
 
