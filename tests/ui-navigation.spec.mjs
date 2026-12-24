@@ -34,7 +34,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             functions: {
               invoke: async (_name, options = {}) => {
-                if (_name === "taj-pdf-worker") return { data: { signed_url: "https://example.invalid/qa-report.pdf" }, error: null };
+                if (_name === "taj-pdf-worker") return { data: { signed_url: "http://127.0.0.1:4173/qa-report.pdf" }, error: null };
                 const action = options.body?.action;
                 if (action === "bootstrap") {
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
@@ -398,10 +398,9 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.addInitScript(() => {
     Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
   });
-  await page.route("https://example.invalid/qa-report.pdf", route => route.fulfill({
+  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
     status: 200,
     contentType: "application/pdf",
-    headers: { "content-disposition": 'attachment; filename="qa-report.pdf"' },
     body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
   }));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -431,7 +430,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   const dialog = page.locator("#ad-pdf-dialog");
   await expect(dialog).toBeVisible({ timeout: 15000 });
   await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
-  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "https://example.invalid/qa-report.pdf");
+  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
   expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(1);
   const request = await page.evaluate(() => window.__qaPdfRequests[0]);
   expect(request.name).toBe("request_pdf_section_report");
