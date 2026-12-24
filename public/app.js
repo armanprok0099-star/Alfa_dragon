@@ -1020,10 +1020,10 @@ function createCrmWorkspace(content, module, results) {
       const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
       availableMonths.set(key,{year:j.year,month:j.month});
     }
-    if (historyMonthFilter.options.length === 1) {
+    if (historyMonthFilter.options.length <= 2) {
       [...availableMonths.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,g]) => historyMonthFilter.append(new Option(g.month+" "+g.year,key)));
     }
-    if (historyTerritoryFilter.options.length === 1) {
+    if (historyTerritoryFilter.options.length <= 2) {
       [...new Set(finalReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name => historyTerritoryFilter.append(new Option(name,name)));
     }
     const groupsFiltered = filteredReports;
