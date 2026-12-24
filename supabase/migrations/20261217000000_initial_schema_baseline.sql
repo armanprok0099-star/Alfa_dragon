@@ -908,7 +908,15 @@ CREATE TABLE "private"."dropbox_setup_tokens" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "public"."pdf_worker_config" (
+  "singleton" boolean DEFAULT true NOT NULL,
+  "worker_token" text NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 -- Constraints
+ALTER TABLE ONLY "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_pkey" PRIMARY KEY (singleton);
+ALTER TABLE ONLY "public"."pdf_worker_config" ADD CONSTRAINT "pdf_worker_config_singleton_check" CHECK (singleton);
 ALTER TABLE ONLY "private"."backup_archives" ADD CONSTRAINT "backup_archives_archive_date_archive_version_archive_type_key" UNIQUE (archive_date, archive_version, archive_type);
 ALTER TABLE ONLY "private"."backup_archives" ADD CONSTRAINT "backup_archives_pkey" PRIMARY KEY (archive_id);
 ALTER TABLE ONLY "private"."backup_daily_health" ADD CONSTRAINT "backup_daily_health_pkey" PRIMARY KEY (archive_date);
@@ -3465,6 +3473,7 @@ ALTER TABLE "private"."bootstrap_owner" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "private"."dropbox_connection" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "private"."dropbox_oauth_sessions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "private"."dropbox_setup_tokens" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."pdf_worker_config" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "organizations_member_read" ON "public"."organizations" AS PERMISSIVE FOR SELECT TO "authenticated" USING (private.is_org_member(id));
 CREATE POLICY "territories_org_select" ON "public"."territories" AS PERMISSIVE FOR SELECT TO "authenticated" USING (private.is_org_member(organization_id));
 CREATE POLICY "territories_org_insert" ON "public"."territories" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK (private.can_write_org(organization_id));
@@ -3748,6 +3757,8 @@ GRANT INSERT, SELECT, UPDATE ON TABLE "public"."territory_neighborhoods" TO "aut
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE "public"."dashboard_config" TO "service_role";
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE "public"."operational_missions" TO "service_role";
 GRANT INSERT, SELECT, UPDATE ON TABLE "public"."operational_missions" TO "authenticated";
+
+GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE "public"."pdf_worker_config" TO "service_role";
 
 -- Function execution grants
 REVOKE ALL ON FUNCTION queue_pdf_for_daily_mission() FROM PUBLIC;
