@@ -1,5 +1,5 @@
--- Data-free baseline reconstructed from verified 2026-12-17 ALFA DRAGON logical snapshot.
--- No customer, account, credential, token, or operational rows are included.
+-- Local schema baseline reconstructed from verified 2026-12-17 ALFA DRAGON logical snapshot.
+-- Only static dashboard registry/config rows are seeded; no customer, account, credential, token, or operational rows are included.
 -- Consolidates schema migrations through 2026-12-15; migrations from 2026-12-18 onward remain separate.
 -- LOCAL RESET ONLY. Refuse to run against any existing ALFA DRAGON database.
 DO $baseline_guard$
