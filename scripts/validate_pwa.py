@@ -69,14 +69,14 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v59-password-recovery-20261224-1' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v60-ultra-silver-20261224-2' in sw, "Service worker cache version was not bumped"
 for asset in (
-    "./styles.css?v=alfa-dragon-release-20261224-1",
-    "./products-mobile.css?v=alfa-dragon-release-20261224-1",
-    "./visual-system.css?v=alfa-dragon-release-20261224-1",
-    "./design-system.css?v=alfa-dragon-release-20261224-1",
-    "./app.js?v=alfa-dragon-release-20261224-1",
-    "./products-mobile.js?v=alfa-dragon-release-20261224-1",
+    "./styles.css?v=alfa-dragon-ultra-silver-20261224-2",
+    "./products-mobile.css?v=alfa-dragon-ultra-silver-20261224-2",
+    "./visual-system.css?v=alfa-dragon-ultra-silver-20261224-2",
+    "./design-system.css?v=alfa-dragon-ultra-silver-20261224-2",
+    "./app.js?v=alfa-dragon-ultra-silver-20261224-2",
+    "./products-mobile.js?v=alfa-dragon-ultra-silver-20261224-2",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -125,7 +125,7 @@ design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=alfa-dragon-release-20261224-1" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-ultra-silver-20261224-2" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -184,3 +184,11 @@ for source in (app, index.read_text(encoding="utf-8"), sw, headers):
     assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
 assert not (PUBLIC / "ai").exists(), "Local AI runtime directory must be removed"
 assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "Model-specific CSP permissions must be removed"
+
+
+# Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
+assert "alfa-dragon-ultra-silver-20261224-2" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "alfa-dragon-shell-v60-ultra-silver-20261224-2" in sw
+assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html").read_text(encoding="utf-8")
