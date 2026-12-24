@@ -658,3 +658,32 @@ body{
 #module-panel :where(.crm-history-item,.crm-row-card,.record-profile-card,.alfa-module-record,.learning-history-row) :where(h3,h4,p,span,label,small,b,strong){
   color:#263943!important;
 }
+
+
+/* Executive dashboard headings, quick actions and workflow links remain high-contrast. */
+.dashboard-grid-heading h2{color:#17232c!important}
+.dashboard-grid-heading p{color:#53636d!important}
+.dashboard-grid-heading .eyebrow{color:#1f7088!important}
+.dashboard-quick-card{
+  color:#17313d!important;
+  background:linear-gradient(112deg,#fff 0%,#e9f0f3 44%,#fff 72%,#e6d8bd 100%) padding-box,
+    linear-gradient(120deg,#fff,#9eafb9,#fff,#b8a47f) border-box!important;
+  border:1px solid transparent!important;
+  box-shadow:0 8px 20px rgba(31,58,71,.09),inset 0 1px #fff!important;
+}
+.dashboard-quick-card:first-child,.dashboard-quick-card:last-child{color:#17313d!important}
+.dashboard-quick-card>b{color:#203843!important}
+.dashboard-quick-card>small{color:#53636d!important}
+.dashboard-quick-card:hover{
+  transform:translateY(-2px)!important;
+  box-shadow:0 12px 24px rgba(31,58,71,.13),inset 0 1px #fff!important;
+}
+#module-panel .workflow-link{
+  color:#1b566b!important;
+  background:linear-gradient(145deg,#fff,#eaf1f4)!important;
+  border:1px solid rgba(89,121,136,.36)!important;
+  box-shadow:0 3px 10px rgba(31,58,71,.06)!important;
+}
+#module-panel .workflow-link:hover{background:linear-gradient(145deg,#e7f6fa,#fff)!important}
+#module-panel .specialized-flow-kicker{color:#1f7088!important}
+.dashboard-lock-label{color:#71373a!important;background:#fff0ef!important;border:1px solid rgba(165,46,50,.24)!important}
