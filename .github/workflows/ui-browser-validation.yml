@@ -2,14 +2,14 @@ name: ALFA DRAGON UI browser validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/in-place-submodule-workspaces-20261222]
     paths:
       - "public/**"
       - "tests/**"
       - "playwright.config.mjs"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/schema-snapshot-ci-20261224]
     paths:
       - "public/**"
       - "tests/**"
