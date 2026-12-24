@@ -123,7 +123,7 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   const guide = page.locator("details.workspace-category-guide");
   await expect(guide).toBeVisible();
   await guide.locator(":scope > summary").click();
-  await guide.getByText("مسیر عملیاتی این زیرماژول", { exact: true }).click();
+  await guide.locator("summary.workspace-subcategory-trigger").click();
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
   const stages = page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
