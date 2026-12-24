@@ -209,9 +209,15 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const categories = page.locator("#module-content details.workspace-category");
       for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
         const category = categories.nth(categoryIndex);
-        if (!(await category.evaluate(el => el.open))) await category.locator(":scope > summary").click();
+        await category.evaluate(el => {
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            if (parent.tagName === "DETAILS") parent.open = true;
+          }
+        });
+        const summary = category.locator(":scope > summary");
+        if (!(await category.evaluate(el => el.open))) await summary.click();
         await expect(category.locator(":scope > .workspace-category-body")).toBeVisible();
-        await category.locator(":scope > summary").click();
+        await summary.click();
         await expect(category).not.toHaveAttribute("open", "");
       }
       const panels = page.locator("#module-content details.workspace-subcategory");
@@ -226,6 +232,24 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const summary = panel.locator(":scope > summary");
         if (!(await panel.evaluate(el => el.open))) await summary.click();
         await expect(panel).toHaveAttribute("open", "");
+        if (panelIndex === 9 && !(await summary.isVisible())) {
+          const ancestry = await panel.evaluate(el => {
+            const nodes = [];
+            for (let node = el; node; node = node.parentElement) {
+              const style = getComputedStyle(node);
+              nodes.push({
+                tag: node.tagName,
+                className: typeof node.className === "string" ? node.className : "",
+                open: node.tagName === "DETAILS" ? node.open : null,
+                hidden: node.hidden,
+                display: style.display,
+                visibility: style.visibility
+              });
+            }
+            return nodes;
+          });
+          console.log("SUBCATEGORY_VISIBILITY_DEBUG", JSON.stringify(ancestry));
+        }
         await expect(summary).toBeVisible();
         await summary.click();
         await expect(panel).not.toHaveAttribute("open", "");
