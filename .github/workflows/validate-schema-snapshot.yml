@@ -1,4 +1,5 @@
 name: Validate ALFA DRAGON schema snapshot in isolated Supabase
+# CI fixture only: never deploy this snapshot to production.
 
 on:
   push:
