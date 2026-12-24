@@ -1,0 +1,44 @@
+name: Validate isolated Supabase database
+
+on:
+  push:
+    branches:
+      - test/local-supabase-isolation-20261224
+    paths:
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-isolated-database.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Initialize ephemeral local Supabase config
+        run: supabase init --force
+
+      - name: Start isolated local Supabase stack
+        run: supabase start
+
+      - name: Apply every migration to the isolated database
+        run: supabase db reset --local
+
+      - name: Verify local database status
+        run: |
+          supabase status
+          supabase migration list --local
+
+      - name: Stop isolated stack
+        if: always()
+        run: supabase stop --no-backup
