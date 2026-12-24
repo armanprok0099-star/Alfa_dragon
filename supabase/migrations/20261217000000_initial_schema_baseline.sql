@@ -1805,20 +1805,20 @@ AS $function$
 begin
  if tg_op='INSERT' then
   insert into public.notifications(source_module,record_type,record_id,title,body,notification_type)
-  values(new.source_module,'operational_mission',new.id,'ÙØ§ÙÙØ±ÛØª Ø¬Ø¯ÛØ¯: '||new.title,
-         coalesce(new.description,'ÙØ§ÙÙØ±ÛØª Ø¬Ø¯ÛØ¯ Ø«Ø¨Øª Ø´Ø¯.'),'info');
+  values(new.source_module,'operational_mission',new.id,'مأموریت جدید: '||new.title,
+         coalesce(new.description,'مأموریت جدید ثبت شد.'),'info');
  elsif old.status is distinct from new.status then
   if new.status='in_progress' then
    insert into public.notifications(source_module,record_type,record_id,title,body,notification_type)
-   values(new.source_module,'operational_mission',new.id,'Ø´Ø±ÙØ¹ ÙØ£ÙÙØ±ÛØª: '||new.title,'Ø²ÙØ§ÙâØ³ÙØ¬ ÙØ£ÙÙØ±ÛØª ÙØ¹Ø§Ù Ø´Ø¯.','info');
+   values(new.source_module,'operational_mission',new.id,'شروع مأموریت: '||new.title,'زمان‌سنج مأموریت فعال شد.','info');
   elsif new.status='needs_followup' then
    insert into public.notifications(source_module,record_type,record_id,title,body,notification_type,scheduled_at)
-   values(new.source_module,'operational_mission',new.id,'ÙÛØ§Ø²ÙÙØ¯ Ù¾ÛÚ¯ÛØ±Û: '||new.title,
-          coalesce(new.remaining_items,'ÙØ£ÙÙØ±ÛØª ÙÛØ§Ø²ÙÙØ¯ Ø§Ø¯Ø§ÙÙ Ø§Ø³Øª.'),'reminder',new.follow_up_at);
+   values(new.source_module,'operational_mission',new.id,'نیازمند پیگیری: '||new.title,
+          coalesce(new.remaining_items,'مأموریت نیازمند ادامه است.'),'reminder',new.follow_up_at);
   elsif new.status='completed' then
    insert into public.notifications(source_module,record_type,record_id,title,body,notification_type)
-   values(new.source_module,'operational_mission',new.id,'ÙØ§ÙÙØ±ÛØª ØªÚ©ÙÛÙ Ø´Ø¯: '||new.title,
-          coalesce(new.achieved_items,'ÙØ§ÙÙØ±ÛØª Ø¨Ø§ ÙÙÙÙÛØª Ø«Ø¨Øª Ø´Ø¯.'),'success');
+   values(new.source_module,'operational_mission',new.id,'ماموریت تکمیل شد: '||new.title,
+          coalesce(new.achieved_items,'ماموریت با موفقیت ثبت شد.'),'success');
   end if;
  end if;
  return new;
@@ -2242,7 +2242,7 @@ begin
     )
     values (
       v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),
-      coalesce(nullif(p_cafe->>'city',''),'ØªÙØ±Ø§Ù'),nullif(p_cafe->>'phone',''),
+      coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),
       nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,
       nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,
       v_cooperation_status,now(),nullif(p_visit->>'cooperation_status_note','')
@@ -2330,14 +2330,14 @@ begin
     insert into public.customer_followups(cafe_id,visit_report_id,due_at,title,details,status,organization_id,created_by,updated_by)
     values (
       v_cafe_id,v_visit_id,(p_followup->>'due_at')::timestamptz,
-      coalesce(nullif(p_followup->>'title',''),'Ù¾ÛÚ¯ÛØ±Û ÙØ´ØªØ±Û'),
+      coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری'),
       nullif(p_followup->>'details',''),'open',v_org,v_actor,v_actor
     )
     returning id into v_followup_id;
     insert into public.followup_notifications(organization_id,followup_id,recipient_id,scheduled_for,payload)
     values (
       v_org,v_followup_id,v_actor,(p_followup->>'due_at')::timestamptz,
-      jsonb_build_object('cafe_name',v_cafe.name,'title',coalesce(nullif(p_followup->>'title',''),'Ù¾ÛÚ¯ÛØ±Û ÙØ´ØªØ±Û'))
+      jsonb_build_object('cafe_name',v_cafe.name,'title',coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری'))
     )
     on conflict (followup_id,recipient_id,scheduled_for) do nothing;
   end if;
@@ -2492,7 +2492,7 @@ begin
   inserted as (
     insert into public.notifications(source_module,record_type,record_id,title,body,notification_type,scheduled_at,is_read,is_dismissed,organization_id,created_by,recipient_id,delivery_status)
     select 'taj','customer_followup',d.followup_id,
-           coalesce(nullif(d.followup_title,''),'Ù¾ÛÚ¯ÛØ±Û ÙØ´ØªØ±Û'),
+           coalesce(nullif(d.followup_title,''),'پیگیری مشتری'),
            concat_ws(E'\n',nullif(d.cafe_name,''),nullif(d.followup_details,'')),
            'reminder',d.scheduled_for,false,false,d.organization_id,d.recipient_id,d.recipient_id,'queued'
     from due d
@@ -2897,7 +2897,7 @@ begin
   v_cafe_id := v_report.cafe_id;
   if v_cafe_id is null then
     insert into public.cafes(name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note)
-    values (v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),coalesce(nullif(p_cafe->>'city',''),'ØªÙØ±Ø§Ù'),nullif(p_cafe->>'phone',''),nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,v_status,now(),v_report.cooperation_status_note)
+    values (v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,v_status,now(),v_report.cooperation_status_note)
     returning id into v_cafe_id;
   elsif p_update_profile then
     update public.cafes set
@@ -2953,10 +2953,10 @@ begin
 
   if p_followup is not null and nullif(p_followup->>'due_at','') is not null then
     insert into public.customer_followups(cafe_id,visit_report_id,due_at,title,details,status,organization_id,created_by,updated_by)
-    values(v_cafe_id,p_visit_report_id,(p_followup->>'due_at')::timestamptz,coalesce(nullif(p_followup->>'title',''),'Ù¾ÛÚ¯ÛØ±Û ÙØ´ØªØ±Û'),nullif(p_followup->>'details',''),'open',v_org,v_actor,v_actor)
+    values(v_cafe_id,p_visit_report_id,(p_followup->>'due_at')::timestamptz,coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری'),nullif(p_followup->>'details',''),'open',v_org,v_actor,v_actor)
     returning id into v_followup_id;
     insert into public.followup_notifications(organization_id,followup_id,recipient_id,scheduled_for,payload)
-    values(v_org,v_followup_id,v_actor,(p_followup->>'due_at')::timestamptz,jsonb_build_object('cafe_name',v_cafe_name,'title',coalesce(nullif(p_followup->>'title',''),'Ù¾ÛÚ¯ÛØ±Û ÙØ´ØªØ±Û')))
+    values(v_org,v_followup_id,v_actor,(p_followup->>'due_at')::timestamptz,jsonb_build_object('cafe_name',v_cafe_name,'title',coalesce(nullif(p_followup->>'title',''),'پیگیری مشتری')))
     on conflict (followup_id,recipient_id,scheduled_for) do nothing;
   end if;
 
@@ -3167,8 +3167,8 @@ CREATE OR REPLACE FUNCTION public.alfa_dragon_normalize_cafe_identity(p_value te
 AS $function$
   select nullif(
     regexp_replace(
-      translate(lower(coalesce(p_value,'')), 'ÙÙÙâÙ', 'ÛÛÚ©'),
-      '[[:space:]âÙ[:punct:]]+', '', 'g'
+      translate(lower(coalesce(p_value,'')), 'يىك‌ـ', 'ییک'),
+      '[[:space:]‌ـ[:punct:]]+', '', 'g'
     ),
     ''
   );
