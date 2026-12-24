@@ -1811,7 +1811,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const summary = category.locator(":scope > summary");
         const wasOpen = await category.getAttribute("open") !== null;
         await summary.click();
-        await expect(category).toHaveAttribute("open", wasOpen ? "" : /./);
+        if (wasOpen) await expect(category).not.toHaveAttribute("open", "");
+        else await expect(category).toHaveAttribute("open", "");
         await summary.click();
         if (wasOpen) await expect(category).toHaveAttribute("open", "");
         else await expect(category).not.toHaveAttribute("open", "");
