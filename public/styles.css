@@ -936,7 +936,7 @@ body.dialog-open{overflow:hidden}
   background:
     linear-gradient(90deg,rgba(5,12,24,.82),rgba(5,12,24,.48) 48%,rgba(5,12,24,.72)),
     linear-gradient(0deg,rgba(5,10,20,.78),transparent 58%),
-    url("https://www.smartcity2030.tech/assets/hero-city-5WHo9LLI.jpg") center 48%/cover no-repeat;
+    url("./assets/login-future.svg") center 48%/cover no-repeat;
   transform:scale(1.015);
 }
 .login-layout .intro{max-width:620px}
@@ -963,7 +963,7 @@ body.dialog-open{overflow:hidden}
   background:
     linear-gradient(110deg,rgba(7,12,19,.78),rgba(8,15,23,.42) 48%,rgba(7,12,19,.84)),
     linear-gradient(0deg,rgba(7,12,19,.78),transparent 70%),
-    url("https://internationalinvestment.biz/webp_convert.php?h=547&src=https%3A%2F%2Finternationalinvestment.biz%2Fuploads%2Fposts%2F2026-04%2F186bf7ad-063a-4ff0-9a40-c4a4934ffacd.webp&w=820") center/cover no-repeat;
+    url("./assets/default.svg") center/cover no-repeat;
   filter:saturate(.82);
 }
 #app-view.dashboard-root-view .orbit-home{background:transparent}
@@ -984,17 +984,17 @@ body.dialog-open{overflow:hidden}
   background-position:center;background-size:cover;background-repeat:no-repeat;
 }
 #module-panel[data-module-key^="taj"]::before{
-  background-image:linear-gradient(105deg,rgba(12,12,12,.9),rgba(15,13,11,.68)),url("https://live.staticflickr.com/65535/50894925962_be912e38bf_b.jpg");
+  background-image:linear-gradient(105deg,rgba(12,12,12,.9),rgba(15,13,11,.68)),url("./assets/taj.svg");
   filter:sepia(.22) contrast(1.08);
 }
 #module-panel[data-module-key^="alfa"]::before{
-  background-image:linear-gradient(105deg,rgba(7,14,22,.92),rgba(9,20,30,.66)),url("https://assets.techrepublic.com/uploads/2026/08/ChatGPT-Image-Aug-13-2026-11_02_19-PM-5-1024x683.png?f=jpeg");
+  background-image:linear-gradient(105deg,rgba(7,14,22,.92),rgba(9,20,30,.66)),url("./assets/alfa.svg");
 }
 #module-panel[data-module-key^="growth"]::before{
-  background-image:linear-gradient(105deg,rgba(10,14,22,.9),rgba(12,22,32,.66)),url("https://cfotech.com.au/uploads/story/2025/12/10/modern_glass_office_execs_it_team_ai_analytics_global_city_view.webp");
+  background-image:linear-gradient(105deg,rgba(10,14,22,.9),rgba(12,22,32,.66)),url("./assets/growth.svg");
 }
 #module-panel[data-module-key^="smart"]::before{
-  background-image:linear-gradient(105deg,rgba(5,13,26,.92),rgba(8,20,36,.62)),url("https://www.v-teki.com/_next/image?q=75&url=%2Fimage%2FAI_research.png&w=3840");
+  background-image:linear-gradient(105deg,rgba(5,13,26,.92),rgba(8,20,36,.62)),url("./assets/smart.svg");
 }
 #module-panel[data-module-key^="taj"]{border-color:rgba(193,161,111,.42)}
 #module-panel[data-module-key^="alfa"]{border-color:rgba(116,177,204,.42)}
