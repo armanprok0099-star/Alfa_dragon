@@ -407,6 +407,39 @@ test("operational writes require preview and explicit final confirmation", async
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
 });
 
+test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+
+  await page.locator("#module-content .crm-history-toggle").click();
+  const history = page.locator("#module-content .crm-history-body");
+  const month = history.locator('[name="history_filter_date"]');
+  const territory = history.locator('[name="history_filter_territory"]');
+  const product = history.locator('[name="history_filter_product"]');
+  await expect(month.locator("option")).toHaveCount(2);
+  await expect(territory.locator("option")).toHaveCount(2);
+  const monthValue = await month.locator("option").nth(1).getAttribute("value");
+  await month.selectOption(monthValue);
+  await territory.selectOption("یوسف‌آباد");
+  await product.fill("50/50");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(1);
+  await product.fill("لاته");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(0);
+  await product.fill("50/50");
+
+  await history.locator(".history-choice-grid .history-choice").click();
+  await expect(history.locator(".history-day-choice")).toHaveCount(1);
+  await history.locator(".history-day-choice").click();
+  await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
+  await history.locator(".history-cafe-choice").click();
+  await expect(history.locator(".history-profile-card")).toBeVisible();
+  await expect(history).toContainText("کافه آزمایشی");
+});
+
 test("TAJ CRM PDF export opens a signed preview and downloads on request", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.addInitScript(() => {
