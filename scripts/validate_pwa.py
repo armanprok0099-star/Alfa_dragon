@@ -74,6 +74,8 @@ cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
 assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
+app_artwork = set(re.findall(r'''["']\\./assets/([^"']+\\.svg)["']''', app))
+assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
 assert stylesheet_links and stylesheet_links[-1].startswith("./design-system.css?"), "Ultra Silver overrides must load after the base stylesheets"
