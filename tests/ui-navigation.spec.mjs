@@ -87,6 +87,18 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
   );
 }
 
+async function revealAncestors(locator) {
+  await locator.evaluate(el => {
+    const ancestors = [];
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") ancestors.push(parent);
+    }
+    for (const details of ancestors.reverse()) {
+      if (!details.open) details.querySelector(":scope > summary")?.click();
+    }
+  });
+}
+
 async function expectNoHorizontalOverflow(page) {
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -370,16 +382,7 @@ test("operational writes require preview and explicit final confirmation", async
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
 
   const workspace = page.locator('.operational-workspace[data-entry-table="alfa_accounts"]');
-  await workspace.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.hidden) parent.hidden = false;
-      if (parent.tagName === "DETAILS") {
-        parent.open = true;
-        const body = parent.querySelector(":scope > .workspace-subcategory-body, :scope > .workspace-category-body");
-        if (body) body.hidden = false;
-      }
-    }
-  });
+  await revealAncestors(workspace);
   const form = workspace.locator("form.operational-form");
   await expect(form).toBeVisible();
   await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
@@ -414,9 +417,14 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  await page.locator("#module-content .crm-history-toggle").click();
-  const history = page.locator("#module-content .crm-history-body");
+  page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
+  const crmWorkspace = page.locator("#module-content .crm-workspace");
+  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
+  await revealAncestors(crmWorkspace);
+  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
+  await revealAncestors(historyToggle);
+  await historyToggle.click();
+  const history = crmWorkspace.locator(".crm-history-body");
   const month = history.locator('[name="history_filter_date"]');
   const territory = history.locator('[name="history_filter_territory"]');
   const product = history.locator('[name="history_filter_product"]');
@@ -465,21 +473,16 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  const historyToggle = page.locator("#module-content .crm-history-toggle");
+  page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
+  const crmWorkspace = page.locator("#module-content .crm-workspace");
+  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
+  await revealAncestors(crmWorkspace);
+  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
+  await revealAncestors(historyToggle);
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
-  const exports = page.locator("#module-content .crm-pdf-exports");
-  await exports.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.hidden) parent.hidden = false;
-      if (parent.tagName === "DETAILS") {
-        parent.open = true;
-        const body = parent.querySelector(":scope > .workspace-subcategory-body, :scope > .workspace-category-body");
-        if (body) body.hidden = false;
-      }
-    }
-  });
+  const exports = crmWorkspace.locator(".crm-pdf-exports");
+  await revealAncestors(exports);
   const button = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
   await expect(button).toBeVisible();
   await button.click();
