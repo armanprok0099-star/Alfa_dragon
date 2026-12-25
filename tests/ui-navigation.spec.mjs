@@ -253,14 +253,13 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
-  const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
-  await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
-  await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-  const stages=page.locator(".workflow-stage-chip");
-  await expect(stages).toHaveCount(2);
-  await stages.nth(1).click();
-  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
-  await closeInnerAction(guideStage);
+  const crmStage=await openTopLevelAction(page,"مشتریان و CRM");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
+  await expect(crmWorkspace).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-history-panel")).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
+  await expect(crmWorkspace.locator(".crm-history-toggle")).toBeVisible();
   await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
@@ -456,9 +455,9 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  const crmStage=await openTopLevelAction(page,"مشتریان و CRM");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
   await expect(crmWorkspace).toBeVisible({timeout:15000});
-  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -511,9 +510,9 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
-  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  const crmStage=await openTopLevelAction(page,"مشتریان و CRM");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
   await expect(crmWorkspace).toBeVisible({timeout:15000});
-  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -698,7 +697,9 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
-  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
+  const crmStage=await openTopLevelAction(page,"مشتریان و CRM");
+  await expect(crmStage.locator(".crm-workspace")).toBeVisible();
+  await expect(crmStage.locator(".crm-new-report-panel")).toBeVisible();
 });
 
 
