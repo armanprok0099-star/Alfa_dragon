@@ -2901,7 +2901,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     for(const child of kids){
       const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head,.alfa-accounts-head");
       const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
-      const isIntro=!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description");
+      const isIntro=!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description,.alfa-module-note");
       if(isKicker||isHeading||isIntro){
         header.push(child);
         if(isHeading||isKicker)keptHeading=true;
