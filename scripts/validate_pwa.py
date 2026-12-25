@@ -99,7 +99,7 @@ for asset in (
     "./visual-system.css?v=alfa-dragon-workspace-20261225-22",
     "./design-system.css?v=alfa-dragon-workspace-20261225-22",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-    "./luminous-refresh.css?v=20261225-6",
+    "./luminous-refresh.css?v=20261225-9",
     "./app.js?v=alfa-dragon-workspace-20261225-22",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-22",
 ):
