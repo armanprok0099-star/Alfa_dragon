@@ -107,3 +107,9 @@ html,body{overflow-y:auto!important;overscroll-behavior-y:auto!important}
 #module-panel.has-module-backdrop .workflow-stage-detail :where(h1,h2,h3,h4,p,label,small,strong,b){color:inherit!important}
 .module-orbit-circle.dashboard-module-card .orbit-photo{opacity:.25!important;filter:blur(2px) saturate(1.45) contrast(1.14)!important;transform:scale(1.08)}
 .module-orbit-circle.child-orbit .orbit-photo{opacity:.25!important;filter:blur(2px) saturate(1.45) contrast(1.14)!important;transform:scale(1.08)}
+
+/* Mobile width containment: include padding and borders in the viewport width. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:clip!important}
+.wrap,#app-view,#root-grid,#module-panel{box-sizing:border-box!important;max-width:100%!important}
+@media(max-width:700px){.wrap{width:100%!important;padding-inline:12px!important}#app-view{width:100%!important;padding-inline:10px!important}}
