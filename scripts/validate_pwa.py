@@ -77,7 +77,7 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
-assert "img-src 'self' https://images.unsplash.com data: blob:" in headers, "Verified module photographs are blocked by image CSP"
+assert "img-src 'self' https://lfzpyxfpktkpoemsivyj.supabase.co data: blob:" in headers, "Verified module photographs are blocked by image CSP"
 assert "X-Frame-Options: DENY" in headers
 
 print("PWA static integrity checks passed.")
@@ -101,9 +101,15 @@ for module_key in ("taj", "alfa", "growth", "smart"):
     assert f'#module-panel.has-module-backdrop[data-visual-key^="{module_key}"]::before' in quality_css, f"Photographic module panel background is missing: {module_key}"
 assert quality_css.count("opacity:.78!important") >= 8, "Root and submodule photographs must be faded for readable labels"
 assert quality_css.count("opacity:.4!important") >= 4, "Internal module photographs must use the requested faded backdrop"
-for photo_id in ("photo-1752757257738-9a4f136b3f87", "photo-1741994042737-ff46b01b8d51", "photo-1783115259399-3a5a3e0e4592", "photo-1775519520494-d12d91797a01"):
-    assert photo_id in quality_css, f"Verified photographic source is missing: {photo_id}"
-assert "photo-1789355147243-f66e36a0356f" in products_mobile, "Real coffee-bean photograph fallback is missing from product cards"
+photo_assets = ("taj-cafe-photo.jpg", "alfa-roastery-photo.jpg", "growth-analytics-photo.jpg", "smart-technology-photo.jpg", "taj-product-coffee-beans.jpg")
+for photo_asset in photo_assets:
+    photo_path = PUBLIC / "assets" / photo_asset
+    assert photo_path.is_file(), f"Locally bundled photo is missing: {photo_asset}; run scripts/download_visual_assets.py first"
+    photo_bytes = photo_path.read_bytes()
+    assert len(photo_bytes) > 2048 and photo_bytes.startswith(b"\\xff\\xd8\\xff"), f"Invalid local JPEG asset: {photo_asset}"
+    assert f'"./assets/{photo_asset}"' in sw, f"Service worker does not cache local photo: {photo_asset}"
+assert "images.unsplash.com" not in quality_css and "images.unsplash.com" not in products_mobile, "Runtime must not fetch third-party image URLs"
+assert '"./assets/taj-product-coffee-beans.jpg"' in products_mobile, "Local coffee-bean fallback is missing from product cards"
 assert "generatedArt" not in products_mobile and "generatedSrc" not in products_mobile, "Generated SVG product artwork must not remain"
 
 for asset in (
@@ -114,7 +120,7 @@ for asset in (
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
     "./app.js?v=alfa-dragon-workspace-20261225-25",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261225-26",
+    "./products-mobile.js?v=alfa-dragon-workspace-20261225-27",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
