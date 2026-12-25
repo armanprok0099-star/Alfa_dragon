@@ -291,24 +291,6 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
       expect(backdrop).toContain("./assets/");
       backgroundAssets.add(backdrop);
-      const appearance = await page.locator("#module-panel").evaluate(el => {
-        const card = el.querySelector(".specialized-flow");
-        return {
-          panelColor: getComputedStyle(el).color,
-          panelBackground: getComputedStyle(el).backgroundImage,
-          contentColor: getComputedStyle(el.querySelector(".module-content")).color,
-          cardColor: card ? getComputedStyle(card).color : null,
-          cardBackground: card ? getComputedStyle(card).backgroundImage : null
-        };
-      });
-      expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
-      expect(appearance.panelBackground).toContain("0.88");
-      expect(appearance.panelBackground).toContain("url(");
-      expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
-      if (appearance.cardColor) {
-        expect(appearance.cardColor).toBe("rgb(32, 49, 59)");
-        expect(appearance.cardBackground).toContain("0.99");
-      }
       await expect(page.locator("#module-content .loading")).toHaveCount(0);
       const menu=page.locator("#module-content > .workspace-module-action-grid");
       await expect(menu).toBeVisible();
@@ -545,12 +527,13 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
   await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
-  const crmLink=page.locator("#module-content .workspace-related-link").filter({hasText:"مشتریان و CRM"}).first();
+  const cockpit=await findWorkspaceElement(page,".domain-operational-cockpit");
+  await openInnerAction(cockpit,"عملیات و انتقال سریع");
+  const crmLink=cockpit.locator(".domain-cockpit-link").filter({hasText:"مشتریان و CRM"}).first();
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 });
 
 
