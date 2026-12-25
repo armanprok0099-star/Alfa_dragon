@@ -518,3 +518,10 @@ body{
 #module-panel .workspace-related-quick-links:empty{display:none}
 #module-panel .workspace-related-link{min-height:44px!important;padding:9px 13px!important;border:1px solid #9ed9de!important;border-radius:12px!important;background:#fff!important;color:#14515b!important;font-size:12px!important;font-weight:700}
 #module-panel .workspace-related-link:active{transform:scale(.98)}
+
+
+#module-panel .taj-products-auxiliary-hidden{display:none!important}
+#module-panel .taj-products-shell > .orbit-back{position:relative!important;inset:auto!important;justify-self:start;min-height:48px!important;margin:0 0 10px!important}
+#module-panel .taj-products-related{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 14px;padding:12px 14px;border:1px solid #a7dfe3;border-radius:16px;background:linear-gradient(145deg,#fff,#edfafa);color:#14515b}
+#module-panel .taj-products-related h4{width:100%;margin:0 0 3px;color:#24545b;font-size:13px}
+#module-panel .taj-products-related .workflow-link{min-height:44px!important;padding:9px 13px!important;border:1px solid #9ed9de!important;border-radius:12px!important;background:#fff!important;color:#14515b!important;font-size:12px!important;font-weight:700}
