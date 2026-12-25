@@ -157,7 +157,7 @@ async function findWorkspaceElement(page, selector) {
     const stage=page.locator("#module-content > .workspace-action-stage");
     if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card")){
       const accountNode=stage.locator(".alfa-accounts-workspace").first();
-      console.log("WORKSPACE_DEBUG_STAGE",i,await stage.locator(":scope > *").evaluateAll(els=>els.map(el=>({className:el.className,table:el.dataset.entryTable,forms:el.querySelectorAll("form.operational-form").length,cards:el.querySelectorAll(".alfa-account-card").length}))),"ACCOUNT_COUNT",await accountNode.count()?await accountNode.getAttribute("data-account-count"):"missing");
+      console.log("WORKSPACE_DEBUG_STAGE",i,await stage.locator(":scope > *").evaluateAll(els=>els.map(el=>({className:el.className,table:el.dataset.entryTable,formState:el.dataset.formState,forms:el.querySelectorAll("form.operational-form").length,cards:el.querySelectorAll(".alfa-account-card").length}))),"ACCOUNT_COUNT",await accountNode.count()?await accountNode.getAttribute("data-account-count"):"missing");
     }
     const target=stage.locator(selector).first();
     if(await target.count() && await target.isVisible())return target;
@@ -169,7 +169,7 @@ async function findWorkspaceElement(page, selector) {
       for(let j=0;j<innerCount;j++){
         await innerCards.nth(j).click();
         const nestedTarget=hub.locator(selector).first();
-        if(selector.includes("alfa-account-card"))console.log("ACCOUNT_INNER_TARGET",j,await nestedTarget.count(),await nestedTarget.isVisible().catch(()=>false));
+        if(selector.includes("alfa-account-card"))console.log("ACCOUNT_INNER_TARGET",j,await nestedTarget.count(),await nestedTarget.isVisible().catch(()=>false),"INNER_STAGE",await hub.locator(":scope > .workspace-action-stage").evaluate(el=>({children:[...el.children].map(x=>x.className),html:el.innerHTML.slice(0,1800)})));
         if(await nestedTarget.count() && await nestedTarget.isVisible())return nestedTarget;
         await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
       }
