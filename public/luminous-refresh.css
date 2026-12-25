@@ -113,3 +113,54 @@ html,body{overflow-y:auto!important;overscroll-behavior-y:auto!important}
 html,body{width:100%;max-width:100%;overflow-x:clip!important}
 .wrap,#app-view,#root-grid,#module-panel{box-sizing:border-box!important;max-width:100%!important}
 @media(max-width:700px){.wrap{width:100%!important;padding-inline:12px!important}#app-view{width:100%!important;padding-inline:10px!important}}
+
+
+/* Unified touch feedback: transform-only, so the grid never reflows on press. */
+:where(button:not(:disabled),a[href],[role="button"],summary,[tabindex]:not([tabindex="-1"]),.dashboard-root-card,.dashboard-child-card,.module-orbit-circle,.orbit-back,.dashboard-level-back,.workflow-stage-chip,.dashboard-quick-card,.workspace-action-card,.action-card,[data-action],[data-clickable="true"]){
+  -webkit-tap-highlight-color:transparent;
+  transform-origin:center;
+  transition:transform 150ms cubic-bezier(.2,.8,.2,1),filter 150ms ease,box-shadow 150ms ease;
+}
+:where(button:not(:disabled),a[href],[role="button"],summary,[tabindex]:not([tabindex="-1"]),.dashboard-root-card,.dashboard-child-card,.module-orbit-circle,.orbit-back,.dashboard-level-back,.workflow-stage-chip,.dashboard-quick-card,.workspace-action-card,.action-card,[data-action],[data-clickable="true"]):active{
+  transform:scale(1.035)!important;
+  filter:brightness(1.12) saturate(1.08);
+}
+.ui-press-feedback{
+  animation:alfa-ui-tap .19s cubic-bezier(.2,.8,.2,1) both;
+  z-index:12!important;
+  filter:brightness(1.12) saturate(1.08);
+}
+@keyframes alfa-ui-tap{
+  0%{transform:scale(1)}
+  38%{transform:scale(1.045)}
+  100%{transform:scale(1)}
+}
+.ui-sound-toggle{
+  position:fixed!important;
+  z-index:10000!important;
+  inset-inline-end:14px!important;
+  bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  min-height:40px!important;
+  padding:8px 13px!important;
+  border:1px solid rgba(0,229,255,.55)!important;
+  border-radius:999px!important;
+  color:#eafaff!important;
+  background:linear-gradient(135deg,rgba(13,31,53,.94),rgba(25,20,53,.94))!important;
+  box-shadow:0 5px 22px rgba(0,0,0,.24),0 0 15px rgba(0,229,255,.17)!important;
+  font:600 12px/1.2 inherit!important;
+  backdrop-filter:blur(12px);
+}
+.ui-sound-toggle>span:first-child{font-size:17px;color:#75f5ff}
+.ui-sound-toggle.is-muted{border-color:rgba(170,180,195,.42)!important;color:#c1cbd5!important;opacity:.82}
+.ui-sound-toggle.is-muted>span:first-child{color:#aab5c2}
+@media(max-width:700px){
+ .ui-sound-toggle{min-height:42px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;inset-inline-end:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ :where(button:not(:disabled),a[href],[role="button"],summary,[tabindex]:not([tabindex="-1"]),.dashboard-root-card,.dashboard-child-card,.module-orbit-circle,.orbit-back,.dashboard-level-back,.workflow-stage-chip,.dashboard-quick-card,.workspace-action-card,.action-card,[data-action],[data-clickable="true"]){transition:none!important}
+ .ui-press-feedback{animation:none!important;transform:scale(1.02)!important}
+}
