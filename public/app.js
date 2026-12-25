@@ -1796,6 +1796,7 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   const contacts=tables.alfa_account_contacts||tables.alfa_contacts||tables.account_contacts||[];
   const followups=tables.operation_events||[];
   const section=make("section","alfa-accounts-workspace");
+  section.dataset.accountCount=String(accounts.length);
   const head=make("div","alfa-accounts-head");
   const copy=make("div","");
   copy.append(make("span","alfa-kicker","ALFA • ACCOUNTS"),make("h3","","مدیریت حساب‌ها و ارتباطات تجاری"),make("p","muted","پرونده‌های زنده از منابع مجاز؛ انتخاب هر حساب، پنجرهٔ شناور جزئیات را باز می‌کند."));
@@ -1886,6 +1887,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   const orgs=rows.organizations||[];
   const section=make("section","operational-workspace");
   section.dataset.entryTable=table;
+  section.dataset.formState=orgs.length?"ready":"read_only";
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
   if(table==="alfa_accounts")section.append(make("p","alfa-module-note","اطلاعات مخاطب اصلی در همان پرونده حساب ذخیره می‌شود؛ ثبت همچنان تابع پیش‌نمایش، تأیید نهایی و RLS سازمان است."));
