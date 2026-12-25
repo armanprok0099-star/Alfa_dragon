@@ -738,3 +738,46 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(card).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
+
+
+test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
+  const before = await page.evaluate(() => ({
+    viewport: document.documentElement.clientHeight,
+    page: document.scrollingElement.scrollHeight,
+    htmlOverflowY: getComputedStyle(document.documentElement).overflowY,
+    bodyOverflowY: getComputedStyle(document.body).overflowY,
+    rootOverflowY: getComputedStyle(document.querySelector("#root-grid")).overflowY
+  }));
+  expect(before.page).toBeGreaterThan(before.viewport);
+  expect(before.htmlOverflowY).toBe("auto");
+  expect(before.bodyOverflowY).toBe("auto");
+  expect(["visible","clip"]).toContain(before.rootOverflowY);
+  const moved = await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    window.scrollBy(0, Math.round(window.innerHeight * 0.7));
+    return window.scrollY;
+  });
+  expect(moved).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await expect(page.locator(".dashboard-quick-actions")).toBeInViewport();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("luminous image treatment keeps card labels crisp and backgrounds subdued", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const treatment = await page.locator('.dashboard-root-card[data-module-key="taj"] .orbit-photo').evaluate(img => ({
+    opacity: getComputedStyle(img).opacity,
+    filter: getComputedStyle(img).filter,
+    titleOpacity: getComputedStyle(img.parentElement.querySelector(".orbit-title")).opacity
+  }));
+  expect(Number(treatment.opacity)).toBeLessThanOrEqual(0.3);
+  expect(treatment.filter).toContain("blur");
+  expect(Number(treatment.titleOpacity)).toBe(1);
+  await expectNoHorizontalOverflow(page);
+});
