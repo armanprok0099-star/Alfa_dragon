@@ -1516,7 +1516,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   newReportPanel.append(listPanel);
   section.append(newReportPanel);
   const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
-  listPanel.insertBefore(rowSummary,form);
+  listPanel.append(rowSummary,form);
   content.append(section);
 }
 
