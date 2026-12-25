@@ -703,6 +703,9 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(dialog).toHaveCount(0);
 
   const accountWorkspace=page.locator("#module-content .alfa-module-workspace").first();
+  const accountHub=accountWorkspace.locator(".workspace-internal-hub").first();
+  const accountInnerBack=accountHub.locator(":scope > .workspace-action-stage > .workspace-inline-back");
+  if(await accountInnerBack.isVisible())await accountInnerBack.click();
   const search=page.locator(".alfa-account-controls input[type='search']");
   if(!(await search.isVisible()))await openInnerAction(accountWorkspace,"جست‌وجو و فیلتر سازمان‌ها");
   await expect(search).toBeVisible();
