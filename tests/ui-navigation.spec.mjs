@@ -231,7 +231,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
   const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
-  await openInnerAction(guideStage,"مسیر عملیاتی این زیرماژول");
+  await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
   const stages=page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
@@ -328,7 +328,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
       if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
-      await openInnerAction(guideStage,"مسیر عملیاتی این زیرماژول");
+      await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
       const stages=page.locator(".workflow-stage-chip");
       const workflowRecord=workflows.find(item=>item.module_key===child.module_key);
@@ -398,8 +398,7 @@ test("operational writes require preview and explicit final confirmation", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
-  const workspace=await findWorkspaceElement(page,'.operational-workspace[data-entry-table="alfa_accounts"]');
-  const form=workspace.locator("form.operational-form");
+  const form=await findWorkspaceElement(page,'.operational-workspace[data-entry-table="alfa_accounts"] form.operational-form');
   await expect(form).toBeVisible();
   await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
   await form.locator('[name="account_type"]').selectOption("company");
@@ -703,7 +702,9 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
   await expect(dialog).toHaveCount(0);
 
+  const accountWorkspace=page.locator("#module-content .alfa-module-workspace").first();
   const search=page.locator(".alfa-account-controls input[type='search']");
+  if(!(await search.isVisible()))await openInnerAction(accountWorkspace,"جست‌وجو و فیلتر سازمان‌ها");
   await expect(search).toBeVisible();
   await search.fill("موجود نیست");
   await expect(page.locator(".alfa-account-card")).toHaveCount(0);
