@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v98-photo-opacity-20261225-5";
+const CACHE = "alfa-dragon-shell-v99-submodule-photos-20261225-6";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-photo-bg-3",
+  "./quality-overrides.css?v=20261225-photo-bg-4",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
