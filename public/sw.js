@@ -1,15 +1,15 @@
-const CACHE = "alfa-dragon-shell-v107-crm-form-attach-20261225-14";
+const CACHE = "alfa-dragon-shell-v108-readable-panel-20261225-15";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-local-photo-6",
+  "./quality-overrides.css?v=20261225-readable-panel-7",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-29",
+  "./app.js?v=alfa-dragon-workspace-20261225-30",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
