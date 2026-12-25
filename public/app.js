@@ -3375,3 +3375,88 @@ if (initialError) {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
+
+
+/* Global tactile + subtle audio feedback for every interactive dashboard control. */
+(() => {
+  const interactiveSelector = [
+    "button:not(:disabled)", "a[href]", "[role='button']", "[tabindex]:not([tabindex='-1'])",
+    "summary", "input[type='button']", "input[type='submit']", "input[type='reset']",
+    ".dashboard-root-card", ".dashboard-child-card", ".module-orbit-circle",
+    ".orbit-back", ".dashboard-level-back", ".workflow-stage-chip",
+    ".dashboard-quick-card", ".workspace-action-card", ".action-card",
+    ".dashboard-command-card", "[data-action]", "[data-clickable='true']"
+  ].join(",");
+  const storageKey = "alfa-dragon-ui-sound-enabled";
+  let soundEnabled = true;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null) soundEnabled = saved === "1";
+  } catch (_) {}
+  let audioContext = null;
+  let lastSoundAt = 0;
+
+  const soundToggle = document.createElement("button");
+  soundToggle.type = "button";
+  soundToggle.className = "ui-sound-toggle";
+  soundToggle.setAttribute("aria-label", "خاموش کردن صدای رابط کاربری");
+  soundToggle.setAttribute("aria-pressed", "true");
+  soundToggle.innerHTML = '<span aria-hidden="true">♫</span><span class="ui-sound-label">صدا روشن</span>';
+  document.body.append(soundToggle);
+
+  const syncToggle = () => {
+    soundToggle.classList.toggle("is-muted", !soundEnabled);
+    soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+    soundToggle.setAttribute("aria-label", soundEnabled ? "خاموش کردن صدای رابط کاربری" : "روشن کردن صدای رابط کاربری");
+    soundToggle.querySelector(".ui-sound-label").textContent = soundEnabled ? "صدا روشن" : "صدا خاموش";
+  };
+  syncToggle();
+
+  function playSoftTick() {
+    if (!soundEnabled) return;
+    const now = performance.now();
+    if (now - lastSoundAt < 55) return;
+    lastSoundAt = now;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioContext ||= new AudioContextClass();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const start = audioContext.currentTime;
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(1120, start);
+      oscillator.frequency.exponentialRampToValueAtTime(760, start + 0.045);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.035, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.065);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.07);
+    } catch (_) {}
+  }
+
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
+    if (!target || target.disabled || target.getAttribute("aria-disabled") === "true") return;
+    target.classList.remove("ui-press-feedback");
+    void target.offsetWidth;
+    target.classList.add("ui-press-feedback");
+    window.setTimeout(() => target.classList.remove("ui-press-feedback"), 190);
+  }, { capture: true, passive: true });
+
+  document.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
+    if (!target || target.disabled || target.getAttribute("aria-disabled") === "true") return;
+    playSoftTick();
+  }, true);
+
+  soundToggle.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem(storageKey, soundEnabled ? "1" : "0"); } catch (_) {}
+    syncToggle();
+  });
+})();
