@@ -243,16 +243,17 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
-  const photoSources = [
-    "https://images.unsplash.com/photo-1752757257738-9a4f136b3f87?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1741994042737-ff46b01b8d51?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1783115259399-3a5a3e0e4592?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1775519520494-d12d91797a01?auto=format&fit=crop&w=1200&q=80"
+  const photoAssets = [
+    "taj-cafe-photo.jpg",
+    "alfa-roastery-photo.jpg",
+    "growth-analytics-photo.jpg",
+    "smart-technology-photo.jpg",
+    "taj-product-coffee-beans.jpg"
   ];
-  for (const source of photoSources) {
-    const response = await page.request.get(source);
+  for (const asset of photoAssets) {
+    const response = await page.request.get(new URL("./assets/" + asset, page.url()).toString());
     expect(response.ok()).toBe(true);
-    expect(response.headers()["content-type"]).toContain("image/");
+    expect(response.headers()["content-type"]).toContain("image/jpeg");
   }
   const rootImages = page.locator(".dashboard-root-card .orbit-photo");
   await expect(rootImages).toHaveCount(4);
@@ -262,7 +263,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
     const style = getComputedStyle(card, "::before");
     return { image: style.backgroundImage, opacity: Number(style.opacity) };
   }));
-  expect(rootPhotoStyles.every(item => item.image.includes("images.unsplash.com") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
+  expect(rootPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
@@ -331,7 +332,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const style = getComputedStyle(card, "::before");
       return { image: style.backgroundImage, opacity: Number(style.opacity) };
     }));
-    expect(childPhotoStyles.every(item => item.image.includes("images.unsplash.com") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
+    expect(childPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
 
     for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
@@ -346,7 +347,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const style = getComputedStyle(el, "::before");
         return { image: style.backgroundImage, opacity: Number(style.opacity), filter: style.filter };
       });
-      expect(panelPhoto.image).toContain("images.unsplash.com");
+      expect(panelPhoto.image).toContain("assets/");
       expect(Math.abs(panelPhoto.opacity - 0.4)).toBeLessThan(0.01);
       expect(panelPhoto.filter).toContain("blur");
       if(child.module_key==="taj.crm"){
@@ -661,7 +662,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   const productPhoto=productCard.locator(".taj-products-card-photo");
   await expect(productPhoto).toBeVisible();
   await expect.poll(()=>productPhoto.evaluate(img=>img.complete&&img.naturalWidth>0),{timeout:20000}).toBe(true);
-  expect(await productPhoto.getAttribute("src")).toContain("photo-1789355147243-f66e36a0356f");
+  expect(await productPhoto.getAttribute("src")).toContain("./assets/taj-product-coffee-beans.jpg");
   const cardLayout=await productCard.evaluate(card=>{
     const open=card.querySelector(".taj-products-card-open");
     const specs=open?.querySelector(".taj-products-card-specs");
