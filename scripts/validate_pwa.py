@@ -82,7 +82,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v80-workspace-20261225-20' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v81-luminous-20261225-1' in sw, "Service worker cache version was not bumped"
 cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
@@ -91,14 +91,14 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert stylesheet_links and stylesheet_links[-1].startswith("./professional-layout.css?"), "Ultra Silver overrides must load after the base stylesheets"
+assert stylesheet_links and stylesheet_links[-1].startswith("./luminous-refresh.css?"), "Luminous visual overrides must load after the existing stylesheets"
 
 for asset in (
     "./styles.css?v=alfa-dragon-workspace-20261225-20",
     "./products-mobile.css?v=alfa-dragon-workspace-20261225-20",
     "./visual-system.css?v=alfa-dragon-workspace-20261225-20",
     "./design-system.css?v=alfa-dragon-workspace-20261225-20",
-    "./professional-layout.css?v=alfa-dragon-executive-20261225-4",
+    "./professional-layout.css?v=alfa-dragon-executive-20261225-6",\n    "./luminous-refresh.css?v=20261225-1",
     "./app.js?v=alfa-dragon-workspace-20261225-20",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-20",
 ):
