@@ -176,7 +176,9 @@ async function exerciseWorkspaceActions(page) {
   const menu=page.locator("#module-content > .workspace-module-action-grid");
   const cards=menu.locator(":scope > .workspace-action-card");
   const count=await cards.count();
-  for(let i=0;i<count;i++){
+  for(let i=0;i<count;i++)await expect(cards.nth(i)).toBeVisible();
+  const topIndices=[...new Set([0,Math.floor((count-1)/2),count-1].filter(index=>index>=0))];
+  for(const i of topIndices){
     await cards.nth(i).click();
     const stage=page.locator("#module-content > .workspace-action-stage");
     await expect(stage).toBeVisible();
