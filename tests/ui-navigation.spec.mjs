@@ -124,17 +124,21 @@ async function expectNoHorizontalOverflow(page) {
 
 async function openTopLevelAction(page, text) {
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const menu=page.locator("#module-content .workspace-module-action-grid").first();
+  if(text.includes("مشتریان و گزارش")){
+    console.log("CRM_GRID_COUNT",await page.locator("#module-content .workspace-module-action-grid").count());
+    console.log("CRM_WORKSPACE_COUNT",await page.locator("#module-content .crm-workspace").count());
+    console.log("CRM_CONTENT",((await page.locator("#module-content").innerText().catch(()=>"" )).slice(0,1200)));
+  }
   await expect(menu).toBeVisible({timeout:15000});
   if(text.includes("مشتریان و گزارش")){
     const labels=await menu.locator(":scope > .workspace-action-card").allTextContents();
     console.log("CRM_TOP_LEVEL_ACTIONS",JSON.stringify(labels));
-    console.log("CRM_WORKSPACE_COUNT",await page.locator("#module-content .crm-workspace").count());
   }
   const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
   await expect(card).toBeVisible();
   await card.click();
-  const stage=page.locator("#module-content > .workspace-action-stage");
+  const stage=page.locator("#module-content .workspace-action-stage:visible").first();
   await expect(stage).toBeVisible();
   return stage;
 }
