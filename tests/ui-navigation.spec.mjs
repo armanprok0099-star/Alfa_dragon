@@ -109,26 +109,83 @@ async function expectNoHorizontalOverflow(page) {
   expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
 }
 
-async function exerciseWorkspacePanels(container) {
-  const panels = container.locator("details.workspace-subcategory");
-  const count = await panels.count();
-  for (let index = 0; index < count; index++) {
-    const panel = panels.nth(index);
-    if (await panel.getAttribute("data-qa-accordion-tested") === "true") continue;
-    const summary = panel.locator(":scope > summary");
-    if (!(await summary.isVisible())) continue;
-    if (await panel.evaluate(el => el.open)) await summary.click();
-    await summary.click();
-    await expect(panel).toHaveAttribute("open", "");
-    await expect(summary).toBeVisible();
-    await panel.evaluate(el => el.setAttribute("data-qa-accordion-tested", "true"));
-    const body = panel.locator(":scope > .workspace-subcategory-body");
-    if (await body.count()) {
-      await expect(body).toBeVisible();
-      await exerciseWorkspacePanels(body);
+async function openTopLevelAction(page, text) {
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
+  await expect(card).toBeVisible();
+  await card.click();
+  const stage=page.locator("#module-content > .workspace-action-stage");
+  await expect(stage).toBeVisible();
+  return stage;
+}
+
+async function openInnerAction(container, text) {
+  const hub=container.locator(".workspace-internal-hub").first();
+  await expect(hub).toBeVisible();
+  const card=hub.locator(":scope > .workspace-action-grid > .workspace-action-card").filter({hasText:text}).first();
+  await expect(card).toBeVisible();
+  await card.click();
+  const stage=hub.locator(":scope > .workspace-action-stage");
+  await expect(stage).toBeVisible();
+  return stage;
+}
+
+async function closeInnerAction(container) {
+  const hub=container.locator(".workspace-internal-hub").first();
+  await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
+  await expect(hub.locator(":scope > .workspace-action-grid")).toBeVisible();
+}
+
+async function closeTopLevelAction(page) {
+  await page.locator("#module-content > .workspace-action-stage > .workspace-inline-back").click();
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
+}
+
+async function findWorkspaceElement(page, selector) {
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const cards=menu.locator(":scope > .workspace-action-card");
+  const count=await cards.count();
+  for(let i=0;i<count;i++){
+    await cards.nth(i).click();
+    const stage=page.locator("#module-content > .workspace-action-stage");
+    const target=stage.locator(selector).first();
+    if(await target.count() && await target.isVisible())return target;
+    const hub=stage.locator(".workspace-internal-hub").first();
+    if(await hub.count()){
+      const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
+      const innerCount=await innerCards.count();
+      for(let j=0;j<innerCount;j++){
+        await innerCards.nth(j).click();
+        const nestedTarget=hub.locator(selector).first();
+        if(await nestedTarget.count() && await nestedTarget.isVisible())return nestedTarget;
+        await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
+      }
     }
-    await summary.click();
-    await expect(panel).not.toHaveAttribute("open", "");
+    await closeTopLevelAction(page);
+  }
+  throw new Error("Workspace element was not reachable through visible action cards: "+selector);
+}
+
+async function exerciseWorkspaceActions(page) {
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const cards=menu.locator(":scope > .workspace-action-card");
+  const count=await cards.count();
+  for(let i=0;i<count;i++){
+    await cards.nth(i).click();
+    const stage=page.locator("#module-content > .workspace-action-stage");
+    await expect(stage).toBeVisible();
+    const hub=stage.locator(".workspace-internal-hub").first();
+    if(await hub.count()){
+      const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
+      const innerCount=await innerCards.count();
+      for(let j=0;j<innerCount;j++){
+        await innerCards.nth(j).click();
+        await expect(hub.locator(":scope > .workspace-action-stage")).toBeVisible();
+        await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
+        await expect(hub.locator(":scope > .workspace-action-grid")).toBeVisible();
+      }
+    }
+    await closeTopLevelAction(page);
   }
 }
 
