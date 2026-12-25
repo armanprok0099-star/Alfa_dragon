@@ -345,7 +345,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
       expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
-      expect(appearance.panelBackground).toContain("url(");\n      expect(appearance.backdropFilter).toContain("blur");
+      expect(appearance.panelBackground).toContain("url(");
+      expect(appearance.backdropFilter).toContain("blur");
       expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
       if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
       await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
