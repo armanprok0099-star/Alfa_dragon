@@ -411,13 +411,13 @@ test("operational writes require preview and explicit final confirmation", async
 });
 
 test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
+  page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
   const crmWorkspace = page.locator("#module-content .crm-workspace");
   await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
   await revealAncestors(crmWorkspace);
