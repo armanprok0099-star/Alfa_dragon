@@ -126,7 +126,7 @@
         const imageValue=p.image_url||p.product_image_url||p.photo_url||p.image_path||p.image_uri||p.image||p.photo||"";
         const image=add(imageFrame,"img","taj-products-card-photo");
         image.loading="lazy";image.alt="تصویر "+(p.name||"محصول");
-        const fallbackPhoto="https://images.unsplash.com/photo-1789355147243-f66e36a0356f?auto=format&fit=crop&w=1000&q=80";
+        const fallbackPhoto="./assets/taj-product-coffee-beans.jpg";
         if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
           image.src=imageValue;
           image.addEventListener("error",()=>{image.src=fallbackPhoto;image.classList.add("is-generated-art");},{once:true});
