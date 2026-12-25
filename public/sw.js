@@ -1,13 +1,13 @@
-const CACHE = "alfa-dragon-shell-v75-workspace-20261225-15";
+const CACHE = "alfa-dragon-shell-v76-workspace-20261225-16";
 const VERSIONED_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=alfa-dragon-workspace-20261225-15",
-  "./products-mobile.css?v=alfa-dragon-workspace-20261225-15",
-  "./visual-system.css?v=alfa-dragon-workspace-20261225-15",
-  "./design-system.css?v=alfa-dragon-workspace-20261225-15",
+  "./styles.css?v=alfa-dragon-workspace-20261225-16",
+  "./products-mobile.css?v=alfa-dragon-workspace-20261225-16",
+  "./visual-system.css?v=alfa-dragon-workspace-20261225-16",
+  "./design-system.css?v=alfa-dragon-workspace-20261225-16",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-4",
-  "./app.js?v=alfa-dragon-workspace-20261225-15",
+  "./app.js?v=alfa-dragon-workspace-20261225-16",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -40,7 +40,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-15",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-16",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
