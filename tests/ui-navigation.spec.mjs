@@ -148,32 +148,37 @@ async function closeTopLevelAction(page) {
 }
 
 async function findWorkspaceElement(page, selector) {
+  async function searchNested(container, depth=0) {
+    if(depth>8)return null;
+    const direct=container.locator(selector).first();
+    if(await direct.count() && await direct.isVisible().catch(()=>false))return direct;
+    const hubs=container.locator(".workspace-internal-hub");
+    const hubCount=await hubs.count();
+    for(let h=hubCount-1;h>=0;h--){
+      const hub=hubs.nth(h);
+      const grid=hub.locator(":scope > .workspace-action-grid");
+      const cards=grid.locator(":scope > .workspace-action-card");
+      const count=await cards.count();
+      for(let i=0;i<count;i++){
+        if(!(await cards.nth(i).isVisible().catch(()=>false)))continue;
+        await cards.nth(i).click();
+        const stage=hub.locator(":scope > .workspace-action-stage");
+        const found=await searchNested(stage,depth+1);
+        if(found)return found;
+        const back=stage.locator(":scope > .workspace-inline-back");
+        if(await back.isVisible().catch(()=>false))await back.click();
+      }
+    }
+    return null;
+  }
   const menu=page.locator("#module-content > .workspace-module-action-grid");
   const cards=menu.locator(":scope > .workspace-action-card");
   const count=await cards.count();
-  if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card"))console.log("WORKSPACE_DEBUG_TOP",selector,await cards.allTextContents());
   for(let i=0;i<count;i++){
     await cards.nth(i).click();
     const stage=page.locator("#module-content > .workspace-action-stage");
-    if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card")){
-      const accountNode=stage.locator(".alfa-accounts-workspace").first();
-      console.log("WORKSPACE_DEBUG_STAGE",i,await stage.locator(":scope > *").evaluateAll(els=>els.map(el=>({className:el.className,table:el.dataset.entryTable,formState:el.dataset.formState,forms:el.querySelectorAll("form.operational-form").length,cards:el.querySelectorAll(".alfa-account-card").length}))),"ACCOUNT_COUNT",await accountNode.count()?await accountNode.getAttribute("data-account-count"):"missing");
-    }
-    const target=stage.locator(selector).first();
-    if(await target.count() && await target.isVisible())return target;
-    const hub=stage.locator(".workspace-internal-hub").first();
-    if(await hub.count()){
-      const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
-      const innerCount=await innerCards.count();
-      if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card"))console.log("WORKSPACE_DEBUG_INNER",i,await innerCards.allTextContents());
-      for(let j=0;j<innerCount;j++){
-        await innerCards.nth(j).click();
-        const nestedTarget=hub.locator(selector).first();
-        if(selector.includes("alfa-account-card"))console.log("ACCOUNT_INNER_TARGET",j,await nestedTarget.count(),await nestedTarget.isVisible().catch(()=>false),"INNER_STAGE",await hub.locator(":scope > .workspace-action-stage").evaluate(el=>({children:[...el.children].map(x=>x.className),html:el.innerHTML.slice(0,1800)})));
-        if(await nestedTarget.count() && await nestedTarget.isVisible())return nestedTarget;
-        await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
-      }
-    }
+    const found=await searchNested(stage);
+    if(found)return found;
     await closeTopLevelAction(page);
   }
   throw new Error("Workspace element was not reachable through visible action cards: "+selector);
@@ -723,7 +728,8 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await search.fill("موجود نیست");
   await expect(page.locator(".alfa-account-card")).toHaveCount(0);
   await search.fill("حساب آزمایشی");
-  await expect(card).toBeVisible();
+  const filteredCard=page.locator('.alfa-account-card[data-account-id="test-account"]');
+  await expect(filteredCard).toBeVisible();
 
   const status = page.locator(".alfa-account-controls select");
   await status.selectOption("qualified");
