@@ -149,6 +149,27 @@
       const grid=add(specs,"div","taj-products-facts");
       facts(selected).filter(([k])=>!["نام محصول","کد محصول","توضیحات","وضعیت"].includes(k)).forEach(([k,v])=>{const f=add(grid,"div","taj-products-fact");add(f,"span","",k);add(f,"b","",String(v));});
     };
+    panelTitle(edit,"ویرایش مشخصات محصول","انتخاب محصول و سپس ویرایش با مداد");
+    const editSearch=add(edit,"input","taj-products-search");editSearch.type="search";editSearch.placeholder="جست‌وجوی محصول برای ویرایش…";
+    const editList=add(edit,"div","taj-products-edit-list");
+    const renderEditList=()=>{
+      editList.replaceChildren();
+      const q=editSearch.value.trim().toLocaleLowerCase("fa");
+      const matches=products.filter(p=>Object.values(p).join(" ").toLocaleLowerCase("fa").includes(q));
+      if(!matches.length){add(editList,"p","taj-products-empty","محصولی برای ویرایش پیدا نشد.");return;}
+      matches.forEach(p=>{
+        const item=add(editList,"article","taj-products-edit-item");
+        const details=add(item,"div","");
+        add(details,"strong","",p.name||"محصول بدون نام");
+        add(details,"small","",(p.sku||"بدون کد")+" · "+(p.group_code||"—")+" · "+(p.product_type||"—"));
+        const pencil=add(item,"button","ghost taj-products-icon-button","✎");
+        pencil.type="button";pencil.title="ویرایش مشخصات این محصول";
+        pencil.addEventListener("click",()=>openEditor(p,false));
+      });
+    };
+    editSearch.addEventListener("input",renderEditList);
+    renderEditList();
+
     const renderHistory=()=>{
       history.replaceChildren();panelTitle(history,"تاریخچه قیمت",selected?.name||"تمام محصولات");
       const relevant=selected?prices.filter(p=>String(p.product_id)===String(selected.id)):prices;
