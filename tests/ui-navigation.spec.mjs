@@ -123,7 +123,9 @@ async function expectNoHorizontalOverflow(page) {
 }
 
 async function openTopLevelAction(page, text) {
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
   const menu=page.locator("#module-content > .workspace-module-action-grid");
+  await expect(menu).toBeVisible({timeout:15000});
   if(text.includes("مشتریان و گزارش")){
     const labels=await menu.locator(":scope > .workspace-action-card").allTextContents();
     console.log("CRM_TOP_LEVEL_ACTIONS",JSON.stringify(labels));
