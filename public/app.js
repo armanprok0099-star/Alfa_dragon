@@ -2853,8 +2853,16 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.matches?.(".crm-area-panel"))return "ثبت گزارش بازدید";
     if(node.matches?.(".crm-rows-panel"))return "جزئیات گزارش ویزیت";
     if(node.matches?.(".crm-review"))return "بازبینی و تأیید گزارش";
+    if(node.matches?.(".specialized-flow-policy"))return "سیاست دسترسی و ثبت";
+    if(node.matches?.(".workflow-stage-navigator"))return "مسیر عملیاتی و مراحل اجرا";
+    if(node.matches?.(".specialized-flow-outputs"))return "خروجی‌های مورد انتظار";
+    if(node.matches?.(".specialized-flow-guards"))return "قواعد و کنترل کیفیت";
     if(node.matches?.(".domain-cockpit-actions"))return "عملیات و انتقال سریع";
     if(node.matches?.(".domain-cockpit-stages"))return "مراحل اجرای عملیات";
+    if(node.matches?.(".domain-cockpit-metrics"))return "شاخص‌ها و وضعیت";
+    if(node.matches?.(".domain-cockpit-activity"))return "فعالیت‌های اخیر";
+    if(node.matches?.(".domain-cockpit-visuals"))return "نمایش تحلیلی";
+    if(node.matches?.(".domain-cockpit-pdf"))return "گزارش‌ها و خروجی PDF";
     if(node.matches?.(".alfa-account-controls"))return "جست‌وجو و فیلتر سازمان‌ها";
     if(node.matches?.(".data-table-card")){
       const tableLabels={cafes:"پرونده مشتریان",customer_contacts:"اطلاعات تماس مشتریان",customer_followups:"پیگیری مشتریان",visit_reports:"گزارش‌های بازدید",products:"کاتالوگ محصولات",product_price_versions:"نسخه‌های قیمت",invoices:"فاکتورها",invoice_items:"اقلام فاکتور",daily_missions:"مأموریت‌های روزانه",mission_stops:"توقف‌های مأموریت",alfa_accounts:"پرونده سازمان‌ها",alfa_opportunities:"فرصت‌های تجاری",alfa_requirements:"نیازمندی‌ها",alfa_evidence:"اسناد و شواهد",alfa_suppliers:"تأمین‌کنندگان",alfa_supplier_quotes:"استعلام‌های تأمین",alfa_proposals:"پیشنهادها",alfa_followups:"پیگیری‌ها",growth_goals:"اهداف رشد",growth_habits:"عادت‌ها",growth_learning_sessions:"جلسات یادگیری",operation_events:"رویدادهای عملیاتی"};
