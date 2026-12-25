@@ -646,6 +646,30 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await actions.nth(0).click();
   const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
   await expect(productCard).toBeVisible();
+  const productPhoto=productCard.locator(".taj-products-card-photo");
+  await expect(productPhoto).toBeVisible();
+  await expect.poll(()=>productPhoto.evaluate(img=>img.complete&&img.naturalWidth>0),{timeout:20000}).toBe(true);
+  expect(await productPhoto.getAttribute("src")).toContain("photo-1789355147243-f66e36a0356f");
+  const cardLayout=await productCard.evaluate(card=>{
+    const open=card.querySelector(".taj-products-card-open");
+    const specs=open?.querySelector(".taj-products-card-specs");
+    const price=open?.querySelector(".taj-products-card-price");
+    return {
+      children:Array.from(open?.children||[]).map(el=>el.className),
+      aspectRatio:getComputedStyle(card).aspectRatio,
+      specsAlign:specs?getComputedStyle(specs).textAlign:null,
+      specsDirection:specs?getComputedStyle(specs).direction:null,
+      priceAlign:price?getComputedStyle(price).textAlign:null
+    };
+  });
+  expect(cardLayout.children[0]).toContain("taj-products-card-name");
+  expect(cardLayout.children[1]).toContain("taj-products-card-image");
+  expect(cardLayout.children[2]).toContain("taj-products-card-specs");
+  expect(cardLayout.children[3]).toContain("taj-products-card-price");
+  expect(cardLayout.aspectRatio).toBe("3 / 5");
+  expect(cardLayout.specsAlign).toBe("right");
+  expect(cardLayout.specsDirection).toBe("rtl");
+  expect(cardLayout.priceAlign).toBe("center");
   const pencil=productCard.locator('button[aria-label*="ویرایش"]');
   const disable=productCard.locator('button[aria-label*="غیرفعال"]');
   await expect(pencil).toBeVisible();
