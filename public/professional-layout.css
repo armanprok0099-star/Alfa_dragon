@@ -525,3 +525,23 @@ body{
 #module-panel .taj-products-related{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 14px;padding:12px 14px;border:1px solid #a7dfe3;border-radius:16px;background:linear-gradient(145deg,#fff,#edfafa);color:#14515b}
 #module-panel .taj-products-related h4{width:100%;margin:0 0 3px;color:#24545b;font-size:13px}
 #module-panel .taj-products-related .workflow-link{min-height:44px!important;padding:9px 13px!important;border:1px solid #9ed9de!important;border-radius:12px!important;background:#fff!important;color:#14515b!important;font-size:12px!important;font-weight:700}
+
+
+@media(max-width:540px){
+  #module-panel .taj-products-hub .taj-products-top{padding:12px!important;min-height:0}
+  #module-panel .taj-products-hub .taj-products-top h2{font-size:19px;line-height:1.35}
+  #module-panel .taj-products-hub .taj-products-top p{font-size:10px;line-height:1.45;margin:4px 0}
+  #module-panel .taj-products-hub .taj-products-live{font-size:9px;padding:4px 7px}
+  #module-panel .taj-products-metrics{gap:7px;margin:8px 0}
+  #module-panel .taj-products-metric{min-height:54px;padding:7px 5px}
+  #module-panel .taj-products-metric strong{font-size:16px}
+  #module-panel .taj-products-metric span{font-size:9px}
+  #module-panel .taj-products-related{gap:6px;padding:8px;margin:4px 0 9px}
+  #module-panel .taj-products-related h4{font-size:10px;margin-bottom:0}
+  #module-panel .taj-products-related .workflow-link{min-height:38px!important;padding:7px 9px!important;font-size:10px!important}
+  #module-panel .taj-products-action-grid{gap:8px}
+  #module-panel .taj-products-action-card{min-height:104px;padding:10px!important;gap:6px;border-radius:15px!important}
+  #module-panel .taj-products-action-icon{width:39px;height:39px;font-size:21px;border-radius:12px}
+  #module-panel .taj-products-action-card strong{font-size:12px;line-height:1.4}
+  #module-panel .taj-products-action-card small{font-size:9px;line-height:1.35}
+}
