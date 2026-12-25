@@ -91,3 +91,19 @@ html,body{overflow-y:auto!important;overscroll-behavior-y:auto!important}
  .dashboard-grid-heading{position:relative!important}
  .dashboard-root-card,.dashboard-child-card{touch-action:manipulation!important}
 }
+
+/* Restore natural document flow on mobile: the app shell must not trap vertical gestures. */
+.wrap{display:block!important;min-height:0!important;height:auto!important;justify-content:initial!important}
+#app-view.dashboard-root-view{height:auto!important;min-height:0!important;overflow:visible!important}
+#root-grid{height:auto!important;min-height:0!important;overflow:visible!important}
+#module-panel.has-module-backdrop{background-image:linear-gradient(145deg,rgba(8,13,27,.91),rgba(12,18,35,.87) 55%,rgba(9,14,28,.92)),var(--module-backdrop-image)!important}
+#module-panel.has-module-backdrop .module-content{color:#17232c!important}
+#module-panel.has-module-backdrop .module-content :where(h1,h2,h3,h4,p,label,small,strong,b){color:#17232c!important}
+#module-panel.has-module-backdrop .specialized-flow,
+#module-panel.has-module-backdrop .workflow-stage-navigator,
+#module-panel.has-module-backdrop .workflow-stage-detail{color:#f5f8ff!important}
+#module-panel.has-module-backdrop .specialized-flow :where(h1,h2,h3,h4,p,label,small,strong,b),
+#module-panel.has-module-backdrop .workflow-stage-navigator :where(h1,h2,h3,h4,p,label,small,strong,b),
+#module-panel.has-module-backdrop .workflow-stage-detail :where(h1,h2,h3,h4,p,label,small,strong,b){color:inherit!important}
+.module-orbit-circle.dashboard-module-card .orbit-photo{opacity:.25!important;filter:blur(2px) saturate(1.45) contrast(1.14)!important;transform:scale(1.08)}
+.module-orbit-circle.child-orbit .orbit-photo{opacity:.25!important;filter:blur(2px) saturate(1.45) contrast(1.14)!important;transform:scale(1.08)}
