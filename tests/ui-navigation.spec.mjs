@@ -2,6 +2,10 @@ import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
+  page.on("console", message => {
+    if(message.text().includes("CRM_RENDER_DEBUG")) console.log("BROWSER_"+message.text());
+  });
+  page.on("pageerror", error => console.log("BROWSER_PAGE_ERROR",error.message));
   const session = authenticated ? {
     user: {
       id: "test-user",
