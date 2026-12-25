@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v99-submodule-photos-20261225-6";
+const CACHE = "alfa-dragon-shell-v100-verified-photo-sources-20261225-7";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-photo-bg-4",
+  "./quality-overrides.css?v=20261225-photo-bg-5",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
@@ -42,7 +42,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-25",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-26",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
