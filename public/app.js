@@ -2970,7 +2970,7 @@ function organizeModuleWorkspace(content,module,workflow) {
       stage.replaceChildren(backButton,node);
       backButton.focus();
     });
-    const nestedSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]";
+    const nestedSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,.read-summary,[data-entry-table]";
     if(node.matches?.(nestedSelector))buildInternalHub(node,"operations");
   });
   backButton.addEventListener("click",()=>{
