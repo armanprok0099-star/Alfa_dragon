@@ -541,7 +541,18 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await actions.nth(4).click();
   const createForm=page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="products"] form');
   await expect(createForm).toBeVisible();
-  await expect(createForm.locator('[name="name"]')).toBeVisible();
+  await createForm.locator('[name="name"]').fill("محصول ترکیبی آزمایشی");
+  await createForm.locator('[name="group_code"]').selectOption("coffee");
+  await createForm.locator('[name="product_type"]').selectOption("blend");
+  await createForm.locator('[name="arabica_percent"]').fill("50");
+  await createForm.locator('[name="robusta_percent"]').fill("50");
+  await createForm.locator('[name="default_unit"]').selectOption("kg");
+  const createConfirm=createForm.locator('button[type="button"]');
+  await expect(createConfirm).toBeDisabled();
+  await createForm.locator('button[type="submit"]').click();
+  await expect(createForm.locator(".operational-preview")).toBeVisible();
+  await expect(createConfirm).toBeEnabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
   await page.locator(".taj-products-back").click();
 
   await actions.nth(6).click();
