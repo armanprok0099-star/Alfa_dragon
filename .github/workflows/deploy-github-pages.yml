@@ -32,6 +32,9 @@ jobs:
       - name: Bundle local photographic assets
         run: python scripts/download_visual_assets.py
 
+      - name: Validate built PWA
+        run: python scripts/validate_pwa.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
