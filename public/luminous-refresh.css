@@ -64,3 +64,30 @@ button{ -webkit-tap-highlight-color:transparent}
 }
 @media(max-width:360px){#root-grid{gap:8px}.dashboard-root-card,.dashboard-child-card{min-height:144px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Existing workflow background is now isolated on its own blurred image layer. */
+#module-panel.has-module-backdrop{position:relative;isolation:isolate;overflow:hidden;background-image:linear-gradient(145deg,rgba(8,13,27,.91),rgba(12,18,35,.87) 55%,rgba(9,14,28,.92))!important;background-color:#0a1020!important;border-color:color-mix(in srgb,var(--module-accent,#00e5ff) 55%,transparent)!important}
+#module-panel.has-module-backdrop::before{display:block!important;content:"";position:absolute;inset:-12px;z-index:-1;pointer-events:none;background-image:linear-gradient(145deg,rgba(7,12,25,.66),rgba(9,15,29,.72)),var(--module-backdrop-image);background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(9px) saturate(1.35);opacity:.28;transform:scale(1.035)}
+#module-panel.has-module-backdrop>.panel-head,#module-panel.has-module-backdrop>.module-content{position:relative;z-index:1}
+#module-panel.has-module-backdrop .specialized-flow{border-color:color-mix(in srgb,var(--module-accent,#00e5ff) 62%,transparent);box-shadow:0 12px 32px rgba(0,0,0,.26),0 0 18px color-mix(in srgb,var(--module-accent,#00e5ff) 12%,transparent)}
+#module-panel[data-visual-key^="taj."]{--module-accent:#f5a24e!important}
+#module-panel[data-visual-key^="alfa."]{--module-accent:#00e5ff!important}
+#module-panel[data-visual-key^="growth."]{--module-accent:#a3ff12!important}
+#module-panel[data-visual-key^="smart."]{--module-accent:#ff3cac!important}
+.dashboard-child-card[data-module-key^="taj."]{border-color:rgba(245,162,78,.66)!important}
+.dashboard-child-card[data-module-key^="alfa."]{border-color:rgba(0,229,255,.62)!important}
+.dashboard-child-card[data-module-key^="growth."]{border-color:rgba(163,255,18,.58)!important}
+.dashboard-child-card[data-module-key^="smart."]{border-color:rgba(255,60,172,.66)!important}
+#module-panel .workflow-stage-chip.is-active{border-color:var(--module-accent,#00e5ff)!important;box-shadow:0 0 16px color-mix(in srgb,var(--module-accent,#00e5ff) 20%,transparent)}
+/* Ensure the page itself, not a nested viewport, receives vertical touch scrolling. */
+html,body{overflow-y:auto!important;overscroll-behavior-y:auto!important}
+#app-view,#root-grid,.dashboard-card-grid,.dashboard-root-cards,.dashboard-child-cards{overflow:visible!important;max-height:none!important}
+#root-grid{touch-action:pan-y!important}
+@media(max-width:700px){
+ body{overflow-y:auto!important;position:relative!important}
+ .wrap{overflow:visible!important}
+ #app-view{overflow:visible!important}
+ #root-grid{height:auto!important;min-height:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+ .dashboard-grid-heading{position:relative!important}
+ .dashboard-root-card,.dashboard-child-card{touch-action:manipulation!important}
+}
