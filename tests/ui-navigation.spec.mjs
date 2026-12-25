@@ -407,6 +407,14 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const card=el.querySelector(".specialized-flow");
         const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
+      if(appearance.panelColor!=="rgb(23, 43, 56)"){
+        const panelDiagnostics=await page.locator("#module-panel").evaluate(el=>{
+          const rules=[];
+          for(const sheet of Array.from(document.styleSheets)){try{for(const rule of Array.from(sheet.cssRules||[])){if(rule.selectorText?.includes("#module-panel")&&rule.style?.color)rules.push({href:sheet.href,selector:rule.selectorText,color:rule.style.color,important:rule.style.getPropertyPriority("color")});}}catch{}}
+          return {style:el.getAttribute("style"),classes:el.className,stylesheets:Array.from(document.styleSheets).map(sheet=>sheet.href),matchingRules:rules.slice(-12)};
+        });
+        console.log("PANEL_COLOR_DEBUG",child.module_key,JSON.stringify(panelDiagnostics));
+      }
       expect(appearance.panelColor).toBe("rgb(23, 43, 56)");
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.backdropFilter).toContain("blur");
