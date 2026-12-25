@@ -98,7 +98,8 @@ for asset in (
     "./products-mobile.css?v=alfa-dragon-workspace-20261225-20",
     "./visual-system.css?v=alfa-dragon-workspace-20261225-20",
     "./design-system.css?v=alfa-dragon-workspace-20261225-20",
-    "./professional-layout.css?v=alfa-dragon-executive-20261225-6",\n    "./luminous-refresh.css?v=20261225-1",
+    "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
+    "./luminous-refresh.css?v=20261225-1",
     "./app.js?v=alfa-dragon-workspace-20261225-20",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-20",
 ):
