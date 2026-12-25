@@ -131,10 +131,6 @@
           image.src=imageValue;
           image.addEventListener("error",()=>{image.src=fallbackPhoto;image.classList.add("is-generated-art");},{once:true});
         }else{image.src=fallbackPhoto;image.classList.add("is-generated-art");}
-        if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
-          image.src=imageValue;
-          image.addEventListener("error",()=>{image.src=generatedSrc;image.classList.add("is-generated-art");},{once:true});
-        }else{image.src=generatedSrc;image.classList.add("is-generated-art");}
         const specs=add(open,"span","taj-products-card-specs");
         const blend=[p.arabica_percent!=null?p.arabica_percent+"٪ عربیکا":null,p.robusta_percent!=null?p.robusta_percent+"٪ روبوستا":null].filter(Boolean).join(" / ");
         [["گروه",p.group_code],["نوع",p.product_type],["ترکیب",blend||"ثبت نشده"],["کد",p.sku]].filter(x=>x[1]).forEach(([label,value])=>{
