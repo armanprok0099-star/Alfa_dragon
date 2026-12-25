@@ -217,3 +217,11 @@ body,body *{scrollbar-color:rgba(0,155,185,.38) rgba(228,237,242,.85)}
 #module-panel[data-visual-key^="growth."]{--module-accent:#79b92d!important}
 #module-panel[data-visual-key^="smart."]{--module-accent:#7955cf!important}
 .ui-sound-toggle{color:#173746!important;background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(230,242,247,.97))!important;border-color:rgba(0,151,183,.42)!important;box-shadow:0 5px 20px rgba(39,70,88,.14),0 0 14px rgba(0,169,199,.10)!important}
+
+/* Touch ripple: subtle, fast, and consistent across modules, cards, icons and actions. */
+:where(button:not(:disabled),a[href],[role="button"],summary,[tabindex]:not([tabindex="-1"]),.dashboard-root-card,.dashboard-child-card,.module-orbit-circle,.orbit-back,.dashboard-level-back,.workflow-stage-chip,.dashboard-quick-card,.workspace-action-card,.action-card,[data-action],[data-clickable="true"]){position:relative}
+.ui-touch-ripple{position:absolute!important;width:14px;height:14px;border:1.5px solid rgba(0,157,190,.55);border-radius:50%;pointer-events:none!important;z-index:20;background:radial-gradient(circle,rgba(81,222,235,.28),rgba(81,222,235,.08) 55%,transparent 72%);transform:translate(-50%,-50%) scale(.2);animation:alfa-touch-ripple .42s cubic-bezier(.15,.7,.25,1) forwards}
+.ui-press-feedback :is(svg,img,.icon,[class*="icon"],i){transform:scale(1.075);transform-origin:center;transition:transform .16s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 1px 5px rgba(0,169,199,.18))}
+.ui-press-feedback{will-change:transform,filter}
+@keyframes alfa-touch-ripple{0%{opacity:.68;transform:translate(-50%,-50%) scale(.25)}75%{opacity:.28}100%{opacity:0;transform:translate(-50%,-50%) scale(9)}}
+@media(prefers-reduced-motion:reduce){.ui-touch-ripple{display:none!important}.ui-press-feedback :is(svg,img,.icon,[class*="icon"],i){transform:none!important}}
