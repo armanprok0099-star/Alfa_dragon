@@ -706,7 +706,7 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
   await expect(dialog).toHaveCount(0);
 
-  const accountWorkspace=page.locator("#module-content .alfa-module-workspace").first();
+  const accountWorkspace=page.locator("#module-content .alfa-accounts-workspace").first();
   const accountHub=accountWorkspace.locator(".workspace-internal-hub").first();
   const accountInnerBack=accountHub.locator(":scope > .workspace-action-stage > .workspace-inline-back");
   if(await accountInnerBack.isVisible())await accountInnerBack.click();
