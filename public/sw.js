@@ -1,9 +1,10 @@
-const CACHE = "alfa-dragon-shell-v93-mobile-back-20261225-12";
+const CACHE = "alfa-dragon-shell-v94-quality-20261225-1";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
+  "./quality-overrides.css?v=20261225-crm-products-1",
   "./index.html",
-  "./styles.css?v=alfa-dragon-workspace-20261225-24",
+  "./styles.css?v=alfa-dragon-quality-20261225-1",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
