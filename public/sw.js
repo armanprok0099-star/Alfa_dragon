@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v95-photo-bg-20261225-2";
+const CACHE = "alfa-dragon-shell-v96-real-photo-20261225-3";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
