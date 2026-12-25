@@ -510,6 +510,9 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await page.locator('.dashboard-child-card[data-module-key="taj.products"]').click();
   const menu=page.locator(".taj-products-action-grid");
   await expect(menu).toBeVisible({timeout:15000});
+  await expect(page.locator(".taj-products-related .workflow-link")).toHaveCount(3);
+  await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
+  await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
   await expect(actions).toHaveCount(8);
   const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
@@ -524,10 +527,30 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
     await expect(menu).toBeVisible();
   }
 
+  await actions.nth(3).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toHaveCount(1);
+  await page.locator(".taj-products-back").click();
+
   await actions.nth(4).click();
   const createForm=page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="products"] form');
   await expect(createForm).toBeVisible();
   await expect(createForm.locator('[name="name"]')).toBeVisible();
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(6).click();
+  const variantForm=page.locator(".taj-products-panel:not(.hidden) .taj-products-variant-form");
+  await variantForm.locator("select").nth(0).selectOption("test-product");
+  await variantForm.locator("select").nth(1).selectOption("special");
+  await variantForm.locator("select").nth(2).selectOption("moka");
+  await variantForm.locator("select").nth(3).selectOption("whole");
+  await variantForm.locator("input").fill("250g");
+  await page.locator(".taj-products-panel:not(.hidden) button").filter({hasText:"پیش‌نمایش تنوع"}).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .operational-preview")).toContainText("preview_only");
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(7).click();
+  await expect(page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
   await page.locator(".taj-products-back").click();
 
   await actions.nth(0).click();
