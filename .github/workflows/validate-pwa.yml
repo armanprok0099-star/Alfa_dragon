@@ -7,6 +7,7 @@ on:
       - "public/**"
       - "package.json"
       - "scripts/validate_pwa.py"
+      - "scripts/download_visual_assets.py"
       - ".github/workflows/validate-pwa.yml"
   pull_request:
     paths:
@@ -34,6 +35,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Bundle local photographic assets
+        run: python scripts/download_visual_assets.py
       - name: Check JavaScript syntax
         run: |
           node --check public/app.js
