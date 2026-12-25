@@ -2880,14 +2880,14 @@ function organizeModuleWorkspace(content,module,workflow) {
     for(const child of kids){
       const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head");
       const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
-      const isIntro=!keptIntro&&child.matches?.("p.muted,.workspace-intro,.module-description");
+      const isIntro=!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description");
       if(isKicker||isHeading||isIntro){
         header.push(child);
         if(isHeading||isKicker)keptHeading=true;
         if(isIntro)keptIntro=true;
       }else sections.push(child);
     }
-    if(!sections.length)return;
+    if(sections.length<2)return;
     const hub=make("section","workspace-internal-hub");
     const grid=make("div","workspace-action-grid");
     const stage=make("div","workspace-action-stage hidden");
@@ -2936,6 +2936,10 @@ function organizeModuleWorkspace(content,module,workflow) {
     grid.append(button);
     records.push({button,node,label});
     button.addEventListener("click",()=>{
+      const inner=node.querySelector(".workspace-internal-hub");
+      inner?.querySelector(".workspace-action-stage")?.replaceChildren();
+      inner?.querySelector(".workspace-action-stage")?.classList.add("hidden");
+      inner?.querySelector(".workspace-action-grid")?.classList.remove("hidden");
       grid.classList.add("hidden");
       stage.classList.remove("hidden");
       stage.replaceChildren(backButton,node);
@@ -2984,6 +2988,7 @@ async function openModule(module) {
   panel.dataset.moduleKey = module.module_key;
   panel.classList.remove("hidden");
   const content = $("module-content");
+  delete content.dataset.tajProductsHub;
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
   content.append(loading);
