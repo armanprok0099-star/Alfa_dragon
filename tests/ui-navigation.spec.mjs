@@ -502,6 +502,83 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await expect(dialog).not.toBeVisible();
 });
 
+test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.products"]').click();
+  const menu=page.locator(".taj-products-action-grid");
+  await expect(menu).toBeVisible({timeout:15000});
+  const actions=menu.locator(":scope > .taj-products-action-card");
+  await expect(actions).toHaveCount(8);
+  const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
+  for(let i=0;i<labels.length;i++){
+    await expect(actions.nth(i)).toContainText(labels[i]);
+    await actions.nth(i).click();
+    await expect(page.locator(".taj-products-active-view")).toBeVisible();
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".taj-products-panel:not(.hidden)")).toHaveCount(1);
+    await expect(page.locator("#module-panel")).toBeVisible();
+    await page.locator(".taj-products-back").click();
+    await expect(menu).toBeVisible();
+  }
+
+  await actions.nth(4).click();
+  const createForm=page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="products"] form');
+  await expect(createForm).toBeVisible();
+  await expect(createForm.locator('[name="name"]')).toBeVisible();
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(0).click();
+  const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
+  await expect(productCard).toBeVisible();
+  const pencil=productCard.locator('button[aria-label*="ویرایش"]');
+  const disable=productCard.locator('button[aria-label*="غیرفعال"]');
+  await expect(pencil).toBeVisible();
+  await expect(disable).toBeVisible();
+  await pencil.click();
+  const editForm=page.locator(".taj-products-active-view .operational-editor form");
+  await expect(editForm).toBeVisible();
+  await editForm.locator('[name="name"]').fill("قهوه ترکیبی ویرایش‌شده");
+  const confirm=editForm.locator('button[type="button"]');
+  await expect(confirm).toBeDisabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await editForm.locator('button[type="submit"]').click();
+  await expect(editForm.locator(".operational-preview")).toBeVisible();
+  await expect(confirm).toBeEnabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await confirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaWrites.length)).toBe(1);
+  let write=await page.evaluate(()=>window.__qaWrites[0]);
+  expect(write.table).toBe("products");
+  expect(write.operation).toBe("update");
+  expect(write.record.name).toBe("قهوه ترکیبی ویرایش‌شده");
+
+  await expect(page.locator(".taj-products-action-grid")).toBeVisible({timeout:15000});
+  await page.locator(".taj-products-action-card").filter({hasText:"کاتالوگ محصولات"}).click();
+  const refreshedCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
+  await expect(refreshedCard).toBeVisible();
+  await refreshedCard.locator('button[aria-label*="غیرفعال"]').click();
+  const disableForm=page.locator(".taj-products-active-view .operational-editor form");
+  await expect(disableForm).toBeVisible();
+  const activeCheckbox=disableForm.locator('input[name="is_active"]');
+  await expect(activeCheckbox).not.toBeChecked();
+  const visibleFields=await disableForm.locator(".form-field:visible").count();
+  expect(visibleFields).toBe(1);
+  const disableConfirm=disableForm.locator('button[type="button"]');
+  await disableForm.locator('button[type="submit"]').click();
+  await expect(disableForm.locator(".operational-preview")).toBeVisible();
+  await expect(disableConfirm).toBeEnabled();
+  await disableConfirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaWrites.length)).toBe(2);
+  write=await page.evaluate(()=>window.__qaWrites[1]);
+  expect(write.table).toBe("products");
+  expect(write.operation).toBe("update");
+  expect(write.record.is_active).toBe(false);
+  await expectNoHorizontalOverflow(page);
+});
+
 test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
   await installSupabaseMock(page, true, "taj_operator");
   await page.setViewportSize({ width: 390, height: 844 });
