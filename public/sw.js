@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v100-verified-photo-sources-20261225-7";
+const CACHE = "alfa-dragon-shell-v101-local-photo-assets-20261225-8";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-photo-bg-5",
+  "./quality-overrides.css?v=20261225-local-photo-6",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
@@ -42,7 +42,12 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-26",
+  "./assets/taj-cafe-photo.jpg",
+  "./assets/alfa-roastery-photo.jpg",
+  "./assets/growth-analytics-photo.jpg",
+  "./assets/smart-technology-photo.jpg",
+  "./assets/taj-product-coffee-beans.jpg",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-27",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
