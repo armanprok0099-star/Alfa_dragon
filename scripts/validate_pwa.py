@@ -77,6 +77,7 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
+assert "img-src 'self' https://images.unsplash.com data: blob:" in headers, "Verified module photographs are blocked by image CSP"
 assert "X-Frame-Options: DENY" in headers
 
 print("PWA static integrity checks passed.")
