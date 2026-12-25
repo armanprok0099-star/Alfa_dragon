@@ -2849,6 +2849,11 @@ function organizeModuleWorkspace(content,module,workflow) {
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
+    if(node.matches?.(".data-table-card")){
+      const tableLabels={cafes:"پرونده مشتریان",customer_contacts:"اطلاعات تماس مشتریان",customer_followups:"پیگیری مشتریان",visit_reports:"گزارش‌های بازدید",products:"کاتالوگ محصولات",product_price_versions:"نسخه‌های قیمت",invoices:"فاکتورها",invoice_items:"اقلام فاکتور",daily_missions:"مأموریت‌های روزانه",mission_stops:"توقف‌های مأموریت",alfa_accounts:"پرونده سازمان‌ها",alfa_opportunities:"فرصت‌های تجاری",alfa_requirements:"نیازمندی‌ها",alfa_evidence:"اسناد و شواهد",alfa_suppliers:"تأمین‌کنندگان",alfa_supplier_quotes:"استعلام‌های تأمین",alfa_proposals:"پیشنهادها",alfa_followups:"پیگیری‌ها",growth_goals:"اهداف رشد",growth_habits:"عادت‌ها",growth_learning_sessions:"جلسات یادگیری",operation_events:"رویدادهای عملیاتی"};
+      const label=tableLabels[node.dataset.tableName];
+      if(label)return label;
+    }
     const heading=node.querySelector?.("h1,h2,h3,h4,h5,h6,legend,.card-kicker,.card-title,.data-table-head b,.data-table-head h3,strong,b");
     return heading?.textContent?.trim()||node.getAttribute?.("aria-label")||fallback;
   };
@@ -2920,6 +2925,19 @@ function organizeModuleWorkspace(content,module,workflow) {
     node.dataset.workspaceSectionsReady="true";
   };
 
+  const relatedNav=make("nav","workspace-related-quick-links");
+  const relatedKeys=workflow.workflow?.specialized_flow?.related_modules||workflow.specialized_flow?.related_modules||[];
+  relatedKeys.forEach(key=>{
+    const target=state.modules.find(item=>item.module_key===key&&item.is_enabled);
+    if(!target||target.module_key===module.module_key)return;
+    const link=make("button","workspace-related-link","↗ "+(target.title||key));
+    link.type="button";
+    link.addEventListener("click",()=>{
+      const nested=state.modules.some(item=>item.parent_key===target.module_key&&item.is_enabled);
+      if(nested)renderModules(target);else openModule(target);
+    });
+    relatedNav.append(link);
+  });
   const grid=make("div","workspace-action-grid workspace-module-action-grid");
   const stage=make("div","workspace-action-stage hidden");
   const backButton=make("button","ghost workspace-inline-back","← بازگشت به همه بخش‌های این زیرماژول");
@@ -2955,6 +2973,7 @@ function organizeModuleWorkspace(content,module,workflow) {
   });
   content.replaceChildren();
   if(back)content.append(back);
+  if(relatedNav.childElementCount)content.append(relatedNav);
   content.append(grid,stage);
   content.dataset.workspaceModule=module.module_key;
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
