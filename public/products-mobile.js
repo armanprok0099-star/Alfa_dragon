@@ -3,6 +3,7 @@
   const root=document.getElementById("module-content");
   if(!root)return;
   const norm=s=>String(s??"").trim();
+  const jalaliDate=value=>{if(!value)return "تاریخ نامشخص";const raw=String(value);const date=new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?raw+"T12:00:00+03:30":raw);return Number.isNaN(date.getTime())?raw:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(date);};
   const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
   const add=(parent,tag,cls,txt)=>{const el=make(tag,cls,txt);parent.append(el);return el;};
   const rowsFrom=card=>{try{return JSON.parse(card?.dataset?.rows||"[]");}catch(_){return[];}};
@@ -177,7 +178,7 @@
       relevant.slice().sort((a,b)=>String(b.effective_from||"").localeCompare(String(a.effective_from||""))).forEach(p=>{
         const row=add(history,"article","taj-products-price-row");
         add(row,"b","",Number(p.price||0).toLocaleString("fa-IR")+" "+(p.currency||""));
-        add(row,"span","",(p.price_label||"قیمت")+" · "+(p.unit||"")+" · "+(p.effective_from||"تاریخ نامشخص"));
+        add(row,"span","",(p.price_label||"قیمت")+" · "+(p.unit||"")+" · "+jalaliDate(p.effective_from));
         if(p.is_current===true||/true|بله/i.test(String(p.is_current||"")))add(row,"em","","قیمت جاری");
       });
       add(history,"p","taj-products-safety","سوابق قیمت نگهداری می‌شوند؛ قیمت قبلی بازنویسی یا حذف نمی‌شود.");
