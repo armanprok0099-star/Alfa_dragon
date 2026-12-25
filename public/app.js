@@ -891,7 +891,7 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   return input;
 }
 
-function createCrmWorkspace(content, module, results) {
+function createCrmWorkspace(content, module, results, readiness = { ready: true, failures: [] }) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
   const invoices = tables.invoices || [];
@@ -906,7 +906,7 @@ function createCrmWorkspace(content, module, results) {
   const territories = tables.territories || [];
   const organizations = tables.organizations || [];
   const orgIds = [...new Set(cafes.map(c => c.organization_id).filter(Boolean))];
-  const orgId = orgIds[0] || organizations[0]?.id;
+  const orgId = orgIds[0] || organizations[0]?.id || allReports.find(r => r.organization_id)?.organization_id;
   if (!orgId) {
     content.append(make("section", "workflow-box", "سازمان قابل‌دسترسی در داده‌های احراز هویت‌شده پیدا نشد؛ CRM در حالت فقط‌خواندنی باقی ماند."));
     return;
@@ -924,6 +924,9 @@ function createCrmWorkspace(content, module, results) {
   section.append(meta);
   if(!historySchemaReady){
     section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
+  }
+  if (!readiness.ready) {
+    section.append(make("p","message","برخی منابع ضروری موقتاً در دسترس نیستند؛ تاریخچه و اطلاعات سالم همچنان قابل مشاهده‌اند، اما ثبت نهایی قفل است. منابع ناموفق: " + (readiness.failures || []).join("، ")));
   }
 
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
@@ -1450,10 +1453,12 @@ function createCrmWorkspace(content, module, results) {
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !historySchemaReady;
-    formMessage.textContent = historySchemaReady
-      ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
-      : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
+    confirm.disabled = !historySchemaReady || !readiness.ready;
+    formMessage.textContent = !readiness.ready
+      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
+      : historySchemaReady
+        ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
+        : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled) return;
@@ -3017,7 +3022,7 @@ async function openModule(module) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "taj.crm" && workflowReady) createCrmWorkspace(content, module, results);
+  else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "alfa.opportunities" && workflowReady) {
