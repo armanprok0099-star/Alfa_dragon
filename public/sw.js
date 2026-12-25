@@ -1,15 +1,15 @@
-const CACHE = "alfa-dragon-shell-v96-real-photo-20261225-3";
+const CACHE = "alfa-dragon-shell-v97-tested-assets-20261225-4";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
   "./quality-overrides.css?v=20261225-photo-bg-2",
   "./index.html",
-  "./styles.css?v=alfa-dragon-quality-20261225-1",
+  "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-24",
+  "./app.js?v=alfa-dragon-workspace-20261225-25",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -42,7 +42,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-24",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-25",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
