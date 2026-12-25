@@ -151,15 +151,20 @@ async function findWorkspaceElement(page, selector) {
   const menu=page.locator("#module-content > .workspace-module-action-grid");
   const cards=menu.locator(":scope > .workspace-action-card");
   const count=await cards.count();
+  if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card"))console.log("WORKSPACE_DEBUG_TOP",selector,await cards.allTextContents());
   for(let i=0;i<count;i++){
     await cards.nth(i).click();
     const stage=page.locator("#module-content > .workspace-action-stage");
+    if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card")){
+      console.log("WORKSPACE_DEBUG_STAGE",i,await stage.locator(":scope > *").evaluateAll(els=>els.map(el=>({className:el.className,table:el.dataset.entryTable,forms:el.querySelectorAll("form.operational-form").length,cards:el.querySelectorAll(".alfa-account-card").length}))));
+    }
     const target=stage.locator(selector).first();
     if(await target.count() && await target.isVisible())return target;
     const hub=stage.locator(".workspace-internal-hub").first();
     if(await hub.count()){
       const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
       const innerCount=await innerCards.count();
+      if(selector.includes("alfa_accounts")||selector.includes("alfa-account-card"))console.log("WORKSPACE_DEBUG_INNER",i,await innerCards.allTextContents());
       for(let j=0;j<innerCount;j++){
         await innerCards.nth(j).click();
         const nestedTarget=hub.locator(selector).first();
