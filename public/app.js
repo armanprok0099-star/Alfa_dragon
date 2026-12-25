@@ -2864,6 +2864,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.matches?.(".domain-cockpit-visuals"))return "نمایش تحلیلی";
     if(node.matches?.(".domain-cockpit-pdf"))return "گزارش‌ها و خروجی PDF";
     if(node.matches?.(".alfa-account-controls"))return "جست‌وجو و فیلتر سازمان‌ها";
+    if(node.matches?.(".alfa-account-grid"))return "کارت‌های پرونده سازمان‌ها";
     if(node.matches?.(".data-table-card")){
       const tableLabels={cafes:"پرونده مشتریان",customer_contacts:"اطلاعات تماس مشتریان",customer_followups:"پیگیری مشتریان",visit_reports:"گزارش‌های بازدید",products:"کاتالوگ محصولات",product_price_versions:"نسخه‌های قیمت",invoices:"فاکتورها",invoice_items:"اقلام فاکتور",daily_missions:"مأموریت‌های روزانه",mission_stops:"توقف‌های مأموریت",alfa_accounts:"پرونده سازمان‌ها",alfa_opportunities:"فرصت‌های تجاری",alfa_requirements:"نیازمندی‌ها",alfa_evidence:"اسناد و شواهد",alfa_suppliers:"تأمین‌کنندگان",alfa_supplier_quotes:"استعلام‌های تأمین",alfa_proposals:"پیشنهادها",alfa_followups:"پیگیری‌ها",growth_goals:"اهداف رشد",growth_habits:"عادت‌ها",growth_learning_sessions:"جلسات یادگیری",operation_events:"رویدادهای عملیاتی"};
       const label=tableLabels[node.dataset.tableName];
@@ -2898,7 +2899,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     const header=[],sections=[];
     let keptHeading=false,keptIntro=false;
     for(const child of kids){
-      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head");
+      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head,.alfa-accounts-head");
       const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
       const isIntro=!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description");
       if(isKicker||isHeading||isIntro){
@@ -3044,7 +3045,9 @@ async function openModule(module) {
   $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • قرارداد " + contractVersion + " • سیاست: " + policyLabel;
   renderSpecializedFlow(content, module, workflow);
 
-  const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
+  const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
+  const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
+  if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
     loading.remove();
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
@@ -3099,7 +3102,7 @@ async function openModule(module) {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};createOperationalWorkspace(content,module,scoped,results);}
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key === "alfa.accounts" && workflowReady) {
     renderAlfaAccountsWorkspace(content,module,workflow,results);
@@ -3108,7 +3111,7 @@ async function openModule(module) {
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
       createOperationalWorkspace(content,module,scoped,results);
     }
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key) && workflowReady) {
     renderAlfaAdditionalWorkspace(content,module,results);
@@ -3117,7 +3120,7 @@ async function openModule(module) {
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
       createOperationalWorkspace(content,module,scoped,results);
     }
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (workflow.write_policy === "confirm" && workflowReady) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
