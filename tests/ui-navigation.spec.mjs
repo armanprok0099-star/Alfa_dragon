@@ -354,18 +354,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
 
-  const operations = page.locator("details.workspace-category-operations");
-  await expect(operations).toBeVisible();
-  await operations.locator(":scope > summary").click();
-  const forms = operations.locator(".operational-form");
-  await expect(forms).toHaveCount(2);
-
-  const form = forms.first();
-  await form.evaluate(el => {
-    for (let node = el.parentElement; node; node = node.parentElement) {
-      if (node instanceof HTMLDetailsElement) node.open = true;
-    }
-  });
+  const form=await findWorkspaceElement(page,".operational-form");
   await expect(form).toBeVisible();
   const field = form.locator(".form-field").first();
   const control = field.locator("input,select,textarea").first();
@@ -404,11 +393,8 @@ test("operational writes require preview and explicit final confirmation", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  const workspace = page.locator('.operational-workspace[data-entry-table="alfa_accounts"]');
-  await revealAncestors(workspace);
-  const form = workspace.locator("form.operational-form");
+  const workspace=await findWorkspaceElement(page,'.operational-workspace[data-entry-table="alfa_accounts"]');
+  const form=workspace.locator("form.operational-form");
   await expect(form).toBeVisible();
   await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
   await form.locator('[name="account_type"]').selectOption("company");
@@ -432,7 +418,7 @@ test("operational writes require preview and explicit final confirmation", async
   expect(write.table).toBe("alfa_accounts");
   expect(write.operation).toBe("insert");
   expect(write.confirm_final_write).toBe(true);
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 });
 
 test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
@@ -442,12 +428,11 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  const crmWorkspace = page.locator("#module-content .crm-workspace");
-  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
-  await revealAncestors(crmWorkspace);
-  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
-  await revealAncestors(historyToggle);
+  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
+  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
+  await expect(historyToggle).toBeVisible();
   await historyToggle.click();
   const history = crmWorkspace.locator(".crm-history-body");
   const month = history.locator('[name="history_filter_date"]');
@@ -497,13 +482,11 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
-  const crmWorkspace = page.locator("#module-content .crm-workspace");
-  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
-  await revealAncestors(crmWorkspace);
-  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
-  await revealAncestors(historyToggle);
+  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
+  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
   const exports = crmWorkspace.locator(".crm-pdf-exports");
@@ -562,14 +545,7 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
   await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
-  await expect(crmLink).toBeAttached();
-  await crmLink.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const crmLink=page.locator("#module-content .workspace-related-link").filter({hasText:"مشتریان و CRM"}).first();
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
@@ -585,14 +561,7 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(page.locator("#app-view")).toBeVisible();
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  const card = page.locator('.alfa-account-card[data-account-id="test-account"]');
-  await card.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const card=await findWorkspaceElement(page,'.alfa-account-card[data-account-id="test-account"]');
   await expect(card).toBeVisible();
   await card.click();
   let dialog = page.locator(".alfa-profile-dialog");
@@ -609,12 +578,7 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
   await expect(dialog).toHaveCount(0);
 
-  const search = page.locator(".alfa-account-controls input[type='search']");
-  await search.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const search=page.locator(".alfa-account-controls input[type='search']");
   await expect(search).toBeVisible();
   await search.fill("موجود نیست");
   await expect(page.locator(".alfa-account-card")).toHaveCount(0);
