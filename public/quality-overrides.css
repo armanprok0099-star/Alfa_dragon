@@ -103,7 +103,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .taj-products-tabs button{color:#315563!important}
 .taj-products-tabs button.is-active{background:linear-gradient(120deg,#8fe3e9,#d4e5f4)!important;color:#12333f!important}
 .taj-products-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;align-items:stretch!important;gap:14px!important}
-.taj-products-card{min-width:0;min-height:430px;aspect-ratio:3/5;display:grid;grid-template-rows:1fr auto;gap:0;padding:0!important;overflow:hidden;text-align:center!important;border:1px solid rgba(91,157,177,.34)!important;border-radius:18px!important;background:linear-gradient(160deg,#fff,#eaf4f7)!important;color:#183542!important;box-shadow:0 10px 26px rgba(37,76,91,.1)!important}
+.taj-products-card{position:relative;display:block;min-width:0;min-height:430px;aspect-ratio:3/5;gap:0;padding:0!important;overflow:hidden;text-align:center!important;border:1px solid rgba(91,157,177,.34)!important;border-radius:18px!important;background:linear-gradient(160deg,#fff,#eaf4f7)!important;color:#183542!important;box-shadow:0 10px 26px rgba(37,76,91,.1)!important}
 .taj-products-card-open{width:100%;height:100%;min-height:0;display:grid!important;grid-template-rows:auto minmax(145px,1fr) auto auto;align-content:stretch;justify-items:stretch;gap:10px;padding:14px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#183542!important;text-align:center!important}
 .taj-products-card-name{display:block;width:100%;text-align:center!important;font-size:15px!important;font-weight:850!important;line-height:1.55!important;color:#173846!important;overflow-wrap:anywhere}
 .taj-products-card-image{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1/1;min-height:145px;max-height:210px;overflow:hidden;border-radius:13px;border:1px solid rgba(91,157,177,.26);background:radial-gradient(circle at 50% 35%,#fff 0%,#e6f4f6 70%,#dcebef 100%)}
@@ -114,7 +114,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .taj-products-card-spec-line small{color:#627986!important;font-size:10px!important}
 .taj-products-card-spec-line b{color:#183542!important;font-size:11px!important;text-align:right;overflow-wrap:anywhere}
 .taj-products-card-price{display:block;width:100%;margin-top:auto;padding:10px 4px 2px;text-align:center!important;font-size:15px!important;font-weight:900!important;color:#a86f32!important;border-top:1px solid rgba(201,135,78,.24)}
-.taj-products-card-actions{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border-top:1px solid rgba(91,157,177,.18);background:rgba(240,248,250,.9)}
+.taj-products-card-actions{position:absolute;top:58px;inset-inline-start:15px;z-index:4;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px;border:0;background:transparent!important}
 .taj-products-card-actions .taj-products-icon-button{min-width:40px;min-height:38px}
 .taj-products-source-table{display:none!important}
 .taj-products-detail-title{background:#f1f8fa!important;color:#183542!important}
@@ -122,5 +122,5 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .taj-products-fact,.taj-products-price-history{background:#fff!important;color:#183542!important;border-color:rgba(91,157,177,.26)!important}
 .taj-products-fact span,.taj-products-price-row span{color:#627986!important}
 .taj-products-fact b,.taj-products-price-row b{color:#183542!important}
-@media(max-width:520px){.taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.taj-products-card{min-height:400px;aspect-ratio:3/5}.taj-products-card-open{padding:10px!important;gap:8px}.taj-products-card-name{font-size:13px!important}.taj-products-card-image{min-height:120px;max-height:155px}.taj-products-card-spec-line small{font-size:9px!important}.taj-products-card-spec-line b{font-size:10px!important}.taj-products-card-price{font-size:13px!important}}
+@media(max-width:520px){.taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.taj-products-card{min-height:400px;aspect-ratio:3/5}.taj-products-card-actions{top:50px;inset-inline-start:9px}.taj-products-card-open{padding:10px!important;gap:8px}.taj-products-card-name{font-size:13px!important}.taj-products-card-image{min-height:120px;max-height:155px}.taj-products-card-spec-line small{font-size:9px!important}.taj-products-card-spec-line b{font-size:10px!important}.taj-products-card-price{font-size:13px!important}}
 @media(max-width:360px){.taj-products-grid{grid-template-columns:minmax(0,1fr)!important}.taj-products-card{min-height:430px}}
