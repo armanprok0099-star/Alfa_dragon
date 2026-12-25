@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v103-local-photo-assets-20261225-10";
+const CACHE = "alfa-dragon-shell-v104-crm-title-20261225-11";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -9,7 +9,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-25",
+  "./app.js?v=alfa-dragon-workspace-20261225-26",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
