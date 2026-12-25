@@ -243,6 +243,17 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
+  const photoSources = [
+    "https://images.unsplash.com/photo-1752757257738-9a4f136b3f87?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1741994042737-ff46b01b8d51?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1783115259399-3a5a3e0e4592?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1775519520494-d12d91797a01?auto=format&fit=crop&w=1200&q=80"
+  ];
+  for (const source of photoSources) {
+    const response = await page.request.get(source);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("image/");
+  }
   const rootImages = page.locator(".dashboard-root-card .orbit-photo");
   await expect(rootImages).toHaveCount(4);
   const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
