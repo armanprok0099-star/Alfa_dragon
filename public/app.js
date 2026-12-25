@@ -2941,6 +2941,12 @@ function organizeModuleWorkspace(content,module,workflow) {
     hub.append(grid,stage);
     node.replaceChildren(...header,hub);
     node.dataset.workspaceSectionsReady="true";
+    // Continue organizing nested workspaces so every operational section is reachable
+    // without exposing unrelated sections or stacking long forms below the menu.
+    const nestedWorkspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,.read-summary,[data-entry-table]";
+    sections.forEach(child=>{
+      if(child.matches?.(nestedWorkspaceSelector))buildInternalHub(child,"operations");
+    });
   };
 
   const relatedNav=make("nav","workspace-related-quick-links");
