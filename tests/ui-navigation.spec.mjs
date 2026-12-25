@@ -781,3 +781,22 @@ test("luminous image treatment keeps card labels crisp and backgrounds subdued",
   expect(Number(treatment.titleOpacity)).toBe(1);
   await expectNoHorizontalOverflow(page);
 });
+
+
+test("all dashboard controls provide press feedback and a shared optional click sound", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const soundToggle = page.locator(".ui-sound-toggle");
+  await expect(soundToggle).toBeVisible();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+  const rootCard = page.locator('.dashboard-root-card[data-module-key="taj"]');
+  await rootCard.dispatchEvent("pointerdown", { pointerType: "touch", button: 0 });
+  await expect(rootCard).toHaveClass(/ui-press-feedback/);
+  await soundToggle.click();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(soundToggle).toContainText("صدا خاموش");
+  await soundToggle.click();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+  await expectNoHorizontalOverflow(page);
+});
