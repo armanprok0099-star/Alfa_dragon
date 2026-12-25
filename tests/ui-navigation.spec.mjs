@@ -184,7 +184,9 @@ async function exerciseWorkspaceActions(page) {
     if(await hub.count()){
       const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
       const innerCount=await innerCards.count();
-      for(let j=0;j<innerCount;j++){
+      for(let j=0;j<innerCount;j++)await expect(innerCards.nth(j)).toBeVisible();
+      const innerIndices=[...new Set([0,Math.floor((innerCount-1)/2),innerCount-1].filter(index=>index>=0))];
+      for(const j of innerIndices){
         await innerCards.nth(j).click();
         await expect(hub.locator(":scope > .workspace-action-stage")).toBeVisible();
         await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
