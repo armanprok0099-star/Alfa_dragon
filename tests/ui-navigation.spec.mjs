@@ -209,7 +209,7 @@ test("signed-out desktop login preserves RTL and contained controls", async ({ p
   await expectNoHorizontalOverflow(page);
 });
 
-test("authenticated TAJ navigation opens accordion workflow and returns one level", async ({ page }) => {
+test("authenticated TAJ navigation opens in-place action cards and returns one level", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
@@ -224,21 +224,15 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
-  const guide = page.locator("details.workspace-category-guide");
-  await expect(guide).toBeVisible();
-  await guide.locator(":scope > summary").click();
-  const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
-  await flowPanel.locator(":scope > summary").click();
-  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
-    has: page.locator(".workflow-stage-navigator")
-  });
-  await expect(stageSection).toHaveCount(1);
-  await stageSection.locator(":scope > summary").click();
+  const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+  await openInnerAction(guideStage,"مسیر عملیاتی این زیرماژول");
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-  const stages = page.locator(".workflow-stage-chip");
+  const stages=page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
   await stages.nth(1).click();
   await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
+  await closeInnerAction(guideStage);
+  await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
   await expect(page.locator("#module-panel")).toBeHidden();
@@ -315,58 +309,32 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         expect(appearance.cardColor).toBe("rgb(32, 49, 59)");
         expect(appearance.cardBackground).toContain("0.99");
       }
-      const childWorkflow = workflows.find(item => item.module_key === child.module_key);
-      if (childWorkflow.source_tables.length) {
-        await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-      } else {
-        await expect(page.locator("#module-content .empty-state")).toBeVisible();
-      }
       await expect(page.locator("#module-content .loading")).toHaveCount(0);
-
-      const guide = page.locator("details.workspace-category-guide");
-      await expect(guide).toBeVisible();
-      await guide.locator(":scope > summary").click();
-      const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
-      await flowPanel.locator(":scope > summary").click();
-      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
-        has: page.locator(".workflow-stage-navigator")
+      const menu=page.locator("#module-content > .workspace-module-action-grid");
+      await expect(menu).toBeVisible();
+      const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+      const flowCard=guideStage.locator(".specialized-flow");
+      await expect(flowCard).toBeVisible();
+      const appearance=await page.locator("#module-panel").evaluate(el=>{
+        const card=el.querySelector(".specialized-flow");
+        return {panelColor:getComputedStyle(el).color,panelBackground:getComputedStyle(el).backgroundImage,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
-      await expect(stageSection).toHaveCount(1);
-      await stageSection.locator(":scope > summary").click();
+      expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
+      expect(appearance.panelBackground).toContain("url(");
+      expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
+      if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
+      await openInnerAction(guideStage,"مسیر عملیاتی این زیرماژول");
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-      const stages = page.locator(".workflow-stage-chip");
-      const workflowRecord = workflows.find(item => item.module_key === child.module_key);
-      const workflow = workflowRecord.workflow;
-      const expectedStages = workflow.stages.length > 1
-        ? workflow.stages
-        : (workflow.specialized_flow.execution_sequence || []).map(label => ({ label }));
-      await expect(stages).toHaveCount(expectedStages.length || workflow.stages.length);
+      const stages=page.locator(".workflow-stage-chip");
+      const workflowRecord=workflows.find(item=>item.module_key===child.module_key);
+      const workflow=workflowRecord.workflow;
+      const expectedStages=workflow.stages.length>1?workflow.stages:(workflow.specialized_flow.execution_sequence||[]).map(label=>({label}));
+      await expect(stages).toHaveCount(expectedStages.length||workflow.stages.length);
       await stages.last().click();
-      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
-
-      await stageSection.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
-      await stageSection.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-      await guide.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
-      await guide.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-
-      // Exercise every category and recursively open/close every visible nested panel.
-      const categories = page.locator("#module-content details.workspace-category");
-      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
-        const category = categories.nth(categoryIndex);
-        const summary = category.locator(":scope > summary");
-        if (await category.evaluate(el => el.open)) await summary.click();
-        await summary.click();
-        await expect(category).toHaveAttribute("open", "");
-        const body = category.locator(":scope > .workspace-category-body");
-        await expect(body).toBeVisible();
-        await exerciseWorkspacePanels(body);
-        await summary.click();
-        await expect(category).not.toHaveAttribute("open", "");
-      }
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1)||workflow.stages.at(-1)).label);
+      await closeInnerAction(guideStage);
+      await closeTopLevelAction(page);
+      await exerciseWorkspaceActions(page);
       await expectNoHorizontalOverflow(page);
       await page.locator(".orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
