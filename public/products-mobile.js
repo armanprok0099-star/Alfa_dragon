@@ -126,13 +126,11 @@
         const imageValue=p.image_url||p.product_image_url||p.photo_url||p.image_path||p.image_uri||p.image||p.photo||"";
         const image=add(imageFrame,"img","taj-products-card-photo");
         image.loading="lazy";image.alt="تصویر "+(p.name||"محصول");
-        const xmlText=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[ch]));
-        const palette=(String(p.group_code||"coffee")+String(p.origin_country||"")).split("").reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,17)%4;
-        const palettes=[["#1f4b43","#b5d8c6","#f1dfbf"],["#29486b","#a9c8dc","#f2e6cf"],["#64402c","#d6ae7a","#f7e9d4"],["#55466f","#c4b5df","#f1e7f7"]];
-        const [bagA,bagB,ink]=palettes[palette];
-        const label=xmlText((p.name||"TAJ COFFEE").slice(0,30));
-        const generatedArt='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="'+bagB+'"/></linearGradient><linearGradient id="bag" x2="1" y2="1"><stop stop-color="'+bagB+'"/><stop offset="1" stop-color="'+bagA+'"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#213b39" flood-opacity=".2"/></filter></defs><rect width="360" height="360" rx="28" fill="url(#bg)"/><circle cx="285" cy="68" r="44" fill="#fff" opacity=".42"/><circle cx="72" cy="290" r="55" fill="#fff" opacity=".3"/><g filter="url(#shadow)"><path d="M111 72h138l-9 225H120z" fill="url(#bag)" stroke="'+bagA+'" stroke-width="5"/><path d="M111 72q69 22 138 0l-4 34H115z" fill="'+bagA+'"/><path d="M128 130h104v111H128z" rx="8" fill="#fff" opacity=".88"/><circle cx="180" cy="171" r="25" fill="'+bagA+'"/><path d="M180 148c-18 17-17 35 0 47 17-12 18-30 0-47z" fill="'+ink+'"/><path d="M180 152v38" stroke="#fff" stroke-width="3" opacity=".75"/><text x="180" y="215" font-family="Tahoma,sans-serif" font-size="12" font-weight="700" fill="'+bagA+'" text-anchor="middle">'+label+'</text><path d="M139 263h82" stroke="'+ink+'" stroke-width="3" stroke-linecap="round" opacity=".55"/></g><text x="180" y="333" font-family="Georgia,serif" font-size="14" letter-spacing="3" fill="'+bagA+'" text-anchor="middle">TAJ • COFFEE</text></svg>';
-        const generatedSrc="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(generatedArt);
+        const fallbackPhoto="https://images.unsplash.com/photo-1741994043103-0040f7441855?auto=format&fit=crop&w=1000&q=80";
+        if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
+          image.src=imageValue;
+          image.addEventListener("error",()=>{image.src=fallbackPhoto;image.classList.add("is-generated-art");},{once:true});
+        }else{image.src=fallbackPhoto;image.classList.add("is-generated-art");}
         if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
           image.src=imageValue;
           image.addEventListener("error",()=>{image.src=generatedSrc;image.classList.add("is-generated-art");},{once:true});
