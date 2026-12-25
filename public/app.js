@@ -2906,6 +2906,13 @@ function organizeModuleWorkspace(content,module,workflow) {
   };
   const buildInternalHub=(node,kind)=>{
     if(node.dataset.workspaceSectionsReady==="true")return;
+    // CRM is intentionally kept as one visible work surface: its two primary
+    // actions (history and new report) must never be buried behind nested cards.
+    if(node.matches?.(".crm-workspace")){
+      node.dataset.workspaceSectionsReady="true";
+      node.dataset.workspaceNavigation="crm-direct-access";
+      return;
+    }
     const kids=Array.from(node.children);
     if(kids.length<2)return;
     const header=[],sections=[];
