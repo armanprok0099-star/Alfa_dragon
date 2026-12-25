@@ -407,6 +407,7 @@ test("operational writes require preview and explicit final confirmation", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+  console.log("ALFA_WORKSPACE_STATE",await page.locator("#module-content .alfa-accounts-workspace").count(),await page.locator("#module-content .alfa-accounts-workspace").first().getAttribute("data-account-count"),await page.locator("#module-content .operational-workspace[data-entry-table='alfa_accounts']").count(),await page.locator("#module-content .operational-workspace[data-entry-table='alfa_accounts']").first().getAttribute("data-form-state"));
   const form=await findWorkspaceElement(page,'.operational-workspace[data-entry-table="alfa_accounts"] form.operational-form');
   await expect(form).toBeVisible();
   await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
