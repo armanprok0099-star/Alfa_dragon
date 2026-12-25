@@ -8,11 +8,13 @@ on:
       - feature/in-place-submodule-workspaces-20261222
     paths:
       - "supabase/migrations/**"
+      - "supabase/config.toml"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/config.toml"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
