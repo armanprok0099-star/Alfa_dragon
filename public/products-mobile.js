@@ -20,6 +20,8 @@
     const products=rowsFrom(productTable);
     const prices=rowsFrom(priceTable);
     const shell=make("section","taj-products-shell taj-products-hub");
+    const moduleBack=root.querySelector(":scope > .orbit-back");
+    if(moduleBack)shell.append(moduleBack);
     const hero=add(shell,"header","taj-products-top");
     const heroText=add(hero,"div","taj-products-brand");
     add(heroText,"span","taj-products-kicker","TAJ  /  PRODUCT INTELLIGENCE");
@@ -31,6 +33,8 @@
     [[products.length,"محصول ثبت‌شده"],[prices.length,"نسخه قیمت"],[currentPrices,"قیمت جاری"]].forEach(([v,l])=>{
       const card=add(metrics,"article","taj-products-metric");add(card,"strong","",String(v));add(card,"span","",l);
     });
+    const relatedBlock=root.querySelector(".specialized-flow-related");
+    if(relatedBlock){relatedBlock.classList.add("taj-products-related");shell.append(relatedBlock);}
     const menu=add(shell,"div","taj-products-action-grid");
     const view=add(shell,"section","taj-products-active-view hidden");
     const back=add(view,"button","ghost taj-products-back","← بازگشت به همه بخش‌های محصولات");
@@ -214,6 +218,11 @@
     // The top-level cards are the only default view. No form is left underneath the menu.
     panels.forEach(p=>p.classList.add("hidden"));
     menu.classList.remove("hidden");
+    for(const node of [...root.children]){
+      if(node===shell||node===productTable)continue;
+      node.classList.add("taj-products-auxiliary-hidden");
+    }
+    root.dataset.workspaceNavigation="single-surface-v2";
     root.prepend(shell);
   };
   const observer=new MutationObserver(enhance);
