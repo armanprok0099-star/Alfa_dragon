@@ -345,6 +345,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm.locator(".crm-history-panel")).toBeVisible();
         await expect(crm.locator(".crm-new-report-panel")).toBeVisible();
         await expect(crm.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
+        expect(await crm.locator(".crm-row-body:not(.hidden) .crm-field").count()).toBeGreaterThan(5);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
         await closeTopLevelAction(page);
         await expectNoHorizontalOverflow(page);
