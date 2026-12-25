@@ -3035,6 +3035,8 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
 }
 
 async function openModule(module) {
+  const crmDebug=module.module_key==="taj.crm"&&["127.0.0.1","localhost"].includes(location.hostname);
+  const crmLog=(phase,data={})=>{if(crmDebug)console.log("CRM_RENDER_DEBUG",phase,data);};
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
@@ -3072,6 +3074,7 @@ async function openModule(module) {
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
+  crmLog("workflow",{workflowKey:workflow.module_key,sourceTables});
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
@@ -3093,8 +3096,10 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if (requestId !== state.requestId) return;
+  crmLog("read-results",{requestId,currentRequestId:state.requestId,tables:results.map(x=>({table:x.table,rows:x.result.rows?.length||0,error:x.result.error||null})),cafeRows:results.find(x=>x.table==="cafes")?.result.rows||[],organizationRows:results.find(x=>x.table==="organizations")?.result.rows||[]});
+  if (requestId !== state.requestId) { crmLog("stale-request"); return; }
   content.replaceChildren(backButton);
+  crmLog("content-reset",{children:[...content.children].map(x=>x.className)});
   renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
   const okCount = results.filter(x => !x.result.error).length;
@@ -3108,6 +3113,7 @@ async function openModule(module) {
   );
   content.append(summary);
   renderOperationalCockpit(content,module,workflow,results);
+  crmLog("after-cockpit",{children:[...content.children].map(x=>x.className)});
   const requiredTables = workflow.workflow?.specialized_flow?.required_source_tables || [];
   const requiredFailures = requiredTables.filter(table => !results.some(item => item.table === table && !item.result.error));
   const workflowReady = requiredTables.length ? requiredFailures.length === 0 : workflowErrors.length === 0;
@@ -3122,7 +3128,11 @@ async function openModule(module) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
+  else if (module.module_key === "taj.crm") {
+    crmLog("before-crm-workspace",{workflowReady,requiredFailures});
+    createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
+    crmLog("after-crm-workspace",{children:[...content.children].map(x=>x.className),crmCount:content.querySelectorAll(".crm-workspace").length});
+  }
   else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "alfa.opportunities" && workflowReady) {
@@ -3160,7 +3170,9 @@ async function openModule(module) {
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
+  crmLog("before-organize",{children:[...content.children].map(x=>x.className)});
   organizeModuleWorkspace(content,module,workflow);
+  crmLog("after-organize",{children:[...content.children].map(x=>x.className),gridCount:content.querySelectorAll(".workspace-module-action-grid").length});
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
