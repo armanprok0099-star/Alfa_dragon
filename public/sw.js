@@ -6,7 +6,7 @@ const VERSIONED_SHELL = [
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-20",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-20",
   "./design-system.css?v=alfa-dragon-workspace-20261225-20",
-  "./professional-layout.css?v=alfa-dragon-executive-20261225-4",
+  "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
   "./app.js?v=alfa-dragon-workspace-20261225-20",
   "./assets/taj.svg",
   "./assets/alfa.svg",
