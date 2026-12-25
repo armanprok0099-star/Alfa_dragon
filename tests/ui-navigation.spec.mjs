@@ -529,6 +529,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
 
   await actions.nth(3).click();
   await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toHaveCount(1);
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toContainText("۱۴۰۵");
   await page.locator(".taj-products-back").click();
 
   await actions.nth(5).click();
