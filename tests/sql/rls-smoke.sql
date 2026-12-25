@@ -1,0 +1,190 @@
+-- Local-only RLS and controlled CRM write smoke test.
+-- Synthetic auth/org/CRM rows are created in the isolated CI database and rolled back.
+
+BEGIN;
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+) VALUES
+  ('00000000-0000-0000-0000-000000000101','authenticated','authenticated','qa-owner@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
+  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
+
+INSERT INTO public.organizations (id,name,slug,status)
+VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
+
+INSERT INTO public.organization_members (organization_id,user_id,role,status)
+VALUES
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','owner','active'),
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active');
+
+INSERT INTO public.growth_learning_missions (
+  id, organization_id, user_id, title, skill, current_level,
+  expected_result, starts_on, duration_days, status, created_by, updated_by
+) VALUES
+  ('00000000-0000-0000-0000-000000000301',
+   '00000000-0000-0000-0000-000000000201',
+   '00000000-0000-0000-0000-000000000101',
+   'Synthetic owner mission','qa-isolation','beginner',
+   'Owner-only Growth mission record',CURRENT_DATE,7,'active',
+   '00000000-0000-0000-0000-000000000101',
+   '00000000-0000-0000-0000-000000000101'),
+  ('00000000-0000-0000-0000-000000000302',
+   '00000000-0000-0000-0000-000000000201',
+   '00000000-0000-0000-0000-000000000102',
+   'Synthetic TAJ mission','qa-isolation','beginner',
+   'Must be hidden from TAJ operator',CURRENT_DATE,7,'active',
+   '00000000-0000-0000-0000-000000000102',
+   '00000000-0000-0000-0000-000000000102');
+
+INSERT INTO public.growth_learning_mission_steps (
+  id, mission_id, organization_id, user_id, step_order, title, acceptance_criteria
+) VALUES
+  ('00000000-0000-0000-0000-000000000401',
+   '00000000-0000-0000-0000-000000000301',
+   '00000000-0000-0000-0000-000000000201',
+   '00000000-0000-0000-0000-000000000101',
+   1,'Synthetic owner step','Owner-only acceptance criteria'),
+  ('00000000-0000-0000-0000-000000000402',
+   '00000000-0000-0000-0000-000000000302',
+   '00000000-0000-0000-0000-000000000201',
+   '00000000-0000-0000-0000-000000000102',
+   1,'Synthetic TAJ step','Must be hidden from TAJ operator');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
+SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
+       current_setting('request.jwt.claim.sub',true) AS qa_claim_sub,
+       current_setting('request.jwt.claims',true) AS qa_claims;
+
+DO $owner_check$
+DECLARE mission_count integer; step_count integer; progress_count integer;
+BEGIN
+  SELECT count(*) INTO mission_count FROM public.growth_learning_missions WHERE id='00000000-0000-0000-0000-000000000301';
+  SELECT count(*) INTO step_count FROM public.growth_learning_mission_steps WHERE id='00000000-0000-0000-0000-000000000401';
+  SELECT count(*) INTO progress_count FROM public.growth_learning_mission_progress WHERE id='00000000-0000-0000-0000-000000000301';
+  IF mission_count <> 1 OR step_count <> 1 OR progress_count <> 1 THEN
+    RAISE EXCEPTION 'Owner RLS test failed: missions %, steps %, progress %', mission_count, step_count, progress_count;
+  END IF;
+END;
+$owner_check$;
+
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000102',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000102","role":"authenticated","app_metadata":{"dashboard_role":"taj_operator"}}',true);
+
+DO $taj_check$
+DECLARE
+  mission_count integer;
+  step_count integer;
+  progress_count integer;
+  growth_insert_denied boolean := false;
+  direct_cafe_write_denied boolean := false;
+  rpc_result jsonb;
+  report_count integer;
+BEGIN
+  SELECT count(*) INTO mission_count FROM public.growth_learning_missions;
+  SELECT count(*) INTO step_count FROM public.growth_learning_mission_steps;
+  SELECT count(*) INTO progress_count FROM public.growth_learning_mission_progress;
+  IF mission_count <> 0 OR step_count <> 0 OR progress_count <> 0 THEN
+    RAISE EXCEPTION 'TAJ operator can read Growth data: missions %, steps %, progress %', mission_count, step_count, progress_count;
+  END IF;
+
+  IF private.can_write_org('00000000-0000-0000-0000-000000000201') THEN
+    RAISE EXCEPTION 'TAJ operator unexpectedly has generic organization write access';
+  END IF;
+  IF private.can_manage_org('00000000-0000-0000-0000-000000000201') THEN
+    RAISE EXCEPTION 'TAJ operator unexpectedly has organization management access';
+  END IF;
+  IF private.can_write_taj_crm_org('00000000-0000-0000-0000-000000000201') THEN
+    RAISE EXCEPTION 'TAJ operator has CRM write access without the controlled RPC context';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.growth_learning_missions (
+      organization_id,user_id,title,skill,current_level,expected_result,
+      starts_on,duration_days,status,created_by,updated_by
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000201',
+      '00000000-0000-0000-0000-000000000102',
+      'Forbidden synthetic mission','qa-isolation','beginner','must be denied',
+      CURRENT_DATE,7,'active',
+      '00000000-0000-0000-0000-000000000102',
+      '00000000-0000-0000-0000-000000000102'
+    );
+    RAISE EXCEPTION 'TAJ operator unexpectedly inserted a Growth mission';
+  EXCEPTION WHEN insufficient_privilege THEN
+    growth_insert_denied := true;
+  END;
+  IF NOT growth_insert_denied THEN
+    RAISE EXCEPTION 'TAJ operator Growth write was not denied';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.cafes(name,organization_id)
+    VALUES ('Forbidden direct CRM write','00000000-0000-0000-0000-000000000201');
+    RAISE EXCEPTION 'TAJ operator unexpectedly inserted a cafe directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    direct_cafe_write_denied := true;
+  END;
+  IF NOT direct_cafe_write_denied THEN
+    RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
+  END IF;
+
+  rpc_result := public.alfa_dragon_commit_crm_visit(
+    p_organization_id => '00000000-0000-0000-0000-000000000201',
+    p_operation_id => '00000000-0000-0000-0000-000000000501',
+    p_territory_id => NULL,
+    p_territory => '{"name":"CI synthetic territory"}'::jsonb,
+    p_cafe_id => NULL,
+    p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
+    p_contact_id => NULL,
+    p_contact => '{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
+    p_update_profile => false,
+    p_visit => '{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation"}'::jsonb,
+    p_followup => NULL,
+    p_events => '[]'::jsonb
+  );
+
+  IF COALESCE((rpc_result->>'saved')::boolean,false) IS NOT TRUE
+     OR nullif(rpc_result->>'visit_report_id','') IS NULL THEN
+    RAISE EXCEPTION 'Controlled CRM RPC did not save a visit report: %', rpc_result;
+  END IF;
+
+  IF private.can_write_org('00000000-0000-0000-0000-000000000201') THEN
+    RAISE EXCEPTION 'CRM RPC accidentally enabled generic organization writes';
+  END IF;
+  IF NOT private.can_write_taj_crm_org('00000000-0000-0000-0000-000000000201') THEN
+    RAISE EXCEPTION 'CRM RPC did not establish the transaction-local CRM write context';
+  END IF;
+
+  SELECT count(*) INTO report_count
+  FROM public.visit_reports
+  WHERE id=(rpc_result->>'visit_report_id')::uuid
+    AND organization_id='00000000-0000-0000-0000-000000000201'
+    AND status='final';
+  IF report_count <> 1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.growth_learning_missions (
+      organization_id,user_id,title,skill,current_level,expected_result,
+      starts_on,duration_days,status,created_by,updated_by
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000201',
+      '00000000-0000-0000-0000-000000000102',
+      'Still forbidden after CRM RPC','qa-isolation','beginner','must remain denied',
+      CURRENT_DATE,7,'active',
+      '00000000-0000-0000-0000-000000000102',
+      '00000000-0000-0000-0000-000000000102'
+    );
+    RAISE EXCEPTION 'CRM transaction context leaked into Growth write scope';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$taj_check$;
+
+RESET ROLE;
+ROLLBACK;

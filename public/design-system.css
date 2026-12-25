@@ -328,3 +328,362 @@ button.learning-step-remove{border:1px solid rgba(184,73,73,.25)!important;borde
 .alfa-opportunity-list-head input{min-height:var(--ad-control-height);border:1px solid var(--ad-border-strong)!important;border-radius:var(--ad-radius-sm)!important;background:#fff!important;color:var(--ad-ink)!important}
 .alfa-module-card{border-color:var(--ad-border-strong)!important;border-radius:var(--ad-radius-md)!important;box-shadow:var(--ad-shadow-sm)!important}
 .alfa-account-card{border-color:var(--ad-border-strong)!important;border-radius:var(--ad-radius-md)!important}
+
+
+/* ALFA DRAGON — Ultra Silver finish: contrast, hierarchy, responsive controls and motion. */
+:root{
+  --ad-ink:#17232c;
+  --ad-ink-soft:#354650;
+  --ad-muted:#53636d;
+  --ad-cyan-strong:#17677d;
+  --ad-mint:#176348;
+  --ad-danger:#a52e32;
+  --ad-border:rgba(83,111,125,.26);
+  --ad-border-strong:rgba(54,111,133,.48);
+  --ad-shadow-sm:0 4px 14px rgba(27,48,60,.075);
+  --ad-shadow-md:0 12px 30px rgba(27,48,60,.105);
+  --ad-shadow-lg:0 22px 58px rgba(27,48,60,.14);
+}
+body{background-attachment:fixed}
+.topbar{
+  background:linear-gradient(110deg,rgba(255,255,255,.94),rgba(235,243,247,.88),rgba(255,255,255,.94))!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.9),0 8px 26px rgba(34,61,73,.055);
+}
+.brand-mark{
+  background:linear-gradient(145deg,#fff 0%,#dfe7ec 34%,#fff 54%,#b9c8d1 78%,#fdfefe 100%) padding-box,
+    linear-gradient(135deg,#fff,#8296a3,#f9fcff,#aebdc6) border-box!important;
+  box-shadow:0 7px 18px rgba(34,61,73,.13),inset 0 1px #fff!important;
+}
+.login-card,.module-panel,.command-dock,.notice,.security-settings{
+  position:relative;isolation:isolate;
+}
+.login-card,.module-panel{
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(239,245,248,.97) 58%,rgba(226,236,241,.94))!important;
+  border-color:rgba(111,139,153,.34)!important;
+  box-shadow:0 24px 64px rgba(34,61,73,.13),inset 0 1px #fff, inset 0 -1px rgba(169,188,198,.22)!important;
+}
+.root-grid .root-card,.root-grid .dashboard-module-card,.module-card,
+.module-orbit-circle.dashboard-module-card,.module-orbit-circle.child-orbit{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(148deg,#fff 0%,#f4f8fa 35%,#e5edf1 70%,#fff 100%) padding-box,
+    linear-gradient(125deg,#fff,#9eafb9 24%,#fdfefe 45%,#9fb2bc 68%,#e3d3b5 86%,#fff) border-box!important;
+  box-shadow:0 12px 28px rgba(30,57,70,.105),inset 0 1px #fff,inset 0 -1px rgba(145,165,176,.18)!important;
+}
+.root-grid .root-card:after,.root-grid .dashboard-module-card:after,.module-card:after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(118deg,rgba(255,255,255,.48),transparent 36%,rgba(103,173,194,.055) 72%,rgba(255,255,255,.34));
+  opacity:.72;z-index:-1;
+}
+.root-grid .root-card:hover,.root-grid .dashboard-module-card:hover,.module-card:hover{
+  transform:translateY(-4px) scale(1.008)!important;
+  box-shadow:0 18px 38px rgba(30,57,70,.15),0 0 0 1px rgba(48,139,166,.18),inset 0 1px #fff!important;
+}
+button,.root-grid [role="button"],.module-content [role="button"],summary{
+  -webkit-tap-highlight-color:transparent;
+}
+button.primary,.login-card button.primary,.quick-command-form button.primary{
+  color:#102a35!important;
+  border:1px solid rgba(47,113,133,.48)!important;
+  background:linear-gradient(112deg,#c8e8f0 0%,#fdfefe 28%,#d8e1e6 52%,#fff 72%,#d6c6a5 100%)!important;
+  box-shadow:0 6px 16px rgba(41,95,113,.14),inset 0 1px #fff,inset 0 -1px rgba(111,132,144,.2)!important;
+  font-weight:800;letter-spacing:0;
+}
+button.ghost,.module-panel button.ghost{
+  color:#263b47!important;background:linear-gradient(145deg,#fff,#eaf0f3)!important;
+  border:1px solid rgba(91,121,136,.34)!important;
+  box-shadow:0 3px 10px rgba(34,61,73,.065),inset 0 1px #fff!important;
+}
+button.primary:hover,button.ghost:hover,.module-content button:hover,.login-card button:hover{
+  filter:brightness(1.025) saturate(1.04);transform:translateY(-1px);
+  box-shadow:0 8px 20px rgba(34,80,96,.15),inset 0 1px #fff!important;
+}
+button:active,.root-grid [role="button"]:active,.module-content [role="button"]:active{
+  transform:translateY(1px) scale(.99)!important;filter:brightness(.985);
+}
+button:disabled,button[aria-disabled="true"]{filter:grayscale(.25);box-shadow:none!important}
+:where(input,select,textarea){
+  color:#17232c!important;background:linear-gradient(180deg,#fff,#fbfdfe)!important;
+  border:1px solid rgba(82,116,132,.38)!important;border-radius:12px!important;
+  box-shadow:inset 0 1px 2px rgba(24,49,61,.035)!important;
+}
+:where(input,select,textarea)::placeholder{color:#657680!important;opacity:1}
+:where(input,select,textarea):focus{
+  border-color:#287e98!important;outline:3px solid rgba(50,150,180,.16)!important;
+  box-shadow:0 0 0 1px rgba(40,126,152,.18),inset 0 1px 2px rgba(24,49,61,.03)!important;
+}
+#module-panel :where(.data-table-card,.read-summary,.crm-workspace,.operational-workspace,.alfa-module-workspace,.specialized-flow,.form-section,.form-card){
+  border-color:rgba(94,126,141,.30)!important;
+  box-shadow:0 8px 24px rgba(31,58,71,.075),inset 0 1px #fff!important;
+}
+#module-panel :where(th){
+  color:#203b49!important;background:linear-gradient(180deg,#e9f1f5,#dce7ed)!important;
+  font-weight:800;
+}
+#module-panel :where(td){color:#263943!important}
+#module-panel :where(tr:nth-child(even) td){background:rgba(232,240,244,.46)}
+#module-panel :where(.crm-history-item,.crm-row-card,.record-profile-card,.alfa-module-record,.learning-history-row){
+  transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease;
+}
+#module-panel :where(.crm-history-item,.crm-row-card,.record-profile-card,.alfa-module-record,.learning-history-row):hover{
+  border-color:rgba(44,131,157,.42)!important;box-shadow:0 8px 22px rgba(31,58,71,.10)!important;
+}
+:where(.eyebrow,.card-kicker,.data-meta,.muted,.footnote){letter-spacing:normal}
+:where(.notice,.command-dock,.security-settings,.read-summary,.data-table-card,.workflow-box){
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(237,244,247,.96))!important;
+  border:1px solid rgba(96,127,141,.26)!important;
+  box-shadow:0 8px 22px rgba(31,58,71,.065),inset 0 1px #fff!important;
+}
+#global-message,[role="status"]{line-height:1.8}
+#module-panel :where(h1,h2,h3,h4,p,label,small,span,td,th){text-shadow:none!important}
+#module-panel :where(.data-table-head,.panel-head,.workspace-category-trigger,.workspace-subcategory-trigger){
+  gap:12px;min-width:0;
+}
+#module-panel :where(button,a,summary){touch-action:manipulation}
+button,a,summary{transition:transform 160ms ease,box-shadow 180ms ease,background-color 180ms ease,border-color 180ms ease,filter 180ms ease}
+@media(min-width:900px){
+  .root-grid.dashboard-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .module-panel{padding:clamp(22px,3vw,36px)!important}
+}
+@media(max-width:700px){
+  .topbar{padding:12px 16px!important;min-height:62px}
+  .top-actions{gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .connection,.session-chip{font-size:10px}
+  .wrap{width:min(100% - 20px,1320px)!important;padding:20px 0 42px!important}
+  .root-grid.dashboard-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .root-grid .root-card,.root-grid .dashboard-module-card,.module-orbit-circle.dashboard-module-card,.module-orbit-circle.child-orbit{
+    min-height:150px;min-width:0;padding:14px!important;
+  }
+  .module-panel,.login-card{padding:16px!important;border-radius:20px!important}
+  #module-panel :where(button,input,select,textarea){max-width:100%;min-width:0}
+  #module-panel :where(button){min-height:44px}
+  #module-panel :where(.panel-head,.data-table-head,.workspace-category-trigger){align-items:flex-start;flex-wrap:wrap}
+  #module-panel :where(.data-table-card,.crm-workspace,.operational-workspace,.alfa-module-workspace){padding:12px!important}
+  #module-panel :where(.live-table-wrap,.table-scroll,.data-table-wrap){overflow-x:auto;overscroll-behavior-inline:contain}
+}
+@media(max-width:380px){
+  .root-grid.dashboard-card-grid{grid-template-columns:1fr!important}
+  .topbar .brand small{display:none}
+}
+@media(hover:none){
+  .root-grid .root-card:hover,.root-grid .dashboard-module-card:hover,.module-card:hover{transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+/* Final visual harmonization: retire legacy dark-navy surfaces across every workspace. */
+:root{
+  color-scheme:light!important;
+  --ivory:#17232c;
+  --muted:#53636d;
+  --line:rgba(83,111,125,.23);
+  --panel:rgba(255,255,255,.94);
+  --navy:#24566b;
+  --gold:#a88958;
+  --champagne:#8d744d;
+  --mint:#176348;
+}
+html,body{
+  color-scheme:light!important;
+  background:#f4f7f9!important;
+  color:#17232c!important;
+}
+body{
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(89,190,215,.12),transparent 34%),
+    radial-gradient(ellipse at 94% 18%,rgba(190,166,123,.10),transparent 30%),
+    linear-gradient(135deg,#fbfcfd 0%,#edf2f5 52%,#f8fafb 100%)!important;
+  background-attachment:fixed!important;
+}
+.login-card{
+  color:#17232c!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(237,244,247,.97) 62%,rgba(225,235,240,.95))!important;
+  border:1px solid rgba(111,139,153,.34)!important;
+  box-shadow:0 24px 64px rgba(34,61,73,.13),inset 0 1px #fff!important;
+}
+.login-card :where(h1,h2,h3,p,label,small,.muted,.footnote){color:#263943!important}
+.login-card input{color:#17232c!important;background:#fff!important;border-color:rgba(82,116,132,.38)!important}
+.login-card .message{color:#315d6c!important}
+#module-panel.module-panel.has-module-backdrop{
+  color:#17232c!important;
+  background-image:linear-gradient(145deg,rgba(250,252,253,.88),rgba(232,240,244,.82) 58%,rgba(247,250,251,.90)),var(--module-backdrop-image)!important;
+  background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;
+  border:1px solid rgba(104,135,150,.36)!important;
+  box-shadow:0 22px 58px rgba(27,48,60,.13),inset 0 1px #fff!important;
+}
+#module-panel .module-content{background:transparent!important;color:#17232c!important}
+#module-panel :where(.crm-workspace,.crm-history-panel,.crm-area-panel,.crm-rows-panel,
+.history-territory,.history-profile-card,.history-selected-report,.history-timeline,
+.history-orders-panel,.crm-territory,.crm-review,.crm-pdf-exports,
+.specialized-flow,.specialized-flow-block,.operational-workspace,.workflow-box,
+.domain-operational-cockpit,.domain-cockpit-visuals,.domain-cockpit-activity,
+.domain-cockpit-pdf,.taj-report-chart-card,.taj-report-details,.taj-report-kpi,
+.learning-hero,.learning-stat-card,.learning-missions-section,.learning-builder,
+.learning-history,.learning-steps-builder,.learning-draft-preview,.learning-gauge-card,
+.learning-mission-card,.learning-live-deadline,.learning-mission-step,
+.mission-hub-dialog,.mission-hub-devices,.alfa-opportunities-header,.alfa-opportunity-dialog){
+  color:#20313b!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(237,244,247,.97) 64%,rgba(226,236,241,.95))!important;
+  border-color:rgba(96,126,140,.31)!important;
+  box-shadow:0 9px 26px rgba(31,58,71,.075),inset 0 1px #fff!important;
+}
+#module-panel :where(.crm-workspace,.crm-history-panel,.crm-area-panel,.crm-rows-panel,
+.history-territory,.history-profile-card,.history-selected-report,.history-timeline,
+.history-orders-panel,.crm-territory,.crm-review,.crm-pdf-exports,
+.specialized-flow,.specialized-flow-block,.operational-workspace,.domain-operational-cockpit,
+.domain-cockpit-visuals,.domain-cockpit-activity,.domain-cockpit-pdf,
+.taj-report-chart-card,.taj-report-details,.taj-report-kpi,
+.learning-hero,.learning-stat-card,.learning-missions-section,.learning-builder,
+.learning-history,.learning-steps-builder,.learning-draft-preview,.learning-gauge-card,
+.learning-mission-card,.learning-live-deadline,.learning-mission-step){
+  border-radius:16px!important;
+}
+#module-panel :where(.crm-workspace,.crm-history-panel,.crm-area-panel,.crm-rows-panel,
+.history-territory,.history-profile-card,.history-selected-report,.history-timeline,
+.history-orders-panel,.crm-territory,.crm-review,.crm-pdf-exports,
+.specialized-flow,.specialized-flow-block,.operational-workspace,.workflow-box,
+.learning-hero,.learning-stat-card,.learning-missions-section,.learning-builder,
+.learning-history,.learning-gauge-card,.learning-mission-card,.learning-live-deadline,
+.learning-mission-step,.mission-hub-dialog,.mission-hub-devices,
+.alfa-opportunities-header,.alfa-opportunity-dialog) :where(h1,h2,h3,h4,p,span,label,small,b,strong,summary){
+  color:#263943!important;
+}
+#module-panel :where(.crm-field,.crm-check,.crm-history-toggle,.crm-row-heading,
+.history-choice,.history-cafe-choice,.crm-suggestion,.workflow-stage-chip,
+.workflow-stage-detail,.workflow-stage-navigator,.learning-field,.learning-step-editor,
+.learning-live-deadline,.learning-step-action,.learning-save-button,
+.mission-hub-module,.mission-completion-field){
+  color:#263943!important;
+  background:linear-gradient(145deg,#fff,#eaf1f4)!important;
+  border-color:rgba(89,121,136,.31)!important;
+  box-shadow:0 4px 12px rgba(31,58,71,.055),inset 0 1px #fff!important;
+}
+#module-panel :where(.crm-history-toggle,.crm-row-heading,.history-choice,.history-cafe-choice,
+.crm-suggestion,.workflow-stage-chip,.learning-step-action,.learning-save-button){
+  min-height:42px;
+}
+#module-panel :where(.crm-history-toggle,.crm-row-heading,.history-choice,.history-cafe-choice,
+.crm-suggestion,.workflow-stage-chip,.learning-step-action,.learning-save-button):hover{
+  border-color:rgba(40,126,152,.55)!important;
+  box-shadow:0 8px 18px rgba(31,80,96,.11),inset 0 1px #fff!important;
+}
+#module-panel :where(.learning-field input,.learning-field textarea,.learning-step-editor input,
+.mission-completion-field select,.mission-completion-field textarea){
+  color:#17232c!important;background:#fff!important;border:1px solid rgba(82,116,132,.38)!important;
+}
+#module-panel :where(.learning-orb,.learning-deadline-orb){
+  background:radial-gradient(circle at 30% 24%,#fff 0%,#dce6eb 18%,#aabac3 43%,#71858f 68%,#42545e 100%)!important;
+  box-shadow:inset -12px -12px 22px rgba(31,49,58,.22),inset 7px 7px 13px rgba(255,255,255,.8),0 0 0 6px rgba(141,165,176,.12),0 14px 28px rgba(31,58,71,.13)!important;
+}
+#module-panel .learning-orb :where(span,b,strong){color:#17232c!important;text-shadow:0 1px #fff!important}
+#module-panel .learning-save-button,#module-panel .learning-step-action{
+  color:#17313d!important;
+  background:linear-gradient(110deg,#c8e8f0,#fff 32%,#d6e0e5 62%,#e6d6b7)!important;
+  border:1px solid rgba(65,124,145,.42)!important;
+}
+#module-panel :where(.workflow-stage-navigator,.workflow-stage-detail){
+  background:linear-gradient(145deg,#fff,#eaf1f4)!important;
+  color:#263943!important;border-color:rgba(89,121,136,.31)!important;
+  box-shadow:0 7px 18px rgba(31,58,71,.07)!important;
+}
+#module-panel :where(.workflow-stage-navigator h4,.workflow-stage-detail b,
+.workflow-stage-detail p,.workflow-stage-chip,.workflow-stage-chip small,
+.specialized-flow-title,.specialized-flow-purpose,.specialized-flow-policy){
+  color:#263943!important;
+}
+#module-panel :where(.crm-history-toggle,.crm-row-heading){text-align:right!important}
+#module-panel :where(.crm-row-footnote,.crm-key-insight,.diagnostic-note){color:#425762!important}
+#module-panel :where(.taj-report-kpi strong,.taj-report-kpi b){color:#1b3d4c!important}
+#module-panel :where(.live-table th){color:#203b49!important;background:linear-gradient(180deg,#e9f1f5,#dce7ed)!important}
+#module-panel :where(.live-table td){color:#263943!important}
+#module-panel :where(.record-table-archive,.history-edit-preview){
+  color:#263943!important;background:linear-gradient(145deg,#fff,#edf3f6)!important;
+  border-color:rgba(96,126,140,.31)!important;
+}
+#module-panel .history-edit-preview{white-space:pre-wrap}
+#app-view.dashboard-root-view .notice{
+  color:#354a55!important;background:linear-gradient(145deg,#fff,#edf3f6)!important;
+  border-color:rgba(96,126,140,.31)!important;
+}
+.dashboard-action-circle{
+  color:#17313d!important;
+  background:radial-gradient(circle at 28% 22%,#fff,#dbe6eb 58%,#b4c3ca)!important;
+  border:1px solid rgba(72,119,136,.5)!important;
+  box-shadow:0 8px 24px rgba(31,58,71,.13),inset 0 1px #fff!important;
+}
+.mission-hub-overlay,.alfa-opportunity-overlay{background:rgba(28,44,53,.42)!important}
+#module-panel .alfa-opportunity-card{
+  color:#17232c!important;background:linear-gradient(120deg,#e8edf0,#fff 45%,#e5d7bd)!important;
+}
+#module-panel .alfa-opportunity-dialog{
+  color:#20313b!important;background:linear-gradient(145deg,#fff,#eaf1f4)!important;
+}
+#module-panel .alfa-opportunity-dialog :where(h2,h3,p,label,small,span){color:#263943!important}
+#module-panel .workflow-box pre{
+  color:#e7edf1!important;background:#263943!important;border-radius:10px;padding:12px;
+}
+#module-panel .bootstrap-diagnostics{
+  color:#71373a!important;background:#fff4f3!important;border-color:rgba(165,46,50,.28)!important;
+}
+#module-panel .bootstrap-diagnostics summary{color:#71373a!important}
+@media(max-width:700px){
+  #module-panel :where(.crm-workspace,.crm-history-panel,.crm-area-panel,.crm-rows-panel,
+  .specialized-flow,.operational-workspace,.learning-hero,.learning-missions-section,
+  .learning-builder,.learning-history,.mission-hub-dialog,.alfa-opportunity-dialog){
+    padding:13px!important;
+  }
+}
+
+
+/* Additional nested cards and learning orbs use the same legible pearl surface. */
+#module-panel :where(.crm-history-item,.crm-row-card,.record-profile-card,.alfa-module-record,
+.learning-history-row,.crm-key-insight){
+  color:#263943!important;
+  background:linear-gradient(145deg,#fff,#edf3f6)!important;
+  border-color:rgba(96,126,140,.31)!important;
+  box-shadow:0 6px 18px rgba(31,58,71,.065),inset 0 1px #fff!important;
+}
+#module-panel .crm-key-insight{
+  background:linear-gradient(110deg,#e5f5ee,#fff)!important;
+  border-right-color:#1c7558!important;
+}
+#module-panel .learning-orb.learning-progress-orb:before{
+  background:radial-gradient(circle at 34% 25%,#fff 0%,#dfe8ec 58%,#b7c7cf 100%)!important;
+}
+#module-panel .learning-empty-moon{
+  background:radial-gradient(circle at 32% 26%,#fff 0%,#e2ebef 28%,#b7c7cf 58%,#8297a1 78%)!important;
+  box-shadow:inset -10px -10px 18px rgba(31,49,58,.18),0 0 22px rgba(116,155,170,.2),0 14px 22px rgba(31,58,71,.11)!important;
+}
+#module-panel :where(.crm-history-item,.crm-row-card,.record-profile-card,.alfa-module-record,.learning-history-row) :where(h3,h4,p,span,label,small,b,strong){
+  color:#263943!important;
+}
+
+
+/* Executive dashboard headings, quick actions and workflow links remain high-contrast. */
+.dashboard-grid-heading h2{color:#17232c!important}
+.dashboard-grid-heading p{color:#53636d!important}
+.dashboard-grid-heading .eyebrow{color:#1f7088!important}
+.dashboard-quick-card{
+  color:#17313d!important;
+  background:linear-gradient(112deg,#fff 0%,#e9f0f3 44%,#fff 72%,#e6d8bd 100%) padding-box,
+    linear-gradient(120deg,#fff,#9eafb9,#fff,#b8a47f) border-box!important;
+  border:1px solid transparent!important;
+  box-shadow:0 8px 20px rgba(31,58,71,.09),inset 0 1px #fff!important;
+}
+.dashboard-quick-card:first-child,.dashboard-quick-card:last-child{color:#17313d!important}
+.dashboard-quick-card>b{color:#203843!important}
+.dashboard-quick-card>small{color:#53636d!important}
+.dashboard-quick-card:hover{
+  transform:translateY(-2px)!important;
+  box-shadow:0 12px 24px rgba(31,58,71,.13),inset 0 1px #fff!important;
+}
+#module-panel .workflow-link{
+  color:#1b566b!important;
+  background:linear-gradient(145deg,#fff,#eaf1f4)!important;
+  border:1px solid rgba(89,121,136,.36)!important;
+  box-shadow:0 3px 10px rgba(31,58,71,.06)!important;
+}
+#module-panel .workflow-link:hover{background:linear-gradient(145deg,#e7f6fa,#fff)!important}
+#module-panel .specialized-flow-kicker{color:#1f7088!important}
+.dashboard-lock-label{color:#71373a!important;background:#fff0ef!important;border:1px solid rgba(165,46,50,.24)!important}

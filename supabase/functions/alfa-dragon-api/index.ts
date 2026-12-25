@@ -7,10 +7,6 @@ const allowedOrigin = (origin: string | null) => {
   try {
     const u = new URL(origin);
     const allowedHosts = new Set([
-      "alfa-dragon.armanprok0099.workers.dev",
-      "alfa-dragon--dragon-preview-21b83ivn.web.app",
-      "alfa-dragon.web.app",
-      "alfa-dragon.firebaseapp.com",
       "armanprok0099-star.github.io"
     ]);
     return u.protocol === "https:" && allowedHosts.has(u.hostname);
@@ -78,6 +74,15 @@ Deno.serve(async (req: Request) => {
 
   const isTajOperator = authData.user?.app_metadata?.dashboard_role === "taj_operator";
   const canAccessModule = (key: string) => !isTajOperator || key === "taj" || key.startsWith("taj.");
+
+  // TAJ operators may read TAJ workspaces and submit CRM visits only through
+  // the validated, confirmation-gated CRM RPC. Generic table writes bypass it.
+  if (isTajOperator && action === "write") {
+    return json(req, 403, { error: "TAJ_OPERATOR_CRM_RPC_REQUIRED" });
+  }
+  if (isTajOperator && action === "event") {
+    return json(req, 403, { error: "TAJ_OPERATOR_EVENTS_REQUIRE_CRM_COMMIT" });
+  }
 
   if (action === "modules") {
     const { data, error } = await registryDb.from("dashboard_modules").select("module_key,title,is_enabled,parent_key,sort_order").eq("is_enabled", true).order("sort_order");
@@ -280,6 +285,41 @@ Deno.serve(async (req: Request) => {
     if (!cafe) return json(req, 404, { error: "CAFE_NOT_FOUND" });
     return json(req, 200, { cafe, reports: reports ?? [] });
   }
+
+  if (action === "device_register") {
+    if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
+    const identity = body.identity;
+    if (typeof identity !== "string" || identity.length < 8 || identity.length > 160) return json(req, 400, { error: "INVALID_DEVICE_IDENTITY" });
+    const requestedOrg = body.organization_id;
+    let orgIds: string[] = [];
+    if (typeof requestedOrg === "string") {
+      if (!/^[0-9a-f-]{36}$/i.test(requestedOrg)) return json(req, 400, { error: "INVALID_ORGANIZATION_ID" });
+      const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("organization_id").eq("organization_id", requestedOrg).eq("user_id", authData.user.id).eq("status", "active").maybeSingle();
+      if (membershipError || !membership) return json(req, 403, { error: "ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED" });
+      orgIds = [requestedOrg];
+    } else {
+      const { data: memberships, error: membershipError } = await registryDb.from("organization_members").select("organization_id").eq("user_id", authData.user.id).eq("status", "active");
+      if (membershipError) return json(req, 400, { error: "DEVICE_ORGANIZATION_LOOKUP_FAILED" });
+      orgIds = Array.from(new Set((memberships ?? []).map((row: any) => row.organization_id).filter((value: any) => typeof value === "string")));
+    }
+    if (!orgIds.length) return json(req, 200, { registered: false, reason: "NO_ACTIVE_ORGANIZATIONS", count: 0 });
+    const deviceType = ["android_pwa","android_browser","desktop_pwa","desktop_web","other"].includes(String(body.device_type)) ? String(body.device_type) : "other";
+    const permission = ["default","granted","denied","unsupported"].includes(String(body.notification_permission)) ? String(body.notification_permission) : "unsupported";
+    const records = orgIds.map((organization_id) => ({
+      organization_id, user_id: authData.user!.id, identity, device_type: deviceType,
+      device_label: typeof body.device_label === "string" ? body.device_label.slice(0,120) : null,
+      browser_name: typeof body.browser_name === "string" ? body.browser_name.slice(0,80) : null,
+      notification_permission: permission, push_enabled: body.push_enabled === true,
+      file_picker_supported: body.file_picker_supported === true,
+      directory_picker_supported: body.directory_picker_supported === true,
+      device_model: typeof body.device_model === "string" ? body.device_model.slice(0,120) : null,
+      last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    }));
+    const { data, error } = await registryDb.from("user_devices").upsert(records, { onConflict: "organization_id,user_id,identity" }).select("id,organization_id,device_type,notification_permission,push_enabled,last_seen_at");
+    if (error) return json(req, 400, { error: "DEVICE_REGISTRATION_FAILED", code: error.code });
+    return json(req, 200, { registered: true, count: data?.length ?? 0, devices: data ?? [] });
+  }
+
 
   if (action === "push_register") {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });

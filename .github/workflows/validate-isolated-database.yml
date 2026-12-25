@@ -5,12 +5,17 @@ on:
     branches:
       - main
       - test/isolated-db-main-20261224
+      - feature/in-place-submodule-workspaces-20261222
     paths:
       - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
 
@@ -25,19 +30,26 @@ jobs:
       - name: Checkout candidate
         uses: actions/checkout@v4
 
-      - name: Set up Supabase CLI
+      - name: Set up pinned Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
-      - name: Initialize ephemeral local Supabase config
-        run: supabase init --force
+      - name: Verify Supabase CLI version
+        run: supabase --version
 
       - name: Start isolated local Supabase stack
         run: supabase start
 
       - name: Apply every migration to the isolated database
         run: supabase db reset --local
+
+      - name: Test TAJ operator CRM-only row-level security boundaries
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running isolated RLS smoke test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/rls-smoke.sql
 
       - name: Verify local database status
         run: |

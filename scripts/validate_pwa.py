@@ -39,6 +39,14 @@ for asset in parser.assets:
         raise SystemExit(f"Missing PWA asset: {asset}")
 
 app = (PUBLIC / "app.js").read_text(encoding="utf-8")
+reports_start = app.index("function renderTajReportsWorkspace(")
+reports_end = app.find("\nfunction ", reports_start + 1)
+reports_renderer = app[reports_start:reports_end if reports_end >= 0 else len(app)]
+assert 'const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0})' in reports_renderer, "TAJ reports renderer must define its local fa-IR number formatter"
+specialized_renderer_start = app.index("function renderSpecializedFlow(")
+specialized_renderer_end = app.find("\nfunction ", specialized_renderer_start + 1)
+specialized_renderer = app[specialized_renderer_start:specialized_renderer_end if specialized_renderer_end >= 0 else len(app)]
+assert 'content.querySelectorAll(".specialized-flow").forEach(node => node.remove())' in specialized_renderer, "Specialized workflow rendering must replace prior panels instead of duplicating them"
 edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
 assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
 assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
@@ -65,22 +73,29 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
 assert "X-Frame-Options: DENY" in headers
-assert "'wasm-unsafe-eval'" in headers, "CSP must permit the local WASM model runtime"
-assert "https://huggingface.co" in headers and "https://cdn-lfs.huggingface.co" in headers, "CSP must permit model weight downloads"
-assert "worker-src 'self' blob:" in headers, "CSP must permit local ONNX worker blobs"
 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v55-ai' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v67-executive-20261225-2' in sw, "Service worker cache version was not bumped"
+cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
+for artwork in cached_artwork:
+    assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
+assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
+app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
+assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
+
+stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
+assert stylesheet_links and stylesheet_links[-1].startswith("./professional-layout.css?"), "Ultra Silver overrides must load after the base stylesheets"
+
 for asset in (
-    "./styles.css?v=alfa-full-release-20261220-1",
-    "./products-mobile.css?v=alfa-full-release-20261220-1",
-    "./visual-system.css?v=pearl-light-20261221-1",
-    "./design-system.css?v=ad-design-system-20261221-6",
-    "./app.js?v=alfa-ai-integrated-20261222-1",
-    "./ai/embedded.css?v=alfa-ai-embedded-20261222-1",
-    "./products-mobile.js?v=alfa-full-release-20261220-1",
+    "./styles.css?v=alfa-dragon-ultra-silver-20261225-7",
+    "./products-mobile.css?v=alfa-dragon-ultra-silver-20261225-7",
+    "./visual-system.css?v=alfa-dragon-ultra-silver-20261225-7",
+    "./design-system.css?v=alfa-dragon-ultra-silver-20261225-7",
+    "./professional-layout.css?v=alfa-dragon-executive-20261225-1",
+    "./app.js?v=alfa-dragon-ultra-silver-20261225-7",
+    "./products-mobile.js?v=alfa-dragon-ultra-silver-20261225-7",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -88,14 +103,35 @@ assert "PRODUCTION_AUTH_REDIRECT" in app, "Canonical auth redirect fallback is m
 assert 'const AUTH_REDIRECT_ORIGINS = new Set([' in app, "Auth callback origin allowlist is missing"
 assert 'emailRedirectTo: resolveAuthRedirectUrl()' in app, "Magic links must return to the validated current deployment origin"
 assert "return PRODUCTION_AUTH_REDIRECT;" in app, "Unknown origins must fall back to the canonical production URL"
-for auth_origin in (
-    "https://armanprok0099-star.github.io",
+assert "resetPasswordForEmail" in app, "Supabase password recovery request is missing"
+assert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is missing"
+assert "updateUser({password})" in app, "Password update handler is missing"
+assert 'id="forgot-owner-password"' in index.read_text(encoding="utf-8"), "Password recovery entry point is missing"
+assert 'id="password-recovery-form"' in index.read_text(encoding="utf-8"), "Password recovery form is missing"
+assert "alfa-dragon-shell-v67-executive-20261225-2" in sw, "PWA cache version was not bumped for password recovery"
+canonical_origin = "https://armanprok0099-star.github.io"
+assert canonical_origin in app, "Canonical GitHub Pages origin must be allowlisted"
+for legacy_origin in (
     "https://alfa-dragon.armanprok0099.workers.dev",
     "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
     "https://alfa-dragon.web.app",
     "https://alfa-dragon.firebaseapp.com",
 ):
-    assert auth_origin in app, f"Auth callback origin is not allowlisted: {auth_origin}"
+    assert legacy_origin not in app, f"Legacy hosting origin must be removed: {legacy_origin}"
+
+api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
+assert canonical_origin.removeprefix("https://") in api, "Canonical GitHub Pages host must be allowed by API CORS"
+for legacy_host in (
+    "alfa-dragon.armanprok0099.workers.dev",
+    "alfa-dragon--dragon-preview-21b83ivn.web.app",
+    "alfa-dragon.web.app",
+    "alfa-dragon.firebaseapp.com",
+):
+    assert legacy_host not in api, f"Legacy API CORS host must be removed: {legacy_host}"
+
+assert not (ROOT / "firebase.json").exists(), "Firebase Hosting config must be removed"
+assert not (ROOT / ".firebaserc").exists(), "Firebase project binding must be removed"
+assert not (ROOT / ".github" / "workflows" / "firebase-hosting-preview.yml").exists(), "Firebase preview workflow must be removed"
 
 for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", "./assets/smart.svg", "./assets/crm.svg", "./assets/history.svg", "./assets/newvisit.svg", "./assets/products.svg", "./assets/sales.svg", "./assets/missions.svg", "./assets/reports.svg", "./assets/accounts.svg", "./assets/opportunities.svg", "./assets/requirements.svg", "./assets/evidence.svg", "./assets/suppliers.svg", "./assets/quotes.svg", "./assets/proposals.svg", "./assets/followups.svg", "./assets/analytics.svg", "./assets/health.svg", "./assets/fitness.svg", "./assets/routine.svg", "./assets/finance.svg", "./assets/learning.svg", "./assets/habits.svg", "./assets/overview.svg", "./assets/cross_analysis.svg", "./assets/risks.svg", "./assets/priorities.svg", "./assets/default.svg",):
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
@@ -106,9 +142,11 @@ assert "https://" not in app_module_art, "Remote module artwork URL must not be 
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
+professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="utf-8")
+assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=ad-design-system-20261221-6" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-ultra-silver-20261225-7" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -136,10 +174,14 @@ for selector in (".learning-stat-card", ".learning-mission-card", ".alfa-opportu
     assert selector in design_system, f"Unified workspace styling is missing: {selector}"
 
 def get_design_token(name):
-    for line in design_system.splitlines():
-        if line.strip().startswith(name + ":"):
-            return line.split(":", 1)[1].split(";", 1)[0].strip()
-    raise AssertionError(f"Missing design token: {name}")
+    matches = [
+        line.split(":", 1)[1].split(";", 1)[0].strip()
+        for line in design_system.splitlines()
+        if line.strip().startswith(name + ":")
+    ]
+    if not matches:
+        raise AssertionError(f"Missing design token: {name}")
+    return matches[-1]
 
 def channel_value(value):
     value = int(value, 16) / 255
@@ -161,24 +203,52 @@ assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
 
 
-ai_embedded = (PUBLIC / "ai" / "embedded.js").read_text(encoding="utf-8")
-ai_worker = (PUBLIC / "ai" / "model-worker.js").read_text(encoding="utf-8")
-ai_engine = (PUBLIC / "ai" / "engine.js").read_text(encoding="utf-8")
-ai_operations = (PUBLIC / "ai" / "operations.js").read_text(encoding="utf-8")
-assert 'from "./ai/embedded.js"' in app, "Main dashboard must import the embedded local AI"
-assert "mountEmbeddedAssistant(grid" in app, "Dashboard root must mount the local assistant"
-assert "mountEmbeddedAssistant(content" in app, "Module workspaces must mount the local assistant"
-assert "./ai/embedded.css?v=alfa-ai-embedded-20261222-1" in index.read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v55-ai' in sw
-for asset in ("./ai/embedded.js", "./ai/embedded.css", "./ai/model-worker.js", "./ai/operations.js", "./ai/engine.js", "./ai/engine.css", "./ai/index.html"):
-    assert f'"{asset}"' in sw, f"Service worker must precache {asset}"
-assert "Qwen2.5-0.5B-Instruct" in ai_worker
-assert 'const MODEL_DTYPE_WEBGPU = "q4f16"' in ai_worker
-assert 'const MODEL_DTYPE_WASM = "q4"' in ai_worker
-assert "mountEmbeddedAssistant" in ai_embedded
-assert "allowedTables.includes(table)" in ai_embedded
-assert "limit: 25" in ai_embedded
-assert "workflow.source_tables" in ai_embedded or "source_tables" in ai_embedded
-assert "getOperationsForModule" in ai_operations
-assert "sb_publishable_" in ai_engine
-assert not re.search(r"service_role|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY", ai_worker + ai_embedded + ai_engine, re.I), "Private credential reference found in AI frontend"
+assert 'alfa-dragon-shell-v67-executive-20261225-2' in sw, "Service worker cache version was not bumped after removing local AI"
+for source in (app, index.read_text(encoding="utf-8"), sw, headers):
+    assert "./ai/" not in source, "Local AI asset reference remains in the PWA"
+    assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
+assert not (PUBLIC / "ai").exists(), "Local AI runtime directory must be removed"
+assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "Model-specific CSP permissions must be removed"
+
+
+# Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
+assert "alfa-dragon-ultra-silver-20261225-7" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "alfa-dragon-shell-v67-executive-20261225-2" in sw
+assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html").read_text(encoding="utf-8")
+
+
+# Audit every shipped stylesheet for remote background dependencies and verify local artwork.
+for stylesheet in ("styles.css", "visual-system.css", "design-system.css", "products-mobile.css", "professional-layout.css"):
+    css_text = (PUBLIC / stylesheet).read_text(encoding="utf-8")
+    assert not re.search(r'''url\(\s*["']?https?://''', css_text, re.IGNORECASE), f"Remote image/background URL remains in {stylesheet}"
+for artwork in ("login-future.svg", "default.svg", "taj.svg", "alfa.svg", "growth.svg", "smart.svg"):
+    assert (PUBLIC / "assets" / artwork).is_file(), f"Bundled artwork is missing: {artwork}"
+
+
+# Final light-surface regression guards for formerly dark workspace regions.
+design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
+for selector in (
+    "#module-panel.module-panel.has-module-backdrop",
+    "#module-panel :where(.crm-workspace",
+    ".learning-hero,.learning-stat-card",
+    "#module-panel .learning-orb.learning-progress-orb:before",
+    "#module-panel :where(.crm-history-item",
+):
+    assert selector in design_system, f"Missing pearl-silver visual override: {selector}"
+assert "color-scheme:light!important" in design_system
+assert "background:linear-gradient(145deg,rgba(255,255,255,.99)" in design_system
+
+
+assert ".dashboard-grid-heading h2{color:#17232c!important}" in design_system
+assert ".dashboard-quick-card" in design_system and "dashboard-quick-card>small{color:#53636d!important}" in design_system
+
+
+# Back navigation must restore the correct parent workspace, never leave an empty dashboard shell.
+index_html = index.read_text(encoding="utf-8")
+assert 'id="back-home" class="ghost" type="button">بازگشت یک مرحله</button>' in index_html
+assert "function navigateBackOneLevel(" in app
+assert '$("back-home").addEventListener("click", () => navigateBackOneLevel());' in app
+assert 'backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));' in app
+assert 'if(!children.length){openModule(module).catch(error=>showMessage(' in app

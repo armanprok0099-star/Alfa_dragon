@@ -1,16 +1,11 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
-import { mountEmbeddedAssistant } from "./ai/embedded.js";
 
 const SUPABASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ";
 const API_FUNCTION = "alfa-dragon-api";
 const PRODUCTION_AUTH_REDIRECT = "https://armanprok0099-star.github.io/Alfa_dragon/";
 const AUTH_REDIRECT_ORIGINS = new Set([
-  "https://armanprok0099-star.github.io",
-  "https://alfa-dragon.armanprok0099.workers.dev",
-  "https://alfa-dragon--dragon-preview-21b83ivn.web.app",
-  "https://alfa-dragon.web.app",
-  "https://alfa-dragon.firebaseapp.com"
+  "https://armanprok0099-star.github.io"
 ]);
 function resolveAuthRedirectUrl() {
   const current = new URL(window.location.href);
@@ -26,7 +21,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -194,6 +189,7 @@ async function registerCurrentDeviceForActiveOrganizations(){
   return result;
 }
 function showApp(session) {
+  if(state.passwordRecovery)return;
   state.session = session;
   state.accessProfile = session.user?.app_metadata?.dashboard_role === "taj_operator" ? "taj_operator" : "full";
   $("login-view").classList.add("hidden");
@@ -204,6 +200,9 @@ function showApp(session) {
   refreshTajOperatorInviteControl(session).catch(()=>{});
 }
 function showLogin() {
+  state.passwordRecovery = false;
+  $("login-form").classList.remove("hidden");
+  $("password-recovery-view").classList.add("hidden");
   state.session = null;
   state.modules = [];
   state.workflows = [];
@@ -267,8 +266,8 @@ async function runQuickCommand(raw) {
       const crm = state.modules.find(m => m.module_key === "taj.crm" && m.is_enabled);
       if (!crm) throw new Error("زیرپنل taj.crm در ساختار زنده پیدا نشد.");
       await openModule(crm);
-      if (action === "history") document.querySelector(".crm-history-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (action === "newvisit") document.querySelector(".crm-area-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (action === "history") revealWorkspaceTarget(document.querySelector(".crm-history-panel"),{behavior:"smooth",block:"start"});
+      if (action === "newvisit") revealWorkspaceTarget(document.querySelector(".crm-area-panel"),{behavior:"smooth",block:"start"});
       result.textContent = action === "history" ? "تاریخچه بازدید در CRM بارگذاری شد." : action === "newvisit" ? "فرم گزارش بازدید جدید در CRM باز شد." : "فضای CRM باز شد.";
       return;
     }
@@ -410,8 +409,15 @@ function moduleDashboardCard(module, kind="child") {
 function renderRoots() {
   showRootChoices();
 }
+function restoreModulePanelPlacement() {
+  const grid=$("root-grid"), panel=$("module-panel");
+  if(panel.parentElement===grid && grid.parentElement) grid.parentElement.insertBefore(panel,grid.nextSibling);
+  panel.classList.add("hidden");
+  grid.classList.remove("dashboard-inplace-workspace");
+}
 function showRootChoices() {
   const grid=$("root-grid");
+  restoreModulePanelPlacement();
   const roots=rootModules();
   const lockedRoots=state.accessProfile==="taj_operator"
     ? ["alfa","growth","smart"].map((key,index)=>({module_key:key,title:({alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[key],is_enabled:true,sort_order:index+2}))
@@ -455,7 +461,6 @@ function showRootChoices() {
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
   actions.append(missions,alerts);
   grid.append(actions);
-  mountEmbeddedAssistant(grid, { moduleKey: state.accessProfile === "taj_operator" ? "taj" : "smart", title: "دستیار هوشمند داشبورد", modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
 function renderBootstrapDiagnostics(checks) {
@@ -505,9 +510,10 @@ function renderModules(module) {
   }
   state.requestId++;
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
-  if(!children.length){openModule(module);return;}
+  if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
   const grid=$("root-grid");
+  restoreModulePanelPlacement();
   grid.replaceChildren();
   grid.className="root-grid dashboard-card-grid dashboard-child-cards";
   grid.style.removeProperty("min-height");
@@ -885,7 +891,7 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   return input;
 }
 
-function createCrmWorkspace(content, module, results) {
+function createCrmWorkspace(content, module, results, readiness = { ready: true, failures: [] }) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
   const invoices = tables.invoices || [];
@@ -900,7 +906,7 @@ function createCrmWorkspace(content, module, results) {
   const territories = tables.territories || [];
   const organizations = tables.organizations || [];
   const orgIds = [...new Set(cafes.map(c => c.organization_id).filter(Boolean))];
-  const orgId = orgIds[0] || organizations[0]?.id;
+  const orgId = orgIds[0] || organizations[0]?.id || allReports.find(r => r.organization_id)?.organization_id;
   if (!orgId) {
     content.append(make("section", "workflow-box", "سازمان قابل‌دسترسی در داده‌های احراز هویت‌شده پیدا نشد؛ CRM در حالت فقط‌خواندنی باقی ماند."));
     return;
@@ -918,6 +924,9 @@ function createCrmWorkspace(content, module, results) {
   section.append(meta);
   if(!historySchemaReady){
     section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
+  }
+  if (!readiness.ready) {
+    section.append(make("p","message","برخی منابع ضروری موقتاً در دسترس نیستند؛ تاریخچه و اطلاعات سالم همچنان قابل مشاهده‌اند، اما ثبت نهایی قفل است. منابع ناموفق: " + (readiness.failures || []).join("، ")));
   }
 
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
@@ -941,6 +950,8 @@ function createCrmWorkspace(content, module, results) {
   const historyGoalFilter = addField(historyFilters,"هدف مراجعه","history_filter_goal","text");
   historyGoalFilter.placeholder = "مثلاً تست محصول یا پیگیری";
   const historyTerritoryFilter = addField(historyFilters,"محدوده / محله","history_filter_territory","select",false,[{value:"all",label:"تمام محدوده‌ها"}]);
+  historyMonthFilter.value = "all";
+  historyTerritoryFilter.value = "all";
   historyBody.append(historyFilters);
   const getFilteredHistoryReports = () => {
     const monthKey = historyMonthFilter.value;
@@ -1014,10 +1025,10 @@ function createCrmWorkspace(content, module, results) {
       const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
       availableMonths.set(key,{year:j.year,month:j.month});
     }
-    if (historyMonthFilter.options.length === 1) {
+    if (historyMonthFilter.options.length <= 2) {
       [...availableMonths.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([key,g]) => historyMonthFilter.append(new Option(g.month+" "+g.year,key)));
     }
-    if (historyTerritoryFilter.options.length === 1) {
+    if (historyTerritoryFilter.options.length <= 2) {
       [...new Set(finalReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name => historyTerritoryFilter.append(new Option(name,name)));
     }
     const groupsFiltered = filteredReports;
@@ -1223,6 +1234,7 @@ function createCrmWorkspace(content, module, results) {
     historyBody.append(olderNewer);
   };
   showHistoryHome();
+  section.append(history);
 
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
@@ -1442,10 +1454,12 @@ function createCrmWorkspace(content, module, results) {
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !historySchemaReady;
-    formMessage.textContent = historySchemaReady
-      ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
-      : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
+    confirm.disabled = !historySchemaReady || !readiness.ready;
+    formMessage.textContent = !readiness.ready
+      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
+      : historySchemaReady
+        ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
+        : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled) return;
@@ -2396,6 +2410,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
 }
 
 function renderTajReportsWorkspace(content,module,workflow,results){
+  const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(n)||0);
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
   const cafes=rows.cafes||[],visits=rows.visit_reports||[],invoices=rows.invoices||[],followups=rows.customer_followups||[],missions=rows.daily_missions||[],territories=rows.territories||[];
   const cafeMap=new Map(cafes.map(x=>[x.id,x]));
@@ -2610,7 +2625,7 @@ function renderOperationalCockpit(content,module,workflow,results){
     primary.type="button";
     primary.addEventListener("click",()=>{
       const target=content.querySelector('[data-entry-table="'+entryTable+'"]')||content.querySelector('[data-table-name="'+entryTable+'"]');
-      if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("domain-cockpit-target");setTimeout(()=>target.classList.remove("domain-cockpit-target"),1300);}
+      if(target){revealWorkspaceTarget(target,{behavior:"smooth",block:"center"});target.classList.add("domain-cockpit-target");setTimeout(()=>target.classList.remove("domain-cockpit-target"),1300);}
       else showMessage("فرم عملیاتی این بخش به دلیل نبود سازمان یا داده مرجع در حالت ثبت فعال نیست.");
     });
     actions.append(primary);
@@ -2619,7 +2634,7 @@ function renderOperationalCockpit(content,module,workflow,results){
   source.type="button";
   source.addEventListener("click",()=>{
     const target=content.querySelector(".data-table-card");
-    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    if(target)revealWorkspaceTarget(target,{behavior:"smooth",block:"start"});
     else showMessage("برای این بخش جدول منبع قابل نمایش وجود ندارد.");
   });
   actions.append(source);
@@ -2672,6 +2687,7 @@ function applyModuleBackdrop(module, workflow) {
 }
 
 function renderSpecializedFlow(content, module, workflow) {
+  content.querySelectorAll(".specialized-flow").forEach(node => node.remove());
   const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
   const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
   if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
@@ -2751,7 +2767,7 @@ function renderSpecializedFlow(content, module, workflow) {
     jump.addEventListener("click",()=>{
       const target=stageTarget(stageDefinitions[activeStage]||{});
       if(!target)return;
-      target.scrollIntoView({behavior:"smooth",block:"center"});
+      revealWorkspaceTarget(target,{behavior:"smooth",block:"center"});
       target.classList.add("workflow-stage-target");
       setTimeout(()=>target.classList.remove("workflow-stage-target"),1500);
     });
@@ -2810,36 +2826,145 @@ function renderSpecializedFlow(content, module, workflow) {
   content.append(section);
 }
 
+function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}) {
+  if(!target)return false;
+  let parent=target.parentElement;
+  while(parent && parent!==document.body){
+    if(parent.tagName==="DETAILS")parent.open=true;
+    parent=parent.parentElement;
+  }
+  target.scrollIntoView(options);
+  return true;
+}
+
+function organizeModuleWorkspace(content,module,workflow) {
+  const children=Array.from(content.children);
+  const back=children.find(node=>node.classList?.contains("orbit-back"));
+  const buckets={
+    overview:[],
+    operations:[],
+    records:[],
+    guide:[],
+    other:[]
+  };
+  const is=(node,selector)=>node.matches?.(selector);
+  for(const node of children){
+    if(node===back)continue;
+    if(is(node,".specialized-flow"))buckets.guide.push(node);
+    else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
+    else if(is(node,".data-table-card"))buckets.records.push(node);
+    else if(is(node,".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
+    else buckets.other.push(node);
+  }
+  content.replaceChildren();
+  if(back)content.append(back);
+  const titleFor=(node,fallback)=>{
+    const heading=node.querySelector?.("h1,h2,h3,h4,h5,h6,legend,.card-kicker,.card-title,.data-table-head b,.data-table-head h3,strong,b");
+    const text=heading?.textContent?.trim();
+    return text||node.getAttribute?.("aria-label")||fallback;
+  };
+  const organizeWorkspaceInternals=(node,kind)=>{
+    if(node.dataset.workspaceSectionsReady==="true")return;
+    const kids=Array.from(node.children);
+    if(kids.length<2)return;
+    const header=[],sections=[];
+    let keptHeading=false,keptIntro=false;
+    for(const child of kids){
+      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head");
+      const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
+      const isIntro=!keptIntro&&child.matches?.("p.muted,.workspace-intro,.module-description");
+      if(isKicker||isHeading||isIntro){
+        header.push(child);
+        if(isHeading||isKicker)keptHeading=true;
+        if(isIntro)keptIntro=true;
+      }else sections.push(child);
+    }
+    if(!sections.length)return;
+    const internal=make("div","workspace-internal-sections");
+    sections.forEach((child,index)=>{
+      const details=make("details","workspace-subcategory");
+      const fallback=kind==="records"?"بخش سوابق":kind==="guide"?"بخش راهنما":kind==="assistant"?"ابزار دستیار":kind==="overview"?"شاخص و وضعیت":"بخش اجرایی";
+      const summary=make("summary","workspace-subcategory-trigger",titleFor(child,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1)));
+      const body=make("div","workspace-subcategory-body");
+      body.append(child);
+      details.open=index===0 || child.matches?.("form.operational-form") || !!child.querySelector?.("form.operational-form");
+      details.append(summary,body);
+      internal.append(details);
+    });
+    node.replaceChildren(...header,internal);
+    node.dataset.workspaceSectionsReady="true";
+  };
+  const appendNested=(target,node,kind,index)=>{
+    const workspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,[data-entry-table]";
+    if(node.matches?.(workspaceSelector))organizeWorkspaceInternals(node,kind);
+    const fallback=kind==="records"?"جدول سوابق":kind==="guide"?"راهنمای تخصصی":kind==="assistant"?"دستیار هوشمند":kind==="overview"?"نمای وضعیت":kind==="other"?"بخش تکمیلی":"بخش عملیاتی";
+    const details=make("details","workspace-subcategory");
+    const summary=make("summary","workspace-subcategory-trigger",titleFor(node,fallback));
+    const body=make("div","workspace-subcategory-body");
+    body.append(node);
+    details.open=kind==="overview"&&index===0;
+    details.append(summary,body);
+    target.append(details);
+  };
+  const addCategory=(key,label,items,open=false)=>{
+    if(!items.length)return;
+    const details=make("details","workspace-category workspace-category-"+key);
+    details.open=open;
+    const summary=make("summary","workspace-category-trigger");
+    summary.append(make("b","",label),make("small","",new Intl.NumberFormat("fa-IR").format(items.length)+" بخش"));
+    const body=make("div","workspace-category-body");
+    items.forEach((node,index)=>appendNested(body,node,key,index));
+    details.append(summary,body);
+    content.append(details);
+  };
+  addCategory("overview","نمای کلی و وضعیت",buckets.overview,true);
+  addCategory("operations","ثبت و اجرای عملیات",buckets.operations,false);
+  addCategory("records","سوابق و منابع داده",buckets.records,false);
+  addCategory("guide","راهنمای گردش‌کار تخصصی",buckets.guide,false);
+  addCategory("other","سایر بخش‌ها",buckets.other,false);
+  content.dataset.workspaceModule=module.module_key;
+  content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+}
+
+function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+  state.requestId++;
+  const current = state.modules.find(item => item.module_key === moduleKey);
+  const parent = current ? state.modules.find(item => item.module_key === current.parent_key) : null;
+  if (parent) {
+    renderModules(parent);
+    $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  showRootChoices();
+  $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 async function openModule(module) {
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
   }
   document.querySelector(".command-dock")?.classList.add("hidden");
-  $("root-grid").classList.add("hidden");
-  $("app-view").classList.remove("dashboard-root-view");
-  $("module-panel").dataset.moduleKey = module.module_key;
-  $("module-panel").classList.remove("hidden");
+  const grid=$("root-grid"), panel=$("module-panel");
+  grid.replaceChildren();
+  grid.className="root-grid dashboard-inplace-workspace";
+  grid.classList.remove("hidden");
+  $("app-view").classList.add("dashboard-root-view");
+  grid.append(panel);
+  panel.dataset.moduleKey = module.module_key;
+  panel.classList.remove("hidden");
   const content = $("module-content");
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
   content.append(loading);
   $("module-title").textContent = module.title || module.module_key;
-  const parent = state.modules.find(m => m.module_key === module.parent_key);
   const backButton = make("button", "ghost orbit-back", "← بازگشت یک مرحله");
   backButton.type = "button";
-  backButton.addEventListener("click", () => {
-    state.requestId++;
-    if (parent) renderModules(parent);
-    else {
-      $("module-panel").classList.add("hidden");
-      showRootChoices();
-      $("root-grid").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  });
+  backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));
   content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow || workflow.module_key !== module.module_key) {
+    loading.remove();
     content.append(make("p", "message", "Workflow دقیق این زیرماژول پیدا نشد؛ برای جلوگیری از نمایش دادهٔ بخش دیگر، بارگذاری متوقف شد."));
     showMessage("تطبیق کلید زیرماژول و Workflow ناموفق بود؛ هیچ عملیات نوشتنی اجرا نشد.");
     return;
@@ -2852,8 +2977,9 @@ async function openModule(module) {
 
   const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
   if (!sourceTables.length) {
+    loading.remove();
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
-    mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
+    organizeModuleWorkspace(content,module,workflow);
     return;
   }
   const requestId = ++state.requestId;
@@ -2897,7 +3023,7 @@ async function openModule(module) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "taj.crm" && workflowReady) createCrmWorkspace(content, module, results);
+  else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "alfa.opportunities" && workflowReady) {
@@ -2935,7 +3061,7 @@ async function openModule(module) {
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
-  mountEmbeddedAssistant(content, { moduleKey: module.module_key, title: "دستیار هوشمند " + (module.title || module.module_key), modules: state.modules, workflows: state.workflows, bootstrap: state.bootstrap, session: state.session, accessProfile: state.accessProfile, api });
+  organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
@@ -2985,6 +3111,57 @@ async function loadDashboard({forceRefresh=false} = {}) {
     showMessage("ساختار نسخه بارگذاری شد، اما بررسی اولیهٔ جدول‌ها "+tableErrors.length+" خطا داشته است. سوابق عملیاتی همچنان با نشست کاربر و RLS خوانده می‌شوند.");
   }
 }
+
+$("forgot-owner-password").addEventListener("click", async () => {
+  const email=$("email").value.trim();
+  const message=$("login-message");
+  const button=$("forgot-owner-password");
+  if(!email){message.textContent="ابتدا ایمیل حساب را وارد کن."; $("email").focus(); return;}
+  button.disabled=true;
+  message.textContent="در حال ارسال لینک امن بازیابی…";
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:resolveAuthRedirectUrl()});
+    if(error)throw error;
+    message.textContent="اگر حسابی با این ایمیل ثبت شده باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و هرزنامه را بررسی کن.";
+  }catch(error){
+    message.textContent="ارسال لینک بازیابی ناموفق بود: "+(error.message||"خطای نامشخص");
+  }finally{button.disabled=false;}
+});
+
+function showPasswordRecovery(){
+  state.passwordRecovery = true;
+  $("login-view").classList.remove("hidden");
+  $("login-form").classList.add("hidden");
+  $("password-recovery-view").classList.remove("hidden");
+  $("app-view").classList.add("hidden");
+  $("logout").classList.add("hidden");
+  setConnection("بازیابی رمز");
+}
+
+$("password-recovery-form").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const password=$("recovery-password").value;
+  const confirmation=$("recovery-password-confirm").value;
+  const message=$("password-recovery-message");
+  const button=$("password-recovery-form").querySelector("button[type=submit]");
+  if(password.length<12){message.textContent="رمز باید حداقل ۱۲ نویسه داشته باشد.";return;}
+  if(password!==confirmation){message.textContent="دو رمز یکسان نیستند.";return;}
+  button.disabled=true;
+  message.textContent="در حال ثبت رمز جدید در Supabase Auth…";
+  try{
+    const {error}=await supabase.auth.updateUser({password});
+    if(error)throw error;
+    $("recovery-password").value="";
+    $("recovery-password-confirm").value="";
+    message.textContent="رمز جدید ثبت شد. در حال بازگشت به صفحه ورود…";
+    await supabase.auth.signOut({scope:"local"});
+    history.replaceState(null,document.title,window.location.pathname+window.location.search);
+    showLogin();
+    $("login-message").textContent="رمز اختصاصی با موفقیت تغییر کرد؛ اکنون با رمز جدید وارد شو.";
+  }catch(error){
+    message.textContent="ثبت رمز جدید انجام نشد: "+(error.message||"خطای نامشخص");
+  }finally{button.disabled=false;}
+});
 
 $("owner-password-login-button").addEventListener("click", async () => {
   const input=$("owner-password-login"), message=$("password-login-message"), button=$("owner-password-login-button");
@@ -3046,12 +3223,7 @@ $("logout").addEventListener("click", async () => {
   await supabase.auth.signOut();
   showLogin();
 });
-$("back-home").addEventListener("click", () => {
-  state.requestId++;
-  $("module-panel").classList.add("hidden");
-  $("root-grid").classList.remove("hidden","selected-root-view");
-  $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+$("back-home").addEventListener("click", () => navigateBackOneLevel());
 
 async function refreshTajOperatorInviteControl(session) {
   const button=$("taj-operator-invite");
@@ -3093,6 +3265,7 @@ $("taj-operator-invite").addEventListener("click",async()=>{
 
 let authLoadInProgress = false;
 supabase.auth.onAuthStateChange((event, session) => {
+  if(event==="PASSWORD_RECOVERY" && session){showPasswordRecovery();return;}
   if (!session) { showLogin(); return; }
   showApp(session);
   if (event === "SIGNED_IN" && !authLoadInProgress) {
@@ -3108,6 +3281,8 @@ const { data: initial, error: initialError } = await supabase.auth.getSession();
 if (initialError) {
   showLogin();
   showMessage("خواندن نشست ناموفق بود: " + initialError.message);
+} else if (initial.session && state.passwordRecovery) {
+  showPasswordRecovery();
 } else if (initial.session) {
   showApp(initial.session);
   try { await loadDashboard(); }

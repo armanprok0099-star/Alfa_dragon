@@ -1,0 +1,605 @@
+import { test, expect } from "@playwright/test";
+import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
+
+async function installSupabaseMock(page, authenticated = false, dashboardRole = null) {
+  const session = authenticated ? {
+    user: {
+      id: "test-user",
+      email: "qa@example.invalid",
+      app_metadata: dashboardRole ? { dashboard_role: dashboardRole } : {}
+    },
+    access_token: "test-access-token"
+  } : null;
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm", route =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/javascript",
+      headers: { "access-control-allow-origin": "*" },
+      body: `
+        export function createClient() {
+          const session = ${JSON.stringify(session)};
+          const qaWrites = [];
+          const qaPdfRequests = [];
+          window.__qaWrites = qaWrites;
+          window.__qaPdfRequests = qaPdfRequests;
+          return {
+            auth: {
+              getSession: async () => ({ data: { session }, error: null }),
+              onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+              signOut: async () => ({ error: null }),
+              signInWithOtp: async () => ({ error: null }),
+              signInWithPassword: async () => ({ data: { session }, error: null }),
+              resetPasswordForEmail: async () => ({ error: null }),
+              updateUser: async () => ({ error: null })
+            },
+            functions: {
+              invoke: async (_name, options = {}) => {
+                if (_name === "taj-pdf-worker") return { data: { signed_url: "http://127.0.0.1:4173/qa-report.pdf" }, error: null };
+                const action = options.body?.action;
+                if (action === "bootstrap") {
+                  return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
+                }
+                if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
+                if (action === "write") {
+                  qaWrites.push(options.body);
+                  return { data: { data: { id: "test-write-id" } }, error: null };
+                }
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
+                    ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
+                    : table === "organizations"
+                      ? [{ id: "test-org", name: "سازمان آزمایشی" }]
+                      : table === "alfa_accounts"
+                        ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]
+                        : table === "visit_reports"
+                          ? [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
+                          : table === "cafes"
+                            ? [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
+                            : table === "territories"
+                              ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
+                              : table === "customer_contacts"
+                                ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
+                                : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
+                return { data: {}, error: null };
+              }
+            },
+            from: table => {
+              const query = {
+                select() { return this; },
+                eq() { return this; },
+                limit: async () => ({ data: [], error: null }),
+                maybeSingle: async () => ({
+                  data: table === "generated_documents"
+                    ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
+                    : null,
+                  error: null
+                })
+              };
+              return query;
+            },
+            rpc: async (name, args) => {
+              qaPdfRequests.push({ name, args });
+              return { data: { document_id: "qa-pdf-document" }, error: null };
+            }
+          };
+        }
+      `
+    })
+  );
+}
+
+async function revealAncestors(locator) {
+  await locator.evaluate(el => {
+    const ancestors = [];
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") ancestors.push(parent);
+    }
+    for (const details of ancestors.reverse()) {
+      if (!details.open) details.querySelector(":scope > summary")?.click();
+    }
+  });
+}
+
+async function expectNoHorizontalOverflow(page) {
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth
+  }));
+  expect(dimensions.document, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
+}
+
+async function exerciseWorkspacePanels(container) {
+  const panels = container.locator("details.workspace-subcategory");
+  const count = await panels.count();
+  for (let index = 0; index < count; index++) {
+    const panel = panels.nth(index);
+    if (await panel.getAttribute("data-qa-accordion-tested") === "true") continue;
+    const summary = panel.locator(":scope > summary");
+    if (!(await summary.isVisible())) continue;
+    if (await panel.evaluate(el => el.open)) await summary.click();
+    await summary.click();
+    await expect(panel).toHaveAttribute("open", "");
+    await expect(summary).toBeVisible();
+    await panel.evaluate(el => el.setAttribute("data-qa-accordion-tested", "true"));
+    const body = panel.locator(":scope > .workspace-subcategory-body");
+    if (await body.count()) {
+      await expect(body).toBeVisible();
+      await exerciseWorkspacePanels(body);
+    }
+    await summary.click();
+    await expect(panel).not.toHaveAttribute("open", "");
+  }
+}
+
+test("signed-out desktop login preserves RTL and contained controls", async ({ page }) => {
+  await installSupabaseMock(page, false);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.locator("#login-view")).toBeVisible();
+  await expect(page.locator("#login-form")).toBeVisible();
+  expect(await page.locator("html").getAttribute("dir")).toBe("rtl");
+  const card = await page.locator("#login-form").boundingBox();
+  const email = await page.locator("#email").boundingBox();
+  const submit = await page.locator('#login-form button[type="submit"]').boundingBox();
+  expect(card).not.toBeNull();
+  expect(email).not.toBeNull();
+  expect(submit).not.toBeNull();
+  expect(email.x).toBeGreaterThanOrEqual(card.x);
+  expect(email.x + email.width).toBeLessThanOrEqual(card.x + card.width + 1);
+  expect(submit.x).toBeGreaterThanOrEqual(card.x);
+  expect(submit.x + submit.width).toBeLessThanOrEqual(card.x + card.width + 1);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("authenticated TAJ navigation opens accordion workflow and returns one level", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  const rootImages = page.locator(".dashboard-root-card .orbit-photo");
+  await expect(rootImages).toHaveCount(4);
+  const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
+  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
+  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-panel")).toBeVisible();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+
+  const guide = page.locator("details.workspace-category-guide");
+  await expect(guide).toBeVisible();
+  await guide.locator(":scope > summary").click();
+  const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
+  await flowPanel.locator(":scope > summary").click();
+  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
+    has: page.locator(".workflow-stage-navigator")
+  });
+  await expect(stageSection).toHaveCount(1);
+  await stageSection.locator(":scope > summary").click();
+  await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+  const stages = page.locator(".workflow-stage-chip");
+  await expect(stages).toHaveCount(2);
+  await stages.nth(1).click();
+  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
+
+  await page.locator(".orbit-back").click();
+  await expect(page.locator("#module-panel")).toBeHidden();
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+
+  await page.locator(".dashboard-level-back").click();
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("authenticated workspace fits a 390px mobile viewport", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-panel")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+  test.setTimeout(300000);
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  const rootImages = page.locator(".dashboard-root-card .orbit-photo");
+  await expect(rootImages).toHaveCount(4);
+  const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
+  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
+
+  const roots = modules.filter(module => !module.parent_key);
+  const childrenByRoot = new Map(roots.map(root => [
+    root.module_key,
+    modules.filter(module => module.parent_key === root.module_key)
+  ]));
+  expect(roots).toHaveLength(4);
+  expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  const backgroundAssets = new Set();
+
+  for (const root of roots) {
+    await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
+    const children = childrenByRoot.get(root.module_key);
+    await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
+
+    for (const child of children) {
+      await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
+      await expect(page.locator("#module-panel")).toBeVisible();
+      await expect(page.locator("#module-title")).toHaveText(child.title);
+      await expect(page.locator("#module-panel")).toHaveAttribute("data-background-asset-status", "bundled");
+      const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
+      expect(backdrop).toContain("./assets/");
+      backgroundAssets.add(backdrop);
+      const appearance = await page.locator("#module-panel").evaluate(el => {
+        const card = el.querySelector(".specialized-flow");
+        return {
+          panelColor: getComputedStyle(el).color,
+          panelBackground: getComputedStyle(el).backgroundImage,
+          contentColor: getComputedStyle(el.querySelector(".module-content")).color,
+          cardColor: card ? getComputedStyle(card).color : null,
+          cardBackground: card ? getComputedStyle(card).backgroundImage : null
+        };
+      });
+      expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
+      expect(appearance.panelBackground).toContain("0.88");
+      expect(appearance.panelBackground).toContain("url(");
+      expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
+      if (appearance.cardColor) {
+        expect(appearance.cardColor).toBe("rgb(32, 49, 59)");
+        expect(appearance.cardBackground).toContain("0.99");
+      }
+      const childWorkflow = workflows.find(item => item.module_key === child.module_key);
+      if (childWorkflow.source_tables.length) {
+        await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+      } else {
+        await expect(page.locator("#module-content .empty-state")).toBeVisible();
+      }
+      await expect(page.locator("#module-content .loading")).toHaveCount(0);
+
+      const guide = page.locator("details.workspace-category-guide");
+      await expect(guide).toBeVisible();
+      await guide.locator(":scope > summary").click();
+      const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
+      await flowPanel.locator(":scope > summary").click();
+      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
+        has: page.locator(".workflow-stage-navigator")
+      });
+      await expect(stageSection).toHaveCount(1);
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+      const stages = page.locator(".workflow-stage-chip");
+      const workflowRecord = workflows.find(item => item.module_key === child.module_key);
+      const workflow = workflowRecord.workflow;
+      const expectedStages = workflow.stages.length > 1
+        ? workflow.stages
+        : (workflow.specialized_flow.execution_sequence || []).map(label => ({ label }));
+      await expect(stages).toHaveCount(expectedStages.length || workflow.stages.length);
+      await stages.last().click();
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
+
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
+      await stageSection.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+      await guide.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
+      await guide.locator(":scope > summary").click();
+      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
+
+      // Exercise every category and recursively open/close every visible nested panel.
+      const categories = page.locator("#module-content details.workspace-category");
+      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
+        const category = categories.nth(categoryIndex);
+        const summary = category.locator(":scope > summary");
+        if (await category.evaluate(el => el.open)) await summary.click();
+        await summary.click();
+        await expect(category).toHaveAttribute("open", "");
+        const body = category.locator(":scope > .workspace-category-body");
+        await expect(body).toBeVisible();
+        await exerciseWorkspacePanels(body);
+        await summary.click();
+        await expect(category).not.toHaveAttribute("open", "");
+      }
+      await expectNoHorizontalOverflow(page);
+      await page.locator(".orbit-back").click();
+      await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
+    }
+
+    await page.locator(".dashboard-level-back").click();
+    await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
+  }
+  expect(backgroundAssets.size).toBe(24);
+});
+
+
+test("operational form fields use stacked RTL labels and padded controls", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+
+  const operations = page.locator("details.workspace-category-operations");
+  await expect(operations).toBeVisible();
+  await operations.locator(":scope > summary").click();
+  const forms = operations.locator(".operational-form");
+  await expect(forms).toHaveCount(2);
+
+  const form = forms.first();
+  await form.evaluate(el => {
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node instanceof HTMLDetailsElement) node.open = true;
+    }
+  });
+  await expect(form).toBeVisible();
+  const field = form.locator(".form-field").first();
+  const control = field.locator("input,select,textarea").first();
+  await expect(field).toBeVisible();
+  await expect(control).toBeVisible();
+
+  const layout = await field.evaluate(el => {
+    const control = el.querySelector("input,select,textarea");
+    const style = getComputedStyle(el);
+    const inputStyle = getComputedStyle(control);
+    const fieldBox = el.getBoundingClientRect();
+    const controlBox = control.getBoundingClientRect();
+    return {
+      display: style.display,
+      direction: style.direction,
+      flexDirection: style.flexDirection,
+      inputDirection: inputStyle.direction,
+      paddingLeft: parseFloat(inputStyle.paddingLeft),
+      paddingRight: parseFloat(inputStyle.paddingRight),
+      inputInsideField: controlBox.left >= fieldBox.left - 1 && controlBox.right <= fieldBox.right + 1
+    };
+  });
+  expect(layout.display).toBe("flex");
+  expect(layout.direction).toBe("rtl");
+  expect(layout.flexDirection).toBe("column");
+  expect(layout.inputDirection).toBe("rtl");
+  expect(layout.paddingLeft).toBeGreaterThanOrEqual(10);
+  expect(layout.paddingRight).toBeGreaterThanOrEqual(10);
+  expect(layout.inputInsideField).toBe(true);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("operational writes require preview and explicit final confirmation", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+
+  const workspace = page.locator('.operational-workspace[data-entry-table="alfa_accounts"]');
+  await revealAncestors(workspace);
+  const form = workspace.locator("form.operational-form");
+  await expect(form).toBeVisible();
+  await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
+  await form.locator('[name="account_type"]').selectOption("company");
+  await form.locator('[name="contact_status"]').selectOption("uncontacted");
+
+  const confirm = form.locator('button[type="button"]');
+  await expect(confirm).toBeDisabled();
+  expect(await page.evaluate(() => window.__qaWrites.length)).toBe(0);
+
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator(".operational-preview")).toBeVisible();
+  await expect(form.locator(".message").last()).toContainText("پیش‌نمایش آماده است");
+  await expect(confirm).toBeEnabled();
+  expect(await page.evaluate(() => window.__qaWrites.length)).toBe(0);
+
+  await confirm.click();
+  await expect.poll(() => page.evaluate(() => window.__qaWrites.length)).toBe(1);
+  const write = await page.evaluate(() => window.__qaWrites[0]);
+  expect(write.action).toBe("write");
+  expect(write.module_key).toBe("alfa.accounts");
+  expect(write.table).toBe("alfa_accounts");
+  expect(write.operation).toBe("insert");
+  expect(write.confirm_final_write).toBe(true);
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+});
+
+test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
+  page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  const crmWorkspace = page.locator("#module-content .crm-workspace");
+  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
+  await revealAncestors(crmWorkspace);
+  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
+  await revealAncestors(historyToggle);
+  await historyToggle.click();
+  const history = crmWorkspace.locator(".crm-history-body");
+  const month = history.locator('[name="history_filter_date"]');
+  const territory = history.locator('[name="history_filter_territory"]');
+  const product = history.locator('[name="history_filter_product"]');
+  const activity = history.locator('[name="history_filter_activity"]');
+  const goal = history.locator('[name="history_filter_goal"]');
+  await expect(month.locator("option")).toHaveCount(3);
+  await expect(territory.locator("option")).toHaveCount(3);
+  await expect(month).toHaveValue("all");
+  await expect(territory).toHaveValue("all");
+  await expect(month.locator("option").nth(2)).toContainText("دی");
+  const monthValue = await month.locator("option").nth(2).getAttribute("value");
+  await month.selectOption(monthValue);
+  await territory.selectOption("یوسف‌آباد");
+  await product.fill("50/50");
+  await activity.fill("new");
+  await goal.fill("تست محصول");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(1);
+  await activity.fill("تماس");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(0);
+  await activity.fill("new");
+  await product.fill("لاته");
+  await expect(history.locator(".history-choice-grid .history-choice")).toHaveCount(0);
+  await product.fill("50/50");
+
+  await history.locator(".history-choice-grid .history-choice").click();
+  await expect(history.locator(".history-day-choice")).toHaveCount(1);
+  await history.locator(".history-day-choice").click();
+  await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
+  await history.locator(".history-cafe-choice").click();
+  await expect(history.locator(".history-profile-card")).toBeVisible();
+  await expect(history).toContainText("کافه آزمایشی");
+});
+
+test("TAJ CRM PDF export opens a signed preview and downloads on request", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  });
+  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
+  const crmWorkspace = page.locator("#module-content .crm-workspace");
+  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
+  await revealAncestors(crmWorkspace);
+  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
+  await revealAncestors(historyToggle);
+  await expect(historyToggle).toBeVisible();
+  await historyToggle.click();
+  const exports = crmWorkspace.locator(".crm-pdf-exports");
+  await revealAncestors(exports);
+  const button = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
+  await expect(button).toBeVisible();
+  await button.click();
+
+  const dialog = page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({ timeout: 15000 });
+  await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
+  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
+  expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(1);
+  const request = await page.evaluate(() => window.__qaPdfRequests[0]);
+  expect(request.name).toBe("request_pdf_section_report");
+  expect(request.args.p_table_name).toBe("visit_reports");
+  expect(request.args.p_confirm).toBe(true);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    dialog.locator("#ad-pdf-save").click()
+  ]);
+  expect(download.suggestedFilename()).toBe("qa-report.pdf");
+  await dialog.locator("[data-pdf-cancel]").first().click();
+  await expect(dialog).not.toBeVisible();
+});
+
+test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
+  await installSupabaseMock(page, true, "taj_operator");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+
+  for (const key of ["alfa", "growth", "smart"]) {
+    const locked = page.locator('.dashboard-root-card[data-module-key="' + key + '"]');
+    await expect(locked).toBeDisabled();
+    await expect(locked).toHaveClass(/dashboard-card-locked/);
+  }
+
+  await expect(page.locator("#module-panel")).toBeHidden();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-panel")).toBeVisible();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("TAJ field mission hands off visit reporting to the CRM workspace", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
+  await expect(crmLink).toBeAttached();
+  await crmLink.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
+  await expect(crmLink).toBeVisible();
+  await crmLink.click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
+});
+
+
+test("ALFA account profile modal supports search, filters, Escape, close, and outside click", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
+  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+
+  const card = page.locator('.alfa-account-card[data-account-id="test-account"]');
+  await card.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
+  await expect(card).toBeVisible();
+  await card.click();
+  let dialog = page.locator(".alfa-profile-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#alfa-profile-title")).toHaveText("حساب آزمایشی");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await card.click();
+  await page.locator(".alfa-profile-close").click();
+  await expect(dialog).toHaveCount(0);
+
+  await card.click();
+  await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
+  await expect(dialog).toHaveCount(0);
+
+  const search = page.locator(".alfa-account-controls input[type='search']");
+  await search.evaluate(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  });
+  await expect(search).toBeVisible();
+  await search.fill("موجود نیست");
+  await expect(page.locator(".alfa-account-card")).toHaveCount(0);
+  await search.fill("حساب آزمایشی");
+  await expect(card).toBeVisible();
+
+  const status = page.locator(".alfa-account-controls select");
+  await status.selectOption("qualified");
+  await expect(card).toBeVisible();
+  await status.selectOption("inactive");
+  await expect(card).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+});
