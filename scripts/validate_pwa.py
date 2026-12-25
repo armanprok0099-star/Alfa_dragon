@@ -39,6 +39,11 @@ for asset in parser.assets:
         raise SystemExit(f"Missing PWA asset: {asset}")
 
 app = (PUBLIC / "app.js").read_text(encoding="utf-8")
+products_mobile = (PUBLIC / "products-mobile.js").read_text(encoding="utf-8")
+for action_label in ("کاتالوگ محصولات", "پرونده محصول", "مشخصات فنی", "تاریخچه قیمت", "ثبت محصول جدید", "ویرایش مشخصات محصول", "تنوع‌ساز محصول", "ثبت نسخه قیمت"):
+    assert action_label in products_mobile, f"TAJ Products action is missing: {action_label}"
+assert "workspace-action-grid" in app and "single-surface-v2" in app, "Submodules must expose single-surface action-card navigation"
+assert "is_active" in products_mobile and "preview_only" in products_mobile, "Product editing/deactivation and preview-only variant safeguards are missing"
 reports_start = app.index("function renderTajReportsWorkspace(")
 reports_end = app.find("\nfunction ", reports_start + 1)
 reports_renderer = app[reports_start:reports_end if reports_end >= 0 else len(app)]
