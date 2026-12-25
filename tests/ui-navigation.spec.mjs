@@ -124,6 +124,11 @@ async function expectNoHorizontalOverflow(page) {
 
 async function openTopLevelAction(page, text) {
   const menu=page.locator("#module-content > .workspace-module-action-grid");
+  if(text.includes("مشتریان و گزارش")){
+    const labels=await menu.locator(":scope > .workspace-action-card").allTextContents();
+    console.log("CRM_TOP_LEVEL_ACTIONS",JSON.stringify(labels));
+    console.log("CRM_WORKSPACE_COUNT",await page.locator("#module-content .crm-workspace").count());
+  }
   const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
   await expect(card).toBeVisible();
   await card.click();
