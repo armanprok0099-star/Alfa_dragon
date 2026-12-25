@@ -1271,11 +1271,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
   });
-  section.append(areaPanel);
+  
+  // Keep the area, boundaries and visit-report form in one continuous screen.
+  // Separating these into different navigation cards made the required area
+  // value easy to miss and hid the actual report fields from first-time users.
+  const newReportPanel = make("section", "crm-new-report-panel");
+  newReportPanel.append(make("h4", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
+  newReportPanel.append(make("p", "crm-row-summary", "ابتدا محدوده و مرزها را تکمیل کن؛ سپس اطلاعات مشتری و گزارش ویزیت را در همین صفحه وارد کن."));
+  newReportPanel.append(areaPanel);
 
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
-  listPanel.append(make("h4", "", "۳. فهرست ثبت گزارشات — ۲۰ ردیف"));
+  listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
   listPanel.append(make("p", "muted", "هر ردیف یک پروفایل مشتری و گزارش همان ویزیت دارد. نام مشتری با داده‌های بازیابی‌شده تطبیق داده می‌شود؛ انتخاب مشتری موجود الزامی است تا شناسه اشتباه متصل نشود."));
   const form = document.createElement("form");
   form.className = "crm-form crm-twenty-form";
@@ -1291,8 +1298,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
     rowToggle.type = "button";
-    rowToggle.setAttribute("aria-expanded", "false");
-    const rowBody = make("div", "crm-row-body hidden");
+    const firstRow = i === 0;
+    rowToggle.setAttribute("aria-expanded", String(firstRow));
+    rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + (firstRow ? "  ▴" : "  ▾");
+    const rowBody = make("div", "crm-row-body" + (firstRow ? "" : " hidden"));
     rowToggle.addEventListener("click", () => {
       const shouldOpen = rowBody.classList.contains("hidden");
       rowStates.forEach(other => {
@@ -1504,8 +1513,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
-  section.append(listPanel);
-  listPanel.append(form);
+  newReportPanel.append(listPanel);
+  section.append(newReportPanel);
   const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
   listPanel.insertBefore(rowSummary,form);
   content.append(section);
@@ -2852,8 +2861,9 @@ function organizeModuleWorkspace(content,module,workflow) {
   if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
     if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
-    if(node.matches?.(".crm-area-panel"))return "ثبت گزارش بازدید";
-    if(node.matches?.(".crm-rows-panel"))return "جزئیات گزارش ویزیت";
+    if(node.matches?.(".crm-new-report-panel"))return "ثبت گزارش جدید";
+    if(node.matches?.(".crm-area-panel"))return "محدوده و مرزهای بازدید";
+    if(node.matches?.(".crm-rows-panel"))return "فرم گزارش ویزیت";
     if(node.matches?.(".crm-review"))return "بازبینی و تأیید گزارش";
     if(node.matches?.(".specialized-flow-policy"))return "سیاست دسترسی و ثبت";
     if(node.matches?.(".workflow-stage-navigator"))return "مسیر عملیاتی و مراحل اجرا";
