@@ -1,14 +1,14 @@
-const CACHE = "alfa-dragon-shell-v88-visual-assets-20261225-7";
+const CACHE = "alfa-dragon-shell-v89-touch-ripple-20261225-8";
 const VERSIONED_SHELL = [
   "./",
-  "./luminous-refresh.css?v=20261225-7",
+  "./luminous-refresh.css?v=20261225-8",
   "./index.html",
-  "./styles.css?v=alfa-dragon-workspace-20261225-21",
-  "./products-mobile.css?v=alfa-dragon-workspace-20261225-21",
-  "./visual-system.css?v=alfa-dragon-workspace-20261225-21",
-  "./design-system.css?v=alfa-dragon-workspace-20261225-21",
+  "./styles.css?v=alfa-dragon-workspace-20261225-22",
+  "./products-mobile.css?v=alfa-dragon-workspace-20261225-22",
+  "./visual-system.css?v=alfa-dragon-workspace-20261225-22",
+  "./design-system.css?v=alfa-dragon-workspace-20261225-22",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-21",
+  "./app.js?v=alfa-dragon-workspace-20261225-22",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -41,7 +41,7 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-21",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-22",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
