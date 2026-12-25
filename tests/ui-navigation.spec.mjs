@@ -109,7 +109,11 @@ async function expectNoHorizontalOverflow(page) {
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
-    body: document.body.scrollWidth
+    body: document.body.scrollWidth,
+    offenders: Array.from(document.querySelectorAll("body *")).map(el => {
+      const r = el.getBoundingClientRect();
+      return {tag:el.tagName,id:el.id,cls:typeof el.className==="string"?el.className:"",left:Math.round(r.left*10)/10,right:Math.round(r.right*10)/10,width:Math.round(r.width*10)/10,overflow:getComputedStyle(el).overflowX};
+    }).filter(el => el.right > document.documentElement.clientWidth + 1 || el.left < -1).slice(0,12)
   }));
   expect(dimensions.document, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
