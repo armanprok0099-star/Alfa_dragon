@@ -24,8 +24,5 @@ enabled = true
 [realtime]
 enabled = true
 
-[inbucket]
-enabled = false
-
 [analytics]
 enabled = false
