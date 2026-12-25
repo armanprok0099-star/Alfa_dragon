@@ -2,11 +2,6 @@ import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
-  await page.addInitScript(()=>{window.__ALFA_QA=true;});
-  page.on("console", message => {
-    if(message.text().includes("CRM_RENDER_DEBUG")) console.log("BROWSER_"+message.text());
-  });
-  page.on("pageerror", error => console.log("BROWSER_PAGE_ERROR",error.message));
   const session = authenticated ? {
     user: {
       id: "test-user",
@@ -130,16 +125,7 @@ async function expectNoHorizontalOverflow(page) {
 async function openTopLevelAction(page, text) {
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
   const menu=page.locator("#module-content .workspace-module-action-grid").first();
-  if(text.includes("مشتریان و گزارش")){
-    console.log("CRM_GRID_COUNT",await page.locator("#module-content .workspace-module-action-grid").count());
-    console.log("CRM_WORKSPACE_COUNT",await page.locator("#module-content .crm-workspace").count());
-    console.log("CRM_CONTENT",((await page.locator("#module-content").innerText().catch(()=>"" )).slice(0,1200)));
-  }
   await expect(menu).toBeVisible({timeout:15000});
-  if(text.includes("مشتریان و گزارش")){
-    const labels=await menu.locator(":scope > .workspace-action-card").allTextContents();
-    console.log("CRM_TOP_LEVEL_ACTIONS",JSON.stringify(labels));
-  }
   const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
   await expect(card).toBeVisible();
   await card.click();
@@ -194,7 +180,7 @@ async function findWorkspaceElement(page, selector) {
     }
     return null;
   }
-  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const menu=page.locator("#module-content .workspace-module-action-grid").first();
   const cards=menu.locator(":scope > .workspace-action-card");
   const count=await cards.count();
   for(let i=0;i<count;i++){
@@ -407,14 +393,6 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const card=el.querySelector(".specialized-flow");
         const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
-      if(appearance.panelColor!=="rgb(23, 43, 56)"){
-        const panelDiagnostics=await page.locator("#module-panel").evaluate(el=>{
-          const rules=[];
-          for(const sheet of Array.from(document.styleSheets)){try{for(const rule of Array.from(sheet.cssRules||[])){if(rule.selectorText?.includes("#module-panel")&&rule.style?.color)rules.push({href:sheet.href,selector:rule.selectorText,color:rule.style.color,important:rule.style.getPropertyPriority("color")});}}catch{}}
-          return {style:el.getAttribute("style"),classes:el.className,stylesheets:Array.from(document.styleSheets).map(sheet=>sheet.href),matchingRules:rules.slice(-12)};
-        });
-        console.log("PANEL_COLOR_DEBUG",child.module_key,JSON.stringify(panelDiagnostics));
-      }
       expect(appearance.panelColor).toBe("rgb(23, 43, 56)");
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.backdropFilter).toContain("blur");
