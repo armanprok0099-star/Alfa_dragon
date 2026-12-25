@@ -756,13 +756,9 @@ test("mobile dashboard scrolls vertically by touch without zooming or nested cli
   expect(before.htmlOverflowY).toBe("auto");
   expect(before.bodyOverflowY).toBe("auto");
   expect(["visible","clip"]).toContain(before.rootOverflowY);
-  const moved = await page.evaluate(() => {
-    window.scrollTo(0, 0);
-    window.scrollBy(0, Math.round(window.innerHeight * 0.7));
-    return window.scrollY;
-  });
-  expect(moved).toBeGreaterThan(0);
-  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await page.mouse.wheel(0, 650);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => { document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight; });
   await expect(page.locator(".dashboard-quick-actions")).toBeInViewport();
   await expectNoHorizontalOverflow(page);
 });
