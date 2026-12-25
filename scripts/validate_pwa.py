@@ -82,7 +82,7 @@ assert "X-Frame-Options: DENY" in headers
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v89-touch-ripple-20261225-8' in sw, "Service worker cache version was not bumped"
+assert 'alfa-dragon-shell-v90-touch-ripple-20261225-9' in sw, "Service worker cache version was not bumped"
 cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
