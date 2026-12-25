@@ -3074,6 +3074,7 @@ async function openModule(module) {
   const okCount = results.filter(x => !x.result.error).length;
   const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
   const errorCount = results.filter(x => x.result.error).length;
+  const workflowErrors=results.filter(x=>x.table!=="organizations"&&x.result.error);
   summary.append(
     make("b", "", "نتیجه خواندن زنده"),
     make("span", "", "موفق: " + okCount + " • خالی: " + emptyCount + " • خطا: " + errorCount),
@@ -3083,7 +3084,7 @@ async function openModule(module) {
   renderOperationalCockpit(content,module,workflow,results);
   const requiredTables = workflow.workflow?.specialized_flow?.required_source_tables || [];
   const requiredFailures = requiredTables.filter(table => !results.some(item => item.table === table && !item.result.error));
-  const workflowReady = requiredTables.length ? requiredFailures.length === 0 : errorCount === 0;
+  const workflowReady = requiredTables.length ? requiredFailures.length === 0 : workflowErrors.length === 0;
   if (!workflowReady) {
     const blocked = make("section","workflow-read-warning");
     blocked.append(make("b","","بخشی از منابع ضروری در دسترس نیست"));
