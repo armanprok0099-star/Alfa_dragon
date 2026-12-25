@@ -2881,7 +2881,7 @@ function organizeModuleWorkspace(content,module,workflow) {
       const summary=make("summary","workspace-subcategory-trigger",titleFor(child,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1)));
       const body=make("div","workspace-subcategory-body");
       body.append(child);
-      details.open=index===0;
+      details.open=index===0 || child.matches?.("form.operational-form") || !!child.querySelector?.("form.operational-form");
       details.append(summary,body);
       internal.append(details);
     });
