@@ -94,14 +94,14 @@ stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', inde
 assert stylesheet_links and stylesheet_links[-1].startswith("./luminous-refresh.css?"), "Luminous visual overrides must load after the existing stylesheets"
 
 for asset in (
-    "./styles.css?v=alfa-dragon-workspace-20261225-21",
-    "./products-mobile.css?v=alfa-dragon-workspace-20261225-21",
-    "./visual-system.css?v=alfa-dragon-workspace-20261225-21",
-    "./design-system.css?v=alfa-dragon-workspace-20261225-21",
+    "./styles.css?v=alfa-dragon-workspace-20261225-22",
+    "./products-mobile.css?v=alfa-dragon-workspace-20261225-22",
+    "./visual-system.css?v=alfa-dragon-workspace-20261225-22",
+    "./design-system.css?v=alfa-dragon-workspace-20261225-22",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-6",
-    "./app.js?v=alfa-dragon-workspace-20261225-21",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261225-21",
+    "./app.js?v=alfa-dragon-workspace-20261225-22",
+    "./products-mobile.js?v=alfa-dragon-workspace-20261225-22",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -152,7 +152,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=alfa-dragon-workspace-20261225-21" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-workspace-20261225-22" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -218,7 +218,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "alfa-dragon-workspace-20261225-21" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "alfa-dragon-workspace-20261225-22" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert "alfa-dragon-shell-v87-touch-audio-20261225-6" in sw
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
