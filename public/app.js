@@ -2860,6 +2860,7 @@ function organizeModuleWorkspace(content,module,workflow) {
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
+    if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
     if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
     if(node.matches?.(".crm-new-report-panel"))return "ثبت گزارش جدید";
     if(node.matches?.(".crm-area-panel"))return "محدوده و مرزهای بازدید";
