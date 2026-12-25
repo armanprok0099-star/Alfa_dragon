@@ -121,11 +121,22 @@
         const article=add(list,"article","taj-products-card");
         const open=add(article,"button","taj-products-card-open");
         open.type="button";
-        add(open,"span","taj-products-card-icon","☕");
-        add(open,"strong","",p.name||"محصول بدون نام");
-        add(open,"small","",(p.group_code||"—")+" · "+(p.product_type||"—")+" · "+(p.sku||"بدون کد"));
+        add(open,"strong","taj-products-card-name",p.name||"محصول بدون نام");
+        const imageFrame=add(open,"span","taj-products-card-image");
+        const imageValue=p.image_url||p.product_image_url||p.photo_url||p.image_path||"";
+        if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
+          const image=add(imageFrame,"img","taj-products-card-photo");
+          image.loading="lazy";image.alt="تصویر "+(p.name||"محصول");image.src=imageValue;
+          image.addEventListener("error",()=>{image.remove();imageFrame.classList.add("has-no-photo");},{once:true});
+        }else imageFrame.classList.add("has-no-photo");
+        const specs=add(open,"span","taj-products-card-specs");
         const blend=[p.arabica_percent!=null?p.arabica_percent+"٪ عربیکا":null,p.robusta_percent!=null?p.robusta_percent+"٪ روبوستا":null].filter(Boolean).join(" / ");
-        add(open,"span","taj-products-card-blend",blend||"ترکیب ثبت نشده");
+        [["گروه",p.group_code],["نوع",p.product_type],["ترکیب",blend||"ثبت نشده"],["کد",p.sku]].filter(x=>x[1]).forEach(([label,value])=>{
+          const line=add(specs,"span","taj-products-card-spec-line");add(line,"small","",label);add(line,"b","",String(value));
+        });
+        const currentPrice=prices.filter(price=>String(price.product_id)===String(p.id)&&(price.is_current===true||/true|بله/i.test(String(price.is_current||"")))).sort((x,y)=>String(y.effective_from||"").localeCompare(String(x.effective_from||"")))[0];
+        const priceLabel=currentPrice?Number(currentPrice.price||0).toLocaleString("fa-IR")+" "+(currentPrice.currency||""):"قیمت ثبت نشده";
+        add(open,"span","taj-products-card-price",priceLabel);
         open.addEventListener("click",()=>{selected=p;renderDossier();renderSpecs();renderHistory();show(1);});
         const actions=add(article,"div","taj-products-card-actions");
         const pencil=add(actions,"button","ghost taj-products-icon-button","✎");pencil.type="button";pencil.title="ویرایش مشخصات همین محصول";pencil.setAttribute("aria-label","ویرایش "+(p.name||"محصول"));pencil.addEventListener("click",()=>openEditor(p,false));
