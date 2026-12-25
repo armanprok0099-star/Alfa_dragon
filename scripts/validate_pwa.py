@@ -106,7 +106,7 @@ for photo_asset in photo_assets:
     photo_path = PUBLIC / "assets" / photo_asset
     assert photo_path.is_file(), f"Locally bundled photo is missing: {photo_asset}; run scripts/download_visual_assets.py first"
     photo_bytes = photo_path.read_bytes()
-    assert len(photo_bytes) > 2048 and photo_bytes.startswith(b"\\xff\\xd8\\xff"), f"Invalid local JPEG asset: {photo_asset}"
+    assert len(photo_bytes) > 2048 and photo_bytes[:3] == bytes((255, 216, 255)), f"Invalid local JPEG asset: {photo_asset}"
     assert f'"./assets/{photo_asset}"' in sw, f"Service worker does not cache local photo: {photo_asset}"
 assert "images.unsplash.com" not in quality_css and "images.unsplash.com" not in products_mobile, "Runtime must not fetch third-party image URLs"
 assert '"./assets/taj-product-coffee-beans.jpg"' in products_mobile, "Local coffee-bean fallback is missing from product cards"
