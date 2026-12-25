@@ -164,7 +164,7 @@
     create.append(productForm);
     // Keep source tables available for data-backed editing, but out of the user's normal flow.
     productTable.classList.add("taj-products-source-table");
-    if(priceTable)priceTable.classList.add("taj-products-source-table");
+    if(priceTable)priceTable.classList.remove("taj-products-source-table");
     if(priceForm){panelTitle(priceVersions,"ثبت نسخه جدید قیمت");priceVersions.append(priceForm);}
     if(priceTable)priceVersions.append(priceTable);
     if(priceForm?.querySelector("h3"))priceForm.querySelector("h3").textContent="فرم ثبت نسخه جدید قیمت";
