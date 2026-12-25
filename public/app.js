@@ -2838,32 +2838,40 @@ function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}
 }
 
 function organizeModuleWorkspace(content,module,workflow) {
+  // TAJ Products has a dedicated eight-action, single-surface workspace.
+  if(module.module_key==="taj.products"){
+    content.dataset.workspaceModule=module.module_key;
+    content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+    return;
+  }
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
-  const buckets={
-    overview:[],
-    operations:[],
-    records:[],
-    guide:[],
-    other:[]
-  };
-  const is=(node,selector)=>node.matches?.(selector);
-  for(const node of children){
-    if(node===back)continue;
-    if(is(node,".specialized-flow"))buckets.guide.push(node);
-    else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
-    else if(is(node,".data-table-card"))buckets.records.push(node);
-    else if(is(node,".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
-    else buckets.other.push(node);
-  }
-  content.replaceChildren();
-  if(back)content.append(back);
+  const nodes=children.filter(node=>node!==back);
+  if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
     const heading=node.querySelector?.("h1,h2,h3,h4,h5,h6,legend,.card-kicker,.card-title,.data-table-head b,.data-table-head h3,strong,b");
-    const text=heading?.textContent?.trim();
-    return text||node.getAttribute?.("aria-label")||fallback;
+    return heading?.textContent?.trim()||node.getAttribute?.("aria-label")||fallback;
   };
-  const organizeWorkspaceInternals=(node,kind)=>{
+  const iconFor=(label,node)=>{
+    const s=String(label||"").toLocaleLowerCase("fa");
+    if(/crm|مشتری|ویزیت|گزارش/.test(s))return "▤";
+    if(/محصول|کاتالوگ|قیمت|ترکیب/.test(s))return "☕";
+    if(/فاکتور|سفارش|فروش/.test(s))return "▧";
+    if(/مأموریت|مسیر|توقف/.test(s))return "⌖";
+    if(/پیگیری|یادآور/.test(s))return "↻";
+    if(/تحلیل|عملکرد|شاخص|نمودار/.test(s))return "▥";
+    if(/سابقه|تاریخچه|آرشیو|جدول/.test(s))return "▦";
+    if(/راهنما|گردش‌کار|کنترل/.test(s))return "◇";
+    if(/سازمان|حساب|مخاطب/.test(s))return "⌂";
+    if(/فرصت|پیشنهاد|استعلام/.test(s))return "✧";
+    if(/هدف|رشد|یادگیری|مهارت/.test(s))return "✦";
+    if(/مالی|هزینه|درآمد/.test(s))return "◈";
+    if(node.matches?.(".read-summary,.domain-operational-cockpit"))return "▥";
+    if(node.matches?.(".data-table-card"))return "▦";
+    if(node.matches?.(".specialized-flow"))return "◇";
+    return "◉";
+  };
+  const buildInternalHub=(node,kind)=>{
     if(node.dataset.workspaceSectionsReady==="true")return;
     const kids=Array.from(node.children);
     if(kids.length<2)return;
@@ -2880,52 +2888,74 @@ function organizeModuleWorkspace(content,module,workflow) {
       }else sections.push(child);
     }
     if(!sections.length)return;
-    const internal=make("div","workspace-internal-sections");
+    const hub=make("section","workspace-internal-hub");
+    const grid=make("div","workspace-action-grid");
+    const stage=make("div","workspace-action-stage hidden");
+    const backButton=make("button","ghost workspace-inline-back","← بازگشت به همه بخش‌ها");
+    backButton.type="button";
+    const records=[];
     sections.forEach((child,index)=>{
-      const details=make("details","workspace-subcategory");
-      const fallback=kind==="records"?"بخش سوابق":kind==="guide"?"بخش راهنما":kind==="assistant"?"ابزار دستیار":kind==="overview"?"شاخص و وضعیت":"بخش اجرایی";
-      const summary=make("summary","workspace-subcategory-trigger",titleFor(child,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1)));
-      const body=make("div","workspace-subcategory-body");
-      body.append(child);
-      details.open=index===0 || child.matches?.("form.operational-form") || !!child.querySelector?.("form.operational-form");
-      details.append(summary,body);
-      internal.append(details);
+      const label=titleFor(child,"بخش اجرایی "+new Intl.NumberFormat("fa-IR").format(index+1));
+      const button=make("button","workspace-action-card");
+      button.type="button";
+      button.append(make("span","workspace-action-icon",iconFor(label,child)),make("strong","",label),make("small","",child.matches?.(".data-table-card")?"مشاهده سوابق و داده‌ها":"ورود به بخش عملیاتی"));
+      const id="internal-"+index;
+      button.dataset.target=id;
+      grid.append(button);
+      records.push({id,button,node:child});
+      button.addEventListener("click",()=>{
+        grid.classList.add("hidden");
+        stage.classList.remove("hidden");
+        stage.replaceChildren(backButton,child);
+        backButton.focus();
+      });
     });
-    node.replaceChildren(...header,internal);
+    backButton.addEventListener("click",()=>{
+      stage.replaceChildren();
+      stage.classList.add("hidden");
+      grid.classList.remove("hidden");
+    });
+    hub.append(grid,stage);
+    node.replaceChildren(...header,hub);
     node.dataset.workspaceSectionsReady="true";
   };
-  const appendNested=(target,node,kind,index)=>{
-    const workspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,[data-entry-table]";
-    if(node.matches?.(workspaceSelector))organizeWorkspaceInternals(node,kind);
-    const fallback=kind==="records"?"جدول سوابق":kind==="guide"?"راهنمای تخصصی":kind==="assistant"?"دستیار هوشمند":kind==="overview"?"نمای وضعیت":kind==="other"?"بخش تکمیلی":"بخش عملیاتی";
-    const details=make("details","workspace-subcategory");
-    const summary=make("summary","workspace-subcategory-trigger",titleFor(node,fallback));
-    const body=make("div","workspace-subcategory-body");
-    body.append(node);
-    details.open=kind==="overview"&&index===0;
-    details.append(summary,body);
-    target.append(details);
-  };
-  const addCategory=(key,label,items,open=false)=>{
-    if(!items.length)return;
-    const details=make("details","workspace-category workspace-category-"+key);
-    details.open=open;
-    const summary=make("summary","workspace-category-trigger");
-    summary.append(make("b","",label),make("small","",new Intl.NumberFormat("fa-IR").format(items.length)+" بخش"));
-    const body=make("div","workspace-category-body");
-    items.forEach((node,index)=>appendNested(body,node,key,index));
-    details.append(summary,body);
-    content.append(details);
-  };
-  addCategory("overview","نمای کلی و وضعیت",buckets.overview,true);
-  addCategory("operations","ثبت و اجرای عملیات",buckets.operations,false);
-  addCategory("records","سوابق و منابع داده",buckets.records,false);
-  addCategory("guide","راهنمای گردش‌کار تخصصی",buckets.guide,false);
-  addCategory("other","سایر بخش‌ها",buckets.other,false);
+
+  const grid=make("div","workspace-action-grid workspace-module-action-grid");
+  const stage=make("div","workspace-action-stage hidden");
+  const backButton=make("button","ghost workspace-inline-back","← بازگشت به همه بخش‌های این زیرماژول");
+  backButton.type="button";
+  const records=[];
+  nodes.forEach((node,index)=>{
+    const fallback=node.matches?.(".specialized-flow")?"راهنمای گردش‌کار":
+      node.matches?.(".read-summary,.domain-operational-cockpit")?"نمای کلی و شاخص‌ها":
+      node.matches?.(".data-table-card")?"سوابق و داده‌ها":"بخش اجرایی";
+    const label=titleFor(node,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1));
+    const button=make("button","workspace-action-card");
+    button.type="button";
+    button.append(make("span","workspace-action-icon",iconFor(label,node)),make("strong","",label),make("small","",node.matches?.(".data-table-card")?"مشاهده رکوردها و خروجی‌ها":"ورود به فضای عملیاتی"));
+    grid.append(button);
+    records.push({button,node,label});
+    button.addEventListener("click",()=>{
+      grid.classList.add("hidden");
+      stage.classList.remove("hidden");
+      stage.replaceChildren(backButton,node);
+      backButton.focus();
+    });
+    const nestedSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]";
+    if(node.matches?.(nestedSelector))buildInternalHub(node,"operations");
+  });
+  backButton.addEventListener("click",()=>{
+    stage.replaceChildren();
+    stage.classList.add("hidden");
+    grid.classList.remove("hidden");
+  });
+  content.replaceChildren();
+  if(back)content.append(back);
+  content.append(grid,stage);
   content.dataset.workspaceModule=module.module_key;
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+  content.dataset.workspaceNavigation="single-surface-v2";
 }
-
 function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
   state.requestId++;
   const current = state.modules.find(item => item.module_key === moduleKey);
