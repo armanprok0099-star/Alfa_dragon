@@ -93,6 +93,18 @@ assert app_artwork.issubset(set(cached_artwork)), "Application references artwor
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
 assert "./luminous-refresh.css?v=20261225-12" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
+quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
+assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
+for module_key in ("taj", "alfa", "growth", "smart"):
+    assert f'.dashboard-child-card[data-module-key^="{module_key}."]::before' in quality_css, f"Photographic submodule background is missing: {module_key}"
+    assert f'#module-panel.has-module-backdrop[data-visual-key^="{module_key}"]::before' in quality_css, f"Photographic module panel background is missing: {module_key}"
+assert quality_css.count("opacity:.78!important") >= 8, "Root and submodule photographs must be faded for readable labels"
+assert quality_css.count("opacity:.4!important") >= 4, "Internal module photographs must use the requested faded backdrop"
+for photo_id in ("photo-1752757257738-9a4f136b3f87", "photo-1741994042737-ff46b01b8d51", "photo-1783115259399-3a5a3e0e4592", "photo-1775519520494-d12d91797a01"):
+    assert photo_id in quality_css, f"Verified photographic source is missing: {photo_id}"
+assert "photo-1789355147243-f66e36a0356f" in products_mobile, "Real coffee-bean photograph fallback is missing from product cards"
+assert "generatedArt" not in products_mobile and "generatedSrc" not in products_mobile, "Generated SVG product artwork must not remain"
+
 for asset in (
     "./styles.css?v=alfa-dragon-workspace-20261225-24",
     "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
@@ -101,7 +113,7 @@ for asset in (
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
     "./app.js?v=alfa-dragon-workspace-20261225-25",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261225-25",
+    "./products-mobile.js?v=alfa-dragon-workspace-20261225-26",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
