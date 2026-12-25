@@ -364,19 +364,19 @@ function moduleArt(module) {
   const key = module.module_key.split(".").pop().toLowerCase();
   const match = Object.keys(MODULE_ART).find(k=>key===k||key.includes(k));
   const art = MODULE_ART[match||"default"];
-  const palettes = [
-    "linear-gradient(145deg,#292727,#77716a)",
-    "linear-gradient(145deg,#40272d,#89505a)",
-    "linear-gradient(145deg,#203b32,#527b68)",
-    "linear-gradient(145deg,#3b3528,#8b7954)",
-    "linear-gradient(145deg,#303238,#666a70)"
-  ];
-  const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
+  const rootKey=module.module_key.split(".")[0].toLowerCase();
+  const palettes={
+    taj:"linear-gradient(145deg,#ffffff 0%,#e9fbfc 58%,#c8edf0 100%)",
+    alfa:"linear-gradient(145deg,#ffffff 0%,#eef7fc 58%,#cfdfec 100%)",
+    growth:"linear-gradient(145deg,#ffffff 0%,#effaf3 58%,#cfe9d9 100%)",
+    smart:"linear-gradient(145deg,#ffffff 0%,#eff7fb 58%,#d6e5f1 100%)",
+    default:"linear-gradient(145deg,#ffffff 0%,#eef9fa 58%,#d4ebee 100%)"
+  };
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
   const photo = isBundled(requestedPhoto) ? requestedPhoto : MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
-  return [palettes[score%palettes.length],art[1],photo];
+  return [palettes[rootKey]||palettes.default,art[1],photo];
 }
 function makeModuleCircle(module, root=false) {
   const [gradient,svg,photo] = moduleArt(module);
@@ -392,7 +392,7 @@ function makeModuleCircle(module, root=false) {
   img.decoding="async";
   img.src=(photo.startsWith("./assets/")||photo.startsWith("/assets/"))?photo:img.dataset.fallback;
   const key=module.module_key.split(".").pop().toLowerCase();
-  const markers={taj:"☕",alfa:"◇",growth:"✦",smart:"⌘",crm:"◎",products:"◈",sales:"↗",missions:"⌖",reports:"▤",accounts:"⌂",opportunities:"◇",requirements:"◌",evidence:"▧",suppliers:"⇄",quotes:"◈",proposals:"✧",followups:"↻",analytics:"⌁",health:"♡",fitness:"✚",routine:"◷",finance:"◉",learning:"⌑",habits:"✦",overview:"◉",cross_analysis:"⟷",risks:"△",priorities:"◎"};
+  const markers={taj:"☕",alfa:"◇",growth:"✦",smart:"⌘",crm:"▤",products:"◈",sales:"↗",missions:"⌖",reports:"▤",accounts:"⌂",opportunities:"◇",requirements:"◌",evidence:"▧",suppliers:"⇄",quotes:"◈",proposals:"✧",followups:"↻",analytics:"⌁",health:"♡",fitness:"✚",routine:"◷",finance:"◉",learning:"⌑",habits:"✦",overview:"◉",cross_analysis:"⟷",risks:"△",priorities:"◎"};
   const marker=markers[key]||"✧";
   const title=make("b","orbit-title");
   title.append(make("span","orbit-title-mark",marker),document.createTextNode(module.title || module.module_key),make("span","orbit-title-mark",marker));
@@ -1801,11 +1801,12 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   copy.append(make("span","alfa-kicker","ALFA • ACCOUNTS"),make("h3","","مدیریت حساب‌ها و ارتباطات تجاری"),make("p","muted","پرونده‌های زنده از منابع مجاز؛ انتخاب هر حساب، پنجرهٔ شناور جزئیات را باز می‌کند."));
   const count=make("span","alfa-count",new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب");
   head.append(copy,count);section.append(head);
+  const browser=make("div","alfa-accounts-browser");
   const controls=make("div","alfa-account-controls");
   const search=make("input","");search.type="search";search.placeholder="جست‌وجوی نام، صنعت، شهر یا مسئول ارتباط…";search.setAttribute("aria-label","جست‌وجوی حساب‌ها");
   const status=make("select","");status.append(new Option("همه وضعیت‌ها",""));
   [["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]].forEach(([v,l])=>status.append(new Option(l,v)));
-  controls.append(search,status);section.append(controls);
+  controls.append(search,status);browser.append(controls);
   const grid=make("div","alfa-account-grid");
   const initials=name=>String(name||"؟").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("fa");
   const labelStatus=value=>({uncontacted:"تماس‌نگرفته",contacted:"تماس‌گرفته",qualified:"واجد شرایط",active:"فعال",inactive:"غیرفعال"})[value]||value||"وضعیت نامشخص";
@@ -1872,8 +1873,9 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
     count.textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" از "+new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب";
   }
   search.addEventListener("input",renderCards);status.addEventListener("change",renderCards);
-  section.append(grid);
-  if(!accounts.length)section.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  browser.append(grid);
+  if(!accounts.length)browser.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  section.append(browser);
   content.append(section);renderCards();
 }
 
@@ -2838,94 +2840,169 @@ function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}
 }
 
 function organizeModuleWorkspace(content,module,workflow) {
+  // TAJ Products has a dedicated eight-action, single-surface workspace.
+  if(module.module_key==="taj.products"){
+    content.dataset.workspaceModule=module.module_key;
+    content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+    return;
+  }
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
-  const buckets={
-    overview:[],
-    operations:[],
-    records:[],
-    guide:[],
-    other:[]
-  };
-  const is=(node,selector)=>node.matches?.(selector);
-  for(const node of children){
-    if(node===back)continue;
-    if(is(node,".specialized-flow"))buckets.guide.push(node);
-    else if(is(node,".read-summary,.domain-operational-cockpit,.workflow-read-warning"))buckets.overview.push(node);
-    else if(is(node,".data-table-card"))buckets.records.push(node);
-    else if(is(node,".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,[data-entry-table]"))buckets.operations.push(node);
-    else buckets.other.push(node);
-  }
-  content.replaceChildren();
-  if(back)content.append(back);
+  const nodes=children.filter(node=>node!==back);
+  if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
+    if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
+    if(node.matches?.(".crm-area-panel"))return "ثبت گزارش بازدید";
+    if(node.matches?.(".crm-rows-panel"))return "جزئیات گزارش ویزیت";
+    if(node.matches?.(".crm-review"))return "بازبینی و تأیید گزارش";
+    if(node.matches?.(".specialized-flow-policy"))return "سیاست دسترسی و ثبت";
+    if(node.matches?.(".workflow-stage-navigator"))return "مسیر عملیاتی و مراحل اجرا";
+    if(node.matches?.(".specialized-flow-outputs"))return "خروجی‌های مورد انتظار";
+    if(node.matches?.(".specialized-flow-guards"))return "قواعد و کنترل کیفیت";
+    if(node.matches?.(".domain-cockpit-actions"))return "عملیات و انتقال سریع";
+    if(node.matches?.(".domain-cockpit-stages"))return "مراحل اجرای عملیات";
+    if(node.matches?.(".domain-cockpit-metrics"))return "شاخص‌ها و وضعیت";
+    if(node.matches?.(".domain-cockpit-activity"))return "فعالیت‌های اخیر";
+    if(node.matches?.(".domain-cockpit-visuals"))return "نمایش تحلیلی";
+    if(node.matches?.(".domain-cockpit-pdf"))return "گزارش‌ها و خروجی PDF";
+    if(node.matches?.(".alfa-account-controls"))return "جست‌وجو و فیلتر سازمان‌ها";
+    if(node.matches?.(".alfa-account-grid"))return "کارت‌های پرونده سازمان‌ها";
+    if(node.matches?.(".data-table-card")){
+      const tableLabels={cafes:"پرونده مشتریان",customer_contacts:"اطلاعات تماس مشتریان",customer_followups:"پیگیری مشتریان",visit_reports:"گزارش‌های بازدید",products:"کاتالوگ محصولات",product_price_versions:"نسخه‌های قیمت",invoices:"فاکتورها",invoice_items:"اقلام فاکتور",daily_missions:"مأموریت‌های روزانه",mission_stops:"توقف‌های مأموریت",alfa_accounts:"پرونده سازمان‌ها",alfa_opportunities:"فرصت‌های تجاری",alfa_requirements:"نیازمندی‌ها",alfa_evidence:"اسناد و شواهد",alfa_suppliers:"تأمین‌کنندگان",alfa_supplier_quotes:"استعلام‌های تأمین",alfa_proposals:"پیشنهادها",alfa_followups:"پیگیری‌ها",growth_goals:"اهداف رشد",growth_habits:"عادت‌ها",growth_learning_sessions:"جلسات یادگیری",operation_events:"رویدادهای عملیاتی"};
+      const label=tableLabels[node.dataset.tableName];
+      if(label)return label;
+    }
     const heading=node.querySelector?.("h1,h2,h3,h4,h5,h6,legend,.card-kicker,.card-title,.data-table-head b,.data-table-head h3,strong,b");
-    const text=heading?.textContent?.trim();
-    return text||node.getAttribute?.("aria-label")||fallback;
+    return heading?.textContent?.trim()||node.getAttribute?.("aria-label")||fallback;
   };
-  const organizeWorkspaceInternals=(node,kind)=>{
+  const iconFor=(label,node)=>{
+    const s=String(label||"").toLocaleLowerCase("fa");
+    if(/crm|مشتری|ویزیت|گزارش/.test(s))return "▤";
+    if(/محصول|کاتالوگ|قیمت|ترکیب/.test(s))return "☕";
+    if(/فاکتور|سفارش|فروش/.test(s))return "▧";
+    if(/مأموریت|مسیر|توقف/.test(s))return "⌖";
+    if(/پیگیری|یادآور/.test(s))return "↻";
+    if(/تحلیل|عملکرد|شاخص|نمودار/.test(s))return "▥";
+    if(/سابقه|تاریخچه|آرشیو|جدول/.test(s))return "▦";
+    if(/راهنما|گردش‌کار|کنترل/.test(s))return "◇";
+    if(/سازمان|حساب|مخاطب/.test(s))return "⌂";
+    if(/فرصت|پیشنهاد|استعلام/.test(s))return "✧";
+    if(/هدف|رشد|یادگیری|مهارت/.test(s))return "✦";
+    if(/مالی|هزینه|درآمد/.test(s))return "◈";
+    if(node.matches?.(".read-summary,.domain-operational-cockpit"))return "▥";
+    if(node.matches?.(".data-table-card"))return "▦";
+    if(node.matches?.(".specialized-flow"))return "◇";
+    return "◉";
+  };
+  const buildInternalHub=(node,kind)=>{
     if(node.dataset.workspaceSectionsReady==="true")return;
     const kids=Array.from(node.children);
     if(kids.length<2)return;
     const header=[],sections=[];
     let keptHeading=false,keptIntro=false;
     for(const child of kids){
-      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head");
+      const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head,.alfa-accounts-head");
       const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
-      const isIntro=!keptIntro&&child.matches?.("p.muted,.workspace-intro,.module-description");
+      const isIntro=child.matches?.(".alfa-module-note")||(!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description"));
       if(isKicker||isHeading||isIntro){
         header.push(child);
         if(isHeading||isKicker)keptHeading=true;
         if(isIntro)keptIntro=true;
       }else sections.push(child);
     }
-    if(!sections.length)return;
-    const internal=make("div","workspace-internal-sections");
+    if(sections.length<2)return;
+    const hub=make("section","workspace-internal-hub");
+    const grid=make("div","workspace-action-grid");
+    const stage=make("div","workspace-action-stage hidden");
+    const backButton=make("button","ghost workspace-inline-back","← بازگشت به همه بخش‌ها");
+    backButton.type="button";
+    const records=[];
     sections.forEach((child,index)=>{
-      const details=make("details","workspace-subcategory");
-      const fallback=kind==="records"?"بخش سوابق":kind==="guide"?"بخش راهنما":kind==="assistant"?"ابزار دستیار":kind==="overview"?"شاخص و وضعیت":"بخش اجرایی";
-      const summary=make("summary","workspace-subcategory-trigger",titleFor(child,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1)));
-      const body=make("div","workspace-subcategory-body");
-      body.append(child);
-      details.open=index===0 || child.matches?.("form.operational-form") || !!child.querySelector?.("form.operational-form");
-      details.append(summary,body);
-      internal.append(details);
+      const label=titleFor(child,"بخش اجرایی "+new Intl.NumberFormat("fa-IR").format(index+1));
+      const button=make("button","workspace-action-card");
+      button.type="button";
+      button.append(make("span","workspace-action-icon",iconFor(label,child)),make("strong","",label),make("small","",child.matches?.(".data-table-card")?"مشاهده سوابق و داده‌ها":"ورود به بخش عملیاتی"));
+      const id="internal-"+index;
+      button.dataset.target=id;
+      grid.append(button);
+      records.push({id,button,node:child});
+      button.addEventListener("click",()=>{
+        grid.classList.add("hidden");
+        stage.classList.remove("hidden");
+        stage.replaceChildren(backButton,child);
+        backButton.focus();
+      });
     });
-    node.replaceChildren(...header,internal);
+    backButton.addEventListener("click",()=>{
+      stage.replaceChildren();
+      stage.classList.add("hidden");
+      grid.classList.remove("hidden");
+    });
+    hub.append(grid,stage);
+    node.replaceChildren(...header,hub);
     node.dataset.workspaceSectionsReady="true";
+    // Continue organizing nested workspaces so every operational section is reachable
+    // without exposing unrelated sections or stacking long forms below the menu.
+    const nestedWorkspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,.read-summary,[data-entry-table]";
+    sections.forEach(child=>{
+      if(child.matches?.(nestedWorkspaceSelector))buildInternalHub(child,"operations");
+    });
   };
-  const appendNested=(target,node,kind,index)=>{
-    const workspaceSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,[data-entry-table]";
-    if(node.matches?.(workspaceSelector))organizeWorkspaceInternals(node,kind);
-    const fallback=kind==="records"?"جدول سوابق":kind==="guide"?"راهنمای تخصصی":kind==="assistant"?"دستیار هوشمند":kind==="overview"?"نمای وضعیت":kind==="other"?"بخش تکمیلی":"بخش عملیاتی";
-    const details=make("details","workspace-subcategory");
-    const summary=make("summary","workspace-subcategory-trigger",titleFor(node,fallback));
-    const body=make("div","workspace-subcategory-body");
-    body.append(node);
-    details.open=kind==="overview"&&index===0;
-    details.append(summary,body);
-    target.append(details);
-  };
-  const addCategory=(key,label,items,open=false)=>{
-    if(!items.length)return;
-    const details=make("details","workspace-category workspace-category-"+key);
-    details.open=open;
-    const summary=make("summary","workspace-category-trigger");
-    summary.append(make("b","",label),make("small","",new Intl.NumberFormat("fa-IR").format(items.length)+" بخش"));
-    const body=make("div","workspace-category-body");
-    items.forEach((node,index)=>appendNested(body,node,key,index));
-    details.append(summary,body);
-    content.append(details);
-  };
-  addCategory("overview","نمای کلی و وضعیت",buckets.overview,true);
-  addCategory("operations","ثبت و اجرای عملیات",buckets.operations,false);
-  addCategory("records","سوابق و منابع داده",buckets.records,false);
-  addCategory("guide","راهنمای گردش‌کار تخصصی",buckets.guide,false);
-  addCategory("other","سایر بخش‌ها",buckets.other,false);
+
+  const relatedNav=make("nav","workspace-related-quick-links");
+  const relatedKeys=workflow.workflow?.specialized_flow?.related_modules||workflow.specialized_flow?.related_modules||[];
+  relatedKeys.forEach(key=>{
+    const target=state.modules.find(item=>item.module_key===key&&item.is_enabled);
+    if(!target||target.module_key===module.module_key)return;
+    const link=make("button","workspace-related-link","↗ "+(target.title||key));
+    link.type="button";
+    link.addEventListener("click",()=>{
+      const nested=state.modules.some(item=>item.parent_key===target.module_key&&item.is_enabled);
+      if(nested)renderModules(target);else openModule(target);
+    });
+    relatedNav.append(link);
+  });
+  const grid=make("div","workspace-action-grid workspace-module-action-grid");
+  const stage=make("div","workspace-action-stage hidden");
+  const backButton=make("button","ghost workspace-inline-back","← بازگشت به همه بخش‌های این زیرماژول");
+  backButton.type="button";
+  const records=[];
+  nodes.forEach((node,index)=>{
+    const fallback=node.matches?.(".specialized-flow")?"راهنمای گردش‌کار":
+      node.matches?.(".read-summary,.domain-operational-cockpit")?"نمای کلی و شاخص‌ها":
+      node.matches?.(".data-table-card")?"سوابق و داده‌ها":"بخش اجرایی";
+    const label=titleFor(node,fallback+" "+new Intl.NumberFormat("fa-IR").format(index+1));
+    const button=make("button","workspace-action-card");
+    button.type="button";
+    button.append(make("span","workspace-action-icon",iconFor(label,node)),make("strong","",label),make("small","",node.matches?.(".data-table-card")?"مشاهده رکوردها و خروجی‌ها":"ورود به فضای عملیاتی"));
+    grid.append(button);
+    records.push({button,node,label});
+    button.addEventListener("click",()=>{
+      const inner=node.querySelector(".workspace-internal-hub");
+      inner?.querySelector(".workspace-action-stage")?.replaceChildren();
+      inner?.querySelector(".workspace-action-stage")?.classList.add("hidden");
+      inner?.querySelector(".workspace-action-grid")?.classList.remove("hidden");
+      grid.classList.add("hidden");
+      stage.classList.remove("hidden");
+      stage.replaceChildren(backButton,node);
+      backButton.focus();
+    });
+    const nestedSelector=".crm-workspace,.alfa-module-workspace,.alfa-accounts-workspace,.alfa-opportunities-workspace,.alfa-additional-workspace,.growth-learning-workspace,.taj-reports-workspace,.taj-products-workspace,.operational-workspace,.domain-operational-cockpit,.specialized-flow,.read-summary,[data-entry-table]";
+    if(node.matches?.(nestedSelector))buildInternalHub(node,"operations");
+  });
+  backButton.addEventListener("click",()=>{
+    stage.replaceChildren();
+    stage.classList.add("hidden");
+    grid.classList.remove("hidden");
+  });
+  content.replaceChildren();
+  if(back)content.append(back);
+  if(relatedNav.childElementCount)content.append(relatedNav);
+  content.append(grid,stage);
   content.dataset.workspaceModule=module.module_key;
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+  content.dataset.workspaceNavigation="single-surface-v2";
 }
-
 function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
   state.requestId++;
   const current = state.modules.find(item => item.module_key === moduleKey);
@@ -2954,6 +3031,7 @@ async function openModule(module) {
   panel.dataset.moduleKey = module.module_key;
   panel.classList.remove("hidden");
   const content = $("module-content");
+  delete content.dataset.tajProductsHub;
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
   content.append(loading);
@@ -2975,7 +3053,9 @@ async function openModule(module) {
   $("module-subtitle").textContent = "Workflow v" + workflow.workflow_version + " • قرارداد " + contractVersion + " • سیاست: " + policyLabel;
   renderSpecializedFlow(content, module, workflow);
 
-  const sourceTables = Array.isArray(workflow.source_tables) ? workflow.source_tables : [];
+  const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
+  const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
+  if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
     loading.remove();
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
@@ -3002,6 +3082,7 @@ async function openModule(module) {
   const okCount = results.filter(x => !x.result.error).length;
   const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
   const errorCount = results.filter(x => x.result.error).length;
+  const workflowErrors=results.filter(x=>x.table!=="organizations"&&x.result.error);
   summary.append(
     make("b", "", "نتیجه خواندن زنده"),
     make("span", "", "موفق: " + okCount + " • خالی: " + emptyCount + " • خطا: " + errorCount),
@@ -3011,7 +3092,7 @@ async function openModule(module) {
   renderOperationalCockpit(content,module,workflow,results);
   const requiredTables = workflow.workflow?.specialized_flow?.required_source_tables || [];
   const requiredFailures = requiredTables.filter(table => !results.some(item => item.table === table && !item.result.error));
-  const workflowReady = requiredTables.length ? requiredFailures.length === 0 : errorCount === 0;
+  const workflowReady = requiredTables.length ? requiredFailures.length === 0 : workflowErrors.length === 0;
   if (!workflowReady) {
     const blocked = make("section","workflow-read-warning");
     blocked.append(make("b","","بخشی از منابع ضروری در دسترس نیست"));
@@ -3030,7 +3111,7 @@ async function openModule(module) {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};createOperationalWorkspace(content,module,scoped,results);}
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key === "alfa.accounts" && workflowReady) {
     renderAlfaAccountsWorkspace(content,module,workflow,results);
@@ -3039,7 +3120,7 @@ async function openModule(module) {
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
       createOperationalWorkspace(content,module,scoped,results);
     }
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key) && workflowReady) {
     renderAlfaAdditionalWorkspace(content,module,results);
@@ -3048,7 +3129,7 @@ async function openModule(module) {
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
       createOperationalWorkspace(content,module,scoped,results);
     }
-    for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
+    for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (workflow.write_policy === "confirm" && workflowReady) {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");

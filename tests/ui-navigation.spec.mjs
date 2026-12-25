@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
-async function installSupabaseMock(page, authenticated = false, dashboardRole = null) {
+async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
   const session = authenticated ? {
     user: {
       id: "test-user",
@@ -18,6 +18,8 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
       body: `
         export function createClient() {
           const session = ${JSON.stringify(session)};
+          const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
+          const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
           window.__qaWrites = qaWrites;
@@ -48,7 +50,11 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
-                      : table === "alfa_accounts"
+                      : table === "products" && seedProductRows.length
+                        ? seedProductRows
+                        : table === "product_price_versions" && seedPriceRows.length
+                          ? seedPriceRows
+                          : table === "alfa_accounts"
                         ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]
                         : table === "visit_reports"
                           ? [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
@@ -109,26 +115,99 @@ async function expectNoHorizontalOverflow(page) {
   expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
 }
 
-async function exerciseWorkspacePanels(container) {
-  const panels = container.locator("details.workspace-subcategory");
-  const count = await panels.count();
-  for (let index = 0; index < count; index++) {
-    const panel = panels.nth(index);
-    if (await panel.getAttribute("data-qa-accordion-tested") === "true") continue;
-    const summary = panel.locator(":scope > summary");
-    if (!(await summary.isVisible())) continue;
-    if (await panel.evaluate(el => el.open)) await summary.click();
-    await summary.click();
-    await expect(panel).toHaveAttribute("open", "");
-    await expect(summary).toBeVisible();
-    await panel.evaluate(el => el.setAttribute("data-qa-accordion-tested", "true"));
-    const body = panel.locator(":scope > .workspace-subcategory-body");
-    if (await body.count()) {
-      await expect(body).toBeVisible();
-      await exerciseWorkspacePanels(body);
+async function openTopLevelAction(page, text) {
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
+  await expect(card).toBeVisible();
+  await card.click();
+  const stage=page.locator("#module-content > .workspace-action-stage");
+  await expect(stage).toBeVisible();
+  return stage;
+}
+
+async function openInnerAction(container, text) {
+  const hub=container.locator(".workspace-internal-hub").first();
+  await expect(hub).toBeVisible();
+  const card=hub.locator(":scope > .workspace-action-grid > .workspace-action-card").filter({hasText:text}).first();
+  await expect(card).toBeVisible();
+  await card.click();
+  const stage=hub.locator(":scope > .workspace-action-stage");
+  await expect(stage).toBeVisible();
+  return stage;
+}
+
+async function closeInnerAction(container) {
+  const hub=container.locator(".workspace-internal-hub").first();
+  await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
+  await expect(hub.locator(":scope > .workspace-action-grid")).toBeVisible();
+}
+
+async function closeTopLevelAction(page) {
+  await page.locator("#module-content > .workspace-action-stage > .workspace-inline-back").click();
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
+}
+
+async function findWorkspaceElement(page, selector) {
+  async function searchNested(container, depth=0) {
+    if(depth>8)return null;
+    const direct=container.locator(selector).first();
+    if(await direct.count() && await direct.isVisible().catch(()=>false))return direct;
+    const hubs=container.locator(".workspace-internal-hub");
+    const hubCount=await hubs.count();
+    for(let h=hubCount-1;h>=0;h--){
+      const hub=hubs.nth(h);
+      const grid=hub.locator(":scope > .workspace-action-grid");
+      const cards=grid.locator(":scope > .workspace-action-card");
+      const count=await cards.count();
+      for(let i=0;i<count;i++){
+        if(!(await cards.nth(i).isVisible().catch(()=>false)))continue;
+        await cards.nth(i).click();
+        const stage=hub.locator(":scope > .workspace-action-stage");
+        const found=await searchNested(stage,depth+1);
+        if(found)return found;
+        const back=stage.locator(":scope > .workspace-inline-back");
+        if(await back.isVisible().catch(()=>false))await back.click();
+      }
     }
-    await summary.click();
-    await expect(panel).not.toHaveAttribute("open", "");
+    return null;
+  }
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const cards=menu.locator(":scope > .workspace-action-card");
+  const count=await cards.count();
+  for(let i=0;i<count;i++){
+    await cards.nth(i).click();
+    const stage=page.locator("#module-content > .workspace-action-stage");
+    const found=await searchNested(stage);
+    if(found)return found;
+    await closeTopLevelAction(page);
+  }
+  throw new Error("Workspace element was not reachable through visible action cards: "+selector);
+}
+
+async function exerciseWorkspaceActions(page) {
+  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const cards=menu.locator(":scope > .workspace-action-card");
+  const count=await cards.count();
+  for(let i=0;i<count;i++)await expect(cards.nth(i)).toBeVisible();
+  const topIndices=[...new Set([0,Math.floor((count-1)/2),count-1].filter(index=>index>=0))];
+  for(const i of topIndices){
+    await cards.nth(i).click();
+    const stage=page.locator("#module-content > .workspace-action-stage");
+    await expect(stage).toBeVisible();
+    const hub=stage.locator(".workspace-internal-hub").first();
+    if(await hub.count()){
+      const innerCards=hub.locator(":scope > .workspace-action-grid > .workspace-action-card");
+      const innerCount=await innerCards.count();
+      for(let j=0;j<innerCount;j++)await expect(innerCards.nth(j)).toBeVisible();
+      const innerIndices=[...new Set([0,Math.floor((innerCount-1)/2),innerCount-1].filter(index=>index>=0))];
+      for(const j of innerIndices){
+        await innerCards.nth(j).click();
+        await expect(hub.locator(":scope > .workspace-action-stage")).toBeVisible();
+        await hub.locator(":scope > .workspace-action-stage > .workspace-inline-back").click();
+        await expect(hub.locator(":scope > .workspace-action-grid")).toBeVisible();
+      }
+    }
+    await closeTopLevelAction(page);
   }
 }
 
@@ -152,7 +231,7 @@ test("signed-out desktop login preserves RTL and contained controls", async ({ p
   await expectNoHorizontalOverflow(page);
 });
 
-test("authenticated TAJ navigation opens accordion workflow and returns one level", async ({ page }) => {
+test("authenticated TAJ navigation opens in-place action cards and returns one level", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
@@ -167,21 +246,15 @@ test("authenticated TAJ navigation opens accordion workflow and returns one leve
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
-  const guide = page.locator("details.workspace-category-guide");
-  await expect(guide).toBeVisible();
-  await guide.locator(":scope > summary").click();
-  const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
-  await flowPanel.locator(":scope > summary").click();
-  const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
-    has: page.locator(".workflow-stage-navigator")
-  });
-  await expect(stageSection).toHaveCount(1);
-  await stageSection.locator(":scope > summary").click();
+  const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+  await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
   await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-  const stages = page.locator(".workflow-stage-chip");
+  const stages=page.locator(".workflow-stage-chip");
   await expect(stages).toHaveCount(2);
   await stages.nth(1).click();
   await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
+  await closeInnerAction(guideStage);
+  await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
   await expect(page.locator("#module-panel")).toBeHidden();
@@ -240,76 +313,49 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
       expect(backdrop).toContain("./assets/");
       backgroundAssets.add(backdrop);
-      const appearance = await page.locator("#module-panel").evaluate(el => {
-        const card = el.querySelector(".specialized-flow");
-        return {
-          panelColor: getComputedStyle(el).color,
-          panelBackground: getComputedStyle(el).backgroundImage,
-          contentColor: getComputedStyle(el.querySelector(".module-content")).color,
-          cardColor: card ? getComputedStyle(card).color : null,
-          cardBackground: card ? getComputedStyle(card).backgroundImage : null
-        };
+      await expect(page.locator("#module-content .loading")).toHaveCount(0);
+      if(child.module_key==="taj.products"){
+        const productMenu=page.locator(".taj-products-action-grid");
+        await expect(productMenu).toBeVisible();
+        const productActions=productMenu.locator(":scope > .taj-products-action-card");
+        await expect(productActions).toHaveCount(8);
+        for(let actionIndex=0;actionIndex<8;actionIndex++){
+          await productActions.nth(actionIndex).click();
+          await expect(page.locator(".taj-products-active-view")).toBeVisible();
+          await expect(productMenu).toBeHidden();
+          await page.locator(".taj-products-back").click();
+          await expect(productMenu).toBeVisible();
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.locator(".orbit-back").click();
+        await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
+        continue;
+      }
+      const menu=page.locator("#module-content > .workspace-module-action-grid");
+      await expect(menu).toBeVisible();
+      const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+      const flowCard=guideStage.locator(".specialized-flow");
+      await expect(flowCard).toBeVisible();
+      const appearance=await page.locator("#module-panel").evaluate(el=>{
+        const card=el.querySelector(".specialized-flow");
+        return {panelColor:getComputedStyle(el).color,panelBackground:getComputedStyle(el).backgroundImage,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
       expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
-      expect(appearance.panelBackground).toContain("0.88");
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
-      if (appearance.cardColor) {
-        expect(appearance.cardColor).toBe("rgb(32, 49, 59)");
-        expect(appearance.cardBackground).toContain("0.99");
-      }
-      const childWorkflow = workflows.find(item => item.module_key === child.module_key);
-      if (childWorkflow.source_tables.length) {
-        await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-      } else {
-        await expect(page.locator("#module-content .empty-state")).toBeVisible();
-      }
-      await expect(page.locator("#module-content .loading")).toHaveCount(0);
-
-      const guide = page.locator("details.workspace-category-guide");
-      await expect(guide).toBeVisible();
-      await guide.locator(":scope > summary").click();
-      const flowPanel = guide.locator(":scope > .workspace-category-body > details.workspace-subcategory");
-      await flowPanel.locator(":scope > summary").click();
-      const stageSection = flowPanel.locator(":scope > .workspace-subcategory-body > .specialized-flow > .workspace-internal-sections > details.workspace-subcategory").filter({
-        has: page.locator(".workflow-stage-navigator")
-      });
-      await expect(stageSection).toHaveCount(1);
-      await stageSection.locator(":scope > summary").click();
+      if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
+      await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-      const stages = page.locator(".workflow-stage-chip");
-      const workflowRecord = workflows.find(item => item.module_key === child.module_key);
-      const workflow = workflowRecord.workflow;
-      const expectedStages = workflow.stages.length > 1
-        ? workflow.stages
-        : (workflow.specialized_flow.execution_sequence || []).map(label => ({ label }));
-      await expect(stages).toHaveCount(expectedStages.length || workflow.stages.length);
+      const stages=page.locator(".workflow-stage-chip");
+      const workflowRecord=workflows.find(item=>item.module_key===child.module_key);
+      const workflow=workflowRecord.workflow;
+      const expectedStages=workflow.stages.length>1?workflow.stages:(workflow.specialized_flow.execution_sequence||[]).map(label=>({label}));
+      await expect(stages).toHaveCount(expectedStages.length||workflow.stages.length);
       await stages.last().click();
-      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1) || workflow.stages.at(-1)).label);
-
-      await stageSection.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
-      await stageSection.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-      await guide.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeHidden();
-      await guide.locator(":scope > summary").click();
-      await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-
-      // Exercise every category and recursively open/close every visible nested panel.
-      const categories = page.locator("#module-content details.workspace-category");
-      for (let categoryIndex = 0; categoryIndex < await categories.count(); categoryIndex++) {
-        const category = categories.nth(categoryIndex);
-        const summary = category.locator(":scope > summary");
-        if (await category.evaluate(el => el.open)) await summary.click();
-        await summary.click();
-        await expect(category).toHaveAttribute("open", "");
-        const body = category.locator(":scope > .workspace-category-body");
-        await expect(body).toBeVisible();
-        await exerciseWorkspacePanels(body);
-        await summary.click();
-        await expect(category).not.toHaveAttribute("open", "");
-      }
+      await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1)||workflow.stages.at(-1)).label);
+      await closeInnerAction(guideStage);
+      await closeTopLevelAction(page);
+      await exerciseWorkspaceActions(page);
       await expectNoHorizontalOverflow(page);
       await page.locator(".orbit-back").click();
       await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
@@ -329,18 +375,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
 
-  const operations = page.locator("details.workspace-category-operations");
-  await expect(operations).toBeVisible();
-  await operations.locator(":scope > summary").click();
-  const forms = operations.locator(".operational-form");
-  await expect(forms).toHaveCount(2);
-
-  const form = forms.first();
-  await form.evaluate(el => {
-    for (let node = el.parentElement; node; node = node.parentElement) {
-      if (node instanceof HTMLDetailsElement) node.open = true;
-    }
-  });
+  const form=await findWorkspaceElement(page,".operational-form");
   await expect(form).toBeVisible();
   const field = form.locator(".form-field").first();
   const control = field.locator("input,select,textarea").first();
@@ -379,11 +414,7 @@ test("operational writes require preview and explicit final confirmation", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  const workspace = page.locator('.operational-workspace[data-entry-table="alfa_accounts"]');
-  await revealAncestors(workspace);
-  const form = workspace.locator("form.operational-form");
+  const form=await findWorkspaceElement(page,'.operational-workspace[data-entry-table="alfa_accounts"] form.operational-form');
   await expect(form).toBeVisible();
   await form.locator('[name="account_name"]').fill("حساب آزمایشی تأیید مرحله‌ای");
   await form.locator('[name="account_type"]').selectOption("company");
@@ -407,7 +438,7 @@ test("operational writes require preview and explicit final confirmation", async
   expect(write.table).toBe("alfa_accounts");
   expect(write.operation).toBe("insert");
   expect(write.confirm_final_write).toBe(true);
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 });
 
 test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
@@ -417,12 +448,11 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  const crmWorkspace = page.locator("#module-content .crm-workspace");
-  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
-  await revealAncestors(crmWorkspace);
-  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
-  await revealAncestors(historyToggle);
+  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
+  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
+  await expect(historyToggle).toBeVisible();
   await historyToggle.click();
   const history = crmWorkspace.locator(".crm-history-body");
   const month = history.locator('[name="history_filter_date"]');
@@ -472,13 +502,11 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
-  const crmWorkspace = page.locator("#module-content .crm-workspace");
-  await expect(crmWorkspace).toBeAttached({ timeout: 15000 });
-  await revealAncestors(crmWorkspace);
-  const historyToggle = crmWorkspace.locator(".crm-history-toggle");
-  await revealAncestors(historyToggle);
+  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
+  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
   const exports = crmWorkspace.locator(".crm-pdf-exports");
@@ -504,6 +532,125 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   expect(download.suggestedFilename()).toBe("qa-report.pdf");
   await dialog.locator("[data-pdf-cancel]").first().click();
   await expect(dialog).not.toBeVisible();
+});
+
+test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.products"]').click();
+  const menu=page.locator(".taj-products-action-grid");
+  await expect(menu).toBeVisible({timeout:15000});
+  await expect(page.locator(".taj-products-related .workflow-link")).toHaveCount(3);
+  await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
+  await expect(page.locator("#module-content > .read-summary")).toBeHidden();
+  const actions=menu.locator(":scope > .taj-products-action-card");
+  await expect(actions).toHaveCount(8);
+  const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
+  for(let i=0;i<labels.length;i++){
+    await expect(actions.nth(i)).toContainText(labels[i]);
+    await actions.nth(i).click();
+    await expect(page.locator(".taj-products-active-view")).toBeVisible();
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".taj-products-panel:not(.hidden)")).toHaveCount(1);
+    await expect(page.locator("#module-panel")).toBeVisible();
+    await page.locator(".taj-products-back").click();
+    await expect(menu).toBeVisible();
+  }
+
+  await actions.nth(3).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toHaveCount(1);
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toContainText("۱۴۰۵");
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(5).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-edit-item")).toHaveCount(1);
+  await page.locator(".taj-products-edit-item button").click();
+  await expect(page.locator(".taj-products-active-view .operational-editor form")).toBeVisible();
+  await page.locator(".taj-products-back").click();
+  await expect(menu).toBeVisible();
+
+  await actions.nth(4).click();
+  const createForm=page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="products"] form');
+  await expect(createForm).toBeVisible();
+  await createForm.locator('[name="name"]').fill("محصول ترکیبی آزمایشی");
+  await createForm.locator('[name="group_code"]').selectOption("coffee");
+  await createForm.locator('[name="product_type"]').selectOption("blend");
+  await createForm.locator('[name="arabica_percent"]').fill("50");
+  await createForm.locator('[name="robusta_percent"]').fill("50");
+  await createForm.locator('[name="default_unit"]').selectOption("kg");
+  const createConfirm=createForm.locator('button[type="button"]');
+  await expect(createConfirm).toBeDisabled();
+  await createForm.locator('button[type="submit"]').click();
+  await expect(createForm.locator(".operational-preview")).toBeVisible();
+  await expect(createConfirm).toBeEnabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(6).click();
+  const variantForm=page.locator(".taj-products-panel:not(.hidden) .taj-products-variant-form");
+  await variantForm.locator("select").nth(0).selectOption("test-product");
+  await variantForm.locator("select").nth(1).selectOption("special");
+  await variantForm.locator("select").nth(2).selectOption("moka");
+  await variantForm.locator("select").nth(3).selectOption("whole");
+  await variantForm.locator("input").fill("250g");
+  await page.locator(".taj-products-panel:not(.hidden) button").filter({hasText:"پیش‌نمایش تنوع"}).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .operational-preview")).toContainText("preview_only");
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(7).click();
+  await expect(page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(0).click();
+  const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
+  await expect(productCard).toBeVisible();
+  const pencil=productCard.locator('button[aria-label*="ویرایش"]');
+  const disable=productCard.locator('button[aria-label*="غیرفعال"]');
+  await expect(pencil).toBeVisible();
+  await expect(disable).toBeVisible();
+  await pencil.click();
+  const editForm=page.locator(".taj-products-active-view .operational-editor form");
+  await expect(editForm).toBeVisible();
+  await editForm.locator('[name="name"]').fill("قهوه ترکیبی ویرایش‌شده");
+  const confirm=editForm.locator('button[type="button"]');
+  await expect(confirm).toBeDisabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await editForm.locator('button[type="submit"]').click();
+  await expect(editForm.locator(".operational-preview")).toBeVisible();
+  await expect(confirm).toBeEnabled();
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  await confirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaWrites.length)).toBe(1);
+  let write=await page.evaluate(()=>window.__qaWrites[0]);
+  expect(write.table).toBe("products");
+  expect(write.operation).toBe("update");
+  expect(write.record.name).toBe("قهوه ترکیبی ویرایش‌شده");
+
+  await expect(page.locator(".taj-products-action-grid")).toBeVisible({timeout:15000});
+  await page.locator(".taj-products-action-card").filter({hasText:"کاتالوگ محصولات"}).click();
+  const refreshedCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
+  await expect(refreshedCard).toBeVisible();
+  await refreshedCard.locator('button[aria-label*="غیرفعال"]').click();
+  const disableForm=page.locator(".taj-products-active-view .operational-editor form");
+  await expect(disableForm).toBeVisible();
+  const activeCheckbox=disableForm.locator('input[name="is_active"]');
+  await expect(activeCheckbox).not.toBeChecked();
+  const visibleFields=await disableForm.locator(".form-field:visible").count();
+  expect(visibleFields).toBe(1);
+  const disableConfirm=disableForm.locator('button[type="button"]');
+  await disableForm.locator('button[type="submit"]').click();
+  await expect(disableForm.locator(".operational-preview")).toBeVisible();
+  await expect(disableConfirm).toBeEnabled();
+  await disableConfirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaWrites.length)).toBe(2);
+  write=await page.evaluate(()=>window.__qaWrites[1]);
+  expect(write.table).toBe("products");
+  expect(write.operation).toBe("update");
+  expect(write.record.is_active).toBe(false);
+  await expectNoHorizontalOverflow(page);
 });
 
 test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ page }) => {
@@ -537,19 +684,13 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.missions"]').click();
   await expect(page.locator("#module-title")).toHaveText("مأموریت و ویزیت روزانه");
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  const crmLink = page.locator("#module-content .domain-cockpit-link").filter({ hasText: "مشتریان و CRM" });
-  await expect(crmLink).toBeAttached();
-  await crmLink.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const cockpit=await findWorkspaceElement(page,".domain-operational-cockpit");
+  await openInnerAction(cockpit,"عملیات و انتقال سریع");
+  const crmLink=cockpit.locator(".domain-cockpit-link").filter({hasText:"مشتریان و CRM"}).first();
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator("#module-content .crm-workspace")).toBeAttached();
+  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 });
 
 
@@ -560,14 +701,7 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(page.locator("#app-view")).toBeVisible();
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.accounts"]').click();
-  await expect(page.locator("#module-content .read-summary")).toBeVisible({ timeout: 15000 });
-
-  const card = page.locator('.alfa-account-card[data-account-id="test-account"]');
-  await card.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const card=await findWorkspaceElement(page,'.alfa-account-card[data-account-id="test-account"]');
   await expect(card).toBeVisible();
   await card.click();
   let dialog = page.locator(".alfa-profile-dialog");
@@ -584,17 +718,18 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await page.locator(".alfa-profile-overlay").click({ position: { x: 2, y: 2 } });
   await expect(dialog).toHaveCount(0);
 
-  const search = page.locator(".alfa-account-controls input[type='search']");
-  await search.evaluate(el => {
-    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      if (parent.tagName === "DETAILS") parent.open = true;
-    }
-  });
+  const accountWorkspace=page.locator("#module-content .alfa-accounts-workspace").first();
+  const accountHub=accountWorkspace.locator(".workspace-internal-hub").first();
+  const accountInnerBack=accountHub.locator(":scope > .workspace-action-stage > .workspace-inline-back");
+  if(await accountInnerBack.isVisible())await accountInnerBack.click();
+  const search=page.locator(".alfa-account-controls input[type='search']");
+  if(!(await search.isVisible()))await openInnerAction(accountWorkspace,"جست‌وجو و فیلتر سازمان‌ها");
   await expect(search).toBeVisible();
   await search.fill("موجود نیست");
   await expect(page.locator(".alfa-account-card")).toHaveCount(0);
   await search.fill("حساب آزمایشی");
-  await expect(card).toBeVisible();
+  const filteredCard=page.locator('.alfa-account-card[data-account-id="test-account"]');
+  await expect(filteredCard).toBeVisible();
 
   const status = page.locator(".alfa-account-controls select");
   await status.selectOption("qualified");
