@@ -165,3 +165,10 @@ html,body{width:100%;max-width:100%;overflow-x:clip!important}
  :where(button:not(:disabled),a[href],[role="button"],summary,[tabindex]:not([tabindex="-1"]),.dashboard-root-card,.dashboard-child-card,.module-orbit-circle,.orbit-back,.dashboard-level-back,.workflow-stage-chip,.dashboard-quick-card,.workspace-action-card,.action-card,[data-action],[data-clickable="true"]){transition:none!important}
  .ui-press-feedback{animation:none!important;scale:1.02}
 }
+
+/* Keep the decorative ambient glows inside the mobile viewport. */
+@media(max-width:700px){
+ .ambient{width:90vw!important;height:90vw!important;max-width:90vw!important;max-height:90vw!important;filter:blur(72px)!important}
+ .ambient-a{right:0!important;left:auto!important}
+ .ambient-b{left:0!important;right:auto!important}
+}
