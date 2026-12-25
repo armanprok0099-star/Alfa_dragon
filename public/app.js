@@ -1234,6 +1234,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.append(olderNewer);
   };
   showHistoryHome();
+  section.append(history);
 
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
