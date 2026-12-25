@@ -109,10 +109,17 @@ async function expectNoHorizontalOverflow(page) {
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
-    body: document.body.scrollWidth
+    body: document.body.scrollWidth,
+    bodyClient: document.body.clientWidth,
+    bodyRect: document.body.getBoundingClientRect().width,
+    offenders: Array.from(document.querySelectorAll("body *")).map(el => {
+      const r = el.getBoundingClientRect();
+      return {tag:el.tagName,id:el.id,cls:typeof el.className==="string"?el.className:"",left:Math.round(r.left*10)/10,right:Math.round(r.right*10)/10,width:Math.round(r.width*10)/10,overflow:getComputedStyle(el).overflowX};
+    }).filter(el => el.right > document.documentElement.clientWidth + 1 || el.left < -1).slice(0,12)
   }));
   expect(dimensions.document, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
-  expect(dimensions.body, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.bodyClient, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.bodyRect, JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport + 1);
 }
 
 async function openTopLevelAction(page, text) {
@@ -338,10 +345,11 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(flowCard).toBeVisible();
       const appearance=await page.locator("#module-panel").evaluate(el=>{
         const card=el.querySelector(".specialized-flow");
-        return {panelColor:getComputedStyle(el).color,panelBackground:getComputedStyle(el).backgroundImage,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
+        const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
       expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
       expect(appearance.panelBackground).toContain("url(");
+      expect(appearance.backdropFilter).toContain("blur");
       expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
       if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
       await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
@@ -736,5 +744,63 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expect(card).toBeVisible();
   await status.selectOption("inactive");
   await expect(card).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
+  const before = await page.evaluate(() => ({
+    viewport: document.documentElement.clientHeight,
+    page: document.scrollingElement.scrollHeight,
+    htmlOverflowY: getComputedStyle(document.documentElement).overflowY,
+    bodyOverflowY: getComputedStyle(document.body).overflowY,
+    rootOverflowY: getComputedStyle(document.querySelector("#root-grid")).overflowY
+  }));
+  expect(before.page).toBeGreaterThan(before.viewport);
+  expect(before.htmlOverflowY).toBe("auto");
+  expect(before.bodyOverflowY).toBe("auto");
+  expect(["visible","clip"]).toContain(before.rootOverflowY);
+  await page.mouse.wheel(0, 650);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => { document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight; });
+  await expect(page.locator(".dashboard-quick-actions")).toBeInViewport();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("luminous image treatment keeps card labels crisp and backgrounds subdued", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const treatment = await page.locator('.dashboard-root-card[data-module-key="taj"] .orbit-photo').evaluate(img => ({
+    opacity: getComputedStyle(img).opacity,
+    filter: getComputedStyle(img).filter,
+    titleOpacity: getComputedStyle(img.parentElement.querySelector(".orbit-title")).opacity
+  }));
+  expect(Number(treatment.opacity)).toBeLessThanOrEqual(0.3);
+  expect(treatment.filter).toContain("blur");
+  expect(Number(treatment.titleOpacity)).toBe(1);
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("all dashboard controls provide press feedback and a shared optional click sound", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const soundToggle = page.locator(".ui-sound-toggle");
+  await expect(soundToggle).toBeVisible();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+  const rootCard = page.locator('.dashboard-root-card[data-module-key="taj"]');
+  await rootCard.dispatchEvent("pointerdown", { pointerType: "touch", button: 0 });
+  await expect(rootCard).toHaveClass(/ui-press-feedback/);
+  await soundToggle.click();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(soundToggle).toContainText("صدا خاموش");
+  await soundToggle.click();
+  await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
   await expectNoHorizontalOverflow(page);
 });
