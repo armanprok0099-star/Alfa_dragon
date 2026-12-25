@@ -364,19 +364,19 @@ function moduleArt(module) {
   const key = module.module_key.split(".").pop().toLowerCase();
   const match = Object.keys(MODULE_ART).find(k=>key===k||key.includes(k));
   const art = MODULE_ART[match||"default"];
-  const palettes = [
-    "linear-gradient(145deg,#292727,#77716a)",
-    "linear-gradient(145deg,#40272d,#89505a)",
-    "linear-gradient(145deg,#203b32,#527b68)",
-    "linear-gradient(145deg,#3b3528,#8b7954)",
-    "linear-gradient(145deg,#303238,#666a70)"
-  ];
-  const score = Array.from(module.module_key).reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
+  const rootKey=module.module_key.split(".")[0].toLowerCase();
+  const palettes={
+    taj:"linear-gradient(145deg,#ffffff 0%,#e9fbfc 58%,#c8edf0 100%)",
+    alfa:"linear-gradient(145deg,#ffffff 0%,#eef7fc 58%,#cfdfec 100%)",
+    growth:"linear-gradient(145deg,#ffffff 0%,#effaf3 58%,#cfe9d9 100%)",
+    smart:"linear-gradient(145deg,#ffffff 0%,#eff7fb 58%,#d6e5f1 100%)",
+    default:"linear-gradient(145deg,#ffffff 0%,#eef9fa 58%,#d4ebee 100%)"
+  };
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
   const photo = isBundled(requestedPhoto) ? requestedPhoto : MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
-  return [palettes[score%palettes.length],art[1],photo];
+  return [palettes[rootKey]||palettes.default,art[1],photo];
 }
 function makeModuleCircle(module, root=false) {
   const [gradient,svg,photo] = moduleArt(module);
