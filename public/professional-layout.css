@@ -433,10 +433,10 @@ body{
 #module-panel .workspace-internal-hub .workspace-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #module-panel .workspace-internal-hub .workspace-action-card{min-height:108px;padding:14px!important}
 #module-panel .workspace-internal-hub .workspace-action-icon{width:42px;height:42px;flex-basis:42px}
-#module-panel[data-module-key^="taj"] .workspace-action-card{border-color:rgba(38,169,187,.5)!important}
-#module-panel[data-module-key^="alfa"] .workspace-action-card{border-color:rgba(93,143,184,.48)!important;background:linear-gradient(145deg,#fff,#edf4fa)!important}
-#module-panel[data-module-key^="growth"] .workspace-action-card{border-color:rgba(78,164,132,.48)!important;background:linear-gradient(145deg,#fff,#edf8f1)!important}
-#module-panel[data-module-key^="smart"] .workspace-action-card{border-color:rgba(104,139,205,.48)!important;background:linear-gradient(145deg,#fff,#eef2fc)!important}
+#module-panel[data-visual-key^="taj"] .workspace-action-card{border-color:rgba(38,169,187,.5)!important}
+#module-panel[data-visual-key^="alfa"] .workspace-action-card{border-color:rgba(93,143,184,.48)!important;background:linear-gradient(145deg,#fff,#edf4fa)!important}
+#module-panel[data-visual-key^="growth"] .workspace-action-card{border-color:rgba(78,164,132,.48)!important;background:linear-gradient(145deg,#fff,#edf8f1)!important}
+#module-panel[data-visual-key^="smart"] .workspace-action-card{border-color:rgba(104,139,205,.48)!important;background:linear-gradient(145deg,#fff,#eef2fc)!important}
 #module-panel .taj-products-hub{color:#172a31}
 #module-panel .taj-products-hub .taj-products-top{
   border:1px solid #69cbd3!important;
