@@ -1801,11 +1801,12 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   copy.append(make("span","alfa-kicker","ALFA • ACCOUNTS"),make("h3","","مدیریت حساب‌ها و ارتباطات تجاری"),make("p","muted","پرونده‌های زنده از منابع مجاز؛ انتخاب هر حساب، پنجرهٔ شناور جزئیات را باز می‌کند."));
   const count=make("span","alfa-count",new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب");
   head.append(copy,count);section.append(head);
+  const browser=make("div","alfa-accounts-browser");
   const controls=make("div","alfa-account-controls");
   const search=make("input","");search.type="search";search.placeholder="جست‌وجوی نام، صنعت، شهر یا مسئول ارتباط…";search.setAttribute("aria-label","جست‌وجوی حساب‌ها");
   const status=make("select","");status.append(new Option("همه وضعیت‌ها",""));
   [["uncontacted","تماس‌نگرفته"],["contacted","تماس‌گرفته"],["qualified","واجد شرایط"],["active","فعال"],["inactive","غیرفعال"]].forEach(([v,l])=>status.append(new Option(l,v)));
-  controls.append(search,status);section.append(controls);
+  controls.append(search,status);browser.append(controls);
   const grid=make("div","alfa-account-grid");
   const initials=name=>String(name||"؟").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toLocaleUpperCase("fa");
   const labelStatus=value=>({uncontacted:"تماس‌نگرفته",contacted:"تماس‌گرفته",qualified:"واجد شرایط",active:"فعال",inactive:"غیرفعال"})[value]||value||"وضعیت نامشخص";
@@ -1872,8 +1873,9 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
     count.textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" از "+new Intl.NumberFormat("fa-IR").format(accounts.length)+" حساب";
   }
   search.addEventListener("input",renderCards);status.addEventListener("change",renderCards);
-  section.append(grid);
-  if(!accounts.length)section.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  browser.append(grid);
+  if(!accounts.length)browser.append(make("p","empty-state","در داده‌های قابل‌دسترسی، حسابی برای نمایش وجود ندارد. این وضعیت به معنی خطای دسترسی نیست؛ وضعیت هر جدول در بخش منابع مشخص شده است."));
+  section.append(browser);
   content.append(section);renderCards();
 }
 
@@ -2901,7 +2903,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     for(const child of kids){
       const isKicker=child.matches?.(".card-kicker,.panel-head,.domain-cockpit-head,.specialized-flow-heading,.data-table-head,.alfa-module-workspace-head,.alfa-accounts-head");
       const isHeading=!keptHeading&&child.matches?.("h1,h2,h3");
-      const isIntro=!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description,.alfa-module-note");
+      const isIntro=child.matches?.(".alfa-module-note")||(!keptIntro&&child.matches?.("p.muted,.message,.workspace-intro,.module-description"));
       if(isKicker||isHeading||isIntro){
         header.push(child);
         if(isHeading||isKicker)keptHeading=true;
