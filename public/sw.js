@@ -1,7 +1,7 @@
-const CACHE = "alfa-dragon-shell-v83-touch-audio-20261225-2";
+const CACHE = "alfa-dragon-shell-v84-touch-audio-20261225-3";
 const VERSIONED_SHELL = [
   "./",
-  "./luminous-refresh.css?v=20261225-2",
+  "./luminous-refresh.css?v=20261225-3",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-21",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-21",
