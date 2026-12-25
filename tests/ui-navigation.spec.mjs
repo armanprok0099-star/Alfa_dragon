@@ -298,6 +298,23 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       expect(backdrop).toContain("./assets/");
       backgroundAssets.add(backdrop);
       await expect(page.locator("#module-content .loading")).toHaveCount(0);
+      if(child.module_key==="taj.products"){
+        const productMenu=page.locator(".taj-products-action-grid");
+        await expect(productMenu).toBeVisible();
+        const productActions=productMenu.locator(":scope > .taj-products-action-card");
+        await expect(productActions).toHaveCount(8);
+        for(let actionIndex=0;actionIndex<8;actionIndex++){
+          await productActions.nth(actionIndex).click();
+          await expect(page.locator(".taj-products-active-view")).toBeVisible();
+          await expect(productMenu).toBeHidden();
+          await page.locator(".taj-products-back").click();
+          await expect(productMenu).toBeVisible();
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.locator(".orbit-back").click();
+        await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
+        continue;
+      }
       const menu=page.locator("#module-content > .workspace-module-action-grid");
       await expect(menu).toBeVisible();
       const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
