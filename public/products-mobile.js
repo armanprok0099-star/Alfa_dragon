@@ -68,6 +68,7 @@
       panels.forEach((p,i)=>p.classList.toggle("hidden",i!==index));
       view.dataset.activeAction=definitions[index][0];
       const active=panels[index];
+      active.querySelectorAll(".taj-products-panel-toolbar,.taj-products-quick-links").forEach(el=>el.remove());
       const title=add(active,"div","taj-products-panel-toolbar");
       title.append(make("span","taj-products-panel-symbol",definitions[index][1]),make("strong","",definitions[index][2]));
       const quick=make("div","taj-products-quick-links");
