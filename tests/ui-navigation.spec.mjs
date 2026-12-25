@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
+  await page.addInitScript(()=>{window.__ALFA_QA=true;});
   page.on("console", message => {
     if(message.text().includes("CRM_RENDER_DEBUG")) console.log("BROWSER_"+message.text());
   });
