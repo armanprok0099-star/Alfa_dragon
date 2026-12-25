@@ -58,7 +58,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .specialized-flow :where(h1,h2,h3,h4,p,label,small,strong,b),#module-panel .workflow-stage-navigator :where(h1,h2,h3,h4,p,label,small,strong,b),#module-panel .workflow-stage-detail :where(h1,h2,h3,h4,p,label,small,strong,b){color:inherit!important}
 #module-panel .workspace-action-card{color:#173746!important;background:linear-gradient(145deg,#fff,#edf5f8)!important;border:1px solid rgba(32,166,205,.34)!important;box-shadow:0 8px 22px rgba(37,76,91,.08)!important}
 #module-panel .workspace-action-card :where(strong,small){color:#173746!important}
-#module-panel.has-module-backdrop{background-image:linear-gradient(145deg,rgba(255,255,255,.91),rgba(241,248,250,.88))!important;background-color:#f6fafb!important;border-color:transparent!important}
+#module-panel.has-module-backdrop{color:#172b38!important;background-image:linear-gradient(145deg,rgba(255,255,255,.91),rgba(241,248,250,.88))!important;background-color:#f6fafb!important;border-color:transparent!important}
 #module-panel.has-module-backdrop::before{background-image:linear-gradient(145deg,rgba(255,255,255,.65),rgba(239,248,250,.7)),var(--module-backdrop-image)!important;filter:blur(8px) saturate(1.15)!important;opacity:.28!important}
 #module-panel.has-module-backdrop .module-content{color:#183542!important}
 #module-panel.has-module-backdrop .module-content :where(h1,h2,h3,h4,p,label,small,strong,b){color:#183542!important}
