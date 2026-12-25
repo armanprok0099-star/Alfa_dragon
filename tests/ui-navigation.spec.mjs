@@ -531,6 +531,13 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toHaveCount(1);
   await page.locator(".taj-products-back").click();
 
+  await actions.nth(5).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-edit-item")).toHaveCount(1);
+  await page.locator(".taj-products-edit-item button").click();
+  await expect(page.locator(".taj-products-active-view .operational-editor form")).toBeVisible();
+  await page.locator(".taj-products-back").click();
+  await expect(menu).toBeVisible();
+
   await actions.nth(4).click();
   const createForm=page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="products"] form');
   await expect(createForm).toBeVisible();
