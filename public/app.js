@@ -3035,8 +3035,9 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
 }
 
 async function openModule(module) {
-  const crmDebug=module.module_key==="taj.crm"&&["127.0.0.1","localhost"].includes(location.hostname);
+  const crmDebug=Boolean(window.__ALFA_QA);
   const crmLog=(phase,data={})=>{if(crmDebug)console.log("CRM_RENDER_DEBUG",phase,data);};
+  crmLog("open-module",{module_key:module?.module_key,key:module?.key,title:module?.title,hostname:location.hostname});
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
