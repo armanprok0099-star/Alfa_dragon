@@ -552,3 +552,24 @@ body{
 #module-panel .taj-products-edit-item>div{display:grid;gap:4px;min-width:0}
 #module-panel .taj-products-edit-item strong{font-size:14px;overflow-wrap:anywhere}
 #module-panel .taj-products-edit-item small{font-size:11px;color:#587078}
+
+
+/* Mobile touch-target and legibility pass: preserve compact grids without tiny labels. */
+@media(max-width:540px){
+  #module-panel .workspace-action-card{min-height:136px;padding:14px!important}
+  #module-panel .workspace-action-card strong{font-size:14px;line-height:1.55}
+  #module-panel .workspace-action-card small{font-size:11px;line-height:1.55}
+  #module-panel .workspace-internal-hub .workspace-action-card{min-height:116px;padding:12px!important}
+  #module-panel .workspace-internal-hub .workspace-action-card strong{font-size:13px}
+  #module-panel .workspace-internal-hub .workspace-action-card small{font-size:10.5px}
+  #module-panel .taj-products-hub .taj-products-top p{font-size:12px;line-height:1.6}
+  #module-panel .taj-products-hub .taj-products-live{font-size:10px;padding:5px 8px}
+  #module-panel .taj-products-metric{min-height:60px;padding:8px 6px}
+  #module-panel .taj-products-metric span{font-size:10.5px}
+  #module-panel .taj-products-related .workflow-link{min-height:42px!important;padding:8px 10px!important;font-size:11px!important}
+  #module-panel .taj-products-action-card{min-height:118px;padding:12px!important;gap:8px}
+  #module-panel .taj-products-action-icon{width:43px;height:43px;font-size:23px}
+  #module-panel .taj-products-action-card strong{font-size:13px;line-height:1.5}
+  #module-panel .taj-products-action-card small{font-size:10.5px;line-height:1.5}
+  #module-panel .taj-products-quick{min-height:42px!important;font-size:11.5px!important}
+}
