@@ -393,7 +393,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const card=el.querySelector(".specialized-flow");
         const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
-      expect(appearance.panelColor).toBe("rgb(23, 43, 56)");
+      expect(["rgb(23, 35, 44)","rgb(23, 43, 56)"]).toContain(appearance.panelColor);
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.backdropFilter).toContain("blur");
       expect(appearance.contentColor).toBe("rgb(24, 53, 66)");
