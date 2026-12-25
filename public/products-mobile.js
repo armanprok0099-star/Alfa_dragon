@@ -84,7 +84,15 @@
       active.prepend(title);
       if(quick.childElementCount)active.append(quick);
     };
-    back.addEventListener("click",()=>{view.classList.add("hidden");menu.classList.remove("hidden");view.dataset.activeAction="";});
+    back.addEventListener("click",()=>{
+      if(view.dataset.activeAction==="edit"&&edit.querySelector(".operational-editor")){
+        edit.replaceChildren();
+        panelTitle(edit,"ویرایش مشخصات محصول","انتخاب محصول و سپس ویرایش با مداد");
+        edit.append(editSearch,editList);
+        renderEditList();
+      }
+      view.classList.add("hidden");menu.classList.remove("hidden");view.dataset.activeAction="";
+    });
     definitions.forEach((item,index)=>{
       const button=add(menu,"button","taj-products-action-card");
       button.type="button";
