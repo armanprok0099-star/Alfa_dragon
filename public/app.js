@@ -328,10 +328,11 @@ const MODULE_ART = {
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 const MODULE_PHOTOS = {
-  taj:"./assets/photos/taj.webp",
-  alfa:"./assets/photos/alfa.webp",
-  growth:"./assets/photos/growth.webp",
-  smart:"./assets/photos/smart.webp",
+  // Map the four uploaded, verified local photographs to the four root workspaces.
+  taj:"./assets/photos/products.jpg",
+  alfa:"./assets/photos/reports.jpg",
+  growth:"./assets/photos/health.jpg",
+  smart:"./assets/photos/fitness.jpg",
   crm:"./assets/photos/crm.webp",
   history:"./assets/photos/history.webp",
   newvisit:"./assets/photos/newvisit.webp",
