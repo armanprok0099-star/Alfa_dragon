@@ -1918,7 +1918,7 @@ function createOperationalWorkspace(content,module,workflow,results,readiness={r
       choices.forEach(([v,l])=>input.append(new Option(l,v)));
     }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
     else if(type==="date"||type==="datetime-local"){
-      const initial=type==="date"?tehranDateValue():new Date().toISOString();
+      const initial=type==="date"?tehranDateValue():"";
       input=createJalaliDateInput(type,initial);
     }else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
@@ -2697,7 +2697,7 @@ function renderExecutionReportWorkspace(content,module,results){
   const nextWrap=make("label","form-field");nextWrap.append(make("span","","اقدام بعدی / مانع باقی‌مانده"));
   const nextAction=make("textarea","");nextAction.name="next_action";nextAction.rows=2;nextWrap.append(nextAction);form.append(nextWrap);
   const dueWrap=make("label","form-field");dueWrap.append(make("span","","موعد اقدام بعدی — شمسی، تهران"));
-  const due=createJalaliDateInput("datetime-local",tehranDateTimeValue());due.name="next_action_at";dueWrap.append(due);form.append(dueWrap);
+  const due=createJalaliDateInput("datetime-local","");due.name="next_action_at";dueWrap.append(due);form.append(dueWrap);
   const preview=make("pre","operational-preview hidden","");
   const message=make("p","message","");
   const review=make("button","ghost","پیش‌نمایش گزارش اجرا");review.type="submit";
