@@ -34,168 +34,168 @@ export const modules = [
     "title": "سازمان‌ها و پیمانکاران",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "alfa.opportunities",
     "title": "فرصت‌های قرارداد",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "alfa.requirements",
     "title": "نیازسنجی و برآورد مصرف",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 5
   },
   {
     "module_key": "alfa.evidence",
     "title": "سوابق خرید و اسناد تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 6
   },
   {
     "module_key": "alfa.suppliers",
     "title": "تأمین‌کنندگان و شبکه تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 7
   },
   {
     "module_key": "alfa.quotes",
     "title": "قیمت‌گیری و پیشنهاد تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 6
+    "sort_order": 8
   },
   {
     "module_key": "alfa.proposals",
     "title": "پیشنهادهای تجاری و قراردادها",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 7
+    "sort_order": 9
   },
   {
     "module_key": "alfa.followups",
     "title": "مذاکرات و پیگیری‌ها",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 8
+    "sort_order": 1
   },
   {
     "module_key": "alfa.analytics",
     "title": "تحلیل و اولویت‌بندی",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 9
+    "sort_order": 2
   },
   {
     "module_key": "growth.health",
     "title": "سلامت و انرژی روزانه",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "growth.fitness",
     "title": "ورزش و آمادگی جسمانی",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "growth.routine",
     "title": "برنامه روزانه و نظم شخصی",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 1
   },
   {
     "module_key": "growth.finance",
     "title": "امور مالی و پس‌انداز",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 5
   },
   {
     "module_key": "growth.learning",
     "title": "یادگیری و توسعه مهارت",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 6
   },
   {
     "module_key": "growth.habits",
     "title": "عادت‌ها و پیگیری پیشرفت",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 6
+    "sort_order": 2
   },
   {
     "module_key": "smart.overview",
     "title": "نمای کلان مدیریتی",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 2
   },
   {
     "module_key": "smart.cross_analysis",
     "title": "تحلیل بین‌ماژولی",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 3
   },
   {
     "module_key": "smart.risks",
     "title": "ریسک‌ها و فرصت‌ها",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 4
   },
   {
     "module_key": "smart.priorities",
     "title": "مأموریت‌های اولویت‌دار",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 1
   },
   {
     "module_key": "taj.products",
     "title": "محصولات",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "taj.crm",
     "title": "مشتریان و CRM",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "taj.sales",
     "title": "فروش و سفارش",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 5
   },
   {
     "module_key": "taj.missions",
     "title": "مأموریت و ویزیت روزانه",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 1
   },
   {
     "module_key": "taj.reports",
     "title": "گزارش مدیریتی",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 2
   }
 ];
 export const workflows = [
@@ -429,10 +429,11 @@ export const workflows = [
   {
     "module_key": "alfa.accounts",
     "is_enabled": true,
-    "workflow_version": 7,
+    "workflow_version": 8,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_accounts",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -524,11 +525,12 @@ export const workflows = [
   {
     "module_key": "alfa.opportunities",
     "is_enabled": true,
-    "workflow_version": 7,
+    "workflow_version": 8,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_accounts",
       "alfa_opportunities",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -630,12 +632,13 @@ export const workflows = [
   {
     "module_key": "alfa.requirements",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_evidence",
       "alfa_opportunities",
       "alfa_requirements",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -736,12 +739,13 @@ export const workflows = [
   {
     "module_key": "alfa.evidence",
     "is_enabled": true,
-    "workflow_version": 7,
+    "workflow_version": 8,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_accounts",
       "alfa_evidence",
       "alfa_opportunities",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -835,11 +839,12 @@ export const workflows = [
   {
     "module_key": "alfa.suppliers",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_evidence",
       "alfa_suppliers",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -930,13 +935,14 @@ export const workflows = [
   {
     "module_key": "alfa.quotes",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_opportunities",
       "alfa_requirements",
       "alfa_supplier_quotes",
       "alfa_suppliers",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1036,7 +1042,7 @@ export const workflows = [
   {
     "module_key": "alfa.proposals",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_contracts",
@@ -1044,6 +1050,7 @@ export const workflows = [
       "alfa_opportunities",
       "alfa_proposals",
       "alfa_supplier_quotes",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1143,13 +1150,14 @@ export const workflows = [
   {
     "module_key": "alfa.followups",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "alfa_accounts",
       "alfa_followups",
       "alfa_opportunities",
       "alfa_proposals",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1249,14 +1257,15 @@ export const workflows = [
   {
     "module_key": "alfa.analytics",
     "is_enabled": true,
-    "workflow_version": 7,
+    "workflow_version": 8,
     "write_policy": "read_only",
     "source_tables": [
       "alfa_contracts",
       "alfa_followups",
       "alfa_opportunities",
       "alfa_pipeline_summary",
-      "alfa_priority_accounts"
+      "alfa_priority_accounts",
+      "notifications"
     ],
     "workflow": {
       "stages": [
@@ -1338,7 +1347,7 @@ export const workflows = [
   {
     "module_key": "growth.health",
     "is_enabled": true,
-    "workflow_version": 9,
+    "workflow_version": 10,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1348,6 +1357,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1432,7 +1442,7 @@ export const workflows = [
   {
     "module_key": "growth.fitness",
     "is_enabled": true,
-    "workflow_version": 9,
+    "workflow_version": 10,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1442,6 +1452,7 @@ export const workflows = [
       "growth_workouts",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1535,7 +1546,7 @@ export const workflows = [
   {
     "module_key": "growth.routine",
     "is_enabled": true,
-    "workflow_version": 9,
+    "workflow_version": 10,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1546,6 +1557,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1642,7 +1654,7 @@ export const workflows = [
   {
     "module_key": "growth.finance",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1652,6 +1664,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1751,7 +1764,7 @@ export const workflows = [
   {
     "module_key": "growth.learning",
     "is_enabled": true,
-    "workflow_version": 10,
+    "workflow_version": 11,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1762,6 +1775,7 @@ export const workflows = [
       "growth_learning_sessions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1854,7 +1868,7 @@ export const workflows = [
   {
     "module_key": "growth.habits",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "daily_missions",
@@ -1865,6 +1879,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations"
@@ -1956,7 +1971,7 @@ export const workflows = [
   {
     "module_key": "smart.overview",
     "is_enabled": true,
-    "workflow_version": 5,
+    "workflow_version": 6,
     "write_policy": "read_only",
     "source_tables": [
       "alfa_accounts",
@@ -1970,6 +1985,7 @@ export const workflows = [
       "invoices",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "visit_reports"
@@ -2044,7 +2060,7 @@ export const workflows = [
   {
     "module_key": "smart.cross_analysis",
     "is_enabled": true,
-    "workflow_version": 6,
+    "workflow_version": 7,
     "write_policy": "read_only",
     "source_tables": [
       "alfa_opportunities",
@@ -2056,6 +2072,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions",
       "visit_reports"
@@ -2129,7 +2146,7 @@ export const workflows = [
   {
     "module_key": "smart.risks",
     "is_enabled": true,
-    "workflow_version": 5,
+    "workflow_version": 6,
     "write_policy": "read_only",
     "source_tables": [
       "alfa_followups",
@@ -2143,6 +2160,7 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
       "operational_missions"
     ],
@@ -2214,8 +2232,8 @@ export const workflows = [
   {
     "module_key": "smart.priorities",
     "is_enabled": true,
-    "workflow_version": 6,
-    "write_policy": "read_only",
+    "workflow_version": 8,
+    "write_policy": "confirm",
     "source_tables": [
       "alfa_opportunities",
       "alfa_priority_accounts",
@@ -2227,8 +2245,10 @@ export const workflows = [
       "growth_learning_missions",
       "mission_requirements",
       "mission_stops",
+      "notifications",
       "operation_events",
-      "operational_missions"
+      "operational_missions",
+      "organizations"
     ],
     "workflow": {
       "stages": [
@@ -2266,19 +2286,19 @@ export const workflows = [
         ],
         "contract_version": "1.0.0",
         "validation_rules": [
-          "فقط خواندنی",
           "امتیاز و وزن‌ها آشکار",
           "ظرفیت و مهلت لحاظ شود",
-          "مأموریت ایجاد یا داده تغییر نکند"
+          "فقط مأموریت‌های صف SMART در این بخش ساخته شوند",
+          "داده‌های مبدأ در ماژول مالک بدون تغییر بمانند"
         ],
         "execution_sequence": [
-          "دریافت فرصت‌ها/موعدها",
+          "دریافت فرصت‌ها و موعدها",
           "حذف موارد فاقد داده کافی",
-          "امتیازدهی شفاف اثر/فوریت/هزینه/اعتماد",
+          "امتیازدهی شفاف اثر، فوریت، هزینه و اعتماد",
           "محدودیت ظرفیت",
-          "مرتب‌سازی",
-          "نمایش دلیل و منبع",
-          "ارجاع برای اجرا"
+          "مرتب‌سازی و نمایش دلیل و منبع",
+          "ساخت مأموریت SMART با موعد و مسئول",
+          "ارجاع اقدام تخصصی به ماژول مالک"
         ],
         "required_source_tables": [
           "customer_followups",
@@ -2291,17 +2311,20 @@ export const workflows = [
         ]
       },
       "operational_contract": {
-        "entry_table": null,
-        "write_tables": []
+        "entry_table": "operational_missions",
+        "write_tables": [
+          "operational_missions"
+        ]
       }
     }
   },
   {
     "module_key": "taj.products",
     "is_enabled": true,
-    "workflow_version": 7,
+    "workflow_version": 8,
     "write_policy": "confirm",
     "source_tables": [
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations",
@@ -2511,12 +2534,13 @@ export const workflows = [
   {
     "module_key": "taj.sales",
     "is_enabled": true,
-    "workflow_version": 8,
+    "workflow_version": 9,
     "write_policy": "confirm",
     "source_tables": [
       "cafes",
       "invoice_items",
       "invoices",
+      "notifications",
       "operation_events",
       "operational_missions",
       "organizations",
@@ -2749,7 +2773,7 @@ export const workflows = [
   {
     "module_key": "taj.reports",
     "is_enabled": true,
-    "workflow_version": 9,
+    "workflow_version": 10,
     "write_policy": "read_only",
     "source_tables": [
       "cafes",
@@ -2758,6 +2782,7 @@ export const workflows = [
       "daily_operation_reports",
       "followup_notifications",
       "invoices",
+      "notifications",
       "operation_events",
       "organizations",
       "visit_reports"

@@ -46,7 +46,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
@@ -64,7 +64,11 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                               ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
                               : table === "customer_contacts"
                                 ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
-                                : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
+                                : table === "operational_missions"
+                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  : table === "notifications"
+                                    ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
+                                    : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
             },
@@ -329,10 +333,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   const roots = modules.filter(module => !module.parent_key);
   const childrenByRoot = new Map(roots.map(root => [
     root.module_key,
-    modules.filter(module => module.parent_key === root.module_key)
+    modules.filter(module => module.parent_key === root.module_key).sort((a,b)=>a.sort_order-b.sort_order)
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.priorities","smart.overview"]};
+  for(const root of roots)expect(childrenByRoot.get(root.module_key).slice(0,2).map(item=>item.module_key)).toEqual(sharedOperationalPairs[root.module_key]);
   
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
@@ -344,6 +350,34 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
+       if(child.module_key!=="taj.products"){
+         const notificationWorkspace=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
+         await expect(notificationWorkspace.locator(".module-notification-center")).toBeVisible();
+         await expect(notificationWorkspace.locator(".notification-card")).toBeVisible();
+         await closeTopLevelAction(page);
+       }
+       if(currentWorkflow?.write_policy==="confirm" && child.module_key!=="taj.products"){
+         const missionWorkspace=await openTopLevelAction(page,"برنامه‌ریزی و مأموریت‌های اجرایی");
+         await expect(missionWorkspace.locator('[data-entry-table="operational_missions"] .operational-form')).toBeVisible();
+         await closeTopLevelAction(page);
+         const reportWorkspace=await openTopLevelAction(page,"ثبت گزارش اجرا و پیگیری");
+         await expect(reportWorkspace.locator(".operation-event-form")).toBeVisible();
+         await expect(reportWorkspace.locator("[name='operation_id']")).toBeVisible();
+         await expect(reportWorkspace.locator("[name='summary']")).toBeVisible();
+         await expect(reportWorkspace.locator(".mission-lifecycle-controls")).toBeVisible();
+         await expect(reportWorkspace.locator(".mission-lifecycle-controls button")).toHaveCount(4);
+         if(child.module_key==="taj.missions"){
+           const lifecycle=reportWorkspace.locator(".mission-lifecycle-controls");
+           await lifecycle.locator("select").nth(0).selectOption("00000000-0000-4000-8000-000000000001");
+           await lifecycle.locator("select").nth(1).selectOption("failure_closed");
+           await lifecycle.locator("textarea").fill("تست تعیین تکلیف ناموفق بدون ثبت واقعی");
+           await lifecycle.getByRole("button",{name:"پیش‌نمایش تعیین تکلیف نهایی"}).click();
+           await expect(lifecycle.locator(".operational-preview").first()).toContainText("ناموفق؛ بستن نهایی");
+           await expect(lifecycle.getByRole("button",{name:"تأیید نهایی و بستن چرخه مأموریت"})).toBeEnabled();
+         }
+         await closeTopLevelAction(page);
+       }
        if(child.module_key==="taj.crm"){
         const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
         const crm=crmStage.locator(".crm-workspace");
@@ -370,10 +404,11 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         continue;
       }
       if(child.module_key==="taj.products"){
+        // Product forms are intentionally hidden until their dedicated action card is opened.
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
-        await expect(productActions).toHaveCount(8);
+        await expect(productActions).toHaveCount(10);
         for(let actionIndex=0;actionIndex<8;actionIndex++){
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
@@ -601,7 +636,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
   await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
-  await expect(actions).toHaveCount(8);
+  await expect(actions).toHaveCount(10);
   const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
   for(let i=0;i<labels.length;i++){
     await expect(actions.nth(i)).toContainText(labels[i]);
@@ -657,6 +692,14 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
 
   await actions.nth(7).click();
   await expect(page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(8).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) [data-entry-table='operational_missions'] .operational-form")).toBeVisible();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .module-notification-center")).toBeVisible();
+  await page.locator(".taj-products-back").click();
+  await actions.nth(9).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .operation-event-form")).toBeVisible();
   await page.locator(".taj-products-back").click();
 
   await actions.nth(0).click();

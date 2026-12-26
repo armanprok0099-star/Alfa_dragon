@@ -913,16 +913,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const organizations = tables.organizations || [];
   const orgIds = [...new Set(cafes.map(c => c.organization_id).filter(Boolean))];
   const orgId = orgIds[0] || organizations[0]?.id || allReports.find(r => r.organization_id)?.organization_id;
-  if (!orgId) {
-    content.append(make("section", "workflow-box", "سازمان قابل‌دسترسی در داده‌های احراز هویت‌شده پیدا نشد؛ CRM در حالت فقط‌خواندنی باقی ماند."));
-    return;
-  }
   const org = organizations.find(x => x.id === orgId);
   const section = make("section", "crm-workspace crm-three-section");
   section.dataset.entryTable="cafes";
   section.append(make("div", "card-kicker", "TAJ CRM • LIVE WORKSPACE"));
   section.append(make("h3", "", "مشتریان و گزارش‌های ویزیت"));
   section.append(make("p", "muted", "گزارش‌های نهایی در ابتدای پنل نمایش داده می‌شوند. پیش‌نویس‌ها در فهرست عادی پنهان‌اند. هیچ اطلاعاتی بدون تأیید نهایی ثبت نمی‌شود."));
+  if(!orgId)section.append(make("p","workflow-read-warning","سازمان مجاز از نشست احراز هویت‌شده و RLS دریافت نشد؛ تاریخچه و فرم کامل قابل مشاهده‌اند، اما ثبت نهایی تا دریافت سازمان معتبر قفل است."));
   const meta = make("div", "crm-live-meta");
   meta.append(make("span", "", "خواندن زنده: " + new Date().toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })));
   meta.append(make("span", "", "مشتری: " + cafes.length));
@@ -992,6 +989,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
     const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
     const note=make("p","data-meta section-pdf-message","");
+    button.disabled=!orgId;
     button.addEventListener("click",()=>generateSectionPdf(module,tableName,orgId,button,note));
     historyPdfExports.append(button,note);
   });
@@ -1469,12 +1467,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !historySchemaReady || !readiness.ready;
-    formMessage.textContent = !readiness.ready
-      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
-      : historySchemaReady
-        ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
-        : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
+    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready;
+    formMessage.textContent = !orgId
+      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا دریافت سازمان مجاز قفل می‌ماند."
+      : !readiness.ready
+        ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
+        : historySchemaReady
+          ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
+          : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled) return;
@@ -1527,22 +1527,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
 }
 
 
-function createProductsWorkspace(content, module, results) {
+function createProductsWorkspace(content, module, results, readiness={ready:true,failures:[]}) {
   const productResult = results.find(item => item.table === "products")?.result;
   const priceResult = results.find(item => item.table === "product_price_versions")?.result;
   const products = Array.isArray(productResult?.rows) ? productResult.rows : [];
   const organizations = results.find(item => item.table === "organizations")?.result?.rows || [];
-  const orgIds = [...new Set(organizations.map(row => row.id).filter(Boolean))];
+  const orgIds = [...new Set([...organizations.map(row => row.id),...products.map(row=>row.organization_id)].filter(Boolean))];
+  const orgId = orgIds.length===1?orgIds[0]:null;
   const section = make("section", "operational-workspace");
   section.dataset.entryTable="products";
   section.append(make("h3", "", "مدیریت محصولات — ثبت محصول جدید"));
   section.append(make("p", "message", "فرم فقط پیش‌نویس محلی می‌سازد. تا پیش‌نمایش و فشردن دکمه تأیید نهایی، هیچ داده‌ای در پایگاه ثبت نمی‌شود."));
-  if (orgIds.length !== 1) {
-    section.append(make("p", "empty-state", orgIds.length ? "چند سازمان در داده‌های قابل مشاهده وجود دارد؛ برای جلوگیری از ثبت در سازمان اشتباه، انتخاب سازمان باید جداگانه اضافه شود." : "شناسه سازمان از داده‌های قابل مشاهده قابل تعیین نیست؛ ثبت محصول غیرفعال است."));
-    content.append(section);
-    return;
-  }
-  const orgId = orgIds[0];
+  if (!orgId) section.append(make("p","workflow-read-warning",orgIds.length>1?"چند سازمان مجاز دیده می‌شود؛ انتخاب سازمان باید پیش از ثبت مشخص شود.":"سازمان مجاز از نشست و داده‌های قابل مشاهده پیدا نشد؛ فرم در حالت پیش‌نویس می‌ماند و ثبت نهایی قفل است."));
   const form = make("form", "operational-form");
   const fields = {};
   const addField = (key, label, type="text", options=null, required=false) => {
@@ -1599,7 +1595,7 @@ function createProductsWorkspace(content, module, results) {
     }
     if (type==="blend" && a===null) { message.textContent="برای محصول ترکیبی، درصد عربیکا و روبوستا الزامی است."; return; }
     pending={
-      organization_id:orgId,name,group_code:group,product_type:type,
+      ...(orgId?{organization_id:orgId}:{}),name,group_code:group,product_type:type,
       sku:fields.sku.value.trim()||null,species:fields.species.value||null,
       origin_name:fields.origin_name.value.trim()||null,origin_country:fields.origin_country.value.trim()||null,
       arabica_percent:a,robusta_percent:r,grade:fields.grade.value||null,
@@ -1608,8 +1604,10 @@ function createProductsWorkspace(content, module, results) {
     };
     preview.textContent=Object.entries(pending).filter(([k,v])=>v!==null && v!=="").map(([k,v])=>k+": "+v).join("\n");
     preview.classList.remove("hidden");
-    confirmButton.disabled=false;
-    message.textContent="پیش‌نمایش آماده است. هنوز هیچ تغییری در Supabase انجام نشده است.";
+    confirmButton.disabled=!(orgId&&!productResult?.error);
+    message.textContent=confirmButton.disabled
+      ? "پیش‌نمایش آماده است؛ ثبت تا دسترسی سازمان و جدول محصولات قفل است."
+      : "پیش‌نمایش آماده است. هنوز هیچ تغییری در Supabase انجام نشده است.";
   });
   confirmButton.addEventListener("click",async()=>{
     if(!pending || confirmButton.disabled) return;
@@ -1668,7 +1666,7 @@ function createProductsWorkspace(content, module, results) {
       pricePending=record;
       const previousText=previous.length?previous.map(x=>"نسخه جاری قبلی: "+x.price+" "+(x.currency||"")+" • شروع اعتبار "+formatPersianDate(x.effective_from,false)).join("\n"):"نسخه جاری قبلی برای این ترکیب پیدا نشد.";
       pp.textContent=previousText+"\n\nنسخه جدید پیشنهادی:\n"+JSON.stringify({...record,effective_from:formatPersianDate(record.effective_from,false)},null,2)+"\n\nبا تأیید نهایی، نسخه قبلی بسته و نسخه جدید فعال می‌شود؛ هر دو در تاریخچه باقی می‌مانند.";
-      pp.classList.remove("hidden");pc.disabled=false;pm.textContent="پیش‌نمایش آماده است؛ هنوز هیچ نسخه‌ای ثبت یا بسته نشده است.";
+      pp.classList.remove("hidden");pc.disabled=!(orgId&&!priceResult?.error&&products.some(x=>x.id===record.product_id));pm.textContent=pc.disabled?"پیش‌نمایش آماده است؛ ثبت قیمت تا دسترسی سازمان، محصول و جدول قیمت قفل است.":"پیش‌نمایش آماده است؛ هنوز هیچ نسخه‌ای ثبت یا بسته نشده است.";
     });
     pc.addEventListener("click",async()=>{
       if(!pricePending)return;pc.disabled=true;pr.disabled=true;pm.textContent="در حال ثبت و بازخوانی قیمت…";
@@ -1792,12 +1790,14 @@ const OPERATIONAL_FORMS = {
   invoices:{title:"ایجاد پیش‌نویس فاکتور",fields:[
     ["invoice_number","شماره فاکتور","number",true],["cafe_id","مشتری","relation",false,"cafes","name"],["customer_name_snapshot","نام مشتری","text",true],["manager_name_snapshot","نام مدیر","text"],["phone_snapshot","تلفن","tel"],["issue_date","تاریخ صدور","date",true],["delivery_date","تاریخ تحویل","date",true],["status","وضعیت","select",true,[["draft","پیش‌نویس"]]],["currency","واحد پول","text"],["discount","تخفیف","number"],["tax","مالیات","number"],["notes","یادداشت","textarea"]
   ]},
-  operational_missions:{title:"ثبت مأموریت مرکزی",fields:[
+  operational_missions:{title:"ثبت و مدیریت مأموریت مرکزی",fields:[
     ["title","عنوان مأموریت","text",true],["description","شرح مأموریت","textarea"],
     ["allocated_minutes","مدت تخصیص‌یافته (دقیقه)","number",true],
     ["required_items","موارد موردنیاز","textarea"],["expected_achievements","خروجی مورد انتظار","textarea"],
     ["status","وضعیت اولیه","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال اجرا"]]],
-    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],["deadline_at","مهلت پایان","datetime-local",true]
+    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],
+    ["deadline_at","مهلت پایان","datetime-local",true],["follow_up_at","موعد پیگیری بعدی","datetime-local"],
+    ["achieved_items","موارد انجام‌شده","textarea"],["remaining_items","موارد باقی‌مانده","textarea"],["result_text","نتیجه / توضیح تعیین تکلیف","textarea"]
   ]},
   invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
     ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
@@ -1894,7 +1894,7 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   content.append(section);renderCards();
 }
 
-function createOperationalWorkspace(content,module,workflow,results){
+function createOperationalWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
   const contract=workflow.workflow?.operational_contract||{};
   const table=contract.entry_table;
   const config=OPERATIONAL_FORMS[table];
@@ -1906,10 +1906,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
   if(table==="alfa_accounts")section.append(make("p","alfa-module-note","اطلاعات مخاطب اصلی در همان پرونده حساب ذخیره می‌شود؛ ثبت همچنان تابع پیش‌نمایش، تأیید نهایی و RLS سازمان است."));
-  if(!orgs.length){
-    section.append(make("p","empty-state","سازمان فعال از نشست احراز هویت‌شده و RLS قابل دریافت نیست؛ فرم در حالت فقط‌خواندنی باقی ماند."));
-    content.append(section); return true;
-  }
+  if(!orgs.length) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS دریافت نشد؛ فرم برای آماده‌سازی پیش‌نویس نمایش داده می‌شود، اما ثبت نهایی تا دسترسی معتبر قفل است."));
   const form=make("form","operational-form"), fields={};
   const add=(spec)=>{
     const [key,label,type="text",required=false,opts,display]=spec;
@@ -1921,7 +1918,7 @@ function createOperationalWorkspace(content,module,workflow,results){
       choices.forEach(([v,l])=>input.append(new Option(l,v)));
     }else if(type==="textarea"||type==="json"){input=make("textarea","");input.rows=type==="json"?4:2;}
     else if(type==="date"||type==="datetime-local"){
-      const initial=type==="date"?tehranDateValue():new Date().toISOString();
+      const initial=type==="date"?tehranDateValue():"";
       input=createJalaliDateInput(type,initial);
     }else{input=make("input","");input.type=type==="array"?"text":type;}
     input.name=key;input.required=!!required;
@@ -1951,8 +1948,8 @@ function createOperationalWorkspace(content,module,workflow,results){
   form.addEventListener("submit",e=>{
     e.preventDefault();
     const organization_id=orgs.length===1?orgs[0].id:orgInput.value;
-    if(!organization_id){message.textContent="هیچ سازمان مجاز انتخاب نشده است؛ ثبت متوقف شد.";return;}
-    const record={organization_id};
+    const record={};
+    if(organization_id) record.organization_id=organization_id;
     try{
       for(const [key,meta] of Object.entries(fields)){
         const {input,type}=meta;let v;
@@ -1967,6 +1964,10 @@ function createOperationalWorkspace(content,module,workflow,results){
       }
     }catch(err){message.textContent="خطا در اعتبارسنجی: "+err.message;return;}
     if(table==="growth_health_logs" && record.energy_score!==undefined && (record.energy_score<1||record.energy_score>10)){message.textContent="امتیاز انرژی باید بین ۱ تا ۱۰ باشد.";return;}
+    if(table==="operational_missions"){
+      record.source_module=String(module.module_key||"").split(".")[0];
+      record.source_submodule=module.module_key;
+    }
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     if(table==="mission_stops" && (!Number.isInteger(record.stop_number)||record.stop_number<1||record.stop_number>20)){message.textContent="شماره توقف باید عدد صحیح بین ۱ تا ۲۰ باشد.";return;}
     if(table==="invoice_items" && record.quantity<=0){message.textContent="مقدار ردیف فاکتور باید بیشتر از صفر باشد.";return;}
@@ -1983,8 +1984,13 @@ function createOperationalWorkspace(content,module,workflow,results){
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     pending=record;
     preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);
-    preview.classList.remove("hidden");confirm.disabled=false;
-    message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده است.";
+    preview.classList.remove("hidden");
+    const dependencies=[table,...config.fields.filter(spec=>spec[2]==="relation").map(spec=>spec[4])];
+    const missing=dependencies.filter(name=>!results.some(item=>item.table===name&&!item.result.error));
+    confirm.disabled=!(!!organization_id&&missing.length===0);
+    message.textContent=confirm.disabled
+      ? "پیش‌نمایش آماده است؛ ثبت تا دسترسی سازمان و منابع مرجع قفل می‌ماند"+(missing.length?" • منابع ناموجود: "+missing.join("، "):"")+"."
+      : "پیش‌نمایش آماده است. هنوز چیزی ذخیره نشده است.";
   });
   confirm.addEventListener("click",async()=>{
     if(!pending)return;
@@ -2217,7 +2223,7 @@ const DOMAIN_WORKSPACE_CONFIG = {
   "smart.overview": {eyebrow:"SMART / EXECUTIVE OVERVIEW",title:"نمای کلان مدیریتی",purpose:"نمایش وضعیت چهار ماژول بر اساس شاخص‌های واقعی و قابل ردیابی؛ بدون نوشتن داده.",stages:["خواندن منابع فعال و معتبر","محاسبه شاخص‌های هر ماژول","تفکیک داده خالی از خطای دسترسی","نمایش روند و انحراف","رفتن به منبع هر شاخص"],metrics:[["daily_missions","مأموریت TAJ"],["alfa_opportunities","فرصت ALFA"],["growth_goals","هدف GROWTH"],["operation_events","رویداد عملیاتی"]],entry:"",readOnly:true},
   "smart.cross_analysis": {eyebrow:"SMART / CROSS-MODULE ANALYSIS",title:"تحلیل ارتباط بین ماژول‌ها",purpose:"تحلیل رابطه شاخص‌ها و اثر متقابل عملکرد TAJ، ALFA و GROWTH با ذکر منبع.",stages:["هم‌ترازسازی بازه‌های زمانی","انتخاب شاخص‌های قابل مقایسه","بررسی هم‌حرکتی و تأخیر زمانی","تفکیک همبستگی از علت","نمایش شواهد و محدودیت‌ها","ارجاع به ماژول مالک"],metrics:[["operation_events","رویداد مشترک"],["daily_missions","فعالیت TAJ"],["alfa_opportunities","فرصت ALFA"],["growth_goals","هدف GROWTH"]],entry:"",readOnly:true},
   "smart.risks": {eyebrow:"SMART / RISK RADAR",title:"رادار ریسک و هشدار عملیاتی",purpose:"کشف موعدهای ازدست‌رفته، توقف قیف و افت روند؛ هر هشدار با منبع و شدت.",stages:["خواندن موعدها و وضعیت‌ها","شناسایی تأخیر و رکود","سنجش شدت و اثر","تطبیق با شواهد منبع","تفکیک قطعی از احتمالی","ارجاع به ماژول مالک"],metrics:[["customer_followups","پیگیری TAJ"],["alfa_followups","پیگیری ALFA"],["followup_notifications","اعلان موعد"],["operation_events","شواهد رویداد"]],entry:"",readOnly:true},
-  "smart.priorities": {eyebrow:"SMART / PRIORITY QUEUE",title:"صف اولویت مأموریت‌ها",purpose:"تبدیل اقدام‌های موجود به صف اولویت‌دار با معیار اثر، فوریت، وابستگی و ظرفیت.",stages:["جمع‌آوری اقدام‌های واقعی","حذف موارد تکراری و بسته‌شده","امتیاز اثر و فوریت با معیار شفاف","کنترل وابستگی و ظرفیت","مرتب‌سازی صف اقدام","ارجاع به ماژول اجرا"],metrics:[["customer_followups","اقدام TAJ"],["alfa_followups","اقدام ALFA"],["growth_actions","اقدام GROWTH"],["daily_tasks","وظیفه روزانه"]],entry:"",readOnly:true}
+  "smart.priorities": {eyebrow:"SMART / PRIORITY QUEUE",title:"صف اولویت و مأموریت‌های SMART",purpose:"تبدیل فرصت‌ها و تعهدهای واقعی به مأموریت‌های اولویت‌دار با معیار اثر، فوریت، وابستگی و ظرفیت؛ داده‌های ماژول مالک بدون تغییر می‌مانند.",stages:["جمع‌آوری اقدام‌ها و موعدهای واقعی","حذف موارد تکراری و بسته‌شده","امتیازدهی شفاف اثر، فوریت، هزینه و اعتماد","کنترل ظرفیت و وابستگی","ساخت مأموریت SMART با مسئول و موعد","ارجاع اقدام تخصصی به ماژول مالک"],metrics:[["customer_followups","اقدام TAJ"],["alfa_followups","اقدام ALFA"],["growth_actions","اقدام GROWTH"],["daily_tasks","وظیفه روزانه"]],entry:"operational_missions",readOnly:false}
 };
 
 
@@ -2576,6 +2582,166 @@ function renderMissionProgressAnalytics(section,rows){
   block.append(make("p","mission-progress-note","محاسبه فقط از مراحل تأییدشده، توقف‌های ویزیت‌شده و معیارهای ثبت‌شده انجام می‌شود. برای مأموریتی که مرحله یا توقف ندارد، درصد ساختگی نمایش داده نمی‌شود."));
   section.append(block);
 }
+function renderNotificationCenter(content,module,results){
+  if(content.querySelector(".module-notification-center"))return;
+  const item=results.find(result=>result.table==="notifications");
+  if(!item)return;
+  const rootKey=String(module.module_key||"").split(".")[0];
+  const rows=(item.result.rows||[]).filter(row=>rootKey==="smart"||!row.source_module||row.source_module===rootKey||String(row.source_module).startsWith(rootKey+".")||row.source_module===module.module_key)
+    .sort((a,b)=>String(b.scheduled_at||b.created_at||"").localeCompare(String(a.scheduled_at||a.created_at||"")));
+  const section=make("section","module-notification-center");
+  section.dataset.moduleKey=module.module_key;
+  const pending=rows.filter(row=>!row.is_read&&!row.is_dismissed);
+  section.append(make("h3","","یادآورها و اعلان‌های عملیاتی"));
+  section.append(make("p","message","یادآوری شروع مأموریت، سررسید و پیگیری از زمان‌بند مرکزی سامانه دریافت می‌شود. این بخش فقط اعلان‌های واقعی قابل‌دسترسی با RLS را نمایش می‌دهد."));
+  const metrics=make("div","notification-summary");
+  metrics.append(make("strong","",new Intl.NumberFormat("fa-IR").format(pending.length)),make("span","","اعلان باز"),make("small","",new Intl.NumberFormat("fa-IR").format(rows.length)+" اعلان قابل مشاهده"));
+  section.append(metrics);
+  if(item.result.error){
+    section.append(make("p","workflow-read-warning","منبع اعلان‌ها در دسترس نیست: "+item.result.error));
+  }else if(!rows.length){
+    section.append(make("p","empty-state","در حال حاضر اعلان یا یادآور قابل مشاهده‌ای برای این ماژول وجود ندارد."));
+  }else{
+    const list=make("div","notification-card-list");
+    rows.slice(0,30).forEach(row=>{
+      const card=make("article","notification-card");
+      const stateLabel=row.is_read?"خوانده‌شده":row.is_dismissed?"بسته‌شده":row.delivery_status==="queued"?"در صف ارسال":row.delivery_status==="sent"?"ارسال‌شده":row.delivery_status==="in_app"?"اعلان داخل برنامه":"باز";
+      card.append(make("div","notification-card-head",row.title||"اعلان عملیاتی"),make("span","notification-card-state",stateLabel));
+      if(row.body)card.append(make("p","",row.body));
+      const when=row.scheduled_at||row.created_at;
+      card.append(make("small","",(when?formatPersianDate(when,true):"زمان نامشخص")+" • "+(row.notification_type||"اعلان")));
+      list.append(card);
+    });
+    section.append(list);
+    if(rows.length>30)section.append(make("small","data-meta","۳۰ اعلان اخیر نمایش داده شده‌اند."));
+  }
+  content.append(section);
+}
+
+function renderExecutionReportWorkspace(content,module,results){
+  if(content.querySelector(".operation-event-workspace"))return;
+  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
+  const rootKey=String(module.module_key||"").split(".")[0];
+  const missions=(rows.operational_missions||[]).filter(row=>!row.source_module||row.source_module===rootKey||String(row.source_module).startsWith(rootKey+".")||row.source_submodule===module.module_key);
+  const organizations=rows.organizations||[];
+  const orgIds=[...new Set(organizations.map(row=>row.id).filter(Boolean))];
+  const orgId=orgIds.length===1?orgIds[0]:null;
+  const source=results.find(item=>item.table==="operation_events");
+  const section=make("section","operational-workspace operation-event-workspace");
+  section.dataset.operationRole="execution-report";
+  section.append(make("h3","","ثبت گزارش اجرا، نتیجه و اقدام بعدی"));
+  section.append(make("p","message","این بخش برای ثبت پیشرفت واقعی، مانع، نتیجه و اقدام بعدی هر مأموریت است. گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود."));
+  if(!missions.length)section.append(make("p","workflow-read-warning","هنوز مأموریت ثبت‌شده‌ای برای انتخاب وجود ندارد؛ ابتدا از بخش «برنامه‌ریزی و مأموریت‌های اجرایی» یک مأموریت بساز."));
+  if(!orgId)section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS قابل دریافت نیست؛ ثبت گزارش تا دریافت سازمان معتبر قفل است."));
+  if(source?.result?.error)section.append(make("p","workflow-read-warning","منبع سوابق رویداد در دسترس نیست؛ فرم فقط برای مشاهده ساختار نمایش داده می‌شود."));
+  const missionControls=make("section","mission-lifecycle-controls");
+  missionControls.append(make("h4","","کنترل چرخه مأموریت"));
+  const lifecycleSelect=make("select","");lifecycleSelect.append(new Option("انتخاب مأموریت…",""));
+  missions.forEach(row=>lifecycleSelect.append(new Option((row.title||"مأموریت")+" — "+(row.status||"نامشخص"),row.id)));
+  missionControls.append(make("label","form-field","مأموریت فعال"),lifecycleSelect);
+  const lifecyclePreview=make("pre","operational-preview hidden","");
+  const startPreview=make("button","ghost","پیش‌نمایش شروع مأموریت");startPreview.type="button";
+  const startConfirm=make("button","primary","تأیید شروع و فعال‌سازی زمان‌سنج");startConfirm.type="button";startConfirm.disabled=true;
+  const outcome=make("select","");outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق و بستن","success"),new Option("ناموفق؛ نیازمند پیگیری","failure_followup"),new Option("ناموفق؛ بستن نهایی","failure_closed"));
+  const explanation=make("textarea","");explanation.rows=3;explanation.placeholder="نتیجه واقعی، علت عدم موفقیت یا شرح تعیین تکلیف را بنویس…";
+  const completionPreview=make("button","ghost","پیش‌نمایش تعیین تکلیف نهایی");completionPreview.type="button";
+  const completionConfirm=make("button","primary","تأیید نهایی و بستن چرخه مأموریت");completionConfirm.type="button";completionConfirm.disabled=true;
+  const lifecycleMessage=make("p","message","");
+  missionControls.append(startPreview,startConfirm,make("label","form-field","نتیجه مأموریت"),outcome,make("label","form-field","شرح نتیجه"),explanation,completionPreview,lifecycleMessage,lifecyclePreview,completionConfirm);
+  let startDraft=null,completionDraft=null;
+  const selectedMission=()=>missions.find(row=>row.id===lifecycleSelect.value);
+  startPreview.addEventListener("click",()=>{
+    const row=selectedMission();if(!row){lifecycleMessage.textContent="ابتدا مأموریت واقعی را انتخاب کن.";return;}
+    if(["completed","cancelled","needs_followup"].includes(row.status)){lifecycleMessage.textContent="این مأموریت قبلاً تعیین تکلیف شده است؛ شروع مجدد خودکار مجاز نیست.";return;}
+    startDraft={id:row.id,status:"in_progress",started_at:new Date().toISOString()};
+    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nوضعیت فعلی: "+(row.status||"نامشخص")+"\nوضعیت پیشنهادی: در حال اجرا\nزمان شروع: "+formatPersianDate(startDraft.started_at,true)+"\nبا تأیید، زمان‌سنج فعال و رویداد شروع در سامانه اعلان ثبت می‌شود.";
+    lifecyclePreview.classList.remove("hidden");startConfirm.disabled=false;lifecycleMessage.textContent="پیش‌نمایش شروع آماده است؛ هنوز تغییری ثبت نشده.";
+  });
+  startConfirm.addEventListener("click",async()=>{
+    if(!startDraft)return;startConfirm.disabled=true;startPreview.disabled=true;lifecycleMessage.textContent="در حال فعال‌سازی مأموریت…";
+    try{
+      await api({action:"write",module_key:module.module_key,table:"operational_missions",operation:"update",filters:{id:startDraft.id},record:{status:"in_progress",started_at:startDraft.started_at},confirm_final_write:true});
+      const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:startDraft.id},limit:1});
+      if(check.rows?.[0]?.status!=="in_progress")throw new Error("وضعیت شروع از پایگاه داده بازخوانی نشد.");
+      lifecycleMessage.textContent="مأموریت شروع شد و وضعیت آن بازخوانی شد.";await openModule(module);
+    }catch(error){lifecycleMessage.textContent="شروع مأموریت ناموفق بود: "+error.message;startConfirm.disabled=false;startPreview.disabled=false;}
+  });
+  completionPreview.addEventListener("click",()=>{
+    const row=selectedMission();if(!row||!outcome.value||explanation.value.trim().length<3){lifecycleMessage.textContent="مأموریت، نتیجه و شرح واقعی حداقل سه‌حرفی الزامی است.";return;}
+    if(["completed","cancelled"].includes(row.status)){lifecycleMessage.textContent="این مأموریت قبلاً بسته شده است.";return;}
+    if(outcome.value==="failure_followup"&&!row.follow_up_at){lifecycleMessage.textContent="برای مسیر نیازمند پیگیری، ابتدا در فرم مأموریت «موعد پیگیری بعدی» را ثبت کن تا یادآور واقعی ساخته شود.";return;}
+    completionDraft={id:row.id,outcome:outcome.value,explanation:explanation.value.trim()};
+    const outcomeLabel=outcome.value==="success"?"تکمیل موفق و بستن":outcome.value==="failure_closed"?"ناموفق؛ بستن نهایی":"ناموفق؛ نیازمند پیگیری";
+    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nنتیجه: "+outcomeLabel+"\nشرح تعیین تکلیف: "+completionDraft.explanation+"\nاین اقدام وضعیت مأموریت را نهایی می‌کند و اعلان مرتبط را فعال می‌سازد.";
+    lifecyclePreview.classList.remove("hidden");completionConfirm.disabled=false;lifecycleMessage.textContent="پیش‌نمایش تعیین تکلیف آماده است؛ هنوز تغییری ثبت نشده.";
+  });
+  completionConfirm.addEventListener("click",async()=>{
+    if(!completionDraft)return;completionConfirm.disabled=true;completionPreview.disabled=true;lifecycleMessage.textContent="در حال تعیین تکلیف نهایی…";
+    try{
+      const rpcName=completionDraft.outcome==="failure_closed"?"mission_hub_close_failed":"mission_hub_confirm_completion";
+      const rpcArgs=completionDraft.outcome==="failure_closed"
+        ? {p_mission_id:completionDraft.id,p_explanation:completionDraft.explanation,p_confirm:true}
+        : {p_mission_id:completionDraft.id,p_outcome:completionDraft.outcome==="failure_followup"?"failure":completionDraft.outcome,p_explanation:completionDraft.explanation,p_confirm:true};
+      const {data,error}=await supabase.rpc(rpcName,rpcArgs);
+      if(error)throw error;
+      const expected=completionDraft.outcome==="failure_followup"?"needs_followup":"completed";
+      const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:completionDraft.id},limit:1});
+      if(check.rows?.[0]?.status!==expected)throw new Error("وضعیت نهایی مأموریت بازخوانی و تأیید نشد.");
+      lifecycleMessage.textContent="تعیین تکلیف نهایی ثبت شد و وضعیت از پایگاه داده بازخوانی شد.";await openModule(module);
+    }catch(error){lifecycleMessage.textContent="تعیین تکلیف ناموفق بود: "+error.message;completionConfirm.disabled=false;completionPreview.disabled=false;}
+  });
+  section.append(missionControls);
+  const form=make("form","operational-form operation-event-form");
+  const addSelect=(key,label,options,required=true)=>{
+    const wrap=make("label","form-field");wrap.append(make("span","",label));
+    const input=make("select","");input.name=key;input.required=required;input.append(new Option("انتخاب…",""));
+    options.forEach(([value,title])=>input.append(new Option(title,value)));
+    wrap.append(input);form.append(wrap);return input;
+  };
+  const mission=addSelect("operation_id","مأموریت مرتبط",missions.map(row=>[row.id,row.title||row.source_submodule||"مأموریت"]));
+  const stage=addSelect("stage_key","مرحله اجرا",[["planning","برنامه‌ریزی"],["execution","اجرا"],["review","بازبینی"],["handoff","تحویل"],["closure","تعیین تکلیف نهایی"]]);
+  const eventType=addSelect("event_type","نوع گزارش",[["progress_update","گزارش پیشرفت"],["blocker","ثبت مانع"],["result_recorded","ثبت نتیجه"],["followup_required","نیازمند پیگیری"],["completion","تکمیل مأموریت"]]);
+  const status=addSelect("result_status","وضعیت نتیجه",[["recorded","ثبت‌شده"],["succeeded","موفق"],["failed","ناموفق"],["cancelled","لغوشده"]]);
+  const summaryWrap=make("label","form-field");summaryWrap.append(make("span","","شرح اتفاق، کار انجام‌شده یا نتیجه"));
+  const summary=make("textarea","");summary.name="summary";summary.rows=4;summary.required=true;summaryWrap.append(summary);form.append(summaryWrap);
+  const nextWrap=make("label","form-field");nextWrap.append(make("span","","اقدام بعدی / مانع باقی‌مانده"));
+  const nextAction=make("textarea","");nextAction.name="next_action";nextAction.rows=2;nextWrap.append(nextAction);form.append(nextWrap);
+  const dueWrap=make("label","form-field");dueWrap.append(make("span","","موعد اقدام بعدی — شمسی، تهران"));
+  const due=createJalaliDateInput("datetime-local","");due.name="next_action_at";dueWrap.append(due);form.append(dueWrap);
+  const preview=make("pre","operational-preview hidden","");
+  const message=make("p","message","");
+  const review=make("button","ghost","پیش‌نمایش گزارش اجرا");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ثبت گزارش");confirm.type="button";confirm.disabled=true;
+  form.append(review,message,preview,confirm);
+  let pending=null;
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    if(!orgId||!mission.value||!summary.value.trim()){message.textContent="سازمان، مأموریت و شرح گزارش الزامی است؛ مأموریت واقعی را انتخاب کن.";return;}
+    let dueIso=null;
+    try{if(due.value.trim())dueIso=parseJalaliDateInput(due,"datetime-local");}
+    catch(error){message.textContent=error.message;return;}
+    pending={organization_id:orgId,operation_id:mission.value,stage_key:stage.value,event_type:eventType.value,result_status:status.value,payload:{summary:summary.value.trim(),next_action:nextAction.value.trim()||null,next_action_at:dueIso,reported_at:new Date().toISOString()}};
+    preview.textContent=JSON.stringify({...pending,reported_at:formatPersianDate(pending.payload.reported_at,true),payload:{...pending.payload,next_action_at:dueIso?formatPersianDate(dueIso,true):null}},null,2);
+    preview.classList.remove("hidden");
+    confirm.disabled=!!source?.result?.error;
+    message.textContent=confirm.disabled?"پیش‌نمایش آماده است؛ ثبت تا رفع خطای منبع رویداد قفل است.":"پیش‌نمایش آماده است؛ هنوز گزارشی ثبت نشده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending||confirm.disabled)return;
+    confirm.disabled=true;review.disabled=true;message.textContent="در حال ثبت و بازخوانی گزارش…";
+    try{
+      const saved=await api({action:"event",module_key:module.module_key,organization_id:pending.organization_id,operation_id:pending.operation_id,stage_key:pending.stage_key,event_type:pending.event_type,result_status:pending.result_status,payload:pending.payload});
+      if(!saved.saved||!saved.event?.id)throw new Error("شناسه رویداد از API دریافت نشد.");
+      const check=await api({action:"read",module_key:module.module_key,table:"operation_events",filters:{id:saved.event.id},limit:1});
+      if(!check.rows?.some(row=>row.id===saved.event.id))throw new Error("بازخوانی گزارش ثبت‌شده تأیید نشد.");
+      message.textContent="گزارش اجرا ثبت و با همان شناسه بازخوانی شد.";
+      await openModule(module);
+    }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;review.disabled=false;}
+  });
+  section.append(form);
+  content.append(section);
+}
+
 function renderOperationalCockpit(content,module,workflow,results){
   const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
   if(!cfg)return;
@@ -2855,6 +3021,55 @@ function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}
   return true;
 }
 
+function buildTajProductsActionHub(content){
+  if(content.querySelector(".taj-products-action-grid"))return;
+  const back=content.querySelector(".orbit-back");
+  const productForm=content.querySelector('[data-entry-table="products"]');
+  const priceForm=content.querySelector('[data-entry-table="product_price_versions"]');
+  const missionForm=content.querySelector('[data-entry-table="operational_missions"]');
+  const reportForm=content.querySelector(".operation-event-workspace");
+  const notificationCenter=content.querySelector(".module-notification-center");
+  const productRecords=content.querySelector('[data-table-name="products"]');
+  const priceHistory=content.querySelector('[data-table-name="product_price_versions"]');
+  const actions=[
+    ["کاتالوگ و جست‌وجوی محصولات","☕",productRecords,"فهرست زنده محصولات و پرونده‌های قابل مشاهده."],
+    ["ثبت محصول جدید","＋",productForm,"فرم کامل تعریف محصول؛ ثبت فقط پس از پیش‌نمایش و تأیید."],
+    ["سازنده ترکیب قهوه","◈",productForm,"تعریف درصد عربیکا و روبوستا با کنترل جمع ۱۰۰ درصد."],
+    ["مشخصات و تنوع محصول","▤",productRecords,"مرور مشخصات، گونه، خاستگاه، واحد و وضعیت محصول."],
+    ["ثبت نسخه جدید قیمت","＄",priceForm,"ثبت نسخه تازه قیمت بدون بازنویسی نسخه‌های قبلی."],
+    ["تاریخچه و اعتبار قیمت‌ها","▥",priceHistory,"مشاهده نسخه‌های قیمت و تاریخ اعتبار."],
+    ["برنامه‌ریزی مأموریت و یادآورها","⌖",[missionForm,notificationCenter],"ساخت مأموریت و مشاهده یادآورهای زمان‌بندی‌شده."],
+    ["ثبت گزارش اجرا و پیگیری","↻",[reportForm,notificationCenter],"ثبت پیشرفت، مانع، نتیجه و مشاهده اعلان‌های مرتبط."]
+  ];
+  const menu=make("section","taj-products-action-grid");
+  menu.append(make("h3","","مرکز عملیات محصولات TAJ"),make("p","muted","هر عملیات را مستقیم انتخاب کن؛ فرم‌ها و سوابق در همین صفحه باز می‌شوند."));
+  const grid=make("div","taj-products-actions");
+  const active=make("section","taj-products-active-view hidden");
+  const backButton=make("button","ghost taj-products-back","← بازگشت به عملیات محصولات");backButton.type="button";
+  actions.forEach(([label,icon,target,description],index)=>{
+    const button=make("button","taj-products-action-card");
+    button.type="button";button.dataset.actionKey="product-action-"+(index+1);
+    button.append(make("span","taj-products-action-icon",icon),make("strong","",label),make("small","",description));
+    button.addEventListener("click",()=>{
+      active.replaceChildren(backButton);
+      const targets=Array.isArray(target)?target:[target];
+      const available=targets.filter(Boolean);
+      if(available.length)available.forEach(node=>{node.classList.remove("hidden");active.append(node);});
+      else active.append(make("p","empty-state","این منبع در گردش‌کار فعلی ثبت نشده است؛ هیچ داده‌ای ساخته یا حدس زده نمی‌شود."));
+      menu.classList.add("hidden");active.classList.remove("hidden");
+      backButton.focus();
+    });
+    grid.append(button);
+  });
+  menu.append(grid);
+  backButton.addEventListener("click",()=>{
+    active.replaceChildren();active.classList.add("hidden");menu.classList.remove("hidden");
+  });
+  content.replaceChildren();
+  if(back)content.append(back);
+  content.append(menu,active);
+  content.dataset.tajProductsHub="true";
+}
 function organizeModuleWorkspace(content,module,workflow) {
   // TAJ Products has a dedicated eight-action, single-surface workspace.
   if(module.module_key==="taj.products"){
@@ -2866,8 +3081,13 @@ function organizeModuleWorkspace(content,module,workflow) {
   const back=children.find(node=>node.classList?.contains("orbit-back"));
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
+  const priority=node=>node.matches?.(".crm-workspace")?0:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
+  nodes.sort((a,b)=>priority(a)-priority(b));
   const titleFor=(node,fallback)=>{
     if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
+    if(node.matches?.(".operation-event-workspace"))return "ثبت گزارش اجرا و پیگیری";
+    if(node.matches?.(".module-notification-center"))return "یادآورها و اعلان‌های عملیاتی";
+    if(node.dataset?.entryTable==="operational_missions")return "برنامه‌ریزی و مأموریت‌های اجرایی";
     if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
     if(node.matches?.(".crm-new-report-panel"))return "ثبت گزارش جدید";
     if(node.matches?.(".crm-area-panel"))return "محدوده و مرزهای بازدید";
@@ -2919,6 +3139,11 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.matches?.(".crm-workspace")){
       node.dataset.workspaceSectionsReady="true";
       node.dataset.workspaceNavigation="crm-direct-access";
+      return;
+    }
+    if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.dataset?.entryTable==="operational_missions"){
+      node.dataset.workspaceSectionsReady="true";
+      node.dataset.workspaceNavigation="direct-operational-form";
       return;
     }
     const kids=Array.from(node.children);
@@ -3130,43 +3355,53 @@ async function openModule(module) {
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
-  else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "alfa.opportunities" && workflowReady) {
+  else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};createOperationalWorkspace(content,module,scoped,results);}
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "alfa.accounts" && workflowReady) {
+  else if (module.module_key === "alfa.accounts") {
     renderAlfaAccountsWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      createOperationalWorkspace(content,module,scoped,results);
+      createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures});
     }
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key) && workflowReady) {
+  else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key)) {
     renderAlfaAdditionalWorkspace(content,module,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      createOperationalWorkspace(content,module,scoped,results);
+      createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures});
     }
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (workflow.write_policy === "confirm" && workflowReady) {
+  else if (workflow.write_policy === "confirm" && state.accessProfile!=="taj_operator") {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      rendered=createOperationalWorkspace(content,module,scoped,results)||rendered;
+      rendered=createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures})||rendered;
     }
     if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
+  if(workflow.write_policy==="confirm"&&state.accessProfile!=="taj_operator"){
+    const missionExists=!!content.querySelector('[data-entry-table="operational_missions"]');
+    if(!missionExists){
+      const missionWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),entry_table:"operational_missions"}}};
+      createOperationalWorkspace(content,module,missionWorkflow,results,{ready:workflowReady,failures:requiredFailures});
+    }
+    renderExecutionReportWorkspace(content,module,results);
+  }
+  renderNotificationCenter(content,module,results);
+  // TAJ Products keeps its full eight-action workspace in products-mobile.js.
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");

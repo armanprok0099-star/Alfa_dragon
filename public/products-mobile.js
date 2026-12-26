@@ -16,6 +16,9 @@
     const priceTable=root.querySelector('.data-table-card[data-table-name="product_price_versions"]');
     const productForm=root.querySelector('.operational-workspace[data-entry-table="products"]');
     const priceForm=root.querySelector('.operational-workspace[data-entry-table="product_price_versions"]');
+    const missionForm=root.querySelector('.operational-workspace[data-entry-table="operational_missions"]');
+    const executionReport=root.querySelector('.operation-event-workspace');
+    const notificationCenter=root.querySelector('.module-notification-center');
     if(!productTable||!productForm)return;
     root.dataset.tajProductsHub="ready";
     const products=rowsFrom(productTable);
@@ -50,7 +53,9 @@
       ["create","＋","ثبت محصول جدید","ایجاد محصول با پیش‌نمایش و تأیید نهایی"],
       ["edit","✎","ویرایش مشخصات محصول","ویرایش دقیق مشخصات با کنترل فیلدها"],
       ["variants","◇","تنوع‌ساز محصول","پیش‌نمایش نوع عرضه، آسیاب و بسته‌بندی"],
-      ["prices","₮","ثبت نسخه قیمت","ثبت قیمت جدید و حفظ تاریخچه نسخه‌ها"]
+      ["prices","₮","ثبت نسخه قیمت","ثبت قیمت جدید و حفظ تاریخچه نسخه‌ها"],
+      ["missions","⌖","برنامه‌ریزی مأموریت","ساخت مأموریت، تعیین مهلت و یادآور"],
+      ["execution","↻","گزارش اجرا و پیگیری","ثبت پیشرفت، مانع، نتیجه و اقدام بعدی"]
     ];
     const catalog=add(body,"section","taj-products-panel hidden");
     const dossier=add(body,"section","taj-products-panel hidden");
@@ -60,7 +65,9 @@
     const edit=add(body,"section","taj-products-panel hidden");
     const variants=add(body,"section","taj-products-panel hidden");
     const priceVersions=add(body,"section","taj-products-panel hidden");
-    panels.push(catalog,dossier,specs,history,create,edit,variants,priceVersions);
+    const missionPanel=add(body,"section","taj-products-panel hidden");
+    const executionPanel=add(body,"section","taj-products-panel hidden");
+    panels.push(catalog,dossier,specs,history,create,edit,variants,priceVersions,missionPanel,executionPanel);
     const panelTitle=(panel,title,desc)=>{
       const head=add(panel,"div","taj-products-panel-head");
       add(head,"h3","",title);
@@ -214,6 +221,13 @@
     if(priceTable)priceTable.classList.remove("taj-products-source-table");
     if(priceForm){panelTitle(priceVersions,"ثبت نسخه جدید قیمت");priceVersions.append(priceForm);}
     if(priceTable)priceVersions.append(priceTable);
+    panelTitle(missionPanel,"برنامه‌ریزی مأموریت و یادآورها","مهلت، خروجی مورد انتظار و پیگیری");
+    if(missionForm)missionPanel.append(missionForm);
+    if(notificationCenter)missionPanel.append(notificationCenter);
+    if(!missionForm)add(missionPanel,"p","taj-products-safety","فرم مأموریت در این نشست قابل دسترسی نیست؛ هیچ داده‌ای ساخته نمی‌شود.");
+    panelTitle(executionPanel,"ثبت گزارش اجرا و پیگیری","پیشرفت، مانع، نتیجه و اقدام بعدی");
+    if(executionReport)executionPanel.append(executionReport);
+    if(!executionReport)add(executionPanel,"p","taj-products-safety","فرم گزارش اجرا در این نشست قابل دسترسی نیست.");
     if(priceForm?.querySelector("h3"))priceForm.querySelector("h3").textContent="فرم ثبت نسخه جدید قیمت";
     if(priceTable?.querySelector("h3"))priceTable.querySelector("h3").textContent="فهرست نسخه‌های قیمت";
 
