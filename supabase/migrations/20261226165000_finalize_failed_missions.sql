@@ -57,40 +57,40 @@ BEGIN
   IF tg_op='INSERT' THEN
     INSERT INTO public.notifications(
       source_module,record_type,record_id,title,body,notification_type,
-      organization_id,created_by,recipient_id
+      organization_id,created_by,recipient_id,delivery_status
     ) VALUES (
       new.source_module,'operational_mission',new.id,'مأموریت جدید: '||new.title,
       coalesce(new.description,'مأموریت جدید ثبت شد.'),'info',
-      new.organization_id,auth.uid(),new.assigned_to
+      new.organization_id,auth.uid(),new.assigned_to,'queued'
     );
   ELSIF old.status IS DISTINCT FROM new.status THEN
     IF new.status='in_progress' THEN
       INSERT INTO public.notifications(
         source_module,record_type,record_id,title,body,notification_type,
-        organization_id,created_by,recipient_id
+        organization_id,created_by,recipient_id,delivery_status
       ) VALUES (
         new.source_module,'operational_mission',new.id,'شروع مأموریت: '||new.title,
-        'زمان‌سنج مأموریت فعال شد.','info',new.organization_id,auth.uid(),new.assigned_to
+        'زمان‌سنج مأموریت فعال شد.','info',new.organization_id,auth.uid(),new.assigned_to,'queued'
       );
     ELSIF new.status='needs_followup' THEN
       INSERT INTO public.notifications(
         source_module,record_type,record_id,title,body,notification_type,scheduled_at,
-        organization_id,created_by,recipient_id
+        organization_id,created_by,recipient_id,delivery_status
       ) VALUES (
         new.source_module,'operational_mission',new.id,'نیازمند پیگیری: '||new.title,
         coalesce(new.remaining_items,new.result_text,'مأموریت نیازمند ادامه است.'),
-        'reminder',new.follow_up_at,new.organization_id,auth.uid(),new.assigned_to
+        'reminder',new.follow_up_at,new.organization_id,auth.uid(),new.assigned_to,'queued'
       );
     ELSIF new.status='completed' THEN
       INSERT INTO public.notifications(
         source_module,record_type,record_id,title,body,notification_type,
-        organization_id,created_by,recipient_id
+        organization_id,created_by,recipient_id,delivery_status
       ) VALUES (
         new.source_module,'operational_mission',new.id,
         CASE WHEN new.completion_outcome='failure' THEN 'مأموریت با نتیجه ناموفق بسته شد: '||new.title ELSE 'مأموریت تکمیل شد: '||new.title END,
         coalesce(new.achieved_items,new.result_text,'تعیین تکلیف نهایی ثبت شد.'),
         CASE WHEN new.completion_outcome='failure' THEN 'warning' ELSE 'success' END,
-        new.organization_id,auth.uid(),new.assigned_to
+        new.organization_id,auth.uid(),new.assigned_to,'queued'
       );
     END IF;
   END IF;
