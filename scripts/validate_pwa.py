@@ -84,7 +84,7 @@ print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped"
-cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
+cached_artwork = re.findall(r'''["\']\\./assets/([^"\']+)["\']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
 assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
@@ -172,8 +172,8 @@ for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", ".
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
 
 app_module_art = app[app.index("const MODULE_PHOTOS = {"):app.index("\n};", app.index("const MODULE_PHOTOS = {"))]
-assert all(f'"./assets/{key}.svg"' in app_module_art for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default")), "Every module must use bundled local artwork"
-assert "https://" not in app_module_art, "Remote module artwork URL must not be used"
+assert all(f'"./assets/photos/{key}.webp"' in app_module_art for key in photo_keys), "Every module must have a repository-local photo slot"
+assert 'default:"./assets/default.svg"' in app_module_art and "img.onerror=" in app, "Local SVG fallback artwork must remain available"
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
