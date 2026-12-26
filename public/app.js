@@ -2638,7 +2638,7 @@ function renderExecutionReportWorkspace(content,module,results){
   const lifecyclePreview=make("pre","operational-preview hidden","");
   const startPreview=make("button","ghost","پیش‌نمایش شروع مأموریت");startPreview.type="button";
   const startConfirm=make("button","primary","تأیید شروع و فعال‌سازی زمان‌سنج");startConfirm.type="button";startConfirm.disabled=true;
-  const outcome=make("select","");outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق","success"),new Option("ناموفق / نیازمند پیگیری","failure"));
+  const outcome=make("select","");outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق و بستن","success"),new Option("ناموفق؛ نیازمند پیگیری","failure_followup"),new Option("ناموفق؛ بستن نهایی","failure_closed"));
   const explanation=make("textarea","");explanation.rows=3;explanation.placeholder="نتیجه واقعی، علت عدم موفقیت یا شرح تعیین تکلیف را بنویس…";
   const completionPreview=make("button","ghost","پیش‌نمایش تعیین تکلیف نهایی");completionPreview.type="button";
   const completionConfirm=make("button","primary","تأیید نهایی و بستن چرخه مأموریت");completionConfirm.type="button";completionConfirm.disabled=true;
@@ -2665,16 +2665,22 @@ function renderExecutionReportWorkspace(content,module,results){
   completionPreview.addEventListener("click",()=>{
     const row=selectedMission();if(!row||!outcome.value||explanation.value.trim().length<3){lifecycleMessage.textContent="مأموریت، نتیجه و شرح واقعی حداقل سه‌حرفی الزامی است.";return;}
     if(["completed","cancelled"].includes(row.status)){lifecycleMessage.textContent="این مأموریت قبلاً بسته شده است.";return;}
+    if(outcome.value==="failure_followup"&&!row.follow_up_at){lifecycleMessage.textContent="برای مسیر نیازمند پیگیری، ابتدا در فرم مأموریت «موعد پیگیری بعدی» را ثبت کن تا یادآور واقعی ساخته شود.";return;}
     completionDraft={id:row.id,outcome:outcome.value,explanation:explanation.value.trim()};
-    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nنتیجه: "+(outcome.value==="success"?"تکمیل موفق":"ناموفق / نیازمند پیگیری")+"\nشرح تعیین تکلیف: "+completionDraft.explanation+"\nاین اقدام وضعیت مأموریت را نهایی می‌کند و اعلان مرتبط را فعال می‌سازد.";
+    const outcomeLabel=outcome.value==="success"?"تکمیل موفق و بستن":outcome.value==="failure_closed"?"ناموفق؛ بستن نهایی":"ناموفق؛ نیازمند پیگیری";
+    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nنتیجه: "+outcomeLabel+"\nشرح تعیین تکلیف: "+completionDraft.explanation+"\nاین اقدام وضعیت مأموریت را نهایی می‌کند و اعلان مرتبط را فعال می‌سازد.";
     lifecyclePreview.classList.remove("hidden");completionConfirm.disabled=false;lifecycleMessage.textContent="پیش‌نمایش تعیین تکلیف آماده است؛ هنوز تغییری ثبت نشده.";
   });
   completionConfirm.addEventListener("click",async()=>{
     if(!completionDraft)return;completionConfirm.disabled=true;completionPreview.disabled=true;lifecycleMessage.textContent="در حال تعیین تکلیف نهایی…";
     try{
-      const {data,error}=await supabase.rpc("mission_hub_confirm_completion",{p_mission_id:completionDraft.id,p_outcome:completionDraft.outcome,p_explanation:completionDraft.explanation,p_confirm:true});
+      const rpcName=completionDraft.outcome==="failure_closed"?"mission_hub_close_failed":"mission_hub_confirm_completion";
+      const rpcArgs=completionDraft.outcome==="failure_closed"
+        ? {p_mission_id:completionDraft.id,p_explanation:completionDraft.explanation,p_confirm:true}
+        : {p_mission_id:completionDraft.id,p_outcome:completionDraft.outcome==="failure_followup"?"failure":completionDraft.outcome,p_explanation:completionDraft.explanation,p_confirm:true};
+      const {data,error}=await supabase.rpc(rpcName,rpcArgs);
       if(error)throw error;
-      const expected=completionDraft.outcome==="success"?"completed":"needs_followup";
+      const expected=completionDraft.outcome==="failure_followup"?"needs_followup":"completed";
       const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:completionDraft.id},limit:1});
       if(check.rows?.[0]?.status!==expected)throw new Error("وضعیت نهایی مأموریت بازخوانی و تأیید نشد.");
       lifecycleMessage.textContent="تعیین تکلیف نهایی ثبت شد و وضعیت از پایگاه داده بازخوانی شد.";await openModule(module);
