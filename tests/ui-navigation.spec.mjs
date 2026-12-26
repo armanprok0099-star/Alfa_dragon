@@ -363,6 +363,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
          await expect(missionWorkspace.locator('[data-entry-table="operational_missions"] .operational-form')).toBeVisible();
          await closeTopLevelAction(page);
          const reportWorkspace=await openTopLevelAction(page,"ثبت گزارش اجرا و پیگیری");
+         console.log("Execution report diagnostics:",child.module_key,"stage text:",(await reportWorkspace.innerText()).slice(0,500),"workspace count:",await page.locator("#module-content .operation-event-workspace").count(),"form count:",await page.locator("#module-content .operation-event-form").count());
          await expect(reportWorkspace.locator(".operation-event-form")).toBeVisible();
          await expect(reportWorkspace.locator("[name='operation_id']")).toBeVisible();
          await expect(reportWorkspace.locator("[name='summary']")).toBeVisible();
