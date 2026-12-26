@@ -11,3 +11,22 @@ WHERE module_key = ANY (ARRAY[
   'smart.overview','smart.cross_analysis','smart.risks','smart.priorities'
 ]::text[])
 AND NOT ('notifications' = ANY(COALESCE(source_tables, ARRAY[]::text[])));
+
+-- Put each module's two shared operational submodules first in its own menu.
+-- Existing specialized submodules remain enabled and keep their identities.
+UPDATE public.dashboard_modules
+SET sort_order = CASE module_key
+  WHEN 'taj.missions' THEN 1 WHEN 'taj.reports' THEN 2 WHEN 'taj.products' THEN 3 WHEN 'taj.crm' THEN 4 WHEN 'taj.sales' THEN 5
+  WHEN 'alfa.followups' THEN 1 WHEN 'alfa.analytics' THEN 2 WHEN 'alfa.accounts' THEN 3 WHEN 'alfa.opportunities' THEN 4
+  WHEN 'alfa.requirements' THEN 5 WHEN 'alfa.evidence' THEN 6 WHEN 'alfa.suppliers' THEN 7 WHEN 'alfa.quotes' THEN 8 WHEN 'alfa.proposals' THEN 9
+  WHEN 'growth.routine' THEN 1 WHEN 'growth.habits' THEN 2 WHEN 'growth.health' THEN 3 WHEN 'growth.fitness' THEN 4
+  WHEN 'growth.finance' THEN 5 WHEN 'growth.learning' THEN 6
+  WHEN 'smart.overview' THEN 1 WHEN 'smart.priorities' THEN 2 WHEN 'smart.cross_analysis' THEN 3 WHEN 'smart.risks' THEN 4
+  ELSE sort_order
+END
+WHERE module_key IN (
+  'taj.missions','taj.reports','taj.products','taj.crm','taj.sales',
+  'alfa.followups','alfa.analytics','alfa.accounts','alfa.opportunities','alfa.requirements','alfa.evidence','alfa.suppliers','alfa.quotes','alfa.proposals',
+  'growth.routine','growth.habits','growth.health','growth.fitness','growth.finance','growth.learning',
+  'smart.overview','smart.priorities','smart.cross_analysis','smart.risks'
+);
