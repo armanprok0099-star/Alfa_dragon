@@ -43,6 +43,23 @@ SET write_policy='confirm',
       COALESCE(workflow->'operational_contract','{}'::jsonb) || jsonb_build_object(
         'entry_table','operational_missions',
         'write_tables',jsonb_build_array('operational_missions')
+      ),
+      'specialized_flow',
+      COALESCE(workflow->'specialized_flow','{}'::jsonb) || jsonb_build_object(
+        'validation_rules',jsonb_build_array(
+          'امتیاز و وزن‌ها آشکار',
+          'ظرفیت و مهلت لحاظ شود',
+          'فقط مأموریت‌های صف SMART در این بخش ساخته شوند',
+          'داده‌های مبدأ در ماژول مالک بدون تغییر بمانند'
+        ),
+        'execution_sequence',jsonb_build_array(
+          'دریافت فرصت‌ها و موعدهای واقعی',
+          'حذف موارد تکراری و بسته‌شده',
+          'امتیازدهی شفاف اثر، فوریت، هزینه و اعتماد',
+          'کنترل ظرفیت و وابستگی',
+          'ساخت مأموریت SMART با مسئول و موعد',
+          'ارجاع اقدام تخصصی به ماژول مالک'
+        )
       )
     ),
     workflow_version=workflow_version+1
