@@ -2583,7 +2583,7 @@ function renderNotificationCenter(content,module,results){
   const item=results.find(result=>result.table==="notifications");
   if(!item)return;
   const rootKey=String(module.module_key||"").split(".")[0];
-  const rows=(item.result.rows||[]).filter(row=>!row.source_module||row.source_module===rootKey||row.source_module===module.module_key)
+  const rows=(item.result.rows||[]).filter(row=>rootKey==="smart"||!row.source_module||row.source_module===rootKey||row.source_module===module.module_key)
     .sort((a,b)=>String(b.scheduled_at||b.created_at||"").localeCompare(String(a.scheduled_at||a.created_at||"")));
   const section=make("section","module-notification-center");
   section.dataset.moduleKey=module.module_key;
@@ -2604,7 +2604,8 @@ function renderNotificationCenter(content,module,results){
       const stateLabel=row.is_read?"خوانده‌شده":row.is_dismissed?"بسته‌شده":row.delivery_status==="queued"?"در صف ارسال":row.delivery_status==="sent"?"ارسال‌شده":row.delivery_status==="in_app"?"اعلان داخل برنامه":"باز";
       card.append(make("div","notification-card-head",row.title||"اعلان عملیاتی"),make("span","notification-card-state",stateLabel));
       if(row.body)card.append(make("p","",row.body));
-      card.append(make("small","",formatPersianDate(row.scheduled_at||row.created_at,true)+" • "+(row.notification_type||"اعلان")));
+      const when=row.scheduled_at||row.created_at;
+      card.append(make("small","",(when?formatPersianDate(when,true):"زمان نامشخص")+" • "+(row.notification_type||"اعلان")));
       list.append(card);
     });
     section.append(list);
