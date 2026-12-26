@@ -7,6 +7,8 @@ const Cairo: any = (CairoModule as any).default ?? CairoModule;
 pdfMake.addFonts(Cairo);
 
 const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://armanprok0099-star.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-worker-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
