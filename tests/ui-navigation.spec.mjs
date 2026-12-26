@@ -337,7 +337,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
-  const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.overview","smart.priorities"]};
+  const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.priorities","smart.overview"]};
   for(const root of roots)expect(childrenByRoot.get(root.module_key).slice(0,2).map(item=>item.module_key)).toEqual(sharedOperationalPairs[root.module_key]);
   
   for (const root of roots) {
