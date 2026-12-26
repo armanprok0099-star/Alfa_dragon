@@ -43,6 +43,8 @@ products_mobile = (PUBLIC / "products-mobile.js").read_text(encoding="utf-8")
 for action_label in ("کاتالوگ محصولات", "پرونده محصول", "مشخصات فنی", "تاریخچه قیمت", "ثبت محصول جدید", "ویرایش مشخصات محصول", "تنوع‌ساز محصول", "ثبت نسخه قیمت"):
     assert action_label in products_mobile, f"TAJ Products action is missing: {action_label}"
 assert "workspace-action-grid" in app and "single-surface-v2" in app, "Submodules must expose single-surface action-card navigation"
+assert "function renderGrowthDomainWorkspace" in app and "function renderSmartInsightsWorkspace" in app, "Growth and SMART specialist workspaces are missing"
+assert 'alfa_contracts:{title:"ثبت قرارداد و تعهدات"' in app, "ALFA proposal workflow must expose contract creation"
 assert "is_active" in products_mobile and "preview_only" in products_mobile, "Product editing/deactivation and preview-only variant safeguards are missing"
 reports_start = app.index("function renderTajReportsWorkspace(")
 reports_end = app.find("\nfunction ", reports_start + 1)
@@ -143,7 +145,7 @@ for asset in (
     "./design-system.css?v=alfa-dragon-workspace-20261225-24",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261226-31",
+    "./app.js?v=alfa-dragon-workspace-20261226-32",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
