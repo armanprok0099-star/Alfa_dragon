@@ -30,3 +30,20 @@ WHERE module_key IN (
   'growth.routine','growth.habits','growth.health','growth.fitness','growth.finance','growth.learning',
   'smart.overview','smart.priorities','smart.cross_analysis','smart.risks'
 );
+
+-- SMART priorities owns the personal cross-module action queue. It may create
+-- centrally tracked missions; source records in the other modules remain read-only.
+UPDATE public.dashboard_workflows
+SET write_policy='confirm',
+    source_tables=array(
+      SELECT DISTINCT unnest(COALESCE(source_tables,ARRAY[]::text[]) || ARRAY['operational_missions','operation_events','notifications','organizations']::text[])
+    ),
+    workflow=COALESCE(workflow,'{}'::jsonb) || jsonb_build_object(
+      'operational_contract',
+      COALESCE(workflow->'operational_contract','{}'::jsonb) || jsonb_build_object(
+        'entry_table','operational_missions',
+        'write_tables',jsonb_build_array('operational_missions')
+      )
+    ),
+    workflow_version=workflow_version+1
+WHERE module_key='smart.priorities';
