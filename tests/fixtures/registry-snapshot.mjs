@@ -34,105 +34,105 @@ export const modules = [
     "title": "سازمان‌ها و پیمانکاران",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "alfa.opportunities",
     "title": "فرصت‌های قرارداد",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "alfa.requirements",
     "title": "نیازسنجی و برآورد مصرف",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 5
   },
   {
     "module_key": "alfa.evidence",
     "title": "سوابق خرید و اسناد تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 6
   },
   {
     "module_key": "alfa.suppliers",
     "title": "تأمین‌کنندگان و شبکه تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 7
   },
   {
     "module_key": "alfa.quotes",
     "title": "قیمت‌گیری و پیشنهاد تأمین",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 6
+    "sort_order": 8
   },
   {
     "module_key": "alfa.proposals",
     "title": "پیشنهادهای تجاری و قراردادها",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 7
+    "sort_order": 9
   },
   {
     "module_key": "alfa.followups",
     "title": "مذاکرات و پیگیری‌ها",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 8
+    "sort_order": 1
   },
   {
     "module_key": "alfa.analytics",
     "title": "تحلیل و اولویت‌بندی",
     "parent_key": "alfa",
     "is_enabled": true,
-    "sort_order": 9
+    "sort_order": 2
   },
   {
     "module_key": "growth.health",
     "title": "سلامت و انرژی روزانه",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "growth.fitness",
     "title": "ورزش و آمادگی جسمانی",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "growth.routine",
     "title": "برنامه روزانه و نظم شخصی",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 1
   },
   {
     "module_key": "growth.finance",
     "title": "امور مالی و پس‌انداز",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 5
   },
   {
     "module_key": "growth.learning",
     "title": "یادگیری و توسعه مهارت",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 6
   },
   {
     "module_key": "growth.habits",
     "title": "عادت‌ها و پیگیری پیشرفت",
     "parent_key": "growth",
     "is_enabled": true,
-    "sort_order": 6
+    "sort_order": 2
   },
   {
     "module_key": "smart.overview",
@@ -146,56 +146,56 @@ export const modules = [
     "title": "تحلیل بین‌ماژولی",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 3
   },
   {
     "module_key": "smart.risks",
     "title": "ریسک‌ها و فرصت‌ها",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 4
   },
   {
     "module_key": "smart.priorities",
     "title": "مأموریت‌های اولویت‌دار",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 2
   },
   {
     "module_key": "taj.products",
     "title": "محصولات",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 3
   },
   {
     "module_key": "taj.crm",
     "title": "مشتریان و CRM",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 4
   },
   {
     "module_key": "taj.sales",
     "title": "فروش و سفارش",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 3
+    "sort_order": 5
   },
   {
     "module_key": "taj.missions",
     "title": "مأموریت و ویزیت روزانه",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 4
+    "sort_order": 1
   },
   {
     "module_key": "taj.reports",
     "title": "گزارش مدیریتی",
     "parent_key": "taj",
     "is_enabled": true,
-    "sort_order": 5
+    "sort_order": 2
   }
 ];
 export const workflows = [
