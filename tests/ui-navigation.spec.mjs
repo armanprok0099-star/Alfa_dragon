@@ -358,8 +358,18 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm).toBeVisible();
         await expect(crm.locator(".crm-history-panel")).toBeVisible();
         await expect(crm.locator(".crm-new-report-panel")).toBeVisible();
+        await expect(crm.locator("#crm_area_name")).toBeVisible();
+        for(const boundary of ["#north_boundary","#south_boundary","#east_boundary","#west_boundary"]){
+          await expect(crm.locator(boundary)).toBeVisible();
+        }
+        await expect(crm.locator(".crm-rows-panel .crm-form")).toBeVisible();
         await expect(crm.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
-        expect(await crm.locator(".crm-row-body:not(.hidden) .crm-field").count()).toBeGreaterThan(5);
+        const firstReport=crm.locator(".crm-row-body:not(.hidden)");
+        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='consumption_0']","[name='supplier_0']","[name='needs_0']","[name='manager_0']","[name='report_0']","[name='cooperation_0']","[name='followup_0']"]){
+          await expect(firstReport.locator(field)).toBeVisible();
+        }
+        await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
+        expect(await firstReport.locator(".crm-field").count()).toBeGreaterThan(10);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
         await closeTopLevelAction(page);
         await expectNoHorizontalOverflow(page);
