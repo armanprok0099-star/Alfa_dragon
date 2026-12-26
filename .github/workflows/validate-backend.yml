@@ -37,4 +37,4 @@ jobs:
         run: python scripts/validate_access_policy.py
       - name: Type-check authenticated API and backup worker
         working-directory: supabase/functions
-        run: deno check alfa-dragon-api/index.ts alfa-dragon-backup/index.ts
+        run: deno check alfa-dragon-api/index.ts alfa-dragon-backup/index.ts taj-pdf-worker/index.ts

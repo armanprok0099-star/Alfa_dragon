@@ -1,15 +1,15 @@
-const CACHE = "alfa-dragon-shell-v110-uploaded-local-photos-20261226-1";
+const CACHE = "alfa-dragon-shell-v113-specialist-workspaces-20261226-2";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-readable-panel-7",
+  "./quality-overrides.css?v=20261226-specialist-workspaces-1",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-30",
+  "./app.js?v=alfa-dragon-workspace-20261226-33",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
@@ -47,36 +47,10 @@ const VERSIONED_SHELL = [
   "./assets/login-future.svg",
 ];
 const OPTIONAL_PHOTO_ASSETS = [
-  "./assets/photos/taj.webp",
-  "./assets/photos/alfa.webp",
-  "./assets/photos/growth.webp",
-  "./assets/photos/smart.webp",
-  "./assets/photos/crm.webp",
-  "./assets/photos/history.webp",
-  "./assets/photos/newvisit.webp",
   "./assets/photos/products.jpg",
-  "./assets/photos/sales.webp",
-  "./assets/photos/missions.webp",
   "./assets/photos/reports.jpg",
-  "./assets/photos/accounts.webp",
-  "./assets/photos/opportunities.webp",
-  "./assets/photos/requirements.webp",
-  "./assets/photos/evidence.webp",
-  "./assets/photos/suppliers.webp",
-  "./assets/photos/quotes.webp",
-  "./assets/photos/proposals.webp",
-  "./assets/photos/followups.webp",
-  "./assets/photos/analytics.webp",
   "./assets/photos/health.jpg",
-  "./assets/photos/fitness.jpg",
-  "./assets/photos/routine.webp",
-  "./assets/photos/finance.webp",
-  "./assets/photos/learning.webp",
-  "./assets/photos/habits.webp",
-  "./assets/photos/overview.webp",
-  "./assets/photos/cross_analysis.webp",
-  "./assets/photos/risks.webp",
-  "./assets/photos/priorities.webp",
+  "./assets/photos/fitness.jpg"
 ];
 
 self.addEventListener("install", (event) => {

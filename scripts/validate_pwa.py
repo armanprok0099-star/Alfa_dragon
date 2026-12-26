@@ -43,6 +43,8 @@ products_mobile = (PUBLIC / "products-mobile.js").read_text(encoding="utf-8")
 for action_label in ("کاتالوگ محصولات", "پرونده محصول", "مشخصات فنی", "تاریخچه قیمت", "ثبت محصول جدید", "ویرایش مشخصات محصول", "تنوع‌ساز محصول", "ثبت نسخه قیمت"):
     assert action_label in products_mobile, f"TAJ Products action is missing: {action_label}"
 assert "workspace-action-grid" in app and "single-surface-v2" in app, "Submodules must expose single-surface action-card navigation"
+assert "function renderGrowthDomainWorkspace" in app and "function renderSmartInsightsWorkspace" in app, "Growth and SMART specialist workspaces are missing"
+assert 'alfa_contracts:{title:"ثبت قرارداد و تعهدات"' in app, "ALFA proposal workflow must expose contract creation"
 assert "is_active" in products_mobile and "preview_only" in products_mobile, "Product editing/deactivation and preview-only variant safeguards are missing"
 reports_start = app.index("function renderTajReportsWorkspace(")
 reports_end = app.find("\nfunction ", reports_start + 1)
@@ -103,14 +105,14 @@ assert "var(--orbit-photo-url)" in quality_css, "Orbit cards must load their own
 assert "images.unsplash.com" not in app + quality_css + products_mobile, "Runtime must not reference Unsplash"
 photo_keys = ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities")
 photo_paths = {
-    "taj": "products.jpg",
-    "alfa": "reports.jpg",
-    "growth": "health.jpg",
-    "smart": "fitness.jpg",
-    "products": "products.jpg",
-    "reports": "reports.jpg",
-    "health": "health.jpg",
-    "fitness": "fitness.jpg",
+    "taj": "products.jpg", "alfa": "reports.jpg", "growth": "health.jpg", "smart": "reports.jpg",
+    "crm": "reports.jpg", "history": "reports.jpg", "newvisit": "reports.jpg",
+    "products": "products.jpg", "sales": "products.jpg", "missions": "reports.jpg", "reports": "reports.jpg",
+    "accounts": "reports.jpg", "opportunities": "reports.jpg", "requirements": "reports.jpg", "evidence": "reports.jpg",
+    "suppliers": "products.jpg", "quotes": "products.jpg", "proposals": "reports.jpg", "followups": "reports.jpg",
+    "analytics": "reports.jpg", "health": "health.jpg", "fitness": "fitness.jpg", "routine": "fitness.jpg",
+    "finance": "reports.jpg", "learning": "reports.jpg", "habits": "fitness.jpg", "overview": "reports.jpg",
+    "cross_analysis": "reports.jpg", "risks": "reports.jpg", "priorities": "reports.jpg",
 }
 photo_map_start = app.index("const MODULE_PHOTOS = {")
 photo_map_end = app.index("\n};", photo_map_start)
@@ -143,7 +145,7 @@ for asset in (
     "./design-system.css?v=alfa-dragon-workspace-20261225-24",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261225-30",
+    "./app.js?v=alfa-dragon-workspace-20261226-33",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"

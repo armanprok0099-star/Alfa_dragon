@@ -350,6 +350,36 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       const specialistSelectors={
+         "taj.missions":".domain-operational-cockpit",
+         "taj.reports":".taj-reports-workspace",
+         "taj.crm":".crm-workspace",
+         "taj.sales":".domain-operational-cockpit",
+         "alfa.accounts":".alfa-accounts-workspace",
+         "alfa.opportunities":".alfa-opportunities-workspace",
+         "alfa.requirements":".alfa-module-workspace",
+         "alfa.evidence":".alfa-module-workspace",
+         "alfa.suppliers":".alfa-module-workspace",
+         "alfa.quotes":".alfa-module-workspace",
+         "alfa.proposals":".alfa-module-workspace",
+         "alfa.followups":".alfa-module-workspace",
+         "alfa.analytics":".alfa-module-workspace",
+         "growth.routine":".growth-domain-workspace",
+         "growth.habits":".growth-domain-workspace",
+         "growth.health":".growth-domain-workspace",
+         "growth.fitness":".growth-domain-workspace",
+         "growth.finance":".growth-domain-workspace",
+         "growth.learning":".learning-command-center",
+         "smart.priorities":".smart-insights-workspace",
+         "smart.overview":".smart-insights-workspace",
+         "smart.cross_analysis":".smart-insights-workspace",
+         "smart.risks":".smart-insights-workspace"
+       };
+       if(child.module_key!=="taj.products"){
+         const specialist=await findWorkspaceElement(page,specialistSelectors[child.module_key]);
+         await expect(specialist).toBeVisible();
+         await closeTopLevelAction(page);
+       }
        const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
        if(child.module_key!=="taj.products"){
          const notificationWorkspace=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
@@ -583,11 +613,13 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.addInitScript(() => {
     Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
   });
-  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
-    status: 200,
-    contentType: "application/pdf",
-    body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
-  }));
+  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => {
+    return route.fulfill({
+      status: 200,
+      contentType: "application/pdf",
+      body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+    });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -601,25 +633,69 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await historyToggle.click();
   const exports = crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
-  const button = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
-  await expect(button).toBeVisible();
-  await button.click();
-
   const dialog = page.locator("#ad-pdf-dialog");
-  await expect(dialog).toBeVisible({ timeout: 15000 });
-  await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
-  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
-  expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(1);
-  const request = await page.evaluate(() => window.__qaPdfRequests[0]);
-  expect(request.name).toBe("request_pdf_section_report");
-  expect(request.args.p_table_name).toBe("visit_reports");
-  expect(request.args.p_confirm).toBe(true);
+  const reportActions = [
+    ["visit_reports", "گزارش‌های ویزیت"],
+    ["cafes", "پرونده مشتریان"],
+    ["customer_contacts", "مخاطبان مشتریان"],
+    ["customer_followups", "پیگیری‌های مشتریان"]
+  ];
+  for (let index = 0; index < reportActions.length; index++) {
+    const [tableName, label] = reportActions[index];
+    const button = exports.getByRole("button", { name: "ساخت PDF: " + label });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
+    await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
+    await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href", "http://127.0.0.1:4173/qa-report.pdf");
+    await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
+    expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(index + 1);
+    const request = await page.evaluate((requestIndex) => window.__qaPdfRequests[requestIndex], index);
+    expect(request.name).toBe("request_pdf_section_report");
+    expect(request.args.p_table_name).toBe(tableName);
+    expect(request.args.p_confirm).toBe(true);
+    const [pdfViewer] = await Promise.all([
+      page.waitForEvent("popup"),
+      dialog.locator("#ad-pdf-save").click()
+    ]);
+    await expect.poll(() => pdfViewer.url()).toBe("http://127.0.0.1:4173/qa-report.pdf");
+    await pdfViewer.close();
+    await dialog.locator("[data-pdf-cancel]").first().click();
+    await expect(dialog).not.toBeVisible();
+  }
+  await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.length)).toBe(4);
+});
 
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    dialog.locator("#ad-pdf-save").click()
-  ]);
-  expect(download.suggestedFilename()).toBe("qa-report.pdf");
+test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  });
+  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\\ntrailer<</Root 1 0 R>>\\n%%EOF"
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-history-toggle").click();
+  const exports=crmWorkspace.locator(".crm-pdf-exports");
+  await revealAncestors(exports);
+  const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
+  await button.click();
+  const dialog=page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({timeout:15000});
+  await page.evaluate(() => { window.open = () => null; });
+  await dialog.locator("#ad-pdf-save").click();
+  await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
+  await expect(dialog.locator("#ad-pdf-status")).toContainText("اجازه باز کردن برگه");
+  await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href","http://127.0.0.1:4173/qa-report.pdf");
   await dialog.locator("[data-pdf-cancel]").first().click();
   await expect(dialog).not.toBeVisible();
 });
@@ -918,5 +994,38 @@ test("all dashboard controls provide press feedback and a shared optional click 
   await expect(soundToggle).toContainText("صدا خاموش");
   await soundToggle.click();
   await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+  await expectNoHorizontalOverflow(page);
+});
+
+
+test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry points", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.proposals"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const contractForm=await findWorkspaceElement(page,'[data-entry-table="alfa_contracts"] .operational-form');
+  await expect(contractForm).toBeVisible();
+  await expect(contractForm.locator('[name="contract_title"]')).toBeVisible();
+  await expect(contractForm.locator('[name="opportunity_id"]')).toBeVisible();
+  const proposalForm=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] .operational-form');
+  await expect(proposalForm).toBeVisible();
+  await page.locator(".orbit-back").click();
+  await page.locator(".dashboard-level-back").click();
+
+  await page.locator('.dashboard-root-card[data-module-key="growth"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="growth.health"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const growthWorkspace=await findWorkspaceElement(page,".growth-domain-workspace");
+  await expect(growthWorkspace.locator(".growth-domain-metrics")).toBeVisible();
+  await page.locator(".orbit-back").click();
+  await page.locator(".dashboard-level-back").click();
+
+  await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="smart.risks"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const smartWorkspace=await findWorkspaceElement(page,".smart-insights-workspace");
+  await expect(smartWorkspace.locator(".smart-insights-risk-list")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });

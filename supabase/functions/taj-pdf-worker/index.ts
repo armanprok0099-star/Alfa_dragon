@@ -7,6 +7,8 @@ const Cairo: any = (CairoModule as any).default ?? CairoModule;
 pdfMake.addFonts(Cairo);
 
 const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://armanprok0099-star.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-worker-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
@@ -344,7 +346,7 @@ Deno.serve(async (req: Request) => {
         if (updateError) throw updateError;
         results.push({ document_id: job.id, status: "ready", object_path: path, bytes: bytes.length });
       } catch (err) {
-        const message = String(err?.message || err).slice(0, 1000);
+        const message = (err instanceof Error ? err.message : String(err)).slice(0, 1000);
         await supabase.from("generated_documents").update({ status: "failed", error_message: message }).eq("id", job.id);
         results.push({ document_id: job.id, status: "failed", error: "PDF generation failed" });
       }
@@ -353,7 +355,7 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: String(err?.message || err) }), {
+    return new Response(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

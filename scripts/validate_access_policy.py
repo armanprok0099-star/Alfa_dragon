@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 api = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
+pdf_worker = (ROOT / "supabase/functions/taj-pdf-worker/index.ts").read_text(encoding="utf-8")
 migration_path = ROOT / "supabase/migrations/20261224120000_scope_taj_operator_writes_to_crm_rpc.sql"
 assert migration_path.is_file(), "TAJ operator RLS migration is missing"
 migration = migration_path.read_text(encoding="utf-8")
@@ -47,6 +48,11 @@ assert "source_module LIKE 'taj.%'" in migration
 
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in migration.upper(), f"Destructive SQL is not allowed: {forbidden}"
+
+# The browser-invoked PDF worker must answer CORS preflight and allow only the production app origin.
+assert '"Access-Control-Allow-Origin": "https://armanprok0099-star.github.io"' in pdf_worker
+assert '"Access-Control-Allow-Methods": "POST, OPTIONS"' in pdf_worker
+assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });' in pdf_worker
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
 
