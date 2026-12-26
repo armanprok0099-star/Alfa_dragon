@@ -119,7 +119,7 @@ if photo_dir.exists():
         if photo_path.exists():
             photo_bytes = photo_path.read_bytes()
             valid_webp = extension == "webp" and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
-            valid_jpeg = extension == "jpg" and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\\xff\\xd8\\xff"
+            valid_jpeg = extension == "jpg" and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\xff\xd8\xff"
             assert valid_webp or valid_jpeg, f"Invalid local photo: {photo_path.name}"
 sw_photo_paths = [f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' for key in photo_keys]
 for path in sw_photo_paths:
