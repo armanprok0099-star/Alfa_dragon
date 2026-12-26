@@ -246,11 +246,10 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
   const photoAssets = [
-    "taj-cafe-photo.jpg",
-    "alfa-roastery-photo.jpg",
-    "growth-analytics-photo.jpg",
-    "smart-technology-photo.jpg",
-    "taj-product-coffee-beans.jpg"
+    "photos/products.jpg",
+    "photos/reports.jpg",
+    "photos/health.jpg",
+    "photos/fitness.jpg"
   ];
   for (const asset of photoAssets) {
     const response = await page.request.get(new URL("./assets/" + asset, page.url()).toString());
@@ -334,7 +333,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       const style = getComputedStyle(card, "::before");
       return { image: style.backgroundImage, opacity: Number(style.opacity) };
     }));
-    expect(childPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
+    expect(childPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.28) < 0.01)).toBe(true);
 
     for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
@@ -674,7 +673,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   const productPhoto=productCard.locator(".taj-products-card-photo");
   await expect(productPhoto).toBeVisible();
   await expect.poll(()=>productPhoto.evaluate(img=>img.complete&&img.naturalWidth>0),{timeout:20000}).toBe(true);
-  expect(await productPhoto.getAttribute("src")).toContain("./assets/taj-product-coffee-beans.jpg");
+  expect(await productPhoto.getAttribute("src")).toContain("./assets/products.svg");
   const cardLayout=await productCard.evaluate(card=>{
     const open=card.querySelector(".taj-products-card-open");
     const specs=open?.querySelector(".taj-products-card-specs");
