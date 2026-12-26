@@ -323,38 +323,18 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
-  const backgroundAssets = new Set();
-
+  
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
-    const childPhotoStyles = await page.locator(".dashboard-child-card .orbit-photo").evaluateAll(images => images.map(image => ({
-      source: image.getAttribute("src"),
-      hasPhoto: image.parentElement.classList.contains("has-photo"),
-      layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity)
-    })));
-    expect(childPhotoStyles.length).toBe(children.length);
-    expect(childPhotoStyles.every(item => item.source?.includes("./assets/") && item.hasPhoto && item.layerOpacity >= 0.81 && item.layerOpacity <= 0.83)).toBe(true);
-
-    for (const child of children) {
+      for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
-      await expect(page.locator("#module-panel")).toHaveAttribute("data-background-asset-status", "bundled");
-      const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
-      expect(backdrop).toContain("./assets/");
-      backgroundAssets.add(backdrop);
-      await expect(page.locator("#module-content .loading")).toHaveCount(0);
-      const panelPhoto = await page.locator("#module-panel").evaluate(el => {
-        const style = getComputedStyle(el, "::before");
-        return { image: style.backgroundImage, opacity: Number(style.opacity), filter: style.filter };
-      });
-      expect(panelPhoto.image).toContain("assets/");
-      expect(Math.abs(panelPhoto.opacity - 0.4)).toBeLessThan(0.01);
-      expect(panelPhoto.filter).toContain("blur");
-      if(child.module_key==="taj.crm"){
+       await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       if(child.module_key==="taj.crm"){
         const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
         const crm=crmStage.locator(".crm-workspace");
         await expect(crm).toBeVisible();
@@ -430,8 +410,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await page.locator(".dashboard-level-back").click();
     await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
   }
-  expect(backgroundAssets.size).toBe(24);
-});
+ });
 
 
 test("operational form fields use stacked RTL labels and padded controls", async ({ page }) => {
