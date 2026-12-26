@@ -682,11 +682,11 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
     dialog.querySelector("#ad-pdf-filename").textContent=filename+" • نسخه خصوصی در حساب آماده است.";
     frame.src=signed.signed_url;
     open.href=signed.signed_url;
-    open.hidden=true;
+    open.textContent="بازکردن PDF (ذخیره دستی)";
+    open.hidden=false;
     status.textContent="پیش‌نمایش آماده است. برای دریافت فایل، دکمه دانلود را بزن.";
     save.onclick=async()=>{
       save.disabled=true;
-      open.hidden=true;
       try{
         let handle=null;
         if(typeof window.showSaveFilePicker==="function"){
