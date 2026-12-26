@@ -344,6 +344,17 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
+       if(currentWorkflow?.write_policy==="confirm" && child.module_key!=="taj.products"){
+         const missionWorkspace=await openTopLevelAction(page,"برنامه‌ریزی و مأموریت‌های اجرایی");
+         await expect(missionWorkspace.locator('[data-entry-table="operational_missions"] .operational-form')).toBeVisible();
+         await closeTopLevelAction(page);
+         const reportWorkspace=await openTopLevelAction(page,"ثبت گزارش اجرا و پیگیری");
+         await expect(reportWorkspace.locator(".operation-event-form")).toBeVisible();
+         await expect(reportWorkspace.locator("[name='operation_id']")).toBeVisible();
+         await expect(reportWorkspace.locator("[name='summary']")).toBeVisible();
+         await closeTopLevelAction(page);
+       }
        if(child.module_key==="taj.crm"){
         const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
         const crm=crmStage.locator(".crm-workspace");
@@ -370,6 +381,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         continue;
       }
       if(child.module_key==="taj.products"){
+        await expect(page.locator('.operational-workspace[data-entry-table="products"] .operational-form')).toBeVisible();
+        await expect(page.locator('.operational-workspace[data-entry-table="product_price_versions"] .operational-form')).toBeVisible();
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
