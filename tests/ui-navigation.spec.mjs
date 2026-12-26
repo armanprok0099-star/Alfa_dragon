@@ -645,7 +645,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
     status: 200,
     contentType: "application/pdf",
-    body: "%PDF-1.4\\n1 0 obj<</Type/Catalog>>endobj\\ntrailer<</Root 1 0 R>>\\n%%EOF"
+    body: "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\\ntrailer<</Root 1 0 R>>\\n%%EOF"
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
