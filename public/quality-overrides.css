@@ -126,56 +126,17 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 @media(max-width:360px){.taj-products-grid{grid-template-columns:minmax(0,1fr)!important}.taj-products-card{min-height:430px}}
 
 
-/* Real photographic module backgrounds — Unsplash License; replace placeholder SVG art visually. */
-.dashboard-module-card .orbit-photo,.module-orbit-circle .orbit-photo{opacity:0!important;visibility:hidden!important}
-.dashboard-module-card[data-module-key="taj"]::before,.module-orbit-circle[data-module-key="taj"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.24)),url("./assets/taj-cafe-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
+/* Local repository photography: images load only from ./assets/photos; SVG artwork remains the fallback. */
+.module-orbit-circle.has-photo::before,
+.dashboard-module-card.has-photo::before {
+  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.24)),var(--orbit-photo-url)!important;
+  background-size:cover!important;background-position:center!important;opacity:.82!important
 }
-.dashboard-module-card[data-module-key="alfa"]::before,.module-orbit-circle[data-module-key="alfa"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.22)),url("./assets/alfa-roastery-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
+.module-orbit-circle.has-photo .orbit-photo,
+.dashboard-module-card.has-photo .orbit-photo {
+  opacity:0!important;visibility:hidden!important
 }
-.dashboard-module-card[data-module-key="growth"]::before,.module-orbit-circle[data-module-key="growth"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,255,255,.24)),url("./assets/growth-analytics-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
-}
-.dashboard-module-card[data-module-key="smart"]::before,.module-orbit-circle[data-module-key="smart"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.22)),url("./assets/smart-technology-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
-}
-#module-panel.has-module-backdrop[data-visual-key^="taj"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),url("./assets/taj-cafe-photo.jpg")!important;
+#module-panel.has-module-backdrop::before {
+  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),var(--module-backdrop-image,none)!important;
   background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
-}
-#module-panel.has-module-backdrop[data-visual-key^="alfa"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),url("./assets/alfa-roastery-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
-}
-#module-panel.has-module-backdrop[data-visual-key^="growth"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),url("./assets/growth-analytics-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
-}
-#module-panel.has-module-backdrop[data-visual-key^="smart"]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),url("./assets/smart-technology-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
-}
-
-
-/* The same real-photo family identity is used on every submodule card. */
-.dashboard-child-card[data-module-key^="taj."]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.24)),url("./assets/taj-cafe-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
-}
-.dashboard-child-card[data-module-key^="alfa."]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.22)),url("./assets/alfa-roastery-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
-}
-.dashboard-child-card[data-module-key^="growth."]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,255,255,.24)),url("./assets/growth-analytics-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
-}
-.dashboard-child-card[data-module-key^="smart."]::before{
-  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.22)),url("./assets/smart-technology-photo.jpg")!important;
-  background-size:cover!important;background-position:center!important;opacity:.78!important
 }
