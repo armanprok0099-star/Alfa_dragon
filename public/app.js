@@ -1790,12 +1790,14 @@ const OPERATIONAL_FORMS = {
   invoices:{title:"ایجاد پیش‌نویس فاکتور",fields:[
     ["invoice_number","شماره فاکتور","number",true],["cafe_id","مشتری","relation",false,"cafes","name"],["customer_name_snapshot","نام مشتری","text",true],["manager_name_snapshot","نام مدیر","text"],["phone_snapshot","تلفن","tel"],["issue_date","تاریخ صدور","date",true],["delivery_date","تاریخ تحویل","date",true],["status","وضعیت","select",true,[["draft","پیش‌نویس"]]],["currency","واحد پول","text"],["discount","تخفیف","number"],["tax","مالیات","number"],["notes","یادداشت","textarea"]
   ]},
-  operational_missions:{title:"ثبت مأموریت مرکزی",fields:[
+  operational_missions:{title:"ثبت و مدیریت مأموریت مرکزی",fields:[
     ["title","عنوان مأموریت","text",true],["description","شرح مأموریت","textarea"],
     ["allocated_minutes","مدت تخصیص‌یافته (دقیقه)","number",true],
     ["required_items","موارد موردنیاز","textarea"],["expected_achievements","خروجی مورد انتظار","textarea"],
     ["status","وضعیت اولیه","select",true,[["planned","برنامه‌ریزی‌شده"],["in_progress","در حال اجرا"]]],
-    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],["deadline_at","مهلت پایان","datetime-local",true]
+    ["planned_start_at","زمان برنامه‌ریزی‌شده شروع","datetime-local"],["started_at","زمان واقعی شروع","datetime-local"],
+    ["deadline_at","مهلت پایان","datetime-local",true],["follow_up_at","موعد پیگیری بعدی","datetime-local"],
+    ["achieved_items","موارد انجام‌شده","textarea"],["remaining_items","موارد باقی‌مانده","textarea"],["result_text","نتیجه / توضیح تعیین تکلیف","textarea"]
   ]},
   invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
     ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
@@ -2576,6 +2578,41 @@ function renderMissionProgressAnalytics(section,rows){
   block.append(make("p","mission-progress-note","محاسبه فقط از مراحل تأییدشده، توقف‌های ویزیت‌شده و معیارهای ثبت‌شده انجام می‌شود. برای مأموریتی که مرحله یا توقف ندارد، درصد ساختگی نمایش داده نمی‌شود."));
   section.append(block);
 }
+function renderNotificationCenter(content,module,results){
+  if(content.querySelector(".module-notification-center"))return;
+  const item=results.find(result=>result.table==="notifications");
+  if(!item)return;
+  const rootKey=String(module.module_key||"").split(".")[0];
+  const rows=(item.result.rows||[]).filter(row=>!row.source_module||row.source_module===rootKey||row.source_module===module.module_key)
+    .sort((a,b)=>String(b.scheduled_at||b.created_at||"").localeCompare(String(a.scheduled_at||a.created_at||"")));
+  const section=make("section","module-notification-center");
+  section.dataset.moduleKey=module.module_key;
+  const pending=rows.filter(row=>!row.is_read&&!row.is_dismissed);
+  section.append(make("h3","","یادآورها و اعلان‌های عملیاتی"));
+  section.append(make("p","message","یادآوری شروع مأموریت، سررسید و پیگیری از زمان‌بند مرکزی سامانه دریافت می‌شود. این بخش فقط اعلان‌های واقعی قابل‌دسترسی با RLS را نمایش می‌دهد."));
+  const metrics=make("div","notification-summary");
+  metrics.append(make("strong","",new Intl.NumberFormat("fa-IR").format(pending.length)),make("span","","اعلان باز"),make("small","",new Intl.NumberFormat("fa-IR").format(rows.length)+" اعلان قابل مشاهده"));
+  section.append(metrics);
+  if(item.result.error){
+    section.append(make("p","workflow-read-warning","منبع اعلان‌ها در دسترس نیست: "+item.result.error));
+  }else if(!rows.length){
+    section.append(make("p","empty-state","در حال حاضر اعلان یا یادآور قابل مشاهده‌ای برای این ماژول وجود ندارد."));
+  }else{
+    const list=make("div","notification-card-list");
+    rows.slice(0,30).forEach(row=>{
+      const card=make("article","notification-card");
+      const stateLabel=row.is_read?"خوانده‌شده":row.is_dismissed?"بسته‌شده":row.delivery_status==="queued"?"در صف ارسال":row.delivery_status==="sent"?"ارسال‌شده":row.delivery_status==="in_app"?"اعلان داخل برنامه":"باز";
+      card.append(make("div","notification-card-head",row.title||"اعلان عملیاتی"),make("span","notification-card-state",stateLabel));
+      if(row.body)card.append(make("p","",row.body));
+      card.append(make("small","",formatPersianDate(row.scheduled_at||row.created_at,true)+" • "+(row.notification_type||"اعلان")));
+      list.append(card);
+    });
+    section.append(list);
+    if(rows.length>30)section.append(make("small","data-meta","۳۰ اعلان اخیر نمایش داده شده‌اند."));
+  }
+  content.append(section);
+}
+
 function renderExecutionReportWorkspace(content,module,results){
   if(content.querySelector(".operation-event-workspace"))return;
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
@@ -2591,6 +2628,57 @@ function renderExecutionReportWorkspace(content,module,results){
   if(!missions.length)section.append(make("p","workflow-read-warning","هنوز مأموریت ثبت‌شده‌ای برای انتخاب وجود ندارد؛ ابتدا از بخش «برنامه‌ریزی و مأموریت‌های اجرایی» یک مأموریت بساز."));
   if(!orgId)section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS قابل دریافت نیست؛ ثبت گزارش تا دریافت سازمان معتبر قفل است."));
   if(source?.result?.error)section.append(make("p","workflow-read-warning","منبع سوابق رویداد در دسترس نیست؛ فرم فقط برای مشاهده ساختار نمایش داده می‌شود."));
+  const missionControls=make("section","mission-lifecycle-controls");
+  missionControls.append(make("h4","","کنترل چرخه مأموریت"));
+  const lifecycleSelect=make("select","");lifecycleSelect.append(new Option("انتخاب مأموریت…",""));
+  missions.forEach(row=>lifecycleSelect.append(new Option((row.title||"مأموریت")+" — "+(row.status||"نامشخص"),row.id)));
+  missionControls.append(make("label","form-field","مأموریت فعال"),lifecycleSelect);
+  const lifecyclePreview=make("pre","operational-preview hidden","");
+  const startPreview=make("button","ghost","پیش‌نمایش شروع مأموریت");startPreview.type="button";
+  const startConfirm=make("button","primary","تأیید شروع و فعال‌سازی زمان‌سنج");startConfirm.type="button";startConfirm.disabled=true;
+  const outcome=make("select","");outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق","success"),new Option("ناموفق / نیازمند پیگیری","failure"));
+  const explanation=make("textarea","");explanation.rows=3;explanation.placeholder="نتیجه واقعی، علت عدم موفقیت یا شرح تعیین تکلیف را بنویس…";
+  const completionPreview=make("button","ghost","پیش‌نمایش تعیین تکلیف نهایی");completionPreview.type="button";
+  const completionConfirm=make("button","primary","تأیید نهایی و بستن چرخه مأموریت");completionConfirm.type="button";completionConfirm.disabled=true;
+  const lifecycleMessage=make("p","message","");
+  missionControls.append(startPreview,startConfirm,make("label","form-field","نتیجه مأموریت"),outcome,make("label","form-field","شرح نتیجه"),explanation,completionPreview,lifecycleMessage,lifecyclePreview,completionConfirm);
+  let startDraft=null,completionDraft=null;
+  const selectedMission=()=>missions.find(row=>row.id===lifecycleSelect.value);
+  startPreview.addEventListener("click",()=>{
+    const row=selectedMission();if(!row){lifecycleMessage.textContent="ابتدا مأموریت واقعی را انتخاب کن.";return;}
+    if(["completed","cancelled","needs_followup"].includes(row.status)){lifecycleMessage.textContent="این مأموریت قبلاً تعیین تکلیف شده است؛ شروع مجدد خودکار مجاز نیست.";return;}
+    startDraft={id:row.id,status:"in_progress",started_at:new Date().toISOString()};
+    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nوضعیت فعلی: "+(row.status||"نامشخص")+"\nوضعیت پیشنهادی: در حال اجرا\nزمان شروع: "+formatPersianDate(startDraft.started_at,true)+"\nبا تأیید، زمان‌سنج فعال و رویداد شروع در سامانه اعلان ثبت می‌شود.";
+    lifecyclePreview.classList.remove("hidden");startConfirm.disabled=false;lifecycleMessage.textContent="پیش‌نمایش شروع آماده است؛ هنوز تغییری ثبت نشده.";
+  });
+  startConfirm.addEventListener("click",async()=>{
+    if(!startDraft)return;startConfirm.disabled=true;startPreview.disabled=true;lifecycleMessage.textContent="در حال فعال‌سازی مأموریت…";
+    try{
+      await api({action:"write",module_key:module.module_key,table:"operational_missions",operation:"update",filters:{id:startDraft.id},record:{status:"in_progress",started_at:startDraft.started_at},confirm_final_write:true});
+      const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:startDraft.id},limit:1});
+      if(check.rows?.[0]?.status!=="in_progress")throw new Error("وضعیت شروع از پایگاه داده بازخوانی نشد.");
+      lifecycleMessage.textContent="مأموریت شروع شد و وضعیت آن بازخوانی شد.";await openModule(module);
+    }catch(error){lifecycleMessage.textContent="شروع مأموریت ناموفق بود: "+error.message;startConfirm.disabled=false;startPreview.disabled=false;}
+  });
+  completionPreview.addEventListener("click",()=>{
+    const row=selectedMission();if(!row||!outcome.value||explanation.value.trim().length<3){lifecycleMessage.textContent="مأموریت، نتیجه و شرح واقعی حداقل سه‌حرفی الزامی است.";return;}
+    if(["completed","cancelled"].includes(row.status)){lifecycleMessage.textContent="این مأموریت قبلاً بسته شده است.";return;}
+    completionDraft={id:row.id,outcome:outcome.value,explanation:explanation.value.trim()};
+    lifecyclePreview.textContent="مأموریت: "+(row.title||row.id)+"\nنتیجه: "+(outcome.value==="success"?"تکمیل موفق":"ناموفق / نیازمند پیگیری")+"\nشرح تعیین تکلیف: "+completionDraft.explanation+"\nاین اقدام وضعیت مأموریت را نهایی می‌کند و اعلان مرتبط را فعال می‌سازد.";
+    lifecyclePreview.classList.remove("hidden");completionConfirm.disabled=false;lifecycleMessage.textContent="پیش‌نمایش تعیین تکلیف آماده است؛ هنوز تغییری ثبت نشده.";
+  });
+  completionConfirm.addEventListener("click",async()=>{
+    if(!completionDraft)return;completionConfirm.disabled=true;completionPreview.disabled=true;lifecycleMessage.textContent="در حال تعیین تکلیف نهایی…";
+    try{
+      const {data,error}=await supabase.rpc("mission_hub_confirm_completion",{p_mission_id:completionDraft.id,p_outcome:completionDraft.outcome,p_explanation:completionDraft.explanation,p_confirm:true});
+      if(error)throw error;
+      const expected=completionDraft.outcome==="success"?"completed":"needs_followup";
+      const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:completionDraft.id},limit:1});
+      if(check.rows?.[0]?.status!==expected)throw new Error("وضعیت نهایی مأموریت بازخوانی و تأیید نشد.");
+      lifecycleMessage.textContent="تعیین تکلیف نهایی ثبت شد و وضعیت از پایگاه داده بازخوانی شد.";await openModule(module);
+    }catch(error){lifecycleMessage.textContent="تعیین تکلیف ناموفق بود: "+error.message;completionConfirm.disabled=false;completionPreview.disabled=false;}
+  });
+  section.append(missionControls);
   const form=make("form","operational-form operation-event-form");
   const addSelect=(key,label,options,required=true)=>{
     const wrap=make("label","form-field");wrap.append(make("span","",label));
@@ -3295,6 +3383,7 @@ async function openModule(module) {
     }
     if(state.accessProfile!=="taj_operator") renderExecutionReportWorkspace(content,module,results);
   }
+  renderNotificationCenter(content,module,results);
   if(module.module_key==="taj.products") buildTajProductsActionHub(content);
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
