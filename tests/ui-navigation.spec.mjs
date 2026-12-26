@@ -968,3 +968,32 @@ test("all dashboard controls provide press feedback and a shared optional click 
   await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
   await expectNoHorizontalOverflow(page);
 });
+
+
+test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry points", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.proposals"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  await expect(page.locator('#module-content [data-entry-table="alfa_contracts"] .operational-form')).toBeAttached();
+  await expect(page.locator('#module-content [data-entry-table="alfa_proposals"] .operational-form')).toBeAttached();
+  await page.locator(".orbit-back").click();
+  await page.locator(".dashboard-level-back").click();
+
+  await page.locator('.dashboard-root-card[data-module-key="growth"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="growth.health"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  await expect(page.locator("#module-content .growth-domain-workspace")).toBeAttached();
+  await expect(page.locator("#module-content .growth-domain-metrics")).toBeAttached();
+  await page.locator(".orbit-back").click();
+  await page.locator(".dashboard-level-back").click();
+
+  await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="smart.risks"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  await expect(page.locator("#module-content .smart-insights-workspace")).toBeAttached();
+  await expect(page.locator("#module-content .smart-insights-risk-list")).toBeAttached();
+  await expectNoHorizontalOverflow(page);
+});
