@@ -3338,13 +3338,13 @@ async function openModule(module) {
     if (requiredFailures.length) blocked.append(make("small","", "منابع ضروری ناموفق: " + requiredFailures.join("، ")));
     content.append(blocked);
   }
-  if (module.module_key === "growth.learning" && workflowReady) {
+  if (module.module_key === "growth.learning") {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
-  else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.products") { createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
@@ -3369,7 +3369,7 @@ async function openModule(module) {
     }
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (workflow.write_policy === "confirm") {
+  else if (workflow.write_policy === "confirm" && state.accessProfile!=="taj_operator") {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
     for(const table of allowedForms){
@@ -3380,16 +3380,16 @@ async function openModule(module) {
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
-  if(workflow.write_policy==="confirm"){
+  if(workflow.write_policy==="confirm"&&state.accessProfile!=="taj_operator"){
     const missionExists=!!content.querySelector('[data-entry-table="operational_missions"]');
     if(!missionExists){
       const missionWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),entry_table:"operational_missions"}}};
       createOperationalWorkspace(content,module,missionWorkflow,results,{ready:workflowReady,failures:requiredFailures});
     }
-    if(state.accessProfile!=="taj_operator") renderExecutionReportWorkspace(content,module,results);
+    renderExecutionReportWorkspace(content,module,results);
   }
   renderNotificationCenter(content,module,results);
-  if(module.module_key==="taj.products") buildTajProductsActionHub(content);
+  if(module.module_key==="taj.products"&&state.accessProfile!=="taj_operator") buildTajProductsActionHub(content);
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
