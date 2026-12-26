@@ -346,12 +346,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
       for (const child of children) {
-      console.log("Operational workspace QA:",child.module_key,"policy:",currentWorkflow?.write_policy);
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
        const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
+       console.log("Operational workspace QA:",child.module_key,"policy:",currentWorkflow?.write_policy);
        if(child.module_key!=="taj.products"){
          const notificationWorkspace=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
          await expect(notificationWorkspace.locator(".module-notification-center")).toBeVisible();
