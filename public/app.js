@@ -328,36 +328,36 @@ const MODULE_ART = {
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 const MODULE_PHOTOS = {
-  taj:"./assets/taj.svg",
-  alfa:"./assets/alfa.svg",
-  growth:"./assets/growth.svg",
-  smart:"./assets/smart.svg",
-  crm:"./assets/crm.svg",
-  history:"./assets/history.svg",
-  newvisit:"./assets/newvisit.svg",
-  products:"./assets/products.svg",
-  sales:"./assets/sales.svg",
-  missions:"./assets/missions.svg",
-  reports:"./assets/reports.svg",
-  accounts:"./assets/accounts.svg",
-  opportunities:"./assets/opportunities.svg",
-  requirements:"./assets/requirements.svg",
-  evidence:"./assets/evidence.svg",
-  suppliers:"./assets/suppliers.svg",
-  quotes:"./assets/quotes.svg",
-  proposals:"./assets/proposals.svg",
-  followups:"./assets/followups.svg",
-  analytics:"./assets/analytics.svg",
-  health:"./assets/health.svg",
-  fitness:"./assets/fitness.svg",
-  routine:"./assets/routine.svg",
-  finance:"./assets/finance.svg",
-  learning:"./assets/learning.svg",
-  habits:"./assets/habits.svg",
-  overview:"./assets/overview.svg",
-  cross_analysis:"./assets/cross_analysis.svg",
-  risks:"./assets/risks.svg",
-  priorities:"./assets/priorities.svg",
+  taj:"./assets/photos/taj.webp",
+  alfa:"./assets/photos/alfa.webp",
+  growth:"./assets/photos/growth.webp",
+  smart:"./assets/photos/smart.webp",
+  crm:"./assets/photos/crm.webp",
+  history:"./assets/photos/history.webp",
+  newvisit:"./assets/photos/newvisit.webp",
+  products:"./assets/photos/products.webp",
+  sales:"./assets/photos/sales.webp",
+  missions:"./assets/photos/missions.webp",
+  reports:"./assets/photos/reports.webp",
+  accounts:"./assets/photos/accounts.webp",
+  opportunities:"./assets/photos/opportunities.webp",
+  requirements:"./assets/photos/requirements.webp",
+  evidence:"./assets/photos/evidence.webp",
+  suppliers:"./assets/photos/suppliers.webp",
+  quotes:"./assets/photos/quotes.webp",
+  proposals:"./assets/photos/proposals.webp",
+  followups:"./assets/photos/followups.webp",
+  analytics:"./assets/photos/analytics.webp",
+  health:"./assets/photos/health.webp",
+  fitness:"./assets/photos/fitness.webp",
+  routine:"./assets/photos/routine.webp",
+  finance:"./assets/photos/finance.webp",
+  learning:"./assets/photos/learning.webp",
+  habits:"./assets/photos/habits.webp",
+  overview:"./assets/photos/overview.webp",
+  cross_analysis:"./assets/photos/cross_analysis.webp",
+  risks:"./assets/photos/risks.webp",
+  priorities:"./assets/photos/priorities.webp",
   default:"./assets/default.svg"
 };
 function moduleArt(module) {
@@ -387,7 +387,9 @@ function makeModuleCircle(module, root=false) {
   img.alt="";
   img.dataset.fallback="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
   img.classList.add("orbit-photo");
-  img.onerror=()=>{img.onerror=null;img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
+  img.onerror=()=>{img.onerror=null;button.classList.remove("has-photo");img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
+  img.onload=()=>button.classList.add("has-photo");
+  button.style.setProperty("--orbit-photo-url",'url("'+photo+'")');
   img.loading="lazy";
   img.decoding="async";
   img.src=(photo.startsWith("./assets/")||photo.startsWith("/assets/"))?photo:img.dataset.fallback;
