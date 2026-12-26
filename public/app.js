@@ -688,38 +688,28 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
     save.onclick=async()=>{
       save.disabled=true;
       try{
-        let handle=null;
-        if(typeof window.showSaveFilePicker==="function"){
-          handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+        if(typeof window.showSaveFilePicker!=="function"){
+          const viewer=window.open(signed.signed_url,"_blank");
+          if(viewer)viewer.opener=null;
+          status.textContent="نمایشگر PDF در برگهٔ جدید باز شد؛ از گزینهٔ دانلود خود نمایشگر برای ذخیره در دستگاه استفاده کن.";
+          return;
         }
+        const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
         const response=await fetch(signed.signed_url,{cache:"no-store",credentials:"omit"});
         if(!response.ok)throw new Error("دریافت فایل PDF ناموفق بود (HTTP "+response.status+").");
         const blob=await response.blob();
         const signature=new TextDecoder().decode(await blob.slice(0,5).arrayBuffer());
         if(signature!=="%PDF-")throw new Error("فایل دریافتی PDF معتبر نیست.");
-        if(handle){
-          const writable=await handle.createWritable();
-          await writable.write(blob);
-          await writable.close();
-          status.textContent="فایل PDF با موفقیت در مقصد انتخاب‌شده ذخیره شد.";
-        }else{
-          const objectUrl=URL.createObjectURL(blob);
-          const link=document.createElement("a");
-          link.href=objectUrl;
-          link.download=filename;
-          link.style.display="none";
-          document.body.append(link);
-          link.click();
-          link.remove();
-          window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-          status.textContent="درخواست دانلود فایل به مرورگر ارسال شد. برای اطمینان، فهرست دانلودهای مرورگر را بررسی کن.";
-        }
+        const writable=await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        status.textContent="فایل PDF با موفقیت در مقصد انتخاب‌شده ذخیره شد.";
       }catch(error){
         if(error.name==="AbortError"){
           status.textContent="ذخیره‌سازی توسط کاربر لغو شد.";
         }else{
           open.hidden=false;
-          status.textContent="دانلود خودکار در این مرورگر انجام نشد. از «بازکردن PDF برای ذخیره دستی» استفاده کن و در نمایشگر PDF گزینه دانلود را بزن. "+(error.message||"");
+          status.textContent="ذخیره مستقیم در این مرورگر در دسترس نبود. لینک «بازکردن PDF (ذخیره دستی)» را بزن و در نمایشگر PDF گزینه دانلود را انتخاب کن. "+(error.message||"");
         }
       }finally{save.disabled=false;}
     };
