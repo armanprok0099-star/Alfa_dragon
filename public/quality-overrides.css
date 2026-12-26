@@ -140,3 +140,34 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),var(--module-backdrop-image,none)!important;
   background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
 }
+
+
+/* Specialist Growth and SMART workspaces */
+#module-panel :where(.growth-domain-workspace,.smart-insights-workspace){
+  display:grid;gap:14px;padding:clamp(12px,2vw,20px);border:1px solid rgba(69,157,179,.28);
+  border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(240,249,250,.96));
+  box-shadow:0 12px 30px rgba(34,83,98,.08);color:#172d38;min-width:0
+}
+#module-panel :where(.growth-domain-head,.smart-insights-head){display:grid;gap:5px}
+#module-panel :where(.growth-domain-eyebrow,.smart-insights-eyebrow){font-size:10px;font-weight:900;letter-spacing:.08em;color:#13849a}
+#module-panel :where(.growth-domain-head h3,.smart-insights-head h3){margin:0;color:#142e3a;font-size:clamp(17px,2vw,21px);font-weight:900}
+#module-panel :where(.growth-domain-head p,.smart-insights-head p,.growth-domain-note,.smart-insights-note){margin:0;color:#5a707b;font-size:12px;line-height:1.9}
+#module-panel :where(.growth-domain-metrics,.smart-insights-metrics){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:9px;min-width:0}
+#module-panel :where(.growth-domain-metric,.smart-insights-metric){display:grid;gap:5px;min-width:0;padding:12px;border:1px solid rgba(80,151,170,.2);border-radius:14px;background:#fff;box-shadow:0 5px 16px rgba(28,78,94,.05)}
+#module-panel :where(.growth-domain-metric small,.smart-insights-metric small){font-size:10px;color:#607985}
+#module-panel :where(.growth-domain-metric strong,.smart-insights-metric strong){font-size:clamp(18px,2.4vw,24px);font-weight:950;color:#153746;overflow-wrap:anywhere}
+#module-panel :where(.growth-domain-metric span,.smart-insights-metric span){font-size:10px;color:#607985;line-height:1.7}
+#module-panel :where(.growth-domain-detail,.growth-domain-records,.smart-insights-detail,.smart-insights-risk-list,.smart-insights-priority-list){display:grid;gap:9px;min-width:0}
+#module-panel :where(.growth-domain-detail,.growth-domain-records,.smart-insights-detail){padding:12px;border:1px solid rgba(80,151,170,.18);border-radius:14px;background:rgba(255,255,255,.84)}
+#module-panel :where(.growth-domain-detail h4,.growth-domain-records h4,.smart-insights-detail h4){margin:0 0 6px;color:#1b4858;font-size:13px}
+#module-panel :where(.growth-domain-record,.growth-domain-task,.smart-insights-risk-card,.smart-insights-priority-card){display:grid;gap:6px;min-width:0;padding:11px;border:1px solid rgba(80,151,170,.18);border-radius:13px;background:#fff;color:#29434f}
+#module-panel :where(.growth-domain-record,.growth-domain-task,.smart-insights-risk-card p,.smart-insights-priority-card small){font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+#module-panel :where(.smart-insights-risk-head,.smart-insights-priority-score){font-size:10px;font-weight:850;color:#0c8497}
+#module-panel :where(.smart-insights-risk-card b,.smart-insights-priority-card b){font-size:13px;color:#173744}
+#module-panel :where(.smart-insights-risk-card p){margin:0;color:#617782}
+#module-panel :where(.smart-insights-open){justify-self:start;min-height:38px;border-radius:10px}
+@media(max-width:520px){
+  #module-panel :where(.growth-domain-workspace,.smart-insights-workspace){padding:11px;border-radius:16px;gap:11px}
+  #module-panel :where(.growth-domain-metrics,.smart-insights-metrics){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #module-panel :where(.growth-domain-metric,.smart-insights-metric){padding:9px}
+}
