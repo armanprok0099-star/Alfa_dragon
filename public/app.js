@@ -376,7 +376,8 @@ function moduleArt(module) {
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const uploadedPhotoKeys = new Set(["products","reports","health","fitness"]);
-  const requestedPhotoIsUploaded = isBundled(requestedPhoto) && /\\/assets\\/photos\\/(products|reports|health|fitness)\\.jpg$/.test(requestedPhoto);
+  const uploadedPhotoPaths = new Set(["./assets/photos/products.jpg","./assets/photos/reports.jpg","./assets/photos/health.jpg","./assets/photos/fitness.jpg","/assets/photos/products.jpg","/assets/photos/reports.jpg","/assets/photos/health.jpg","/assets/photos/fitness.jpg"]);
+  const requestedPhotoIsUploaded = uploadedPhotoPaths.has(requestedPhoto);
   const photo = requestedPhotoIsUploaded ? requestedPhoto : uploadedPhotoKeys.has(key) ? MODULE_PHOTOS[key] : "./assets/" + (MODULE_ART[match||"default"] ? key : "default") + ".svg";
   return [palettes[rootKey]||palettes.default,art[1],photo];
 }
