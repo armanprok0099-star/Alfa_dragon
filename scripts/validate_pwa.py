@@ -97,20 +97,30 @@ assert "./luminous-refresh.css?v=20261225-12" in stylesheet_links and stylesheet
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
 for module_key in ("taj", "alfa", "growth", "smart"):
-    assert f'.dashboard-child-card[data-module-key^="{module_key}."]::before' in quality_css, f"Photographic submodule background is missing: {module_key}"
-    assert f'#module-panel.has-module-backdrop[data-visual-key^="{module_key}"]::before' in quality_css, f"Photographic module panel background is missing: {module_key}"
-assert quality_css.count("opacity:.78!important") >= 8, "Root and submodule photographs must be faded for readable labels"
-assert quality_css.count("opacity:.4!important") >= 4, "Internal module photographs must use the requested faded backdrop"
-photo_assets = ("taj-cafe-photo.jpg", "alfa-roastery-photo.jpg", "growth-analytics-photo.jpg", "smart-technology-photo.jpg", "taj-product-coffee-beans.jpg")
-for photo_asset in photo_assets:
-    photo_path = PUBLIC / "assets" / photo_asset
-    assert photo_path.is_file(), f"Locally bundled photo is missing: {photo_asset}; run scripts/download_visual_assets.py first"
-    photo_bytes = photo_path.read_bytes()
-    assert len(photo_bytes) > 2048 and photo_bytes[:3] == bytes((255, 216, 255)), f"Invalid local JPEG asset: {photo_asset}"
-    assert f'"./assets/{photo_asset}"' in sw, f"Service worker does not cache local photo: {photo_asset}"
-assert "images.unsplash.com" not in quality_css and "images.unsplash.com" not in products_mobile, "Runtime must not fetch third-party image URLs"
-assert '"./assets/taj-product-coffee-beans.jpg"' in products_mobile, "Local coffee-bean fallback is missing from product cards"
-assert "generatedArt" not in products_mobile and "generatedSrc" not in products_mobile, "Generated SVG product artwork must not remain"
+    assert f'.module-orbit-circle.has-photo::before' in quality_css, "Module photos must use dynamic local image styling"
+    assert f'#module-panel.has-module-backdrop::before' in quality_css and "var(--module-backdrop-image,none)" in quality_css, "Module panel must use its local photo variable"
+assert "var(--orbit-photo-url)" in quality_css, "Orbit cards must load their own module photo"
+assert "images.unsplash.com" not in app + quality_css + products_mobile, "Runtime must not reference Unsplash"
+photo_keys = ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities")
+photo_map_start = app.index("const MODULE_PHOTOS = {")
+photo_map_end = app.index("\n};", photo_map_start)
+photo_map = app[photo_map_start:photo_map_end]
+for key in photo_keys:
+    assert f'./assets/photos/{key}.webp' in photo_map, f"Local photo slot is missing: {key}"
+    assert f'./assets/{key}.svg' in app, f"SVG fallback is missing: {key}"
+assert "https://" not in photo_map, "Remote module image URLs are not allowed"
+photo_dir = PUBLIC / "assets" / "photos"
+if photo_dir.exists():
+    for key in photo_keys:
+        photo_path = photo_dir / f"{key}.webp"
+        if photo_path.exists():
+            photo_bytes = photo_path.read_bytes()
+            assert len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP", f"Invalid local WebP photo: {photo_path.name}"
+sw_photo_paths = [f'"./assets/photos/{key}.webp"' for key in photo_keys]
+for path in sw_photo_paths:
+    assert path in sw, f"Service worker optional-photo cache is missing: {path}"
+assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downloaded coffee image must be removed"
+assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
     "./styles.css?v=alfa-dragon-workspace-20261225-24",
