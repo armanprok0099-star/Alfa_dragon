@@ -139,7 +139,7 @@ export const modules = [
     "title": "نمای کلان مدیریتی",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 1
+    "sort_order": 2
   },
   {
     "module_key": "smart.cross_analysis",
@@ -160,7 +160,7 @@ export const modules = [
     "title": "مأموریت‌های اولویت‌دار",
     "parent_key": "smart",
     "is_enabled": true,
-    "sort_order": 2
+    "sort_order": 1
   },
   {
     "module_key": "taj.products",
