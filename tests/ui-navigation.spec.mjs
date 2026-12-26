@@ -350,6 +350,36 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       const specialistSelectors={
+         "taj.missions":".domain-operational-cockpit",
+         "taj.reports":".taj-reports-workspace",
+         "taj.crm":".crm-workspace",
+         "taj.sales":".domain-operational-cockpit",
+         "alfa.accounts":".alfa-accounts-workspace",
+         "alfa.opportunities":".alfa-opportunities-workspace",
+         "alfa.requirements":".alfa-module-workspace",
+         "alfa.evidence":".alfa-module-workspace",
+         "alfa.suppliers":".alfa-module-workspace",
+         "alfa.quotes":".alfa-module-workspace",
+         "alfa.proposals":".alfa-module-workspace",
+         "alfa.followups":".alfa-module-workspace",
+         "alfa.analytics":".alfa-module-workspace",
+         "growth.routine":".growth-domain-workspace",
+         "growth.habits":".growth-domain-workspace",
+         "growth.health":".growth-domain-workspace",
+         "growth.fitness":".growth-domain-workspace",
+         "growth.finance":".growth-domain-workspace",
+         "growth.learning":".learning-command-center",
+         "smart.priorities":".smart-insights-workspace",
+         "smart.overview":".smart-insights-workspace",
+         "smart.cross_analysis":".smart-insights-workspace",
+         "smart.risks":".smart-insights-workspace"
+       };
+       if(child.module_key!=="taj.products"){
+         const specialist=await findWorkspaceElement(page,specialistSelectors[child.module_key]);
+         await expect(specialist).toBeVisible();
+         await closeTopLevelAction(page);
+       }
        const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
        if(child.module_key!=="taj.products"){
          const notificationWorkspace=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
