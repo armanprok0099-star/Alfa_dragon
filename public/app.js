@@ -1762,6 +1762,15 @@ const OPERATIONAL_FORMS = {
   alfa_proposals:{title:"پیشنهاد تجاری",fields:[
     ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["proposal_code","کد پیشنهاد","text"],["proposal_type","نوع پیشنهاد","select",true,[["commercial","تجاری"],["technical","فنی"],["combined","فنی و تجاری"]]],["total_value","ارزش کل","number"],["currency","واحد پول","text"],["gross_margin_percent","حاشیه سود (%)","number"],["validity_until","اعتبار تا","date"],["delivery_terms","شرایط تحویل","textarea"],["payment_terms","شرایط پرداخت","textarea"],["document_ref","مرجع سند","text"],["status","وضعیت","select",true,[["draft","پیش‌نویس"],["review","در بررسی"],["approved","تأییدشده"],["sent","ارسال‌شده"]]],["notes","یادداشت","textarea"]
   ]},
+  alfa_contracts:{title:"ثبت قرارداد و تعهدات",fields:[
+    ["opportunity_id","فرصت تجاری مبنا","relation",true,"alfa_opportunities","title"],
+    ["contract_title","عنوان قرارداد","text",true],["contract_code","شماره/کد قرارداد","text"],
+    ["counterparty_reference","شناسه طرف قرارداد","text"],
+    ["status","وضعیت قرارداد","select",true,[["draft","پیش‌نویس"],["review","در بررسی"],["approved","تأیید داخلی"],["signed","امضاشده"],["active","فعال"],["completed","تکمیل‌شده"],["terminated","خاتمه‌یافته"]]],
+    ["contract_value","ارزش قرارداد","number"],["currency","واحد پول","select",true,[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]]],
+    ["signed_at","تاریخ امضا","date"],["starts_at","تاریخ شروع","date"],["ends_at","تاریخ پایان","date"],["renewal_notice_days","مهلت اعلام تمدید (روز)","number"],
+    ["delivery_schedule","برنامه تحویل","textarea"],["payment_schedule","برنامه پرداخت","textarea"],["performance_guarantee","مبلغ تضمین عملکرد","number"],["penalty_terms","شرایط جریمه و خسارت","textarea"],["document_ref","مرجع سند قرارداد","text"],["owner_notes","یادداشت مالک قرارداد","textarea"]
+  ]},
   growth_finance_entries:{title:"ثبت درآمد یا هزینه",fields:[
     ["entry_date","تاریخ","date",true],["entry_type","نوع تراکنش","select",true,[["income","درآمد"],["expense","هزینه"]]],["category","دسته‌بندی","text",true],["amount","مبلغ","number",true],["currency","واحد پول","select",true,[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]]],["description","شرح","textarea"]
   ]},
@@ -2759,6 +2768,207 @@ function renderExecutionReportWorkspace(content,module,results){
   content.append(section);
 }
 
+
+function renderGrowthDomainWorkspace(content,module,results){
+  const key=module.module_key;
+  if(!key.startsWith("growth.")||key==="growth.learning")return;
+  const rows=Object.fromEntries(results.map(x=>[x.table,Array.isArray(x.result.rows)?x.result.rows:[]]));
+  const section=make("section","growth-domain-workspace");
+  section.dataset.moduleKey=key;
+  const titles={
+    "growth.health":["GROWTH / WELLBEING","پایش روزانه سلامت و انرژی","ثبت و مرور روند شخصی؛ این نما ابزار ثبت و مشاهده است، نه تشخیص پزشکی."],
+    "growth.fitness":["GROWTH / TRAINING","میزکار تمرین و آمادگی جسمانی","برنامه، جلسات انجام‌شده، بار تمرین و روند استمرار."],
+    "growth.routine":["GROWTH / DAILY EXECUTION","مرکز اجرای برنامه روزانه","اولویت‌ها، کارهای زمان‌دار، اقدامات و جمع‌بندی روز."],
+    "growth.finance":["GROWTH / CASH FLOW","داشبورد جریان نقدی شخصی","درآمد و هزینه به تفکیک ارز؛ مبالغ چندارزی با هم جمع نمی‌شوند."],
+    "growth.habits":["GROWTH / HABIT SYSTEM","مرکز پایش عادت‌ها","ثبت روزانه، استمرار هفتگی و شناسایی عادت‌های متوقف‌شده."]
+  };
+  const meta=titles[key];if(!meta)return;
+  const head=make("div","growth-domain-head");
+  head.append(make("span","growth-domain-eyebrow",meta[0]),make("h3","",meta[1]),make("p","",meta[2]));
+  section.append(head);
+  const grid=make("div","growth-domain-metrics");
+  const addMetric=(label,value,note)=>{const card=make("article","growth-domain-metric");card.append(make("small","",label),make("strong","",String(value)),make("span","",note||"داده قابل‌مشاهده"));grid.append(card);};
+  const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Number(n)||0);
+  const now=new Date();
+  const dayKey=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):"";};
+  const today=dayKey(now),weekAgo=new Date(now.getTime()-7*86400000);
+  const inWeek=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())&&d>=weekAgo&&d<=now;};
+  const latest=(items,field)=>items.slice().sort((a,b)=>String(b[field]||"").localeCompare(String(a[field]||"")))[0]||null;
+  if(key==="growth.health"){
+    const logs=rows.growth_health_logs||[],goals=rows.growth_goals||[];
+    const todayLog=logs.find(x=>dayKey(x.log_date)===today)||latest(logs,"log_date");
+    const week=logs.filter(x=>inWeek(x.log_date));
+    const avg=field=>{const values=week.map(x=>Number(x[field])).filter(Number.isFinite);return values.length?fmt(values.reduce((a,b)=>a+b,0)/values.length):"—";};
+    addMetric("ثبت‌های روزانه",logs.length,"رکورد سلامت");
+    addMetric("میانگین انرژی",avg("energy_score"),"از ۱۰ • هفت روز اخیر");
+    addMetric("میانگین خواب",avg("sleep_hours"),"ساعت • هفت روز اخیر");
+    addMetric("هدف‌های مرتبط",goals.filter(x=>x.area==="health"&&x.status==="active").length,"هدف فعال");
+    section.append(grid);
+    const panel=make("div","growth-domain-detail");
+    panel.append(make("h4","","آخرین ثبت قابل‌مشاهده"));
+    panel.append(make("p","",todayLog?["تاریخ: "+formatPersianDate(todayLog.log_date,false),"انرژی: "+(todayLog.energy_score??"—"),"خواب: "+(todayLog.sleep_hours??"—")+" ساعت","آب: "+(todayLog.water_ml??"—")+" میلی‌لیتر"].join(" • "):"هنوز ثبت روزانه‌ای وجود ندارد."));
+    if(todayLog?.notes)panel.append(make("small","",todayLog.notes));
+    section.append(panel);
+  }else if(key==="growth.fitness"){
+    const workouts=rows.growth_workouts||[],goals=(rows.growth_goals||[]).filter(x=>x.area==="fitness");
+    const week=workouts.filter(x=>inWeek(x.workout_date||x.created_at));
+    const minutes=week.reduce((n,x)=>n+Number(x.duration_minutes||0),0);
+    const recent=latest(workouts,"workout_date");
+    addMetric("کل جلسات",workouts.length,"جلسه ثبت‌شده");
+    addMetric("جلسات این هفته",week.length,"۷ روز اخیر");
+    addMetric("زمان تمرین",fmt(minutes),"دقیقه • ۷ روز اخیر");
+    addMetric("هدف ورزشی",goals.length,"هدف ثبت‌شده");
+    section.append(grid);
+    const list=make("div","growth-domain-records");list.append(make("h4","","آخرین جلسات تمرین"));
+    workouts.slice().sort((a,b)=>String(b.workout_date||"").localeCompare(String(a.workout_date||""))).slice(0,6).forEach(x=>list.append(make("article","growth-domain-record",((x.workout_type||"تمرین")+" • "+formatPersianDate(x.workout_date,false)+" • "+(x.duration_minutes?fmt(x.duration_minutes)+" دقیقه":"مدت ثبت نشده")))));
+    if(!recent)list.append(make("p","empty-state","هنوز جلسه تمرینی ثبت نشده است."));
+    section.append(list);
+  }else if(key==="growth.routine"){
+    const days=rows.growth_days||[],tasks=rows.daily_tasks||[],actions=rows.growth_actions||[];
+    const todayDay=days.find(x=>dayKey(x.growth_date)===today)||latest(days,"growth_date");
+    const todayTasks=tasks.filter(x=>dayKey(x.scheduled_at||x.due_at||x.created_at)===today);
+    const done=todayTasks.filter(x=>["completed","done","closed"].includes(String(x.status||"").toLowerCase())).length+actions.filter(x=>todayDay&&x.growth_day_id===todayDay.id&&x.is_completed===true).length;
+    addMetric("روزهای برنامه‌ریزی‌شده",days.length,"سوابق برنامه");
+    addMetric("کارهای امروز",todayTasks.length,"از جدول وظایف");
+    addMetric("تکمیل امروز",done,"وظیفه/اقدام انجام‌شده");
+    addMetric("اقدام‌های ثبت‌شده",actions.length,"جزئیات برنامه");
+    section.append(grid);
+    const panel=make("div","growth-domain-detail");
+    panel.append(make("h4","","وضعیت برنامه امروز"));
+    panel.append(make("p","",todayDay?("برنامه: "+(todayDay.title||"روز برنامه‌ریزی‌شده")+" • پیشرفت ثبت‌شده: "+(todayDay.daily_progress_percent??"—")+"٪ • وضعیت: "+(todayDay.status||"نامشخص")):"برای امروز هنوز برنامه‌ای ثبت نشده است."));
+    if(todayTasks.length)todayTasks.slice(0,8).forEach(x=>panel.append(make("small","growth-domain-task",(x.title||"وظیفه")+" • "+(x.status||"وضعیت نامشخص"))));
+    section.append(panel);
+  }else if(key==="growth.finance"){
+    const entries=rows.growth_finance_entries||[],goals=(rows.growth_goals||[]).filter(x=>x.area==="finance");
+    const currencies=[...new Set(entries.map(x=>x.currency||"بدون ارز"))];
+    currencies.forEach(currency=>{
+      const group=entries.filter(x=>(x.currency||"بدون ارز")===currency);
+      const income=group.filter(x=>x.entry_type==="income").reduce((n,x)=>n+Number(x.amount||0),0);
+      const expense=group.filter(x=>x.entry_type==="expense").reduce((n,x)=>n+Number(x.amount||0),0);
+      const label=({TOMAN:"تومان",IRR:"ریال",USD:"دلار",EUR:"یورو"})[currency]||currency;
+      addMetric("خالص جریان نقدی • "+label,fmt(income-expense),"درآمد "+fmt(income)+" − هزینه "+fmt(expense));
+    });
+    addMetric("ثبت‌های مالی",entries.length,"تراکنش");
+    addMetric("هدف‌های مالی",goals.length,"هدف ثبت‌شده");
+    section.append(grid);
+    const categories=new Map();
+    entries.filter(x=>x.entry_type==="expense").forEach(x=>{const k=(x.currency||"بدون ارز")+" • "+(x.category||"بدون دسته");categories.set(k,(categories.get(k)||0)+Number(x.amount||0));});
+    const panel=make("div","growth-domain-detail");panel.append(make("h4","","بیشترین دسته‌های هزینه"));
+    [...categories.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([k,v])=>panel.append(make("p","",k+" • "+fmt(v))));
+    if(!categories.size)panel.append(make("p","empty-state","هزینه دسته‌بندی‌شده‌ای برای تحلیل وجود ندارد."));
+    section.append(panel,make("p","growth-domain-note","مانده حساب بانکی یا بدهی از این جدول قابل استنتاج نیست؛ فقط تراکنش‌هایی که در این ماژول ثبت شده‌اند تحلیل می‌شوند."));
+  }else if(key==="growth.habits"){
+    const habits=rows.growth_habits||[],logs=rows.growth_habit_logs||[];
+    const week=logs.filter(x=>inWeek(x.log_date));
+    const completed=week.filter(x=>["completed","done","success","done_successfully"].includes(String(x.status||"").toLowerCase()));
+    const active=habits.filter(x=>x.is_active!==false);
+    addMetric("عادت‌های فعال",active.length,"در فهرست");
+    addMetric("ثبت‌های هفتگی",week.length,"هفت روز اخیر");
+    addMetric("انجام‌شده",completed.length,"از ثبت‌های هفتگی");
+    addMetric("نرخ انجام",week.length?fmt(completed.length/week.length*100)+"٪":"—","فقط با ثبت‌های موجود");
+    section.append(grid);
+    const byHabit=new Map(habits.map(x=>[x.id,{habit:x,total:0,done:0}]));
+    week.forEach(x=>{const item=byHabit.get(x.habit_id);if(item){item.total++;if(["completed","done","success","done_successfully"].includes(String(x.status||"").toLowerCase()))item.done++;}});
+    const list=make("div","growth-domain-records");list.append(make("h4","","استمرار عادت‌ها در هفت روز اخیر"));
+    [...byHabit.values()].forEach(x=>list.append(make("article","growth-domain-record",(x.habit.name||"عادت")+" • "+x.done+" از "+x.total+" ثبت موفق")));
+    if(!habits.length)list.append(make("p","empty-state","هنوز عادتی تعریف نشده است."));
+    section.append(list);
+  }
+  content.append(section);
+}
+
+function renderSmartInsightsWorkspace(content,module,results){
+  if(!module.module_key.startsWith("smart."))return;
+  const key=module.module_key;
+  const rows=Object.fromEntries(results.map(x=>[x.table,Array.isArray(x.result.rows)?x.result.rows:[]]));
+  const section=make("section","smart-insights-workspace");
+  section.dataset.moduleKey=key;
+  const titles={
+    "smart.overview":["SMART / EXECUTIVE INTELLIGENCE","نمای مدیریتی چهار ماژول","شاخص‌های زنده و مسیر رسیدن از عدد به رکورد مبنا."],
+    "smart.cross_analysis":["SMART / CROSS-MODULE INTELLIGENCE","تحلیل جریان کار بین ماژول‌ها","مقایسه خروجی‌های عملیاتی؛ هم‌زمانی داده به‌معنای رابطه علّی نیست."],
+    "smart.risks":["SMART / RISK RADAR","رادار ریسک و موعدهای ازدست‌رفته","فقط مواردی نمایش داده می‌شوند که از تاریخ و وضعیت واقعی رکورد قابل اثبات باشند."],
+    "smart.priorities":["SMART / PRIORITY QUEUE","صف اقدام‌های اولویت‌دار","مرتب‌سازی زمان‌محور با ذکر منبع؛ اقدام تخصصی در ماژول مالک انجام می‌شود."]
+  };
+  const meta=titles[key];if(!meta)return;
+  const head=make("div","smart-insights-head");head.append(make("span","smart-insights-eyebrow",meta[0]),make("h3","",meta[1]),make("p","",meta[2]));section.append(head);
+  const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Number(n)||0);
+  const now=new Date(),dayKey=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):"";};
+  const metrics=make("div","smart-insights-metrics");
+  const metric=(label,value,note)=>{const c=make("article","smart-insights-metric");c.append(make("small","",label),make("strong","",String(value)),make("span","",note||"داده زنده"));metrics.append(c);};
+  const openStatus=x=>!["completed","cancelled","closed","won","lost","terminated"].includes(String(x.status||"").toLowerCase());
+  const overdue=(date,status)=>date&&new Date(date)<now&&openStatus({status});
+  const riskItems=[];
+  (rows.customer_followups||[]).filter(x=>overdue(x.due_at,x.status)).forEach(x=>riskItems.push({source:"TAJ CRM",title:x.title||"پیگیری مشتری",date:x.due_at,owner:"taj.crm",detail:x.details||"پیگیری موعدگذشته"}));
+  (rows.alfa_followups||[]).filter(x=>overdue(x.next_action_at,"open")).forEach(x=>riskItems.push({source:"ALFA",title:x.next_action||"اقدام بعدی مذاکره",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||x.objection||"پیگیری موعدگذشته"}));
+  (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:"مهلت مأموریت گذشته است."}));
+  (rows.growth_goals||[]).filter(x=>x.target_date&&dayKey(x.target_date)<dayKey(now)&&String(x.status||"active")!=="completed").forEach(x=>riskItems.push({source:"GROWTH",title:x.title||"هدف رشد",date:x.target_date,owner:"growth.routine",detail:"تاریخ هدف گذشته و وضعیت تکمیل نشده است."}));
+  if(key==="smart.overview"){
+    const activeOpps=(rows.alfa_opportunities||[]).filter(openStatus);
+    const activeGoals=(rows.growth_goals||[]).filter(x=>x.status==="active");
+    const openFollowups=riskItems.filter(x=>x.source==="TAJ CRM"||x.source==="ALFA").length;
+    metric("مأموریت‌های TAJ",(rows.daily_missions||[]).length,"از داده‌های مجاز");
+    metric("مشتریان TAJ",(rows.cafes||[]).length,"پرونده‌های قابل‌مشاهده");
+    metric("فرصت‌های باز ALFA",activeOpps.length,"وضعیت غیرنهایی");
+    metric("هدف‌های فعال GROWTH",activeGoals.length,"هدف‌های ثبت‌شده");
+    metric("پیگیری‌های معوق",openFollowups,"از تاریخ‌های واقعی");
+    section.append(metrics);
+    const latestRows=results.flatMap(x=>(x.result.rows||[]).map(r=>r.updated_at||r.created_at||r.occurred_at||r.created_on).filter(Boolean));
+    const latestDate=latestRows.map(x=>new Date(x)).filter(x=>!Number.isNaN(x.getTime())).sort((a,b)=>b-a)[0];
+    section.append(make("p","smart-insights-note",latestDate?"آخرین زمان ثبت/به‌روزرسانی قابل‌مشاهده: "+formatPersianDate(latestDate.toISOString(),true):"زمان ثبت قابل‌مقایسه‌ای در داده‌های فعلی برنگشته است."));
+  }else if(key==="smart.cross_analysis"){
+    const visits=(rows.daily_missions||[]).length+(rows.mission_stops||[]).filter(x=>x.status==="visited").length;
+    const opportunities=(rows.alfa_opportunities||[]).length;
+    const growthActions=(rows.growth_actions||[]).length;
+    const goals=(rows.growth_goals||[]).length;
+    metric("فعالیت میدانی TAJ",visits,"مأموریت + توقف ویزیت‌شده");
+    metric("فرصت‌های ALFA",opportunities,"کل فرصت‌های قابل‌مشاهده");
+    metric("اقدام‌های GROWTH",growthActions,"اقدام‌های ثبت‌شده");
+    metric("هدف‌های GROWTH",goals,"هدف‌های قابل‌مشاهده");
+    section.append(metrics);
+    const events=rows.operation_events||[];
+    const byModule=new Map();events.forEach(x=>{const k=x.module_key||"نامشخص";byModule.set(k,(byModule.get(k)||0)+1);});
+    const panel=make("div","smart-insights-detail");panel.append(make("h4","","توزیع رویدادهای ثبت‌شده بر اساس ماژول"));
+    [...byModule.entries()].sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>panel.append(make("p","",k+" • "+fmt(v)+" رویداد")));
+    if(!events.length)panel.append(make("p","empty-state","رویداد مشترک کافی برای مقایسه در دسترس نیست."));
+    section.append(panel,make("p","smart-insights-note","این اعداد مقایسه حجم فعالیت‌اند، نه نرخ تبدیل یا رابطه علّی. برای محاسبه نرخ‌ها باید شناسه‌ها و بازه‌های زمانی هم‌تراز باشند."));
+  }else if(key==="smart.risks"){
+    metric("کل موارد نیازمند بررسی",riskItems.length,"بر اساس موعد و وضعیت");
+    metric("پیگیری مشتری معوق",riskItems.filter(x=>x.source==="TAJ CRM").length,"TAJ CRM");
+    metric("پیگیری تجاری معوق",riskItems.filter(x=>x.source==="ALFA").length,"ALFA");
+    metric("مأموریت/هدف معوق",riskItems.filter(x=>x.source==="مأموریت"||x.source==="GROWTH").length,"عملیات و رشد");
+    section.append(metrics);
+    const list=make("div","smart-insights-risk-list");
+    riskItems.sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(item=>{
+      const card=make("article","smart-insights-risk-card");
+      card.append(make("div","smart-insights-risk-head",item.source+" • "+formatPersianDate(item.date,true)),make("b","",item.title),make("p","",item.detail));
+      const button=make("button","ghost smart-insights-open","بازکردن ماژول مالک");button.type="button";button.addEventListener("click",()=>{const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);else showMessage("ماژول مالک این رکورد در رجیستری فعال نیست.");});
+      card.append(button);list.append(card);
+    });
+    if(!riskItems.length)list.append(make("p","empty-state","بر اساس داده‌های فعلی، موعد معوقِ قابل‌اثباتی پیدا نشد."));
+    section.append(list);
+  }else if(key==="smart.priorities"){
+    const items=riskItems.map(x=>({...x,priority:100,reason:"موعد گذشته"}));
+    (rows.customer_followups||[]).filter(x=>x.due_at&&dayKey(x.due_at)===dayKey(now)&&openStatus(x)).forEach(x=>items.push({source:"TAJ CRM",title:x.title||"پیگیری امروز",date:x.due_at,owner:"taj.crm",detail:x.details||"",priority:80,reason:"موعد امروز"}));
+    (rows.alfa_followups||[]).filter(x=>x.next_action_at&&dayKey(x.next_action_at)===dayKey(now)).forEach(x=>items.push({source:"ALFA",title:x.next_action||"اقدام امروز",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||"",priority:80,reason:"موعد امروز"}));
+    items.sort((a,b)=>b.priority-a.priority||String(a.date).localeCompare(String(b.date)));
+    metric("اقدام‌های اولویت‌دار",items.length,"موعدگذشته و امروز");
+    metric("فوریت بحرانی",items.filter(x=>x.priority===100).length,"موعد گذشته");
+    metric("موعد امروز",items.filter(x=>x.priority===80).length,"نیازمند اقدام");
+    metric("مأموریت‌های SMART", (rows.operational_missions||[]).filter(x=>x.source_module==="smart"||x.source_submodule==="smart.priorities").length,"در صف اجرا");
+    section.append(metrics);
+    const list=make("div","smart-insights-priority-list");
+    items.slice(0,20).forEach(item=>{
+      const card=make("article","smart-insights-priority-card");
+      card.append(make("span","smart-insights-priority-score","فوریت "+item.priority),make("b","",item.title),make("small","",item.source+" • "+item.reason+" • "+formatPersianDate(item.date,true)));
+      const button=make("button","ghost smart-insights-open","ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
+      card.append(button);list.append(card);
+    });
+    if(!items.length)list.append(make("p","empty-state","اقدام موعددار فوری برای صف اولویت‌ها وجود ندارد."));
+    section.append(list,make("p","smart-insights-note","امتیاز فقط فوریت زمانی را نشان می‌دهد؛ اثر مالی، هزینه اجرا و اعتماد به داده تا وقتی فیلد معتبر ندارند، وارد امتیاز نشده‌اند."));
+  }
+  content.append(section);
+}
+
 function renderOperationalCockpit(content,module,workflow,results){
   const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
   if(!cfg)return;
@@ -3357,6 +3567,8 @@ async function openModule(module) {
   );
   content.append(summary);
   renderOperationalCockpit(content,module,workflow,results);
+  renderGrowthDomainWorkspace(content,module,results);
+  renderSmartInsightsWorkspace(content,module,results);
   const requiredTables = workflow.workflow?.specialized_flow?.required_source_tables || [];
   const requiredFailures = requiredTables.filter(table => !results.some(item => item.table === table && !item.result.error));
   const workflowReady = requiredTables.length ? requiredFailures.length === 0 : workflowErrors.length === 0;
