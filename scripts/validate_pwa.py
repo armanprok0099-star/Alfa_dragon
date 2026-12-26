@@ -77,13 +77,14 @@ assert not re.search(r"eyJ[a-zA-Z0-9_-]{30,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{
 
 headers = (PUBLIC / "_headers").read_text(encoding="utf-8")
 assert "Content-Security-Policy" in headers
+assert "img-src 'self' https://lfzpyxfpktkpoemsivyj.supabase.co data: blob:" in headers, "Verified module photographs are blocked by image CSP"
 assert "X-Frame-Options: DENY" in headers
 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
-assert 'alfa-dragon-shell-v93-mobile-back-20261225-12' in sw, "Service worker cache version was not bumped"
-cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw)
+assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped"
+cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
 assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
@@ -91,7 +92,40 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert stylesheet_links and stylesheet_links[-1].startswith("./luminous-refresh.css?"), "Luminous visual overrides must load after the existing stylesheets"
+assert "./luminous-refresh.css?v=20261225-12" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+
+quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
+assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
+for module_key in ("taj", "alfa", "growth", "smart"):
+    assert f'.module-orbit-circle.has-photo::before' in quality_css, "Module photos must use dynamic local image styling"
+    assert f'#module-panel.has-module-backdrop::before' in quality_css and "var(--module-backdrop-image,none)" in quality_css, "Module panel must use its local photo variable"
+assert "var(--orbit-photo-url)" in quality_css, "Orbit cards must load their own module photo"
+assert "images.unsplash.com" not in app + quality_css + products_mobile, "Runtime must not reference Unsplash"
+photo_keys = ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities")
+photo_map_start = app.index("const MODULE_PHOTOS = {")
+photo_map_end = app.index("\n};", photo_map_start)
+photo_map = app[photo_map_start:photo_map_end]
+photo_extensions = {"products": "jpg", "reports": "jpg", "fitness": "jpg", "health": "jpg"}
+for key in photo_keys:
+    extension = photo_extensions.get(key, "webp")
+    assert f'./assets/photos/{key}.{extension}' in photo_map, f"Local photo slot is missing: {key}"
+assert "const MODULE_ART" in app and "img.dataset.fallback" in app, "Inline local SVG fallback artwork must remain available"
+assert "https://" not in photo_map, "Remote module image URLs are not allowed"
+photo_dir = PUBLIC / "assets" / "photos"
+if photo_dir.exists():
+    for key in photo_keys:
+        extension = photo_extensions.get(key, "webp")
+        photo_path = photo_dir / f"{key}.{extension}"
+        if photo_path.exists():
+            photo_bytes = photo_path.read_bytes()
+            valid_webp = extension == "webp" and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
+            valid_jpeg = extension == "jpg" and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\xff\xd8\xff"
+            assert valid_webp or valid_jpeg, f"Invalid local photo: {photo_path.name}"
+sw_photo_paths = [f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' for key in photo_keys]
+for path in sw_photo_paths:
+    assert path in sw, f"Service worker optional-photo cache is missing: {path}"
+assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downloaded coffee image must be removed"
+assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
     "./styles.css?v=alfa-dragon-workspace-20261225-24",
@@ -100,8 +134,8 @@ for asset in (
     "./design-system.css?v=alfa-dragon-workspace-20261225-24",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261225-24",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261225-24",
+    "./app.js?v=alfa-dragon-workspace-20261225-30",
+    "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -114,7 +148,7 @@ assert 'event==="PASSWORD_RECOVERY"' in app, "Password recovery callback is miss
 assert "updateUser({password})" in app, "Password update handler is missing"
 assert 'id="forgot-owner-password"' in index.read_text(encoding="utf-8"), "Password recovery entry point is missing"
 assert 'id="password-recovery-form"' in index.read_text(encoding="utf-8"), "Password recovery form is missing"
-assert "alfa-dragon-shell-v93-mobile-back-20261225-12" in sw, "PWA cache version was not bumped for password recovery"
+assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "PWA cache version was not bumped for password recovery"
 canonical_origin = "https://armanprok0099-star.github.io"
 assert canonical_origin in app, "Canonical GitHub Pages origin must be allowlisted"
 for legacy_origin in (
@@ -143,8 +177,8 @@ for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", ".
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
 
 app_module_art = app[app.index("const MODULE_PHOTOS = {"):app.index("\n};", app.index("const MODULE_PHOTOS = {"))]
-assert all(f'"./assets/{key}.svg"' in app_module_art for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default")), "Every module must use bundled local artwork"
-assert "https://" not in app_module_art, "Remote module artwork URL must not be used"
+assert all(f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' in app_module_art for key in photo_keys), "Every module must have a repository-local photo slot"
+assert 'default:"./assets/default.svg"' in app_module_art and "img.onerror=" in app, "Local SVG fallback artwork must remain available"
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert design_system.count("{") == design_system.count("}"), "Design system CSS has unbalanced blocks"
@@ -209,7 +243,7 @@ assert contrast_ratio(get_design_token("--ad-mint"), get_design_token("--ad-mint
 assert contrast_ratio(get_design_token("--ad-danger"), get_design_token("--ad-danger-soft")) >= 4.5, "Danger text contrast is below WCAG AA"
 
 
-assert 'alfa-dragon-shell-v93-mobile-back-20261225-12' in sw, "Service worker cache version was not bumped after removing local AI"
+assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped after removing local AI"
 for source in (app, index.read_text(encoding="utf-8"), sw, headers):
     assert "./ai/" not in source, "Local AI asset reference remains in the PWA"
     assert "Qwen2.5-0.5B-Instruct" not in source, "Local Qwen model reference remains in the PWA"
@@ -219,7 +253,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
 assert "alfa-dragon-workspace-20261225-24" in (PUBLIC / "index.html").read_text(encoding="utf-8")
-assert "alfa-dragon-shell-v93-mobile-back-20261225-12" in sw
+assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "مدل محلی درخواست فارسی" not in (PUBLIC / "index.html").read_text(encoding="utf-8")

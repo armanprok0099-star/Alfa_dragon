@@ -1,0 +1,142 @@
+/* ALFA DRAGON visual correction — pearl surface, readable contrast and module identity */
+:root{
+  color-scheme:light;
+  --ad-bg:#f5f8fa;--ad-ink:#172b38;--ad-muted:#536a78;
+  --ad-cyan:#20bcd2;--ad-blue:#4388c7;--ad-pink:#db72a8;
+  --ad-violet:#8d7acb;--ad-lime:#82b94c;--ad-mint:#65c5a5;
+  --ad-copper:#c9874e;--ad-gold:#d7ad65;--ad-silver:#aab8c3;
+}
+html,body{background:#f4f8fa!important;color:#172b38!important}
+body{background:radial-gradient(ellipse at 10% 3%,rgba(32,188,210,.12),transparent 34%),radial-gradient(ellipse at 92% 10%,rgba(219,114,168,.10),transparent 33%),linear-gradient(145deg,#fbfdfe,#edf4f7 58%,#f8fbfc)!important}
+body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
+.topbar{background:rgba(250,253,254,.92)!important;border:0!important;border-bottom:1px solid rgba(32,188,210,.3)!important;box-shadow:0 6px 24px rgba(32,63,78,.08)!important}
+.brand,.brand b,.brand small{color:#172b38!important}
+#app-view,#app-view.dashboard-root-view{color:#172b38!important}
+.dashboard-grid-heading h2,.dashboard-grid-heading p,.dashboard-grid-heading .eyebrow{color:#243b49!important}
+.dashboard-module-card,.module-orbit-circle{background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,243,247,.96))!important;border:1px solid rgba(100,155,172,.38)!important;box-shadow:0 10px 28px rgba(44,76,90,.13),inset 0 1px #fff!important}
+.dashboard-module-card::before,.module-orbit-circle::before{background:radial-gradient(ellipse at 15% 15%,rgba(32,188,210,.16),transparent 56%),radial-gradient(ellipse at 88% 82%,rgba(219,114,168,.13),transparent 52%),linear-gradient(120deg,rgba(141,122,203,.08),transparent 60%)}
+.dashboard-module-card::after,.module-orbit-circle::after{background:linear-gradient(125deg,rgba(32,188,210,.08),transparent 42%,rgba(219,114,168,.08))}
+.dashboard-module-card .orbit-photo,.module-orbit-circle .orbit-photo{opacity:.28!important;filter:blur(1.2px) saturate(1.15) contrast(1.04)!important;transform:scale(1.04)}
+.dashboard-module-card:hover .orbit-photo,.module-orbit-circle:hover .orbit-photo{opacity:.38!important}
+.orbit-title,.orbit-code{color:#152d3a!important;text-shadow:0 1px 5px rgba(255,255,255,.9)!important}
+.orbit-title-mark{color:#168da3!important;text-shadow:0 0 8px rgba(32,188,210,.24)!important}
+.dashboard-root-card[data-module-key="taj"],.module-orbit-circle[data-module-key="taj"]{border-color:rgba(201,135,78,.75)!important;background:linear-gradient(145deg,#fffaf4,#f6e8d8)!important}
+.dashboard-root-card[data-module-key="alfa"]{border-color:rgba(32,166,205,.7)!important;background:linear-gradient(145deg,#f9fdff,#e1f1f8)!important}
+.dashboard-root-card[data-module-key="growth"]{border-color:rgba(117,177,88,.68)!important;background:linear-gradient(145deg,#fbfff9,#e7f4e6)!important}
+.dashboard-root-card[data-module-key="smart"]{border-color:rgba(159,119,199,.68)!important;background:linear-gradient(145deg,#fffaff,#eee8f8)!important}
+.dashboard-child-card[data-module-key^="taj."]{border-color:rgba(201,135,78,.62)!important}
+.dashboard-child-card[data-module-key^="alfa."]{border-color:rgba(32,166,205,.62)!important}
+.dashboard-child-card[data-module-key^="growth."]{border-color:rgba(117,177,88,.62)!important}
+.dashboard-child-card[data-module-key^="smart."]{border-color:rgba(159,119,199,.62)!important}
+.dashboard-quick-card{color:#17313e!important;background:linear-gradient(145deg,#fff,#eaf4f7)!important;border:1px solid rgba(32,166,205,.3)!important;box-shadow:0 7px 20px rgba(44,76,90,.09)!important}
+.dashboard-quick-card>b,.dashboard-quick-card>small{color:#17313e!important}
+#module-panel{color:#172b38!important;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(241,248,250,.97))!important;border:0!important;box-shadow:0 14px 36px rgba(38,70,83,.12)!important;backdrop-filter:blur(16px)}
+#module-panel .panel-head,#module-panel .panel-head h2,#module-panel .panel-head .eyebrow,#module-panel .panel-head .muted{color:#183542!important}
+#module-panel .module-content{color:#183542!important;background:transparent!important}
+#module-panel .module-content :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span){color:inherit}
+#module-panel .crm-workspace,#module-panel .operational-workspace,#module-panel .alfa-module-workspace,#module-panel .data-table-card,#module-panel .read-summary,#module-panel .crm-history-panel,#module-panel .crm-new-report-panel,#module-panel .crm-area-panel,#module-panel .crm-rows-panel{
+  color:#183542!important;background:linear-gradient(145deg,#fff,#edf5f8)!important;
+  border:1px solid rgba(91,157,177,.28)!important;box-shadow:0 8px 22px rgba(37,76,91,.08)!important
+}
+#module-panel .crm-workspace :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span),
+#module-panel .crm-history-panel :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span),
+#module-panel .crm-new-report-panel :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span),
+#module-panel .crm-area-panel :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span),
+#module-panel .crm-rows-panel :where(h1,h2,h3,h4,h5,h6,p,label,small,strong,b,span){color:#183542!important}
+#module-panel .crm-history-toggle,#module-panel .crm-row-heading{width:100%;min-height:54px;padding:12px 15px!important;text-align:right!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;background:linear-gradient(120deg,#e5f5f8,#fff)!important;color:#173b49!important;border:1px solid rgba(32,166,205,.38)!important;border-radius:13px!important}
+#module-panel .crm-history-toggle :where(span,small),#module-panel .crm-row-heading{color:#173b49!important}
+#module-panel .crm-history-body,#module-panel .crm-row-body{color:#183542!important;background:#f8fcfd!important;border:1px solid rgba(91,157,177,.22)!important;border-radius:12px!important;padding:14px!important}
+#module-panel .crm-row-card{background:#fff!important;border:1px solid rgba(91,157,177,.28)!important;border-radius:13px!important;padding:9px!important}
+#module-panel .crm-field,#module-panel .form-field{color:#173542!important}
+#module-panel .crm-field>span,#module-panel .form-field>span{color:#173542!important}
+#module-panel :where(input,select,textarea){min-height:46px;color:#183542!important;background:#fff!important;border:1px solid rgba(83,137,158,.45)!important}
+#module-panel :where(input,select,textarea)::placeholder{color:#667d88!important;opacity:1}
+#module-panel .muted,#module-panel .data-meta,#module-panel .crm-row-summary{color:#526a77!important}
+#module-panel .primary{color:#092c36!important;background:linear-gradient(110deg,#8fe3e9,#b5d8f1 58%,#edc3dc)!important;border:1px solid rgba(54,145,164,.28)!important}
+#module-panel .ghost{color:#173b49!important;background:linear-gradient(145deg,#fff,#eaf3f6)!important;border:1px solid rgba(0,150,190,.34)!important}
+#module-panel .specialized-flow,#module-panel .workflow-stage-navigator,#module-panel .workflow-stage-detail{color:#183542!important;background:linear-gradient(145deg,#fff,#edf5f8)!important;border:1px solid rgba(91,157,177,.25)!important}
+#module-panel .specialized-flow :where(h1,h2,h3,h4,p,label,small,strong,b),#module-panel .workflow-stage-navigator :where(h1,h2,h3,h4,p,label,small,strong,b),#module-panel .workflow-stage-detail :where(h1,h2,h3,h4,p,label,small,strong,b){color:inherit!important}
+#module-panel .workspace-action-card{color:#173746!important;background:linear-gradient(145deg,#fff,#edf5f8)!important;border:1px solid rgba(32,166,205,.34)!important;box-shadow:0 8px 22px rgba(37,76,91,.08)!important}
+#module-panel .workspace-action-card :where(strong,small){color:#173746!important}
+#module-panel.has-module-backdrop{color:#172b38!important;background-image:linear-gradient(145deg,rgba(255,255,255,.91),rgba(241,248,250,.88))!important;background-color:#f6fafb!important;border-color:transparent!important}
+#module-panel.has-module-backdrop::before{background-image:linear-gradient(145deg,rgba(255,255,255,.65),rgba(239,248,250,.7)),var(--module-backdrop-image)!important;filter:blur(8px) saturate(1.15)!important;opacity:.28!important}
+#module-panel.has-module-backdrop .module-content{color:#183542!important}
+#module-panel.has-module-backdrop .module-content :where(h1,h2,h3,h4,p,label,small,strong,b){color:#183542!important}
+#module-panel[data-visual-key^="taj."]{--module-accent:#c9874e!important}
+#module-panel[data-visual-key^="alfa."]{--module-accent:#20a6cd!important}
+#module-panel[data-visual-key^="growth."]{--module-accent:#75b158!important}
+#module-panel[data-visual-key^="smart."]{--module-accent:#9f77c7!important}
+#module-panel .workflow-stage-chip.is-active{border-color:var(--module-accent,#20bcd2)!important;box-shadow:0 0 14px color-mix(in srgb,var(--module-accent,#20bcd2) 22%,transparent)}
+#module-panel .crm-new-report-panel{display:grid;gap:14px}
+#module-panel .crm-area-panel,#module-panel .crm-rows-panel{width:100%;min-width:0}
+#module-panel .crm-twenty-form{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+#module-panel .crm-row-body.hidden,#module-panel .crm-history-body.hidden{display:none!important}
+#module-panel .crm-row-body:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-row-body .crm-profile-preview{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-row-body .crm-profile-preview>p,#module-panel .crm-row-body .crm-profile-preview>b{grid-column:1/-1}
+#module-panel .crm-row-body .crm-profile-preview .crm-field:has(textarea){grid-column:1/-1}
+#module-panel .crm-row-body .crm-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#module-panel .crm-row-body .crm-field :where(input,select,textarea){width:100%;min-width:0}
+#module-panel .crm-row-body .crm-field:has(textarea){grid-column:1/-1}
+#module-panel .crm-row-body .crm-row-report{grid-column:1/-1}
+#module-panel .crm-row-body .crm-row-actions{grid-column:1/-1}
+#module-panel .crm-row-body .crm-field>span{font-size:12px;font-weight:700}
+#module-panel .crm-row-body .crm-field :where(input,select,textarea){font-size:13px}
+#module-panel .crm-row-body .crm-profile-preview{border:1px solid rgba(91,157,177,.2);background:#f3f9fb;border-radius:12px;padding:12px}
+#module-panel .crm-row-body .crm-key-insight{grid-column:1/-1}
+#module-panel .crm-history-filterbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-pdf-exports{display:flex;flex-wrap:wrap;gap:8px}
+#module-panel .crm-pdf-exports button{flex:1 1 190px}
+#module-panel .crm-history-heading .muted{margin:8px 0 0}
+#module-panel .crm-row-summary{padding:10px 12px;border-radius:10px;background:#edf7f9}
+@media(max-width:700px){
+  #module-panel .crm-row-body:not(.hidden){grid-template-columns:minmax(0,1fr)}
+  #module-panel .crm-row-body .crm-profile-preview{grid-template-columns:minmax(0,1fr)}
+  #module-panel .crm-history-filterbar{grid-template-columns:minmax(0,1fr)}
+  #module-panel .crm-pdf-exports{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+/* TAJ Products — upright product cards, image panel and centered name/price */
+.taj-products-shell{color:#183542!important;background:transparent!important}
+.taj-products-top,.taj-products-panel{background:linear-gradient(145deg,#fff,#edf5f8)!important;color:#183542!important;border:1px solid rgba(91,157,177,.28)!important;box-shadow:0 8px 22px rgba(37,76,91,.08)!important}
+.taj-products-top :where(h2,p,span),.taj-products-panel :where(h3,p,span,label,small,strong,b){color:#183542!important}
+.taj-products-tabs{background:#e8f3f6!important;border:1px solid rgba(32,166,205,.28)!important}
+.taj-products-tabs button{color:#315563!important}
+.taj-products-tabs button.is-active{background:linear-gradient(120deg,#8fe3e9,#d4e5f4)!important;color:#12333f!important}
+.taj-products-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;align-items:stretch!important;gap:14px!important}
+.taj-products-card{position:relative;display:block;min-width:0;min-height:430px;aspect-ratio:3/5;gap:0;padding:0!important;overflow:hidden;text-align:center!important;border:1px solid rgba(91,157,177,.34)!important;border-radius:18px!important;background:linear-gradient(160deg,#fff,#eaf4f7)!important;color:#183542!important;box-shadow:0 10px 26px rgba(37,76,91,.1)!important}
+.taj-products-card-open{width:100%;height:100%;min-height:0;display:grid!important;grid-template-rows:auto minmax(145px,1fr) auto auto;align-content:stretch;justify-items:stretch;gap:10px;padding:14px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#183542!important;text-align:center!important}
+.taj-products-card-name{display:block;width:100%;text-align:center!important;font-size:15px!important;font-weight:850!important;line-height:1.55!important;color:#173846!important;overflow-wrap:anywhere}
+.taj-products-card-image{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1/1;min-height:145px;max-height:210px;overflow:hidden;border-radius:13px;border:1px solid rgba(91,157,177,.26);background:radial-gradient(circle at 50% 35%,#fff 0%,#e6f4f6 70%,#dcebef 100%)}
+.taj-products-card-photo{display:block;width:100%;height:100%;object-fit:cover}
+.taj-products-card-image.has-no-photo::before{content:"☕";display:grid;place-items:center;width:72px;height:72px;border-radius:50%;font-size:38px;color:#9a6845;background:linear-gradient(145deg,#fff7ed,#e9d2b7);border:1px solid rgba(201,135,78,.35);box-shadow:0 8px 24px rgba(120,76,43,.12)}
+.taj-products-card-specs{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;text-align:right!important;direction:rtl}
+.taj-products-card-spec-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 2px;border-bottom:1px solid rgba(91,157,177,.16);text-align:right}
+.taj-products-card-spec-line small{color:#627986!important;font-size:10px!important}
+.taj-products-card-spec-line b{color:#183542!important;font-size:11px!important;text-align:right;overflow-wrap:anywhere}
+.taj-products-card-price{display:block;width:100%;margin-top:auto;padding:10px 4px 2px;text-align:center!important;font-size:15px!important;font-weight:900!important;color:#a86f32!important;border-top:1px solid rgba(201,135,78,.24)}
+.taj-products-card-actions{position:absolute;top:58px;inset-inline-start:15px;z-index:4;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px;border:0;background:transparent!important}
+.taj-products-card-actions .taj-products-icon-button{min-width:40px;min-height:38px}
+.taj-products-source-table{display:none!important}
+.taj-products-detail-title{background:#f1f8fa!important;color:#183542!important}
+.taj-products-product-mark{background:linear-gradient(145deg,#fff1dc,#d6a86f)!important}
+.taj-products-fact,.taj-products-price-history{background:#fff!important;color:#183542!important;border-color:rgba(91,157,177,.26)!important}
+.taj-products-fact span,.taj-products-price-row span{color:#627986!important}
+.taj-products-fact b,.taj-products-price-row b{color:#183542!important}
+@media(max-width:520px){.taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.taj-products-card{min-height:400px;aspect-ratio:3/5}.taj-products-card-actions{top:50px;inset-inline-start:9px}.taj-products-card-open{padding:10px!important;gap:8px}.taj-products-card-name{font-size:13px!important}.taj-products-card-image{min-height:120px;max-height:155px}.taj-products-card-spec-line small{font-size:9px!important}.taj-products-card-spec-line b{font-size:10px!important}.taj-products-card-price{font-size:13px!important}}
+@media(max-width:360px){.taj-products-grid{grid-template-columns:minmax(0,1fr)!important}.taj-products-card{min-height:430px}}
+
+
+/* Local repository photography: images load only from ./assets/photos; SVG artwork remains the fallback. */
+.module-orbit-circle.has-photo::before,
+.dashboard-module-card.has-photo::before {
+  background-image:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.24)),var(--orbit-photo-url)!important;
+  background-size:cover!important;background-position:center!important;opacity:.82!important
+}
+.module-orbit-circle.has-photo .orbit-photo,
+.dashboard-module-card.has-photo .orbit-photo {
+  opacity:0!important;visibility:hidden!important
+}
+#module-panel.has-module-backdrop::before {
+  background-image:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.32)),var(--module-backdrop-image,none)!important;
+  background-size:cover!important;background-position:center!important;filter:blur(2px)!important;opacity:.4!important
+}

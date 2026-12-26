@@ -328,36 +328,36 @@ const MODULE_ART = {
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 const MODULE_PHOTOS = {
-  taj:"./assets/taj.svg",
-  alfa:"./assets/alfa.svg",
-  growth:"./assets/growth.svg",
-  smart:"./assets/smart.svg",
-  crm:"./assets/crm.svg",
-  history:"./assets/history.svg",
-  newvisit:"./assets/newvisit.svg",
-  products:"./assets/products.svg",
-  sales:"./assets/sales.svg",
-  missions:"./assets/missions.svg",
-  reports:"./assets/reports.svg",
-  accounts:"./assets/accounts.svg",
-  opportunities:"./assets/opportunities.svg",
-  requirements:"./assets/requirements.svg",
-  evidence:"./assets/evidence.svg",
-  suppliers:"./assets/suppliers.svg",
-  quotes:"./assets/quotes.svg",
-  proposals:"./assets/proposals.svg",
-  followups:"./assets/followups.svg",
-  analytics:"./assets/analytics.svg",
-  health:"./assets/health.svg",
-  fitness:"./assets/fitness.svg",
-  routine:"./assets/routine.svg",
-  finance:"./assets/finance.svg",
-  learning:"./assets/learning.svg",
-  habits:"./assets/habits.svg",
-  overview:"./assets/overview.svg",
-  cross_analysis:"./assets/cross_analysis.svg",
-  risks:"./assets/risks.svg",
-  priorities:"./assets/priorities.svg",
+  taj:"./assets/photos/taj.webp",
+  alfa:"./assets/photos/alfa.webp",
+  growth:"./assets/photos/growth.webp",
+  smart:"./assets/photos/smart.webp",
+  crm:"./assets/photos/crm.webp",
+  history:"./assets/photos/history.webp",
+  newvisit:"./assets/photos/newvisit.webp",
+  products:"./assets/photos/products.jpg",
+  sales:"./assets/photos/sales.webp",
+  missions:"./assets/photos/missions.webp",
+  reports:"./assets/photos/reports.jpg",
+  accounts:"./assets/photos/accounts.webp",
+  opportunities:"./assets/photos/opportunities.webp",
+  requirements:"./assets/photos/requirements.webp",
+  evidence:"./assets/photos/evidence.webp",
+  suppliers:"./assets/photos/suppliers.webp",
+  quotes:"./assets/photos/quotes.webp",
+  proposals:"./assets/photos/proposals.webp",
+  followups:"./assets/photos/followups.webp",
+  analytics:"./assets/photos/analytics.webp",
+  health:"./assets/photos/health.jpg",
+  fitness:"./assets/photos/fitness.jpg",
+  routine:"./assets/photos/routine.webp",
+  finance:"./assets/photos/finance.webp",
+  learning:"./assets/photos/learning.webp",
+  habits:"./assets/photos/habits.webp",
+  overview:"./assets/photos/overview.webp",
+  cross_analysis:"./assets/photos/cross_analysis.webp",
+  risks:"./assets/photos/risks.webp",
+  priorities:"./assets/photos/priorities.webp",
   default:"./assets/default.svg"
 };
 function moduleArt(module) {
@@ -374,7 +374,7 @@ function moduleArt(module) {
   };
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
-  const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
+  const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const photo = isBundled(requestedPhoto) ? requestedPhoto : MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
   return [palettes[rootKey]||palettes.default,art[1],photo];
 }
@@ -387,7 +387,9 @@ function makeModuleCircle(module, root=false) {
   img.alt="";
   img.dataset.fallback="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
   img.classList.add("orbit-photo");
-  img.onerror=()=>{img.onerror=null;img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
+  img.onerror=()=>{img.onerror=null;button.classList.remove("has-photo");img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
+  img.onload=()=>button.classList.add("has-photo");
+  button.style.setProperty("--orbit-photo-url",'url("'+photo+'")');
   img.loading="lazy";
   img.decoding="async";
   img.src=(photo.startsWith("./assets/")||photo.startsWith("/assets/"))?photo:img.dataset.fallback;
@@ -1271,11 +1273,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
   });
-  section.append(areaPanel);
+  
+  // Keep the area, boundaries and visit-report form in one continuous screen.
+  // Separating these into different navigation cards made the required area
+  // value easy to miss and hid the actual report fields from first-time users.
+  const newReportPanel = make("section", "crm-new-report-panel");
+  newReportPanel.append(make("h4", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
+  newReportPanel.append(make("p", "crm-row-summary", "ابتدا محدوده و مرزها را تکمیل کن؛ سپس اطلاعات مشتری و گزارش ویزیت را در همین صفحه وارد کن."));
+  newReportPanel.append(areaPanel);
 
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
-  listPanel.append(make("h4", "", "۳. فهرست ثبت گزارشات — ۲۰ ردیف"));
+  listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
   listPanel.append(make("p", "muted", "هر ردیف یک پروفایل مشتری و گزارش همان ویزیت دارد. نام مشتری با داده‌های بازیابی‌شده تطبیق داده می‌شود؛ انتخاب مشتری موجود الزامی است تا شناسه اشتباه متصل نشود."));
   const form = document.createElement("form");
   form.className = "crm-form crm-twenty-form";
@@ -1291,8 +1300,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
     rowToggle.type = "button";
-    rowToggle.setAttribute("aria-expanded", "false");
-    const rowBody = make("div", "crm-row-body hidden");
+    const firstRow = i === 0;
+    rowToggle.setAttribute("aria-expanded", String(firstRow));
+    rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + (firstRow ? "  ▴" : "  ▾");
+    const rowBody = make("div", "crm-row-body" + (firstRow ? "" : " hidden"));
     rowToggle.addEventListener("click", () => {
       const shouldOpen = rowBody.classList.contains("hidden");
       rowStates.forEach(other => {
@@ -1504,10 +1515,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
-  section.append(listPanel);
-  listPanel.append(form);
+  newReportPanel.append(listPanel);
+  section.append(newReportPanel);
   const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
-  listPanel.insertBefore(rowSummary,form);
+  listPanel.append(rowSummary,form);
   content.append(section);
 }
 
@@ -2676,7 +2687,7 @@ function renderOperationalCockpit(content,module,workflow,results){
 function applyModuleBackdrop(module, workflow) {
   const presentation = workflow?.workflow?.ui_presentation || workflow?.ui_presentation || {};
   const requestedPhoto = presentation.background_image;
-  const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
+  const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const localPhoto = isBundled(requestedPhoto) ? requestedPhoto : moduleArt(module)[2];
   const photoIsBundled = isBundled(localPhoto);
   const panel = $("module-panel");
@@ -2851,9 +2862,11 @@ function organizeModuleWorkspace(content,module,workflow) {
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
   const titleFor=(node,fallback)=>{
+    if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
     if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
-    if(node.matches?.(".crm-area-panel"))return "ثبت گزارش بازدید";
-    if(node.matches?.(".crm-rows-panel"))return "جزئیات گزارش ویزیت";
+    if(node.matches?.(".crm-new-report-panel"))return "ثبت گزارش جدید";
+    if(node.matches?.(".crm-area-panel"))return "محدوده و مرزهای بازدید";
+    if(node.matches?.(".crm-rows-panel"))return "فرم گزارش ویزیت";
     if(node.matches?.(".crm-review"))return "بازبینی و تأیید گزارش";
     if(node.matches?.(".specialized-flow-policy"))return "سیاست دسترسی و ثبت";
     if(node.matches?.(".workflow-stage-navigator"))return "مسیر عملیاتی و مراحل اجرا";
@@ -2896,6 +2909,13 @@ function organizeModuleWorkspace(content,module,workflow) {
   };
   const buildInternalHub=(node,kind)=>{
     if(node.dataset.workspaceSectionsReady==="true")return;
+    // CRM is intentionally kept as one visible work surface: its two primary
+    // actions (history and new report) must never be buried behind nested cards.
+    if(node.matches?.(".crm-workspace")){
+      node.dataset.workspaceSectionsReady="true";
+      node.dataset.workspaceNavigation="crm-direct-access";
+      return;
+    }
     const kids=Array.from(node.children);
     if(kids.length<2)return;
     const header=[],sections=[];
