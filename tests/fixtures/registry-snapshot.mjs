@@ -2232,8 +2232,8 @@ export const workflows = [
   {
     "module_key": "smart.priorities",
     "is_enabled": true,
-    "workflow_version": 7,
-    "write_policy": "read_only",
+    "workflow_version": 8,
+    "write_policy": "confirm",
     "source_tables": [
       "alfa_opportunities",
       "alfa_priority_accounts",
@@ -2247,7 +2247,8 @@ export const workflows = [
       "mission_stops",
       "notifications",
       "operation_events",
-      "operational_missions"
+      "operational_missions",
+      "organizations"
     ],
     "workflow": {
       "stages": [
@@ -2310,8 +2311,10 @@ export const workflows = [
         ]
       },
       "operational_contract": {
-        "entry_table": null,
-        "write_tables": []
+        "entry_table": "operational_missions",
+        "write_tables": [
+          "operational_missions"
+        ]
       }
     }
   },
