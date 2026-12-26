@@ -328,37 +328,37 @@ const MODULE_ART = {
   default:["linear-gradient(145deg,#283344,#8c9aaa)",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="m48 9 10 26 28 2-22 18 7 28-23-15-23 15 7-28L10 37l28-2z" fill="#e7edf3"/></svg>']
 };
 const MODULE_PHOTOS = {
-  // Map the four uploaded, verified local photographs to the four root workspaces.
+  // All module cards and workspaces use the four verified local image files.
   taj:"./assets/photos/products.jpg",
   alfa:"./assets/photos/reports.jpg",
   growth:"./assets/photos/health.jpg",
-  smart:"./assets/photos/fitness.jpg",
-  crm:"./assets/photos/crm.webp",
-  history:"./assets/photos/history.webp",
-  newvisit:"./assets/photos/newvisit.webp",
+  smart:"./assets/photos/reports.jpg",
+  crm:"./assets/photos/reports.jpg",
+  history:"./assets/photos/reports.jpg",
+  newvisit:"./assets/photos/reports.jpg",
   products:"./assets/photos/products.jpg",
-  sales:"./assets/photos/sales.webp",
-  missions:"./assets/photos/missions.webp",
+  sales:"./assets/photos/products.jpg",
+  missions:"./assets/photos/reports.jpg",
   reports:"./assets/photos/reports.jpg",
-  accounts:"./assets/photos/accounts.webp",
-  opportunities:"./assets/photos/opportunities.webp",
-  requirements:"./assets/photos/requirements.webp",
-  evidence:"./assets/photos/evidence.webp",
-  suppliers:"./assets/photos/suppliers.webp",
-  quotes:"./assets/photos/quotes.webp",
-  proposals:"./assets/photos/proposals.webp",
-  followups:"./assets/photos/followups.webp",
-  analytics:"./assets/photos/analytics.webp",
+  accounts:"./assets/photos/reports.jpg",
+  opportunities:"./assets/photos/reports.jpg",
+  requirements:"./assets/photos/reports.jpg",
+  evidence:"./assets/photos/reports.jpg",
+  suppliers:"./assets/photos/products.jpg",
+  quotes:"./assets/photos/products.jpg",
+  proposals:"./assets/photos/reports.jpg",
+  followups:"./assets/photos/reports.jpg",
+  analytics:"./assets/photos/reports.jpg",
   health:"./assets/photos/health.jpg",
   fitness:"./assets/photos/fitness.jpg",
-  routine:"./assets/photos/routine.webp",
-  finance:"./assets/photos/finance.webp",
-  learning:"./assets/photos/learning.webp",
-  habits:"./assets/photos/habits.webp",
-  overview:"./assets/photos/overview.webp",
-  cross_analysis:"./assets/photos/cross_analysis.webp",
-  risks:"./assets/photos/risks.webp",
-  priorities:"./assets/photos/priorities.webp",
+  routine:"./assets/photos/fitness.jpg",
+  finance:"./assets/photos/reports.jpg",
+  learning:"./assets/photos/reports.jpg",
+  habits:"./assets/photos/fitness.jpg",
+  overview:"./assets/photos/reports.jpg",
+  cross_analysis:"./assets/photos/reports.jpg",
+  risks:"./assets/photos/reports.jpg",
+  priorities:"./assets/photos/reports.jpg",
   default:"./assets/default.svg"
 };
 function moduleArt(module) {
@@ -690,8 +690,12 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       try{
         if(typeof window.showSaveFilePicker!=="function"){
           const viewer=window.open(signed.signed_url,"_blank");
-          if(viewer)viewer.opener=null;
-          status.textContent="نمایشگر PDF در برگهٔ جدید باز شد؛ از گزینهٔ دانلود خود نمایشگر برای ذخیره در دستگاه استفاده کن.";
+          if(viewer){
+            viewer.opener=null;
+            status.textContent="نمایشگر PDF در برگهٔ جدید باز شد؛ از گزینهٔ دانلود خود نمایشگر برای ذخیره در دستگاه استفاده کن.";
+          }else{
+            status.textContent="مرورگر اجازه باز کردن برگهٔ جدید را نداد؛ لینک «بازکردن PDF (ذخیره دستی)» را بزن و از نمایشگر PDF ذخیره کن.";
+          }
           return;
         }
         const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
