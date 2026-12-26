@@ -413,7 +413,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
           await expect(productMenu).toBeHidden();
-          if(actionIndex===6)await expect(page.locator(".module-notification-center")).toBeVisible();
+          if(actionIndex===8)await expect(page.locator(".module-notification-center")).toBeVisible();
           await page.locator(".taj-products-back").click();
           await expect(productMenu).toBeVisible();
         }
