@@ -394,7 +394,7 @@ function makeModuleCircle(module, root=false) {
   img.onerror=()=>{img.onerror=null;button.classList.remove("has-photo");img.classList.add("orbit-photo-fallback");img.src=img.dataset.fallback;};
   img.onload=()=>button.classList.add("has-photo");
   button.style.setProperty("--orbit-photo-url",'url("'+photo+'")');
-  img.loading="lazy";
+  img.loading=root?"eager":"lazy";
   img.decoding="async";
   img.src=(photo.startsWith("./assets/")||photo.startsWith("/assets/"))?photo:img.dataset.fallback;
   const key=module.module_key.split(".").pop().toLowerCase();
