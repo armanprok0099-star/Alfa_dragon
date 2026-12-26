@@ -10,6 +10,9 @@ const VERSIONED_SHELL = [
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
   "./app.js?v=alfa-dragon-workspace-20261225-30",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
+  "./manifest.webmanifest",
+  "./icon.svg",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -74,9 +77,6 @@ const OPTIONAL_PHOTO_ASSETS = [
   "./assets/photos/cross_analysis.webp",
   "./assets/photos/risks.webp",
   "./assets/photos/priorities.webp",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
-  "./manifest.webmanifest",
-  "./icon.svg",
 ];
 
 self.addEventListener("install", (event) => {
