@@ -45,6 +45,7 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.mission_hub_close_failed(uuid,text,boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.mission_hub_close_failed(uuid,text,boolean) TO authenticated;
 
 -- Make the terminal notification distinguish a closed unsuccessful result from success.
