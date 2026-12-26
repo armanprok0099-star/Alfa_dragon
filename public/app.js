@@ -632,7 +632,7 @@ function ensurePdfDialog(){
   dialog.id="ad-pdf-dialog";
   dialog.className="ad-pdf-dialog";
   dialog.dir="rtl";
-  dialog.innerHTML='<section class="ad-pdf-shell"><header><div><strong>پیش‌نمایش سند PDF</strong><small id="ad-pdf-filename"></small></div><button type="button" class="ghost" data-pdf-cancel>لغو و بستن</button></header><iframe title="پیش‌نمایش PDF" id="ad-pdf-preview"></iframe><footer><p id="ad-pdf-status" role="status">سند آماده است.</p><div><button type="button" class="ghost" data-pdf-cancel>لغو</button><button type="button" class="primary" id="ad-pdf-save">دانلود / ذخیره در دستگاه</button></div></footer></section>';
+  dialog.innerHTML='<section class="ad-pdf-shell"><header><div><strong>پیش‌نمایش سند PDF</strong><small id="ad-pdf-filename"></small></div><button type="button" class="ghost" data-pdf-cancel>لغو و بستن</button></header><iframe title="پیش‌نمایش PDF" id="ad-pdf-preview"></iframe><footer><p id="ad-pdf-status" role="status" aria-live="polite">سند آماده است.</p><div class="ad-pdf-actions"><a class="ghost" id="ad-pdf-open" target="_blank" rel="noopener" hidden>بازکردن PDF برای ذخیره دستی</a><button type="button" class="ghost" data-pdf-cancel>لغو</button><button type="button" class="primary" id="ad-pdf-save">دانلود / ذخیره در دستگاه</button></div></footer></section>';
   document.body.append(dialog);
   dialog.querySelectorAll("[data-pdf-cancel]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
@@ -677,27 +677,50 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
     const frame=dialog.querySelector("#ad-pdf-preview");
     const save=dialog.querySelector("#ad-pdf-save");
     const status=dialog.querySelector("#ad-pdf-status");
+    const open=dialog.querySelector("#ad-pdf-open");
     const filename=doc.file_name||"alfa-dragon-report.pdf";
-    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • ذخیره خصوصی در حساب انجام شده است.";
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • نسخه خصوصی در حساب آماده است.";
     frame.src=signed.signed_url;
-    status.textContent="پیش‌نمایش آماده است. برای ذخیره در دستگاه، دکمه زیر را بزن و در پنجره مرورگر مقصد را تأیید کن.";
+    open.href=signed.signed_url;
+    open.hidden=true;
+    status.textContent="پیش‌نمایش آماده است. برای دریافت فایل، دکمه دانلود را بزن.";
     save.onclick=async()=>{
       save.disabled=true;
+      open.hidden=true;
       try{
+        let handle=null;
         if(typeof window.showSaveFilePicker==="function"){
-          const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
-          const response=await fetch(signed.signed_url);
-          if(!response.ok)throw new Error("دریافت فایل PDF ناموفق بود.");
-          const writable=await handle.createWritable();await writable.write(await response.blob());await writable.close();
-          status.textContent="فایل با تأیید مقصد ذخیره شد.";
+          handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+        }
+        const response=await fetch(signed.signed_url,{cache:"no-store",credentials:"omit"});
+        if(!response.ok)throw new Error("دریافت فایل PDF ناموفق بود (HTTP "+response.status+").");
+        const blob=await response.blob();
+        const signature=new TextDecoder().decode(await blob.slice(0,5).arrayBuffer());
+        if(signature!=="%PDF-")throw new Error("فایل دریافتی PDF معتبر نیست.");
+        if(handle){
+          const writable=await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          status.textContent="فایل PDF با موفقیت در مقصد انتخاب‌شده ذخیره شد.";
         }else{
-          const link=document.createElement("a");link.href=signed.signed_url;link.download=filename;link.target="_blank";link.rel="noopener";
-          document.body.append(link);link.click();link.remove();
-          status.textContent="درخواست دانلود ارسال شد؛ تأیید ذخیره‌سازی در پنجره مرورگر انجام می‌شود.";
+          const objectUrl=URL.createObjectURL(blob);
+          const link=document.createElement("a");
+          link.href=objectUrl;
+          link.download=filename;
+          link.style.display="none";
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+          status.textContent="درخواست دانلود فایل به مرورگر ارسال شد. برای اطمینان، فهرست دانلودهای مرورگر را بررسی کن.";
         }
       }catch(error){
-        if(error.name==="AbortError")status.textContent="ذخیره‌سازی توسط کاربر لغو شد.";
-        else status.textContent="ذخیره مستقیم در این مرورگر در دسترس نبود؛ از کنترل دانلود پیش‌نمایش PDF استفاده کن. "+error.message;
+        if(error.name==="AbortError"){
+          status.textContent="ذخیره‌سازی توسط کاربر لغو شد.";
+        }else{
+          open.hidden=false;
+          status.textContent="دانلود خودکار در این مرورگر انجام نشد. از «بازکردن PDF برای ذخیره دستی» استفاده کن و در نمایشگر PDF گزینه دانلود را بزن. "+(error.message||"");
+        }
       }finally{save.disabled=false;}
     };
     if(!dialog.open)dialog.showModal();
