@@ -1889,3 +1889,24 @@ h1 em{color:var(--champagne)}
 .welcome-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 .welcome-actions .session-chip{white-space:nowrap}
 @media(max-width:640px){.welcome-actions{width:100%;justify-content:flex-start}}
+
+
+/* Root dashboard photography: render uploaded local photos behind readable card labels. */
+.root-grid .dashboard-module-card::before{
+  inset:0;
+  height:auto;
+  z-index:0;
+  border-radius:inherit;
+  background:
+    linear-gradient(155deg,rgba(8,12,13,.22),rgba(8,12,13,.76) 82%),
+    var(--orbit-photo-url);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  opacity:.82;
+}
+.root-grid .dashboard-module-card .orbit-title,
+.root-grid .dashboard-module-card .orbit-code{
+  position:relative;
+  z-index:1;
+}
