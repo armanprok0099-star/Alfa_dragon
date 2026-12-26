@@ -2798,7 +2798,7 @@ function renderGrowthDomainWorkspace(content,module,results){
     const logs=rows.growth_health_logs||[],goals=rows.growth_goals||[];
     const todayLog=logs.find(x=>dayKey(x.log_date)===today)||latest(logs,"log_date");
     const week=logs.filter(x=>inWeek(x.log_date));
-    const avg=field=>{const values=week.map(x=>Number(x[field])).filter(Number.isFinite);return values.length?fmt(values.reduce((a,b)=>a+b,0)/values.length):"—";};
+    const avg=field=>{const values=week.filter(x=>x[field]!==null&&x[field]!==undefined&&x[field]!=="").map(x=>Number(x[field])).filter(Number.isFinite);return values.length?fmt(values.reduce((a,b)=>a+b,0)/values.length):"—";};
     addMetric("ثبت‌های روزانه",logs.length,"رکورد سلامت");
     addMetric("میانگین انرژی",avg("energy_score"),"از ۱۰ • هفت روز اخیر");
     addMetric("میانگین خواب",avg("sleep_hours"),"ساعت • هفت روز اخیر");
@@ -2903,7 +2903,7 @@ function renderSmartInsightsWorkspace(content,module,results){
   (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:"مهلت مأموریت گذشته است."}));
   (rows.growth_goals||[]).filter(x=>x.target_date&&dayKey(x.target_date)<dayKey(now)&&String(x.status||"active")!=="completed").forEach(x=>riskItems.push({source:"GROWTH",title:x.title||"هدف رشد",date:x.target_date,owner:"growth.routine",detail:"تاریخ هدف گذشته و وضعیت تکمیل نشده است."}));
   if(key==="smart.overview"){
-    const activeOpps=(rows.alfa_opportunities||[]).filter(openStatus);
+    const activeOpps=(rows.alfa_opportunities||[]).filter(x=>!["won","lost"].includes(String(x.stage||"").toLowerCase()));
     const activeGoals=(rows.growth_goals||[]).filter(x=>x.status==="active");
     const openFollowups=riskItems.filter(x=>x.source==="TAJ CRM"||x.source==="ALFA").length;
     metric("مأموریت‌های TAJ",(rows.daily_missions||[]).length,"از داده‌های مجاز");
