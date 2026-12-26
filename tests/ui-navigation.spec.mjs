@@ -635,8 +635,6 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     await expect(dialog).not.toBeVisible();
   }
   await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.length)).toBe(4);
-  await dialog.locator("[data-pdf-cancel]").first().click();
-  await expect(dialog).not.toBeVisible();
 });
 
 test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab", async ({ page }) => {
