@@ -2617,7 +2617,8 @@ function renderNotificationCenter(content,module,results){
 function renderExecutionReportWorkspace(content,module,results){
   if(content.querySelector(".operation-event-workspace"))return;
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
-  const missions=rows.operational_missions||[];
+  const rootKey=String(module.module_key||"").split(".")[0];
+  const missions=(rows.operational_missions||[]).filter(row=>!row.source_module||row.source_module===rootKey||row.source_submodule===module.module_key);
   const organizations=rows.organizations||[];
   const orgIds=[...new Set(organizations.map(row=>row.id).filter(Boolean))];
   const orgId=orgIds.length===1?orgIds[0]:null;
