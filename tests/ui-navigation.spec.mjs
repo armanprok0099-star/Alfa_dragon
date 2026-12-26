@@ -408,7 +408,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
-        await expect(productActions).toHaveCount(8);
+        await expect(productActions).toHaveCount(10);
         for(let actionIndex=0;actionIndex<8;actionIndex++){
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
