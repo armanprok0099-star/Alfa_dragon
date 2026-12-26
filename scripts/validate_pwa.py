@@ -186,7 +186,10 @@ for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", ".
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
 
 app_module_art = app[app.index("const MODULE_PHOTOS = {"):app.index("\n};", app.index("const MODULE_PHOTOS = {"))]
-assert all(f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' in app_module_art for key in photo_keys), "Every module must have a repository-local photo slot"
+assert all(
+    f'"./assets/photos/{filename}"' in app_module_art
+    for filename in (photo_paths.get(key, f"{key}.webp") for key in photo_keys)
+), "Every module must have a repository-local photo slot"
 assert 'default:"./assets/default.svg"' in app_module_art and "img.onerror=" in app, "Local SVG fallback artwork must remain available"
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
