@@ -627,15 +627,17 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     expect(request.name).toBe("request_pdf_section_report");
     expect(request.args.p_table_name).toBe(tableName);
     expect(request.args.p_confirm).toBe(true);
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
+    const [pdfViewer] = await Promise.all([
+      page.waitForEvent("popup"),
       dialog.locator("#ad-pdf-save").click()
     ]);
-    expect(download.suggestedFilename()).toBe("qa-report.pdf");
+    await expect.poll(() => pdfViewer.url()).toBe("http://127.0.0.1:4173/qa-report.pdf");
+    await pdfViewer.close();
     await dialog.locator("[data-pdf-cancel]").first().click();
     await expect(dialog).not.toBeVisible();
   }
   blockPdfFetch = true;
+  await page.evaluate(() => { window.open = () => null; });
   const fallbackButton = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
   await fallbackButton.click();
   await expect(dialog).toBeVisible({ timeout: 15000 });
