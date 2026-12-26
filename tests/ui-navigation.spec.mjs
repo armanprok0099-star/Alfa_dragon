@@ -404,8 +404,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         continue;
       }
       if(child.module_key==="taj.products"){
-        await expect(page.locator('.operational-workspace[data-entry-table="products"] .operational-form')).toBeVisible();
-        await expect(page.locator('.operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
+        // Product forms are intentionally hidden until their dedicated action card is opened.
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
