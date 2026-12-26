@@ -913,16 +913,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const organizations = tables.organizations || [];
   const orgIds = [...new Set(cafes.map(c => c.organization_id).filter(Boolean))];
   const orgId = orgIds[0] || organizations[0]?.id || allReports.find(r => r.organization_id)?.organization_id;
-  if (!orgId) {
-    content.append(make("section", "workflow-box", "سازمان قابل‌دسترسی در داده‌های احراز هویت‌شده پیدا نشد؛ CRM در حالت فقط‌خواندنی باقی ماند."));
-    return;
-  }
   const org = organizations.find(x => x.id === orgId);
   const section = make("section", "crm-workspace crm-three-section");
   section.dataset.entryTable="cafes";
   section.append(make("div", "card-kicker", "TAJ CRM • LIVE WORKSPACE"));
   section.append(make("h3", "", "مشتریان و گزارش‌های ویزیت"));
   section.append(make("p", "muted", "گزارش‌های نهایی در ابتدای پنل نمایش داده می‌شوند. پیش‌نویس‌ها در فهرست عادی پنهان‌اند. هیچ اطلاعاتی بدون تأیید نهایی ثبت نمی‌شود."));
+  if(!orgId)section.append(make("p","workflow-read-warning","سازمان مجاز از نشست احراز هویت‌شده و RLS دریافت نشد؛ تاریخچه و فرم کامل قابل مشاهده‌اند، اما ثبت نهایی تا دریافت سازمان معتبر قفل است."));
   const meta = make("div", "crm-live-meta");
   meta.append(make("span", "", "خواندن زنده: " + new Date().toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })));
   meta.append(make("span", "", "مشتری: " + cafes.length));
@@ -992,6 +989,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
     const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
     const note=make("p","data-meta section-pdf-message","");
+    button.disabled=!orgId;
     button.addEventListener("click",()=>generateSectionPdf(module,tableName,orgId,button,note));
     historyPdfExports.append(button,note);
   });
@@ -1469,12 +1467,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !historySchemaReady || !readiness.ready;
-    formMessage.textContent = !readiness.ready
-      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
-      : historySchemaReady
-        ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
-        : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
+    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready;
+    formMessage.textContent = !orgId
+      ? "پیش‌نمایش آماده است؛ ثبت نهایی تا دریافت سازمان مجاز قفل می‌ماند."
+      : !readiness.ready
+        ? "پیش‌نمایش آماده است؛ ثبت نهایی تا بازگشت همه منابع ضروری قفل می‌ماند."
+        : historySchemaReady
+          ? "این پیش‌نمایش فقط در همین فرم است؛ هنوز هیچ رکوردی ثبت نشده است."
+          : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled) return;
@@ -3338,7 +3338,7 @@ async function openModule(module) {
     if (requiredFailures.length) blocked.append(make("small","", "منابع ضروری ناموفق: " + requiredFailures.join("، ")));
     content.append(blocked);
   }
-  if (module.module_key === "growth.learning") {
+  if (module.module_key === "growth.learning" && workflowReady) {
     renderGrowthLearningWorkspace(content,module,results);
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
