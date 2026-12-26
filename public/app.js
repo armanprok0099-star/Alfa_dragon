@@ -2931,8 +2931,12 @@ function organizeModuleWorkspace(content,module,workflow) {
   const back=children.find(node=>node.classList?.contains("orbit-back"));
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
+  const priority=node=>node.matches?.(".crm-workspace")?0:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".operational-workspace")?3:node.matches?.(".domain-operational-cockpit")?4:node.matches?.(".specialized-flow")?5:6;
+  nodes.sort((a,b)=>priority(a)-priority(b));
   const titleFor=(node,fallback)=>{
     if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
+    if(node.matches?.(".operation-event-workspace"))return "ثبت گزارش اجرا و پیگیری";
+    if(node.dataset?.entryTable==="operational_missions")return "برنامه‌ریزی و مأموریت‌های اجرایی";
     if(node.matches?.(".crm-history-panel"))return "سوابق و تاریخچه مشتریان";
     if(node.matches?.(".crm-new-report-panel"))return "ثبت گزارش جدید";
     if(node.matches?.(".crm-area-panel"))return "محدوده و مرزهای بازدید";
@@ -2984,6 +2988,11 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.matches?.(".crm-workspace")){
       node.dataset.workspaceSectionsReady="true";
       node.dataset.workspaceNavigation="crm-direct-access";
+      return;
+    }
+    if(node.matches?.(".operation-event-workspace")||node.dataset?.entryTable==="operational_missions"){
+      node.dataset.workspaceSectionsReady="true";
+      node.dataset.workspaceNavigation="direct-operational-form";
       return;
     }
     const kids=Array.from(node.children);
