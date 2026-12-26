@@ -2691,8 +2691,9 @@ function applyModuleBackdrop(module, workflow) {
   const presentation = workflow?.workflow?.ui_presentation || workflow?.ui_presentation || {};
   const requestedPhoto = presentation.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
-  const localPhoto = isBundled(requestedPhoto) ? requestedPhoto : moduleArt(module)[2];
-  const photoIsBundled = isBundled(localPhoto);
+  const uploadedPhotoPaths = new Set(["./assets/photos/products.jpg","./assets/photos/reports.jpg","./assets/photos/health.jpg","./assets/photos/fitness.jpg","/assets/photos/products.jpg","/assets/photos/reports.jpg","/assets/photos/health.jpg","/assets/photos/fitness.jpg"]);
+  const localPhoto = uploadedPhotoPaths.has(requestedPhoto) ? requestedPhoto : moduleArt(module)[2];
+  const photoIsBundled = typeof localPhoto === "string" && (/^\.\/assets\//.test(localPhoto) || /^\/assets\//.test(localPhoto));
   const panel = $("module-panel");
   panel.classList.add("has-module-backdrop");
   panel.style.setProperty("--module-backdrop-image", photoIsBundled ? 'url("' + localPhoto + '")' : "none");

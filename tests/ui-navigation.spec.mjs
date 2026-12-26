@@ -262,9 +262,10 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
   const rootPhotoStyles = await rootImages.evaluateAll(images => images.map(image => ({
     source: image.getAttribute("src"),
-    opacity: Number(getComputedStyle(image).opacity)
+    hasPhoto: image.parentElement.classList.contains("has-photo"),
+    layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity)
   })));
-  expect(rootPhotoStyles.every(item => item.source?.includes("./assets/") && item.opacity >= 0.27 && item.opacity <= 0.29)).toBe(true);
+  expect(rootPhotoStyles.every(item => item.source?.includes("./assets/") && item.hasPhoto && item.layerOpacity >= 0.81 && item.layerOpacity <= 0.83)).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
@@ -331,10 +332,11 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
 
     const childPhotoStyles = await page.locator(".dashboard-child-card .orbit-photo").evaluateAll(images => images.map(image => ({
       source: image.getAttribute("src"),
-      opacity: Number(getComputedStyle(image).opacity)
+      hasPhoto: image.parentElement.classList.contains("has-photo"),
+      layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity)
     })));
     expect(childPhotoStyles.length).toBe(children.length);
-    expect(childPhotoStyles.every(item => item.source?.includes("./assets/") && item.opacity >= 0.27 && item.opacity <= 0.29)).toBe(true);
+    expect(childPhotoStyles.every(item => item.source?.includes("./assets/") && item.hasPhoto && item.layerOpacity >= 0.81 && item.layerOpacity <= 0.83)).toBe(true);
 
     for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
