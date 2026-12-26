@@ -2738,6 +2738,7 @@ function renderExecutionReportWorkspace(content,module,results){
       await openModule(module);
     }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;review.disabled=false;}
   });
+  section.append(form);
   content.append(section);
 }
 
