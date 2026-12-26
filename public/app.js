@@ -1964,6 +1964,10 @@ function createOperationalWorkspace(content,module,workflow,results,readiness={r
       }
     }catch(err){message.textContent="خطا در اعتبارسنجی: "+err.message;return;}
     if(table==="growth_health_logs" && record.energy_score!==undefined && (record.energy_score<1||record.energy_score>10)){message.textContent="امتیاز انرژی باید بین ۱ تا ۱۰ باشد.";return;}
+    if(table==="operational_missions"){
+      record.source_module=String(module.module_key||"").split(".")[0];
+      record.source_submodule=module.module_key;
+    }
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     if(table==="mission_stops" && (!Number.isInteger(record.stop_number)||record.stop_number<1||record.stop_number>20)){message.textContent="شماره توقف باید عدد صحیح بین ۱ تا ۲۰ باشد.";return;}
     if(table==="invoice_items" && record.quantity<=0){message.textContent="مقدار ردیف فاکتور باید بیشتر از صفر باشد.";return;}
