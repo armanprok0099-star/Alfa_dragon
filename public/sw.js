@@ -1,15 +1,15 @@
-const CACHE = "alfa-dragon-shell-v112-specialist-workspaces-20261226-1";
+const CACHE = "alfa-dragon-shell-v113-specialist-workspaces-20261226-2";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261225-readable-panel-7",
+  "./quality-overrides.css?v=20261226-specialist-workspaces-1",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261226-32",
+  "./app.js?v=alfa-dragon-workspace-20261226-33",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
