@@ -358,8 +358,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm).toBeVisible();
         await expect(crm.locator(".crm-history-panel")).toBeVisible();
         await expect(crm.locator(".crm-new-report-panel")).toBeVisible();
-        await expect(crm.locator("#crm_area_name")).toBeVisible();
-        for(const boundary of ["#north_boundary","#south_boundary","#east_boundary","#west_boundary"]){
+        await expect(crm.locator("[name='crm_area_name']")).toBeVisible();
+        for(const boundary of ["[name='north_boundary']","[name='south_boundary']","[name='east_boundary']","[name='west_boundary']"]){
           await expect(crm.locator(boundary)).toBeVisible();
         }
         await expect(crm.locator(".crm-rows-panel .crm-form")).toBeVisible();
