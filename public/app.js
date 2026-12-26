@@ -3400,7 +3400,7 @@ async function openModule(module) {
     renderExecutionReportWorkspace(content,module,results);
   }
   renderNotificationCenter(content,module,results);
-  if(module.module_key==="taj.products"&&state.accessProfile!=="taj_operator") buildTajProductsActionHub(content);
+  // TAJ Products keeps its full eight-action workspace in products-mobile.js.
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
