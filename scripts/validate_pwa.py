@@ -102,28 +102,37 @@ for module_key in ("taj", "alfa", "growth", "smart"):
 assert "var(--orbit-photo-url)" in quality_css, "Orbit cards must load their own module photo"
 assert "images.unsplash.com" not in app + quality_css + products_mobile, "Runtime must not reference Unsplash"
 photo_keys = ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities")
+photo_paths = {
+    "taj": "products.jpg",
+    "alfa": "reports.jpg",
+    "growth": "health.jpg",
+    "smart": "fitness.jpg",
+    "products": "products.jpg",
+    "reports": "reports.jpg",
+    "health": "health.jpg",
+    "fitness": "fitness.jpg",
+}
 photo_map_start = app.index("const MODULE_PHOTOS = {")
-photo_map_end = app.index("\n};", photo_map_start)
+photo_map_end = app.index("\\n};", photo_map_start)
 photo_map = app[photo_map_start:photo_map_end]
-photo_extensions = {"products": "jpg", "reports": "jpg", "fitness": "jpg", "health": "jpg"}
 for key in photo_keys:
-    extension = photo_extensions.get(key, "webp")
-    assert f'./assets/photos/{key}.{extension}' in photo_map, f"Local photo slot is missing: {key}"
+    filename = photo_paths.get(key, f"{key}.webp")
+    assert f'./assets/photos/{filename}' in photo_map, f"Local photo slot is missing: {key}"
 assert "const MODULE_ART" in app and "img.dataset.fallback" in app, "Inline local SVG fallback artwork must remain available"
 assert "https://" not in photo_map, "Remote module image URLs are not allowed"
 photo_dir = PUBLIC / "assets" / "photos"
 if photo_dir.exists():
     for key in photo_keys:
-        extension = photo_extensions.get(key, "webp")
-        photo_path = photo_dir / f"{key}.{extension}"
+        filename = photo_paths.get(key, f"{key}.webp")
+        photo_path = photo_dir / filename
         if photo_path.exists():
             photo_bytes = photo_path.read_bytes()
-            valid_webp = extension == "webp" and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
-            valid_jpeg = extension == "jpg" and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\xff\xd8\xff"
+            valid_webp = filename.endswith(".webp") and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
+            valid_jpeg = filename.endswith(".jpg") and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\\xff\\xd8\\xff"
             assert valid_webp or valid_jpeg, f"Invalid local photo: {photo_path.name}"
-sw_photo_paths = [f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' for key in photo_keys]
+sw_photo_paths = sorted({f'./assets/photos/{photo_paths.get(key, f"{key}.webp")}' for key in photo_keys})
 for path in sw_photo_paths:
-    assert path in sw, f"Service worker optional-photo cache is missing: {path}"
+    assert f'"{path}"' in sw, f"Service worker optional-photo cache is missing: {path}"
 assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downloaded coffee image must be removed"
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
