@@ -46,7 +46,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
@@ -64,7 +64,11 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                               ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
                               : table === "customer_contacts"
                                 ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
-                                : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
+                                : table === "operational_missions"
+                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  : table === "notifications"
+                                    ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
+                                    : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
             },
@@ -345,6 +349,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator("#module-title")).toHaveText(child.title);
        await expect(page.locator("#module-content .loading")).toHaveCount(0);
        const currentWorkflow=workflows.find(item=>item.module_key===child.module_key);
+       if(child.module_key!=="taj.products"){
+         const notificationWorkspace=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
+         await expect(notificationWorkspace.locator(".module-notification-center")).toBeVisible();
+         await expect(notificationWorkspace.locator(".notification-card")).toBeVisible();
+         await closeTopLevelAction(page);
+       }
        if(currentWorkflow?.write_policy==="confirm" && child.module_key!=="taj.products"){
          const missionWorkspace=await openTopLevelAction(page,"برنامه‌ریزی و مأموریت‌های اجرایی");
          await expect(missionWorkspace.locator('[data-entry-table="operational_missions"] .operational-form')).toBeVisible();
@@ -353,6 +363,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
          await expect(reportWorkspace.locator(".operation-event-form")).toBeVisible();
          await expect(reportWorkspace.locator("[name='operation_id']")).toBeVisible();
          await expect(reportWorkspace.locator("[name='summary']")).toBeVisible();
+         await expect(reportWorkspace.locator(".mission-lifecycle-controls")).toBeVisible();
+         await expect(reportWorkspace.locator(".mission-lifecycle-controls button")).toHaveCount(4);
          await closeTopLevelAction(page);
        }
        if(child.module_key==="taj.crm"){
@@ -391,6 +403,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
           await expect(productMenu).toBeHidden();
+          if(actionIndex===6)await expect(page.locator(".module-notification-center")).toBeVisible();
           await page.locator(".taj-products-back").click();
           await expect(productMenu).toBeVisible();
         }
