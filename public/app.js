@@ -375,7 +375,9 @@ function moduleArt(module) {
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
-  const photo = isBundled(requestedPhoto) ? requestedPhoto : MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
+  const uploadedPhotoKeys = new Set(["products","reports","health","fitness"]);
+  const requestedPhotoIsUploaded = isBundled(requestedPhoto) && /\\/assets\\/photos\\/(products|reports|health|fitness)\\.jpg$/.test(requestedPhoto);
+  const photo = requestedPhotoIsUploaded ? requestedPhoto : uploadedPhotoKeys.has(key) ? MODULE_PHOTOS[key] : "./assets/" + (MODULE_ART[match||"default"] ? key : "default") + ".svg";
   return [palettes[rootKey]||palettes.default,art[1],photo];
 }
 function makeModuleCircle(module, root=false) {

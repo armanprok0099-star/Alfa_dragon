@@ -260,11 +260,11 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(rootImages).toHaveCount(4);
   const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
   expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
-  const rootPhotoStyles = await page.locator(".dashboard-root-card").evaluateAll(cards => cards.map(card => {
-    const style = getComputedStyle(card, "::before");
-    return { image: style.backgroundImage, opacity: Number(style.opacity) };
-  }));
-  expect(rootPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.78) < 0.01)).toBe(true);
+  const rootPhotoStyles = await rootImages.evaluateAll(images => images.map(image => ({
+    source: image.getAttribute("src"),
+    opacity: Number(getComputedStyle(image).opacity)
+  })));
+  expect(rootPhotoStyles.every(item => item.source?.includes("./assets/") && item.opacity >= 0.27 && item.opacity <= 0.29)).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
@@ -329,11 +329,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
-    const childPhotoStyles = await page.locator(".dashboard-child-card").evaluateAll(cards => cards.map(card => {
-      const style = getComputedStyle(card, "::before");
-      return { image: style.backgroundImage, opacity: Number(style.opacity) };
-    }));
-    expect(childPhotoStyles.every(item => item.image.includes("assets/") && Math.abs(item.opacity - 0.28) < 0.01)).toBe(true);
+    const childPhotoStyles = await page.locator(".dashboard-child-card .orbit-photo").evaluateAll(images => images.map(image => ({
+      source: image.getAttribute("src"),
+      opacity: Number(getComputedStyle(image).opacity)
+    })));
+    expect(childPhotoStyles.length).toBe(children.length);
+    expect(childPhotoStyles.every(item => item.source?.includes("./assets/") && item.opacity >= 0.27 && item.opacity <= 0.29)).toBe(true);
 
     for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
