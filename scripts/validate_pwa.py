@@ -84,7 +84,7 @@ print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped"
-cached_artwork = re.findall(r'''["\']\\./assets/([^"\']+)["\']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
+cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
 for artwork in cached_artwork:
     assert (PUBLIC / "assets" / artwork).is_file(), f"Service worker caches missing artwork: {artwork}"
 assert len(cached_artwork) == len(set(cached_artwork)), "Service worker artwork cache contains duplicate paths"
