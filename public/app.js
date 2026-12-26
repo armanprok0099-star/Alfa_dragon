@@ -1527,22 +1527,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
 }
 
 
-function createProductsWorkspace(content, module, results) {
+function createProductsWorkspace(content, module, results, readiness={ready:true,failures:[]}) {
   const productResult = results.find(item => item.table === "products")?.result;
   const priceResult = results.find(item => item.table === "product_price_versions")?.result;
   const products = Array.isArray(productResult?.rows) ? productResult.rows : [];
   const organizations = results.find(item => item.table === "organizations")?.result?.rows || [];
-  const orgIds = [...new Set(organizations.map(row => row.id).filter(Boolean))];
+  const orgIds = [...new Set([...organizations.map(row => row.id),...products.map(row=>row.organization_id)].filter(Boolean))];
+  const orgId = orgIds.length===1?orgIds[0]:null;
   const section = make("section", "operational-workspace");
   section.dataset.entryTable="products";
   section.append(make("h3", "", "مدیریت محصولات — ثبت محصول جدید"));
   section.append(make("p", "message", "فرم فقط پیش‌نویس محلی می‌سازد. تا پیش‌نمایش و فشردن دکمه تأیید نهایی، هیچ داده‌ای در پایگاه ثبت نمی‌شود."));
-  if (orgIds.length !== 1) {
-    section.append(make("p", "empty-state", orgIds.length ? "چند سازمان در داده‌های قابل مشاهده وجود دارد؛ برای جلوگیری از ثبت در سازمان اشتباه، انتخاب سازمان باید جداگانه اضافه شود." : "شناسه سازمان از داده‌های قابل مشاهده قابل تعیین نیست؛ ثبت محصول غیرفعال است."));
-    content.append(section);
-    return;
-  }
-  const orgId = orgIds[0];
+  if (!orgId) section.append(make("p","workflow-read-warning",orgIds.length>1?"چند سازمان مجاز دیده می‌شود؛ انتخاب سازمان باید پیش از ثبت مشخص شود.":"سازمان مجاز از نشست و داده‌های قابل مشاهده پیدا نشد؛ فرم در حالت پیش‌نویس می‌ماند و ثبت نهایی قفل است."));
   const form = make("form", "operational-form");
   const fields = {};
   const addField = (key, label, type="text", options=null, required=false) => {
@@ -1599,7 +1595,7 @@ function createProductsWorkspace(content, module, results) {
     }
     if (type==="blend" && a===null) { message.textContent="برای محصول ترکیبی، درصد عربیکا و روبوستا الزامی است."; return; }
     pending={
-      organization_id:orgId,name,group_code:group,product_type:type,
+      ...(orgId?{organization_id:orgId}:{}),name,group_code:group,product_type:type,
       sku:fields.sku.value.trim()||null,species:fields.species.value||null,
       origin_name:fields.origin_name.value.trim()||null,origin_country:fields.origin_country.value.trim()||null,
       arabica_percent:a,robusta_percent:r,grade:fields.grade.value||null,
@@ -1608,8 +1604,10 @@ function createProductsWorkspace(content, module, results) {
     };
     preview.textContent=Object.entries(pending).filter(([k,v])=>v!==null && v!=="").map(([k,v])=>k+": "+v).join("\n");
     preview.classList.remove("hidden");
-    confirmButton.disabled=false;
-    message.textContent="پیش‌نمایش آماده است. هنوز هیچ تغییری در Supabase انجام نشده است.";
+    confirmButton.disabled=!(orgId&&!productResult?.error);
+    message.textContent=confirmButton.disabled
+      ? "پیش‌نمایش آماده است؛ ثبت تا دسترسی سازمان و جدول محصولات قفل است."
+      : "پیش‌نمایش آماده است. هنوز هیچ تغییری در Supabase انجام نشده است.";
   });
   confirmButton.addEventListener("click",async()=>{
     if(!pending || confirmButton.disabled) return;
@@ -1668,7 +1666,7 @@ function createProductsWorkspace(content, module, results) {
       pricePending=record;
       const previousText=previous.length?previous.map(x=>"نسخه جاری قبلی: "+x.price+" "+(x.currency||"")+" • شروع اعتبار "+formatPersianDate(x.effective_from,false)).join("\n"):"نسخه جاری قبلی برای این ترکیب پیدا نشد.";
       pp.textContent=previousText+"\n\nنسخه جدید پیشنهادی:\n"+JSON.stringify({...record,effective_from:formatPersianDate(record.effective_from,false)},null,2)+"\n\nبا تأیید نهایی، نسخه قبلی بسته و نسخه جدید فعال می‌شود؛ هر دو در تاریخچه باقی می‌مانند.";
-      pp.classList.remove("hidden");pc.disabled=false;pm.textContent="پیش‌نمایش آماده است؛ هنوز هیچ نسخه‌ای ثبت یا بسته نشده است.";
+      pp.classList.remove("hidden");pc.disabled=!(orgId&&!priceResult?.error&&products.some(x=>x.id===record.product_id));pm.textContent=pc.disabled?"پیش‌نمایش آماده است؛ ثبت قیمت تا دسترسی سازمان، محصول و جدول قیمت قفل است.":"پیش‌نمایش آماده است؛ هنوز هیچ نسخه‌ای ثبت یا بسته نشده است.";
     });
     pc.addEventListener("click",async()=>{
       if(!pricePending)return;pc.disabled=true;pr.disabled=true;pm.textContent="در حال ثبت و بازخوانی قیمت…";
@@ -1894,7 +1892,7 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   content.append(section);renderCards();
 }
 
-function createOperationalWorkspace(content,module,workflow,results){
+function createOperationalWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
   const contract=workflow.workflow?.operational_contract||{};
   const table=contract.entry_table;
   const config=OPERATIONAL_FORMS[table];
@@ -1906,10 +1904,7 @@ function createOperationalWorkspace(content,module,workflow,results){
   section.append(make("h3","",config.title));
   section.append(make("p","message","پیش‌نویس محلی → پیش‌نمایش کامل → تأیید نهایی. هیچ داده‌ای پیش از تأیید ذخیره نمی‌شود."));
   if(table==="alfa_accounts")section.append(make("p","alfa-module-note","اطلاعات مخاطب اصلی در همان پرونده حساب ذخیره می‌شود؛ ثبت همچنان تابع پیش‌نمایش، تأیید نهایی و RLS سازمان است."));
-  if(!orgs.length){
-    section.append(make("p","empty-state","سازمان فعال از نشست احراز هویت‌شده و RLS قابل دریافت نیست؛ فرم در حالت فقط‌خواندنی باقی ماند."));
-    content.append(section); return true;
-  }
+  if(!orgs.length) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS دریافت نشد؛ فرم برای آماده‌سازی پیش‌نویس نمایش داده می‌شود، اما ثبت نهایی تا دسترسی معتبر قفل است."));
   const form=make("form","operational-form"), fields={};
   const add=(spec)=>{
     const [key,label,type="text",required=false,opts,display]=spec;
@@ -1951,8 +1946,8 @@ function createOperationalWorkspace(content,module,workflow,results){
   form.addEventListener("submit",e=>{
     e.preventDefault();
     const organization_id=orgs.length===1?orgs[0].id:orgInput.value;
-    if(!organization_id){message.textContent="هیچ سازمان مجاز انتخاب نشده است؛ ثبت متوقف شد.";return;}
-    const record={organization_id};
+    const record={};
+    if(organization_id) record.organization_id=organization_id;
     try{
       for(const [key,meta] of Object.entries(fields)){
         const {input,type}=meta;let v;
@@ -1983,8 +1978,13 @@ function createOperationalWorkspace(content,module,workflow,results){
     if(table==="alfa_opportunities" && record.probability_percent!==undefined && record.probability_percent>100){message.textContent="احتمال موفقیت حداکثر ۱۰۰ است.";return;}
     pending=record;
     preview.textContent=JSON.stringify(formatRecordPreview(record,fields),null,2);
-    preview.classList.remove("hidden");confirm.disabled=false;
-    message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده است.";
+    preview.classList.remove("hidden");
+    const dependencies=[table,...config.fields.filter(spec=>spec[2]==="relation").map(spec=>spec[4])];
+    const missing=dependencies.filter(name=>!results.some(item=>item.table===name&&!item.result.error));
+    confirm.disabled=!(!!organization_id&&missing.length===0);
+    message.textContent=confirm.disabled
+      ? "پیش‌نمایش آماده است؛ ثبت تا دسترسی سازمان و منابع مرجع قفل می‌ماند"+(missing.length?" • منابع ناموجود: "+missing.join("، "):"")+"."
+      : "پیش‌نمایش آماده است. هنوز چیزی ذخیره نشده است.";
   });
   confirm.addEventListener("click",async()=>{
     if(!pending)return;
@@ -2576,6 +2576,71 @@ function renderMissionProgressAnalytics(section,rows){
   block.append(make("p","mission-progress-note","محاسبه فقط از مراحل تأییدشده، توقف‌های ویزیت‌شده و معیارهای ثبت‌شده انجام می‌شود. برای مأموریتی که مرحله یا توقف ندارد، درصد ساختگی نمایش داده نمی‌شود."));
   section.append(block);
 }
+function renderExecutionReportWorkspace(content,module,results){
+  if(content.querySelector(".operation-event-workspace"))return;
+  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
+  const missions=rows.operational_missions||[];
+  const organizations=rows.organizations||[];
+  const orgIds=[...new Set(organizations.map(row=>row.id).filter(Boolean))];
+  const orgId=orgIds.length===1?orgIds[0]:null;
+  const source=results.find(item=>item.table==="operation_events");
+  const section=make("section","operational-workspace operation-event-workspace");
+  section.dataset.operationRole="execution-report";
+  section.append(make("h3","","ثبت گزارش اجرا، نتیجه و اقدام بعدی"));
+  section.append(make("p","message","این بخش برای ثبت پیشرفت واقعی، مانع، نتیجه و اقدام بعدی هر مأموریت است. گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود."));
+  if(!missions.length)section.append(make("p","workflow-read-warning","هنوز مأموریت ثبت‌شده‌ای برای انتخاب وجود ندارد؛ ابتدا از بخش «برنامه‌ریزی و مأموریت‌های اجرایی» یک مأموریت بساز."));
+  if(!orgId)section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS قابل دریافت نیست؛ ثبت گزارش تا دریافت سازمان معتبر قفل است."));
+  if(source?.result?.error)section.append(make("p","workflow-read-warning","منبع سوابق رویداد در دسترس نیست؛ فرم فقط برای مشاهده ساختار نمایش داده می‌شود."));
+  const form=make("form","operational-form operation-event-form");
+  const addSelect=(key,label,options,required=true)=>{
+    const wrap=make("label","form-field");wrap.append(make("span","",label));
+    const input=make("select","");input.name=key;input.required=required;input.append(new Option("انتخاب…",""));
+    options.forEach(([value,title])=>input.append(new Option(title,value)));
+    wrap.append(input);form.append(wrap);return input;
+  };
+  const mission=addSelect("operation_id","مأموریت مرتبط",missions.map(row=>[row.id,row.title||row.source_submodule||"مأموریت"]));
+  const stage=addSelect("stage_key","مرحله اجرا",[["planning","برنامه‌ریزی"],["execution","اجرا"],["review","بازبینی"],["handoff","تحویل"],["closure","تعیین تکلیف نهایی"]]);
+  const eventType=addSelect("event_type","نوع گزارش",[["progress_update","گزارش پیشرفت"],["blocker","ثبت مانع"],["result_recorded","ثبت نتیجه"],["followup_required","نیازمند پیگیری"],["completion","تکمیل مأموریت"]]);
+  const status=addSelect("result_status","وضعیت نتیجه",[["recorded","ثبت‌شده"],["succeeded","موفق"],["failed","ناموفق"],["cancelled","لغوشده"]]);
+  const summaryWrap=make("label","form-field");summaryWrap.append(make("span","","شرح اتفاق، کار انجام‌شده یا نتیجه"));
+  const summary=make("textarea","");summary.name="summary";summary.rows=4;summary.required=true;summaryWrap.append(summary);form.append(summaryWrap);
+  const nextWrap=make("label","form-field");nextWrap.append(make("span","","اقدام بعدی / مانع باقی‌مانده"));
+  const nextAction=make("textarea","");nextAction.name="next_action";nextAction.rows=2;nextWrap.append(nextAction);form.append(nextWrap);
+  const dueWrap=make("label","form-field");dueWrap.append(make("span","","موعد اقدام بعدی — شمسی، تهران"));
+  const due=createJalaliDateInput("datetime-local",tehranDateTimeValue());due.name="next_action_at";dueWrap.append(due);form.append(dueWrap);
+  const preview=make("pre","operational-preview hidden","");
+  const message=make("p","message","");
+  const review=make("button","ghost","پیش‌نمایش گزارش اجرا");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ثبت گزارش");confirm.type="button";confirm.disabled=true;
+  form.append(review,message,preview,confirm);
+  let pending=null;
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    if(!orgId||!mission.value||!summary.value.trim()){message.textContent="سازمان، مأموریت و شرح گزارش الزامی است؛ مأموریت واقعی را انتخاب کن.";return;}
+    let dueIso=null;
+    try{if(due.value.trim())dueIso=parseJalaliDateInput(due,"datetime-local");}
+    catch(error){message.textContent=error.message;return;}
+    pending={organization_id:orgId,operation_id:mission.value,stage_key:stage.value,event_type:eventType.value,result_status:status.value,payload:{summary:summary.value.trim(),next_action:nextAction.value.trim()||null,next_action_at:dueIso,reported_at:new Date().toISOString()}};
+    preview.textContent=JSON.stringify({...pending,reported_at:formatPersianDate(pending.payload.reported_at,true),payload:{...pending.payload,next_action_at:dueIso?formatPersianDate(dueIso,true):null}},null,2);
+    preview.classList.remove("hidden");
+    confirm.disabled=!!source?.result?.error;
+    message.textContent=confirm.disabled?"پیش‌نمایش آماده است؛ ثبت تا رفع خطای منبع رویداد قفل است.":"پیش‌نمایش آماده است؛ هنوز گزارشی ثبت نشده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending||confirm.disabled)return;
+    confirm.disabled=true;review.disabled=true;message.textContent="در حال ثبت و بازخوانی گزارش…";
+    try{
+      const saved=await api({action:"event",module_key:module.module_key,organization_id:pending.organization_id,operation_id:pending.operation_id,stage_key:pending.stage_key,event_type:pending.event_type,result_status:pending.result_status,payload:pending.payload});
+      if(!saved.saved||!saved.event?.id)throw new Error("شناسه رویداد از API دریافت نشد.");
+      const check=await api({action:"read",module_key:module.module_key,table:"operation_events",filters:{id:saved.event.id},limit:1});
+      if(!check.rows?.some(row=>row.id===saved.event.id))throw new Error("بازخوانی گزارش ثبت‌شده تأیید نشد.");
+      message.textContent="گزارش اجرا ثبت و با همان شناسه بازخوانی شد.";
+      await openModule(module);
+    }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;review.disabled=false;}
+  });
+  content.append(section);
+}
+
 function renderOperationalCockpit(content,module,workflow,results){
   const cfg=DOMAIN_WORKSPACE_CONFIG[module.module_key];
   if(!cfg)return;
@@ -3131,42 +3196,50 @@ async function openModule(module) {
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports" && workflowReady) { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.products" && workflowReady) { createProductsWorkspace(content, module, results); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "alfa.opportunities" && workflowReady) {
+  else if (module.module_key === "taj.products") { createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};createOperationalWorkspace(content,module,scoped,results);}
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key === "alfa.accounts" && workflowReady) {
+  else if (module.module_key === "alfa.accounts") {
     renderAlfaAccountsWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      createOperationalWorkspace(content,module,scoped,results);
+      createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures});
     }
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key) && workflowReady) {
+  else if (module.module_key.startsWith("alfa.") && !["alfa.accounts","alfa.opportunities"].includes(module.module_key)) {
     renderAlfaAdditionalWorkspace(content,module,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      createOperationalWorkspace(content,module,scoped,results);
+      createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures});
     }
     for (const item of results) if(item.table!=="organizations")content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
-  else if (workflow.write_policy === "confirm" && workflowReady) {
+  else if (workflow.write_policy === "confirm") {
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]&&table!=="visit_reports");
     let rendered=false;
     for(const table of allowedForms){
       const scoped={...workflow,workflow:{...workflow.workflow,operational_contract:{...workflow.workflow.operational_contract,entry_table:table}}};
-      rendered=createOperationalWorkspace(content,module,scoped,results)||rendered;
+      rendered=createOperationalWorkspace(content,module,scoped,results,{ready:workflowReady,failures:requiredFailures})||rendered;
     }
     if(!rendered) for(const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
     else for(const item of results) if(item.table!=="organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else for (const item of results) content.append(renderReadTable(item.table, item.result,module,workflow,results));
+  if(workflow.write_policy==="confirm"){
+    const missionExists=!!content.querySelector('[data-entry-table="operational_missions"]');
+    if(!missionExists){
+      const missionWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),entry_table:"operational_missions"}}};
+      createOperationalWorkspace(content,module,missionWorkflow,results,{ready:workflowReady,failures:requiredFailures});
+    }
+    if(state.accessProfile!=="taj_operator") renderExecutionReportWorkspace(content,module,results);
+  }
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
