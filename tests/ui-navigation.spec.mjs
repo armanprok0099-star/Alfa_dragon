@@ -346,6 +346,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
       for (const child of children) {
+      console.log("Operational workspace QA:",child.module_key,"policy:",currentWorkflow?.write_policy);
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
@@ -634,7 +635,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await page.locator('.dashboard-child-card[data-module-key="taj.products"]').click();
   const menu=page.locator(".taj-products-action-grid");
   await expect(menu).toBeVisible({timeout:15000});
-  await expect(page.locator(".taj-products-related .workflow-link")).toHaveCount(3);
+  await expect(page.locator(".workspace-related-quick-links .workspace-related-link")).toHaveCount(3);
   await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
   await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
