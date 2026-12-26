@@ -975,23 +975,25 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.proposals"]').click();
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  await expect(page.locator('#module-content [data-entry-table="alfa_contracts"] .operational-form')).toBeAttached();
-  await expect(page.locator('#module-content [data-entry-table="alfa_proposals"] .operational-form')).toBeAttached();
+  const contractForm=await findWorkspaceElement(page,'[data-entry-table="alfa_contracts"] .operational-form');
+  await expect(contractForm).toBeVisible();
+  const proposalForm=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] .operational-form');
+  await expect(proposalForm).toBeVisible();
   await page.locator(".orbit-back").click();
   await page.locator(".dashboard-level-back").click();
 
   await page.locator('.dashboard-root-card[data-module-key="growth"]').click();
   await page.locator('.dashboard-child-card[data-module-key="growth.health"]').click();
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  await expect(page.locator("#module-content .growth-domain-workspace")).toBeAttached();
-  await expect(page.locator("#module-content .growth-domain-metrics")).toBeAttached();
+  const growthWorkspace=await findWorkspaceElement(page,".growth-domain-workspace");
+  await expect(growthWorkspace.locator(".growth-domain-metrics")).toBeVisible();
   await page.locator(".orbit-back").click();
   await page.locator(".dashboard-level-back").click();
 
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
   await page.locator('.dashboard-child-card[data-module-key="smart.risks"]').click();
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  await expect(page.locator("#module-content .smart-insights-workspace")).toBeAttached();
-  await expect(page.locator("#module-content .smart-insights-risk-list")).toBeAttached();
+  const smartWorkspace=await findWorkspaceElement(page,".smart-insights-workspace");
+  await expect(smartWorkspace.locator(".smart-insights-risk-list")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
