@@ -6,7 +6,7 @@ All module photos are loaded from this repository. No Unsplash, CDN, or other re
 
 Upload image files into `public/assets/photos/` on branch `fix/taj-crm-forms-product-cards-visual-audit-2026-12-25`.
 
-Recommended format: WebP, landscape 4:3 or 16:9, ideally 1200 px or wider. Keep each file reasonably compressed (target 150–350 KB). The application falls back to the existing local SVG artwork until a matching photo is uploaded.
+Recommended format: WebP, landscape 4:3 or 16:9, ideally 1200 px or wider. JPEG originals are also supported where already mapped. Keep each file reasonably compressed (target 150–350 KB). The application falls back to the existing local SVG artwork until a matching photo is uploaded.
 
 ## Exact filenames and module mapping
 
@@ -19,10 +19,10 @@ Recommended format: WebP, landscape 4:3 or 16:9, ideally 1200 px or wider. Keep 
 | `crm` | `crm.webp` | `./assets/photos/crm.webp` |
 | `history` | `history.webp` | `./assets/photos/history.webp` |
 | `newvisit` | `newvisit.webp` | `./assets/photos/newvisit.webp` |
-| `products` | `products.webp` | `./assets/photos/products.webp` |
+| `products` | `products.jpg` | `./assets/photos/products.jpg` |
 | `sales` | `sales.webp` | `./assets/photos/sales.webp` |
 | `missions` | `missions.webp` | `./assets/photos/missions.webp` |
-| `reports` | `reports.webp` | `./assets/photos/reports.webp` |
+| `reports` | `reports.jpg` | `./assets/photos/reports.jpg` |
 | `accounts` | `accounts.webp` | `./assets/photos/accounts.webp` |
 | `opportunities` | `opportunities.webp` | `./assets/photos/opportunities.webp` |
 | `requirements` | `requirements.webp` | `./assets/photos/requirements.webp` |
@@ -32,8 +32,8 @@ Recommended format: WebP, landscape 4:3 or 16:9, ideally 1200 px or wider. Keep 
 | `proposals` | `proposals.webp` | `./assets/photos/proposals.webp` |
 | `followups` | `followups.webp` | `./assets/photos/followups.webp` |
 | `analytics` | `analytics.webp` | `./assets/photos/analytics.webp` |
-| `health` | `health.webp` | `./assets/photos/health.webp` |
-| `fitness` | `fitness.webp` | `./assets/photos/fitness.webp` |
+| `health` | `health.jpg` | `./assets/photos/health.jpg` |
+| `fitness` | `fitness.jpg` | `./assets/photos/fitness.jpg` |
 | `routine` | `routine.webp` | `./assets/photos/routine.webp` |
 | `finance` | `finance.webp` | `./assets/photos/finance.webp` |
 | `learning` | `learning.webp` | `./assets/photos/learning.webp` |

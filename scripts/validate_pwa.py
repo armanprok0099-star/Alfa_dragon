@@ -105,18 +105,23 @@ photo_keys = ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "p
 photo_map_start = app.index("const MODULE_PHOTOS = {")
 photo_map_end = app.index("\n};", photo_map_start)
 photo_map = app[photo_map_start:photo_map_end]
+photo_extensions = {"products": "jpg", "reports": "jpg", "fitness": "jpg", "health": "jpg"}
 for key in photo_keys:
-    assert f'./assets/photos/{key}.webp' in photo_map, f"Local photo slot is missing: {key}"
+    extension = photo_extensions.get(key, "webp")
+    assert f'./assets/photos/{key}.{extension}' in photo_map, f"Local photo slot is missing: {key}"
 assert "const MODULE_ART" in app and "img.dataset.fallback" in app, "Inline local SVG fallback artwork must remain available"
 assert "https://" not in photo_map, "Remote module image URLs are not allowed"
 photo_dir = PUBLIC / "assets" / "photos"
 if photo_dir.exists():
     for key in photo_keys:
-        photo_path = photo_dir / f"{key}.webp"
+        extension = photo_extensions.get(key, "webp")
+        photo_path = photo_dir / f"{key}.{extension}"
         if photo_path.exists():
             photo_bytes = photo_path.read_bytes()
-            assert len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP", f"Invalid local WebP photo: {photo_path.name}"
-sw_photo_paths = [f'"./assets/photos/{key}.webp"' for key in photo_keys]
+            valid_webp = extension == "webp" and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
+            valid_jpeg = extension == "jpg" and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\\xff\\xd8\\xff"
+            assert valid_webp or valid_jpeg, f"Invalid local photo: {photo_path.name}"
+sw_photo_paths = [f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' for key in photo_keys]
 for path in sw_photo_paths:
     assert path in sw, f"Service worker optional-photo cache is missing: {path}"
 assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downloaded coffee image must be removed"
@@ -172,7 +177,7 @@ for asset in ("./assets/taj.svg", "./assets/alfa.svg", "./assets/growth.svg", ".
     assert (PUBLIC / asset.removeprefix("./")).is_file(), f"Missing local module artwork: {asset}"
 
 app_module_art = app[app.index("const MODULE_PHOTOS = {"):app.index("\n};", app.index("const MODULE_PHOTOS = {"))]
-assert all(f'"./assets/photos/{key}.webp"' in app_module_art for key in photo_keys), "Every module must have a repository-local photo slot"
+assert all(f'"./assets/photos/{key}.{photo_extensions.get(key, "webp")}"' in app_module_art for key in photo_keys), "Every module must have a repository-local photo slot"
 assert 'default:"./assets/default.svg"' in app_module_art and "img.onerror=" in app, "Local SVG fallback artwork must remain available"
 
 design_system = (PUBLIC / "design-system.css").read_text(encoding="utf-8")
