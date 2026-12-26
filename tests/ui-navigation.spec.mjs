@@ -258,14 +258,24 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   }
   const rootImages = page.locator(".dashboard-root-card .orbit-photo");
   await expect(rootImages).toHaveCount(4);
+  await expect.poll(async () => rootImages.evaluateAll(images =>
+    images.every(image => image.complete && image.naturalWidth > 0 && image.parentElement.classList.contains("has-photo"))
+  ), { timeout: 10000 }).toBe(true);
   const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
-  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
+  expect(rootImageSources.every(source => source?.startsWith("./assets/photos/") && /\\.jpg$/.test(source))).toBe(true);
   const rootPhotoStyles = await rootImages.evaluateAll(images => images.map(image => ({
     source: image.getAttribute("src"),
     hasPhoto: image.parentElement.classList.contains("has-photo"),
-    layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity)
+    layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity),
+    photoLayer: getComputedStyle(image.parentElement, "::before").backgroundImage
   })));
-  expect(rootPhotoStyles.every(item => item.source?.includes("./assets/") && item.hasPhoto && item.layerOpacity >= 0.81 && item.layerOpacity <= 0.83)).toBe(true);
+  expect(rootPhotoStyles.every(item =>
+    item.source?.includes("./assets/photos/") &&
+    item.hasPhoto &&
+    item.photoLayer.includes("/assets/photos/") &&
+    item.layerOpacity >= 0.81 &&
+    item.layerOpacity <= 0.83
+  )).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
