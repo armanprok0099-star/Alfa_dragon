@@ -583,9 +583,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.addInitScript(() => {
     Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
   });
-  let blockPdfFetch = false;
   await page.route("http://127.0.0.1:4173/qa-report.pdf", route => {
-    if (blockPdfFetch && route.request().resourceType() === "fetch") return route.abort();
     return route.fulfill({
       status: 200,
       contentType: "application/pdf",
@@ -636,15 +634,40 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     await dialog.locator("[data-pdf-cancel]").first().click();
     await expect(dialog).not.toBeVisible();
   }
-  blockPdfFetch = true;
+  await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.length)).toBe(4);
+  await dialog.locator("[data-pdf-cancel]").first().click();
+  await expect(dialog).not.toBeVisible();
+});
+
+test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+  });
+  await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.4\\n1 0 obj<</Type/Catalog>>endobj\\ntrailer<</Root 1 0 R>>\\n%%EOF"
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
+  await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-history-toggle").click();
+  const exports=crmWorkspace.locator(".crm-pdf-exports");
+  await revealAncestors(exports);
+  const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
+  await button.click();
+  const dialog=page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({timeout:15000});
   await page.evaluate(() => { window.open = () => null; });
-  const fallbackButton = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
-  await fallbackButton.click();
-  await expect(dialog).toBeVisible({ timeout: 15000 });
-  await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.length)).toBe(5);
   await dialog.locator("#ad-pdf-save").click();
   await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
-  await expect(dialog.locator("#ad-pdf-status")).toContainText("دانلود خودکار");
+  await expect(dialog.locator("#ad-pdf-status")).toContainText("اجازه باز کردن برگه");
+  await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href","http://127.0.0.1:4173/qa-report.pdf");
   await dialog.locator("[data-pdf-cancel]").first().click();
   await expect(dialog).not.toBeVisible();
 });
