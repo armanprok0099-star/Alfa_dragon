@@ -65,7 +65,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                               : table === "customer_contacts"
                                 ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
                                 : table === "operational_missions"
-                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
                                   : table === "notifications"
                                     ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
                                     : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
@@ -333,10 +333,12 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   const roots = modules.filter(module => !module.parent_key);
   const childrenByRoot = new Map(roots.map(root => [
     root.module_key,
-    modules.filter(module => module.parent_key === root.module_key)
+    modules.filter(module => module.parent_key === root.module_key).sort((a,b)=>a.sort_order-b.sort_order)
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.overview","smart.priorities"]};
+  for(const root of roots)expect(childrenByRoot.get(root.module_key).slice(0,2).map(item=>item.module_key)).toEqual(sharedOperationalPairs[root.module_key]);
   
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
