@@ -21,7 +21,7 @@ SET sort_order = CASE module_key
   WHEN 'alfa.requirements' THEN 5 WHEN 'alfa.evidence' THEN 6 WHEN 'alfa.suppliers' THEN 7 WHEN 'alfa.quotes' THEN 8 WHEN 'alfa.proposals' THEN 9
   WHEN 'growth.routine' THEN 1 WHEN 'growth.habits' THEN 2 WHEN 'growth.health' THEN 3 WHEN 'growth.fitness' THEN 4
   WHEN 'growth.finance' THEN 5 WHEN 'growth.learning' THEN 6
-  WHEN 'smart.overview' THEN 1 WHEN 'smart.priorities' THEN 2 WHEN 'smart.cross_analysis' THEN 3 WHEN 'smart.risks' THEN 4
+  WHEN 'smart.priorities' THEN 1 WHEN 'smart.overview' THEN 2 WHEN 'smart.cross_analysis' THEN 3 WHEN 'smart.risks' THEN 4
   ELSE sort_order
 END
 WHERE module_key IN (
