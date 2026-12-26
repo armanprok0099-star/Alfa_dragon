@@ -2920,6 +2920,52 @@ function revealWorkspaceTarget(target,options={behavior:"smooth",block:"center"}
   return true;
 }
 
+function buildTajProductsActionHub(content){
+  if(content.querySelector(".taj-products-action-grid"))return;
+  const back=content.querySelector(".orbit-back");
+  const productForm=content.querySelector('[data-entry-table="products"]');
+  const priceForm=content.querySelector('[data-entry-table="product_price_versions"]');
+  const missionForm=content.querySelector('[data-entry-table="operational_missions"]');
+  const reportForm=content.querySelector(".operation-event-workspace");
+  const productRecords=content.querySelector('[data-table-name="products"]');
+  const priceHistory=content.querySelector('[data-table-name="product_price_versions"]');
+  const actions=[
+    ["کاتالوگ و جست‌وجوی محصولات","☕",productRecords,"فهرست زنده محصولات و پرونده‌های قابل مشاهده."],
+    ["ثبت محصول جدید","＋",productForm,"فرم کامل تعریف محصول؛ ثبت فقط پس از پیش‌نمایش و تأیید."],
+    ["سازنده ترکیب قهوه","◈",productForm,"تعریف درصد عربیکا و روبوستا با کنترل جمع ۱۰۰ درصد."],
+    ["مشخصات و تنوع محصول","▤",productRecords,"مرور مشخصات، گونه، خاستگاه، واحد و وضعیت محصول."],
+    ["ثبت نسخه جدید قیمت","＄",priceForm,"ثبت نسخه تازه قیمت بدون بازنویسی نسخه‌های قبلی."],
+    ["تاریخچه و اعتبار قیمت‌ها","▥",priceHistory,"مشاهده نسخه‌های قیمت و تاریخ اعتبار."],
+    ["برنامه‌ریزی مأموریت‌های محصول","⌖",missionForm,"ساخت مأموریت مرتبط با محصولات و تعیین موعد اجرا."],
+    ["ثبت گزارش اجرا و پیگیری","↻",reportForm,"ثبت پیشرفت، مانع، نتیجه و اقدام بعدی مأموریت."]
+  ];
+  const menu=make("section","taj-products-action-grid");
+  menu.append(make("h3","","مرکز عملیات محصولات TAJ"),make("p","muted","هر عملیات را مستقیم انتخاب کن؛ فرم‌ها و سوابق در همین صفحه باز می‌شوند."));
+  const grid=make("div","taj-products-actions");
+  const active=make("section","taj-products-active-view hidden");
+  const backButton=make("button","ghost taj-products-back","← بازگشت به عملیات محصولات");backButton.type="button";
+  actions.forEach(([label,icon,target,description],index)=>{
+    const button=make("button","taj-products-action-card");
+    button.type="button";button.dataset.actionKey="product-action-"+(index+1);
+    button.append(make("span","taj-products-action-icon",icon),make("strong","",label),make("small","",description));
+    button.addEventListener("click",()=>{
+      active.replaceChildren(backButton);
+      if(target){target.classList.remove("hidden");active.append(target);}
+      else active.append(make("p","empty-state","این منبع در گردش‌کار فعلی ثبت نشده است؛ هیچ داده‌ای ساخته یا حدس زده نمی‌شود."));
+      menu.classList.add("hidden");active.classList.remove("hidden");
+      backButton.focus();
+    });
+    grid.append(button);
+  });
+  menu.append(grid);
+  backButton.addEventListener("click",()=>{
+    active.replaceChildren();active.classList.add("hidden");menu.classList.remove("hidden");
+  });
+  content.replaceChildren();
+  if(back)content.append(back);
+  content.append(menu,active);
+  content.dataset.tajProductsHub="true";
+}
 function organizeModuleWorkspace(content,module,workflow) {
   // TAJ Products has a dedicated eight-action, single-surface workspace.
   if(module.module_key==="taj.products"){
@@ -3249,6 +3295,7 @@ async function openModule(module) {
     }
     if(state.accessProfile!=="taj_operator") renderExecutionReportWorkspace(content,module,results);
   }
+  if(module.module_key==="taj.products") buildTajProductsActionHub(content);
   organizeModuleWorkspace(content,module,workflow);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
