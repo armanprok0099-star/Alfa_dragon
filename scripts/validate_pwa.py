@@ -128,7 +128,7 @@ if photo_dir.exists():
         if photo_path.exists():
             photo_bytes = photo_path.read_bytes()
             valid_webp = filename.endswith(".webp") and len(photo_bytes) >= 64 and photo_bytes[:4] == b"RIFF" and photo_bytes[8:12] == b"WEBP"
-            valid_jpeg = filename.endswith(".jpg") and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\\xff\\xd8\\xff"
+            valid_jpeg = filename.endswith(".jpg") and len(photo_bytes) >= 64 and photo_bytes[:3] == b"\xff\xd8\xff"
             assert valid_webp or valid_jpeg, f"Invalid local photo: {photo_path.name}"
 sw_photo_paths = sorted({f'./assets/photos/{photo_paths.get(key, f"{key}.webp")}' for key in photo_keys})
 for path in sw_photo_paths:
