@@ -3016,6 +3016,7 @@ function buildTajProductsActionHub(content){
   const priceForm=content.querySelector('[data-entry-table="product_price_versions"]');
   const missionForm=content.querySelector('[data-entry-table="operational_missions"]');
   const reportForm=content.querySelector(".operation-event-workspace");
+  const notificationCenter=content.querySelector(".module-notification-center");
   const productRecords=content.querySelector('[data-table-name="products"]');
   const priceHistory=content.querySelector('[data-table-name="product_price_versions"]');
   const actions=[
@@ -3025,8 +3026,8 @@ function buildTajProductsActionHub(content){
     ["مشخصات و تنوع محصول","▤",productRecords,"مرور مشخصات، گونه، خاستگاه، واحد و وضعیت محصول."],
     ["ثبت نسخه جدید قیمت","＄",priceForm,"ثبت نسخه تازه قیمت بدون بازنویسی نسخه‌های قبلی."],
     ["تاریخچه و اعتبار قیمت‌ها","▥",priceHistory,"مشاهده نسخه‌های قیمت و تاریخ اعتبار."],
-    ["برنامه‌ریزی مأموریت‌های محصول","⌖",missionForm,"ساخت مأموریت مرتبط با محصولات و تعیین موعد اجرا."],
-    ["ثبت گزارش اجرا و پیگیری","↻",reportForm,"ثبت پیشرفت، مانع، نتیجه و اقدام بعدی مأموریت."]
+    ["برنامه‌ریزی مأموریت و یادآورها","⌖",[missionForm,notificationCenter],"ساخت مأموریت و مشاهده یادآورهای زمان‌بندی‌شده."],
+    ["ثبت گزارش اجرا و پیگیری","↻",[reportForm,notificationCenter],"ثبت پیشرفت، مانع، نتیجه و مشاهده اعلان‌های مرتبط."]
   ];
   const menu=make("section","taj-products-action-grid");
   menu.append(make("h3","","مرکز عملیات محصولات TAJ"),make("p","muted","هر عملیات را مستقیم انتخاب کن؛ فرم‌ها و سوابق در همین صفحه باز می‌شوند."));
@@ -3039,7 +3040,9 @@ function buildTajProductsActionHub(content){
     button.append(make("span","taj-products-action-icon",icon),make("strong","",label),make("small","",description));
     button.addEventListener("click",()=>{
       active.replaceChildren(backButton);
-      if(target){target.classList.remove("hidden");active.append(target);}
+      const targets=Array.isArray(target)?target:[target];
+      const available=targets.filter(Boolean);
+      if(available.length)available.forEach(node=>{node.classList.remove("hidden");active.append(node);});
       else active.append(make("p","empty-state","این منبع در گردش‌کار فعلی ثبت نشده است؛ هیچ داده‌ای ساخته یا حدس زده نمی‌شود."));
       menu.classList.add("hidden");active.classList.remove("hidden");
       backButton.focus();
