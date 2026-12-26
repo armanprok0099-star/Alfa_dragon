@@ -262,7 +262,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
     images.every(image => image.complete && image.naturalWidth > 0 && image.parentElement.classList.contains("has-photo"))
   ), { timeout: 10000 }).toBe(true);
   const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
-  expect(rootImageSources.every(source => source?.startsWith("./assets/photos/") && /\\.jpg$/.test(source))).toBe(true);
+  expect(rootImageSources.every(source => source?.startsWith("./assets/photos/") && /\.jpg$/.test(source))).toBe(true);
   const rootPhotoStyles = await rootImages.evaluateAll(images => images.map(image => ({
     source: image.getAttribute("src"),
     hasPhoto: image.parentElement.classList.contains("has-photo"),
