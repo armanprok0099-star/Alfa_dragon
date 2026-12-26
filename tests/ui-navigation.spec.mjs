@@ -601,26 +601,32 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await historyToggle.click();
   const exports = crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
-  const button = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
-  await expect(button).toBeVisible();
-  await button.click();
-
   const dialog = page.locator("#ad-pdf-dialog");
-  await expect(dialog).toBeVisible({ timeout: 15000 });
-  await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
-  await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
-  expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(1);
-  const request = await page.evaluate(() => window.__qaPdfRequests[0]);
-  expect(request.name).toBe("request_pdf_section_report");
-  expect(request.args.p_table_name).toBe("visit_reports");
-  expect(request.args.p_confirm).toBe(true);
-
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    dialog.locator("#ad-pdf-save").click()
-  ]);
-  expect(download.suggestedFilename()).toBe("qa-report.pdf");
-  await dialog.locator("[data-pdf-cancel]").first().click();
+  const reportActions = [
+    ["visit_reports", "گزارش‌های ویزیت"],
+    ["cafes", "پرونده مشتریان"],
+    ["customer_contacts", "مخاطبان مشتریان"],
+    ["customer_followups", "پیگیری‌های مشتریان"]
+  ];
+  for (let index = 0; index < reportActions.length; index++) {
+    const [tableName, label] = reportActions[index];
+    const button = exports.getByRole("button", { name: "ساخت PDF: " + label });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(dialog).toBeVisible({ timeout: 15000 });
+    await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
+    await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
+    expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(index + 1);
+    const request = await page.evaluate((requestIndex) => window.__qaPdfRequests[requestIndex], index);
+    expect(request.name).toBe("request_pdf_section_report");
+    expect(request.args.p_table_name).toBe(tableName);
+    expect(request.args.p_confirm).toBe(true);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.locator("#ad-pdf-save").click()
+    ]);
+    expect(download.suggestedFilename()).toBe("qa-report.pdf");
+  }
   await expect(dialog).not.toBeVisible();
 });
 
