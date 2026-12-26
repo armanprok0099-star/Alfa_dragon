@@ -632,6 +632,8 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
       dialog.locator("#ad-pdf-save").click()
     ]);
     expect(download.suggestedFilename()).toBe("qa-report.pdf");
+    await dialog.locator("[data-pdf-cancel]").first().click();
+    await expect(dialog).not.toBeVisible();
   }
   blockPdfFetch = true;
   const fallbackButton = exports.getByRole("button", { name: "ساخت PDF: گزارش‌های ویزیت" });
