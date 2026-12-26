@@ -126,7 +126,7 @@
         const imageValue=p.image_url||p.product_image_url||p.photo_url||p.image_path||p.image_uri||p.image||p.photo||"";
         const image=add(imageFrame,"img","taj-products-card-photo");
         image.loading="lazy";image.alt="تصویر "+(p.name||"محصول");
-        const fallbackPhoto="./assets/taj-product-coffee-beans.jpg";
+        const fallbackPhoto="./assets/products.svg";
         if(typeof imageValue==="string"&&imageValue.trim()&&!/^javascript:/i.test(imageValue)){
           image.src=imageValue;
           image.addEventListener("error",()=>{image.src=fallbackPhoto;image.classList.add("is-fallback-photo");},{once:true});
