@@ -2587,7 +2587,7 @@ function renderNotificationCenter(content,module,results){
   const item=results.find(result=>result.table==="notifications");
   if(!item)return;
   const rootKey=String(module.module_key||"").split(".")[0];
-  const rows=(item.result.rows||[]).filter(row=>rootKey==="smart"||!row.source_module||row.source_module===rootKey||row.source_module===module.module_key)
+  const rows=(item.result.rows||[]).filter(row=>rootKey==="smart"||!row.source_module||row.source_module===rootKey||String(row.source_module).startsWith(rootKey+".")||row.source_module===module.module_key)
     .sort((a,b)=>String(b.scheduled_at||b.created_at||"").localeCompare(String(a.scheduled_at||a.created_at||"")));
   const section=make("section","module-notification-center");
   section.dataset.moduleKey=module.module_key;
@@ -2622,7 +2622,7 @@ function renderExecutionReportWorkspace(content,module,results){
   if(content.querySelector(".operation-event-workspace"))return;
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
   const rootKey=String(module.module_key||"").split(".")[0];
-  const missions=(rows.operational_missions||[]).filter(row=>!row.source_module||row.source_module===rootKey||row.source_submodule===module.module_key);
+  const missions=(rows.operational_missions||[]).filter(row=>!row.source_module||row.source_module===rootKey||String(row.source_module).startsWith(rootKey+".")||row.source_submodule===module.module_key);
   const organizations=rows.organizations||[];
   const orgIds=[...new Set(organizations.map(row=>row.id).filter(Boolean))];
   const orgId=orgIds.length===1?orgIds[0]:null;
