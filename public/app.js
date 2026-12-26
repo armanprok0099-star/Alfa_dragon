@@ -374,7 +374,7 @@ function moduleArt(module) {
   };
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
-  const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
+  const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const photo = isBundled(requestedPhoto) ? requestedPhoto : MODULE_PHOTOS[key] || MODULE_PHOTOS.default;
   return [palettes[rootKey]||palettes.default,art[1],photo];
 }
@@ -2687,7 +2687,7 @@ function renderOperationalCockpit(content,module,workflow,results){
 function applyModuleBackdrop(module, workflow) {
   const presentation = workflow?.workflow?.ui_presentation || workflow?.ui_presentation || {};
   const requestedPhoto = presentation.background_image;
-  const isBundled = value => typeof value === "string" && (/^\.\/assets\//.test(value) || /^\/assets\//.test(value));
+  const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const localPhoto = isBundled(requestedPhoto) ? requestedPhoto : moduleArt(module)[2];
   const photoIsBundled = isBundled(localPhoto);
   const panel = $("module-panel");
