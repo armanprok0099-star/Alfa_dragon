@@ -7,6 +7,7 @@ on:
       - "public/**"
       - "tests/**"
       - "playwright.config.mjs"
+      - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
     branches: [feature/in-place-submodule-workspaces-20261222]
@@ -34,6 +35,12 @@ jobs:
           node-version: 22
       - name: Install Playwright test runner
         run: npm install --no-save @playwright/test
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bundle local photographic assets
+        run: python scripts/download_visual_assets.py
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run desktop, mobile, and navigation journeys

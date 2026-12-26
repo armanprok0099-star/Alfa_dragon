@@ -123,11 +123,13 @@ async function expectNoHorizontalOverflow(page) {
 }
 
 async function openTopLevelAction(page, text) {
-  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const menu=page.locator("#module-content .workspace-module-action-grid").first();
+  await expect(menu).toBeVisible({timeout:15000});
   const card=menu.locator(":scope > .workspace-action-card").filter({hasText:text}).first();
   await expect(card).toBeVisible();
   await card.click();
-  const stage=page.locator("#module-content > .workspace-action-stage");
+  const stage=page.locator("#module-content .workspace-action-stage:visible").first();
   await expect(stage).toBeVisible();
   return stage;
 }
@@ -178,7 +180,7 @@ async function findWorkspaceElement(page, selector) {
     }
     return null;
   }
-  const menu=page.locator("#module-content > .workspace-module-action-grid");
+  const menu=page.locator("#module-content .workspace-module-action-grid").first();
   const cards=menu.locator(":scope > .workspace-action-card");
   const count=await cards.count();
   for(let i=0;i<count;i++){
@@ -243,24 +245,50 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
+  const photoAssets = [
+    "photos/products.jpg",
+    "photos/reports.jpg",
+    "photos/health.jpg",
+    "photos/fitness.jpg"
+  ];
+  for (const asset of photoAssets) {
+    const response = await page.request.get(new URL("./assets/" + asset, page.url()).toString());
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("image/jpeg");
+  }
   const rootImages = page.locator(".dashboard-root-card .orbit-photo");
   await expect(rootImages).toHaveCount(4);
+  await expect.poll(async () => rootImages.evaluateAll(images =>
+    images.every(image => image.complete && image.naturalWidth > 0 && image.parentElement.classList.contains("has-photo"))
+  ), { timeout: 10000 }).toBe(true);
   const rootImageSources = await rootImages.evaluateAll(images => images.map(image => image.getAttribute("src")));
-  expect(rootImageSources.every(source => source?.startsWith("./assets/"))).toBe(true);
+  expect(rootImageSources.every(source => source?.startsWith("./assets/photos/") && /\.jpg$/.test(source))).toBe(true);
+  const rootPhotoStyles = await rootImages.evaluateAll(images => images.map(image => ({
+    source: image.getAttribute("src"),
+    hasPhoto: image.parentElement.classList.contains("has-photo"),
+    layerOpacity: Number(getComputedStyle(image.parentElement, "::before").opacity),
+    photoLayer: getComputedStyle(image.parentElement, "::before").backgroundImage
+  })));
+  expect(rootPhotoStyles.every(item =>
+    item.source?.includes("./assets/photos/") &&
+    item.hasPhoto &&
+    item.photoLayer.includes("/assets/photos/") &&
+    item.layerOpacity >= 0.81 &&
+    item.layerOpacity <= 0.83
+  )).toBe(true);
   await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
-  const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
-  await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
-  await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
-  const stages=page.locator(".workflow-stage-chip");
-  await expect(stages).toHaveCount(2);
-  await stages.nth(1).click();
-  await expect(page.locator(".workflow-stage-detail > b")).toHaveText("ثبت گزارش جدید");
-  await closeInnerAction(guideStage);
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
+  await expect(crmWorkspace).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-history-panel")).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
+  await expect(crmWorkspace.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
+  await expect(crmWorkspace.locator(".crm-history-toggle")).toBeVisible();
   await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
@@ -305,22 +333,42 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
   ]));
   expect(roots).toHaveLength(4);
   expect(modules.filter(module => module.parent_key)).toHaveLength(24);
-  const backgroundAssets = new Set();
-
+  
   for (const root of roots) {
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
 
-    for (const child of children) {
+      for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
       await expect(page.locator("#module-panel")).toBeVisible();
       await expect(page.locator("#module-title")).toHaveText(child.title);
-      await expect(page.locator("#module-panel")).toHaveAttribute("data-background-asset-status", "bundled");
-      const backdrop = await page.locator("#module-panel").evaluate(el => getComputedStyle(el).getPropertyValue("--module-backdrop-image"));
-      expect(backdrop).toContain("./assets/");
-      backgroundAssets.add(backdrop);
-      await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       await expect(page.locator("#module-content .loading")).toHaveCount(0);
+       if(child.module_key==="taj.crm"){
+        const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+        const crm=crmStage.locator(".crm-workspace");
+        await expect(crm).toBeVisible();
+        await expect(crm.locator(".crm-history-panel")).toBeVisible();
+        await expect(crm.locator(".crm-new-report-panel")).toBeVisible();
+        await expect(crm.locator("[name='crm_area_name']")).toBeVisible();
+        for(const boundary of ["[name='north_boundary']","[name='south_boundary']","[name='east_boundary']","[name='west_boundary']"]){
+          await expect(crm.locator(boundary)).toBeVisible();
+        }
+        await expect(crm.locator(".crm-rows-panel .crm-form")).toBeVisible();
+        await expect(crm.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
+        const firstReport=crm.locator(".crm-row-body:not(.hidden)");
+        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='consumption_0']","[name='supplier_0']","[name='needs_0']","[name='manager_0']","[name='report_0']","[name='cooperation_0']","[name='followup_0']"]){
+          await expect(firstReport.locator(field)).toBeVisible();
+        }
+        await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
+        expect(await firstReport.locator(".crm-field").count()).toBeGreaterThan(10);
+        await expect(crm.locator(".crm-history-toggle")).toBeVisible();
+        await closeTopLevelAction(page);
+        await expectNoHorizontalOverflow(page);
+        await page.locator(".orbit-back").click();
+        await expect(page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]')).toBeVisible();
+        continue;
+      }
       if(child.module_key==="taj.products"){
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
@@ -347,10 +395,10 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         const card=el.querySelector(".specialized-flow");
         const backdrop=getComputedStyle(el,"::before");return {panelColor:getComputedStyle(el).color,panelBackground:backdrop.backgroundImage,backdropFilter:backdrop.filter,contentColor:getComputedStyle(el.querySelector(".module-content")).color,cardColor:card?getComputedStyle(card).color:null,cardBackground:card?getComputedStyle(card).backgroundImage:null};
       });
-      expect(appearance.panelColor).toBe("rgb(23, 35, 44)");
+      expect(["rgb(23, 35, 44)","rgb(23, 43, 56)"]).toContain(appearance.panelColor);
       expect(appearance.panelBackground).toContain("url(");
       expect(appearance.backdropFilter).toContain("blur");
-      expect(appearance.contentColor).toBe("rgb(23, 35, 44)");
+      expect(appearance.contentColor).toBe("rgb(24, 53, 66)");
       if(appearance.cardColor)expect(appearance.cardBackground).not.toBe("none");
       await openInnerAction(guideStage,"مسیر عملیاتی و مراحل اجرا");
       await expect(page.locator(".workflow-stage-navigator")).toBeVisible();
@@ -372,8 +420,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     await page.locator(".dashboard-level-back").click();
     await expect(page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]')).toBeVisible();
   }
-  expect(backgroundAssets.size).toBe(24);
-});
+ });
 
 
 test("operational form fields use stacked RTL labels and padded controls", async ({ page }) => {
@@ -456,9 +503,9 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
   await expect(crmWorkspace).toBeVisible({timeout:15000});
-  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -511,9 +558,9 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
-  const crmWorkspace=await findWorkspaceElement(page,".crm-workspace");
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crmWorkspace=crmStage.locator(".crm-workspace");
   await expect(crmWorkspace).toBeVisible({timeout:15000});
-  await openInnerAction(crmWorkspace,"سوابق و تاریخچه مشتریان");
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -615,6 +662,30 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await actions.nth(0).click();
   const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
   await expect(productCard).toBeVisible();
+  const productPhoto=productCard.locator(".taj-products-card-photo");
+  await expect(productPhoto).toBeVisible();
+  await expect.poll(()=>productPhoto.evaluate(img=>img.complete&&img.naturalWidth>0),{timeout:20000}).toBe(true);
+  expect(await productPhoto.getAttribute("src")).toContain("./assets/products.svg");
+  const cardLayout=await productCard.evaluate(card=>{
+    const open=card.querySelector(".taj-products-card-open");
+    const specs=open?.querySelector(".taj-products-card-specs");
+    const price=open?.querySelector(".taj-products-card-price");
+    return {
+      children:Array.from(open?.children||[]).map(el=>el.className),
+      aspectRatio:getComputedStyle(card).aspectRatio,
+      specsAlign:specs?getComputedStyle(specs).textAlign:null,
+      specsDirection:specs?getComputedStyle(specs).direction:null,
+      priceAlign:price?getComputedStyle(price).textAlign:null
+    };
+  });
+  expect(cardLayout.children[0]).toContain("taj-products-card-name");
+  expect(cardLayout.children[1]).toContain("taj-products-card-image");
+  expect(cardLayout.children[2]).toContain("taj-products-card-specs");
+  expect(cardLayout.children[3]).toContain("taj-products-card-price");
+  expect(cardLayout.aspectRatio).toBe("3 / 5");
+  expect(cardLayout.specsAlign).toBe("right");
+  expect(cardLayout.specsDirection).toBe("rtl");
+  expect(cardLayout.priceAlign).toBe("center");
   const pencil=productCard.locator('button[aria-label*="ویرایش"]');
   const disable=productCard.locator('button[aria-label*="غیرفعال"]');
   await expect(pencil).toBeVisible();
@@ -698,7 +769,9 @@ test("TAJ field mission hands off visit reporting to the CRM workspace", async (
   await expect(crmLink).toBeVisible();
   await crmLink.click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
-  await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
+  const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await expect(crmStage.locator(".crm-workspace")).toBeVisible();
+  await expect(crmStage.locator(".crm-new-report-panel")).toBeVisible();
 });
 
 

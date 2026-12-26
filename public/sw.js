@@ -1,14 +1,18 @@
-const CACHE = "alfa-dragon-shell-v93-mobile-back-20261225-12";
+const CACHE = "alfa-dragon-shell-v110-uploaded-local-photos-20261226-1";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
+  "./quality-overrides.css?v=20261225-readable-panel-7",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261225-24",
   "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261225-24",
+  "./app.js?v=alfa-dragon-workspace-20261225-30",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
+  "./manifest.webmanifest",
+  "./icon.svg",
   "./assets/taj.svg",
   "./assets/alfa.svg",
   "./assets/growth.svg",
@@ -41,13 +45,46 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-24",
-  "./manifest.webmanifest",
-  "./icon.svg",
+];
+const OPTIONAL_PHOTO_ASSETS = [
+  "./assets/photos/taj.webp",
+  "./assets/photos/alfa.webp",
+  "./assets/photos/growth.webp",
+  "./assets/photos/smart.webp",
+  "./assets/photos/crm.webp",
+  "./assets/photos/history.webp",
+  "./assets/photos/newvisit.webp",
+  "./assets/photos/products.jpg",
+  "./assets/photos/sales.webp",
+  "./assets/photos/missions.webp",
+  "./assets/photos/reports.jpg",
+  "./assets/photos/accounts.webp",
+  "./assets/photos/opportunities.webp",
+  "./assets/photos/requirements.webp",
+  "./assets/photos/evidence.webp",
+  "./assets/photos/suppliers.webp",
+  "./assets/photos/quotes.webp",
+  "./assets/photos/proposals.webp",
+  "./assets/photos/followups.webp",
+  "./assets/photos/analytics.webp",
+  "./assets/photos/health.jpg",
+  "./assets/photos/fitness.jpg",
+  "./assets/photos/routine.webp",
+  "./assets/photos/finance.webp",
+  "./assets/photos/learning.webp",
+  "./assets/photos/habits.webp",
+  "./assets/photos/overview.webp",
+  "./assets/photos/cross_analysis.webp",
+  "./assets/photos/risks.webp",
+  "./assets/photos/priorities.webp",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(VERSIONED_SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(VERSIONED_SHELL);
+    await Promise.all(OPTIONAL_PHOTO_ASSETS.map(asset => cache.add(asset).catch(() => null)));
+  })());
   self.skipWaiting();
 });
 
