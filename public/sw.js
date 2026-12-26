@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v108-readable-panel-20261225-15";
+const CACHE = "alfa-dragon-shell-v109-local-module-photos-20261226-1";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -42,18 +42,49 @@ const VERSIONED_SHELL = [
   "./assets/priorities.svg",
   "./assets/default.svg",
   "./assets/login-future.svg",
-  "./assets/taj-cafe-photo.jpg",
-  "./assets/alfa-roastery-photo.jpg",
-  "./assets/growth-analytics-photo.jpg",
-  "./assets/smart-technology-photo.jpg",
-  "./assets/taj-product-coffee-beans.jpg",
+];
+const OPTIONAL_PHOTO_ASSETS = [
+  "./assets/photos/taj.webp",
+  "./assets/photos/alfa.webp",
+  "./assets/photos/growth.webp",
+  "./assets/photos/smart.webp",
+  "./assets/photos/crm.webp",
+  "./assets/photos/history.webp",
+  "./assets/photos/newvisit.webp",
+  "./assets/photos/products.webp",
+  "./assets/photos/sales.webp",
+  "./assets/photos/missions.webp",
+  "./assets/photos/reports.webp",
+  "./assets/photos/accounts.webp",
+  "./assets/photos/opportunities.webp",
+  "./assets/photos/requirements.webp",
+  "./assets/photos/evidence.webp",
+  "./assets/photos/suppliers.webp",
+  "./assets/photos/quotes.webp",
+  "./assets/photos/proposals.webp",
+  "./assets/photos/followups.webp",
+  "./assets/photos/analytics.webp",
+  "./assets/photos/health.webp",
+  "./assets/photos/fitness.webp",
+  "./assets/photos/routine.webp",
+  "./assets/photos/finance.webp",
+  "./assets/photos/learning.webp",
+  "./assets/photos/habits.webp",
+  "./assets/photos/overview.webp",
+  "./assets/photos/cross_analysis.webp",
+  "./assets/photos/risks.webp",
+  "./assets/photos/priorities.webp",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(VERSIONED_SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(VERSIONED_SHELL);
+    await Promise.all(OPTIONAL_PHOTO_ASSETS.map(asset => cache.add(asset).catch(() => null)));
+  })());
   self.skipWaiting();
 });
 
