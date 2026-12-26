@@ -619,6 +619,8 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     await button.click();
     await expect(dialog).toBeVisible({ timeout: 15000 });
     await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
+    await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
+    await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href", "http://127.0.0.1:4173/qa-report.pdf");
     await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
     expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(index + 1);
     const request = await page.evaluate((requestIndex) => window.__qaPdfRequests[requestIndex], index);
