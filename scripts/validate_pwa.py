@@ -107,7 +107,7 @@ photo_map_end = app.index("\n};", photo_map_start)
 photo_map = app[photo_map_start:photo_map_end]
 for key in photo_keys:
     assert f'./assets/photos/{key}.webp' in photo_map, f"Local photo slot is missing: {key}"
-    assert f'./assets/{key}.svg' in app, f"SVG fallback is missing: {key}"
+assert "const MODULE_ART" in app and "img.dataset.fallback" in app, "Inline local SVG fallback artwork must remain available"
 assert "https://" not in photo_map, "Remote module image URLs are not allowed"
 photo_dir = PUBLIC / "assets" / "photos"
 if photo_dir.exists():
