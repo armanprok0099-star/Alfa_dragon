@@ -1,45 +1,27 @@
 #!/usr/bin/env python3
-"""Download licensed photographic assets into the static site before validation/deploy.
-
-Sources are free-to-use Unsplash photographs. The published site and service worker
-use the resulting same-origin files; browsers do not fetch Unsplash at runtime.
-"""
-from hashlib import sha256
+"""Validate optional repository-local WebP photos. Never downloads images or accesses a CDN."""
 from pathlib import Path
-from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET_DIR = ROOT / "public" / "assets"
-ASSET_DIR.mkdir(parents=True, exist_ok=True)
+PHOTO_DIR = ROOT / "public" / "assets" / "photos"
+NAMES = ["taj.webp","alfa.webp","growth.webp","smart.webp","crm.webp","history.webp","newvisit.webp","products.webp","sales.webp","missions.webp","reports.webp","accounts.webp","opportunities.webp","requirements.webp","evidence.webp","suppliers.webp","quotes.webp","proposals.webp","followups.webp","analytics.webp","health.webp","fitness.webp","routine.webp","finance.webp","learning.webp","habits.webp","overview.webp","cross_analysis.webp","risks.webp","priorities.webp"]
 
-ASSETS = {
-    # Haberdoedas — cozy coffee shop interior, BOON Specialty Coffee, Unsplash License.
-    "taj-cafe-photo.jpg": "https://images.unsplash.com/photo-1752757257738-9a4f136b3f87?fit=crop&w=1600&q=82&fm=jpg",
-    # Zoshua Colah — industrial coffee roasting machine, Unsplash License.
-    "alfa-roastery-photo.jpg": "https://images.unsplash.com/photo-1741994042737-ff46b01b8d51?fit=crop&w=1600&q=82&fm=jpg",
-    # Gorilla ROI Data Connector — laptop with data spreadsheet, Unsplash License.
-    "growth-analytics-photo.jpg": "https://images.unsplash.com/photo-1783115259399-3a5a3e0e4592?fit=crop&w=1600&q=82&fm=jpg",
-    # Eric Stoynov — blue technology cabinets, Unsplash License.
-    "smart-technology-photo.jpg": "https://images.unsplash.com/photo-1775519520494-d12d91797a01?fit=crop&w=1600&q=82&fm=jpg",
-    # Ahmet Yüksek — close-up roasted coffee beans, Unsplash License.
-    "taj-product-coffee-beans.jpg": "https://images.unsplash.com/photo-1789355147243-f66e36a0356f?fit=crop&w=1200&q=84&fm=jpg",
-}
+if not PHOTO_DIR.exists():
+    print("No user photos uploaded yet; local SVG fallbacks remain active.")
+    raise SystemExit(0)
 
-for filename, url in ASSETS.items():
-    request = Request(url, headers={"User-Agent": "ALFA-DRAGON-static-asset-builder/1.0"})
-    with urlopen(request, timeout=45) as response:
-        if response.status != 200:
-            raise SystemExit(f"Image download failed for {filename}: HTTP {response.status}")
-        content_type = response.headers.get_content_type()
-        if content_type not in ("image/jpeg", "image/jpg"):
-            raise SystemExit(f"Unexpected image type for {filename}: {content_type}")
-        data = response.read(12 * 1024 * 1024 + 1)
-    if len(data) < 2048 or len(data) > 12 * 1024 * 1024:
-        raise SystemExit(f"Unexpected image size for {filename}: {len(data)} bytes")
-    if not data.startswith(b"\xff\xd8\xff"):
-        raise SystemExit(f"Downloaded asset is not a valid JPEG: {filename}")
-    destination = ASSET_DIR / filename
-    destination.write_bytes(data)
-    print(f"{filename}: {len(data)} bytes sha256={sha256(data).hexdigest()}")
+for name in NAMES:
+    path = PHOTO_DIR / name
+    if not path.exists():
+        continue
+    data = path.read_bytes()
+    if len(data) < 64 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise SystemExit(f"Invalid WebP file: {path}")
+    if len(data) > 8 * 1024 * 1024:
+        raise SystemExit(f"Photo is larger than 8 MB: {path}")
+    print(f"OK {name}: {len(data)} bytes")
 
-print(f"Downloaded {len(ASSETS)} local photographic assets.")
+unexpected = [p.name for p in PHOTO_DIR.iterdir() if p.is_file() and p.suffix.lower() not in (".webp", ".md")]
+if unexpected:
+    raise SystemExit("Unsupported photo files (use WebP): " + ", ".join(sorted(unexpected)))
+print("Local photo audit complete; no remote image download performed.")
