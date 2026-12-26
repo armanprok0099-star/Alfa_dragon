@@ -113,7 +113,7 @@ photo_paths = {
     "fitness": "fitness.jpg",
 }
 photo_map_start = app.index("const MODULE_PHOTOS = {")
-photo_map_end = app.index("\\n};", photo_map_start)
+photo_map_end = app.index("\n};", photo_map_start)
 photo_map = app[photo_map_start:photo_map_end]
 for key in photo_keys:
     filename = photo_paths.get(key, f"{key}.webp")
