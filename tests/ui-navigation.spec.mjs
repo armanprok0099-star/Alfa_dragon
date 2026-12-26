@@ -367,6 +367,15 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
          await expect(reportWorkspace.locator("[name='summary']")).toBeVisible();
          await expect(reportWorkspace.locator(".mission-lifecycle-controls")).toBeVisible();
          await expect(reportWorkspace.locator(".mission-lifecycle-controls button")).toHaveCount(4);
+         if(child.module_key==="taj.missions"){
+           const lifecycle=reportWorkspace.locator(".mission-lifecycle-controls");
+           await lifecycle.locator("select").nth(0).selectOption("00000000-0000-4000-8000-000000000001");
+           await lifecycle.locator("select").nth(1).selectOption("failure_closed");
+           await lifecycle.locator("textarea").fill("تست تعیین تکلیف ناموفق بدون ثبت واقعی");
+           await lifecycle.getByRole("button",{name:"پیش‌نمایش تعیین تکلیف نهایی"}).click();
+           await expect(lifecycle.locator(".operational-preview").first()).toContainText("ناموفق؛ بستن نهایی");
+           await expect(lifecycle.getByRole("button",{name:"تأیید نهایی و بستن چرخه مأموریت"})).toBeEnabled();
+         }
          await closeTopLevelAction(page);
        }
        if(child.module_key==="taj.crm"){
