@@ -639,7 +639,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
   await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
-  await expect(actions).toHaveCount(8);
+  await expect(actions).toHaveCount(10);
   const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
   for(let i=0;i<labels.length;i++){
     await expect(actions.nth(i)).toContainText(labels[i]);
@@ -695,6 +695,14 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
 
   await actions.nth(7).click();
   await expect(page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
+  await page.locator(".taj-products-back").click();
+
+  await actions.nth(8).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) [data-entry-table='operational_missions'] .operational-form")).toBeVisible();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .module-notification-center")).toBeVisible();
+  await page.locator(".taj-products-back").click();
+  await actions.nth(9).click();
+  await expect(page.locator(".taj-products-panel:not(.hidden) .operation-event-form")).toBeVisible();
   await page.locator(".taj-products-back").click();
 
   await actions.nth(0).click();
