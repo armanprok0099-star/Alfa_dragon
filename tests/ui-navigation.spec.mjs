@@ -1007,6 +1007,8 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
   const contractForm=await findWorkspaceElement(page,'[data-entry-table="alfa_contracts"] .operational-form');
   await expect(contractForm).toBeVisible();
+  await expect(contractForm.locator('[name="contract_title"]')).toBeVisible();
+  await expect(contractForm.locator('[name="opportunity_id"]')).toBeVisible();
   const proposalForm=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] .operational-form');
   await expect(proposalForm).toBeVisible();
   await page.locator(".orbit-back").click();
