@@ -1042,3 +1042,32 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
   await expect(smartWorkspace.locator(".smart-insights-risk-list")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+
+test("TAJ CRM can commit a standalone visit without creating a customer profile", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
+  const row = workspace.locator(".crm-row-body:not(.hidden)").first();
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
+  await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
+  await expect(linkProfile).not.toBeChecked();
+  await workspace.locator(".crm-form button[type=submit]").click();
+  await expect(workspace.locator(".crm-review")).toBeVisible();
+  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await workspace.locator(".crm-review button.primary").click();
+  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
+  const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
+  expect(commit.action).toBe("crm_commit");
+  expect(commit.cafe_id).toBeNull();
+  expect(commit.create_profile).toBe(false);
+  expect(commit.visit.create_profile).toBe(false);
+  await expect.poll(() => workspace.locator(".message").filter({hasText:"ثبت پس از"}).count()).toBe(0);
+});
