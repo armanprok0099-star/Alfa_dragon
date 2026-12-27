@@ -1,15 +1,15 @@
-const CACHE = "alfa-dragon-shell-v131-smart-priority-workspace-20261227";
+const CACHE = "alfa-dragon-shell-v132-taj-sales-invoice-workspace-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
   "./quality-overrides.css?v=20261226-specialist-workspaces-1",
   "./index.html",
-  "./styles.css?v=alfa-dragon-workspace-20261227-26",
-  "./products-mobile.css?v=alfa-dragon-workspace-20261227-26",
-  "./visual-system.css?v=alfa-dragon-workspace-20261227-26",
-  "./design-system.css?v=alfa-dragon-workspace-20261227-26",
+  "./styles.css?v=alfa-dragon-workspace-20261227-27",
+  "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
+  "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
+  "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-51",
+  "./app.js?v=alfa-dragon-workspace-20261227-52",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
