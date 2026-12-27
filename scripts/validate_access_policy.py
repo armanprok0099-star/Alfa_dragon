@@ -80,3 +80,47 @@ assert "$policy_initplan$" in migration
 assert "DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents" in migration
 assert "CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated" in migration
 assert "record_type = 'section_report'" in migration
+
+
+# Mission handoff, manager push, and completion workflow guardrails.
+mission_migration_path = ROOT / "supabase/migrations/20261227140000_mission_followup_push_completion.sql"
+assert mission_migration_path.is_file(), "Central mission workflow migration is missing"
+mission_migration = mission_migration_path.read_text(encoding="utf-8")
+push_worker = (ROOT / "supabase/functions/alfa-dragon-push/index.ts").read_text(encoding="utf-8")
+app = (ROOT / "public/app.js").read_text(encoding="utf-8")
+push_config = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
+
+for required in (
+    "operational_missions",
+    "notifications",
+    "notifications_hourly_mission_unique",
+    "alfa_dragon_enqueue_hourly_mission_reminders",
+    "extract(hour from v_local) not between 10 and 22",
+    "Asia/Tehran",
+    "cron.schedule",
+    "mission_hub_complete_with_report",
+    "private.can_manage_org(v_mission.organization_id)",
+    "mission_completion_report",
+    "for v_manager_id in",
+):
+    assert required in mission_migration, f"Mission workflow migration is missing: {required}"
+
+assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
+assert 'action === "push_public_config"' in api
+assert 'action === "push_register"' in api
+assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]
+assert 'missionUrl' in push_worker and 'encodeURIComponent(notice.record_id)' in push_worker
+assert 'notificationclick' in (ROOT / "public/sw.js").read_text(encoding="utf-8")
+assert '[functions.alfa-dragon-push]' in push_config and 'verify_jwt = false' in push_config
+assert 'const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");' in app
+assert 'parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30"' in app
+assert 'function enablePushForCurrentDevice' in app
+assert 'function openMissionCompletionDialog' in app
+assert 'mission_hub_complete_with_report' in app
+assert 'smart-insights-priority-detail' in app
+assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("mission")' in app
+
+for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
+    assert forbidden not in mission_migration.upper(), f"Destructive SQL is not allowed in mission migration: {forbidden}"
+
+print("PASS: Jalali CRM follow-ups, future mission queue, manager-only hourly push, and atomic completion are present.")
