@@ -1,6 +1,6 @@
 # TAJ CRM finalization — implementation and QA status
 
-Status: implementation is on the isolated review branch and draft PR #46 only. No live database migration, production deployment, merge, or live data mutation has been performed.
+وضعیت فعلی: کد رابط و توابع روی شاخه بازبینی و PR #46 قرار دارد. چهار migration افزایشی این شاخه در پروژه Supabase اصلی اعمال و در فهرست migrationها ثبت شده‌اند؛ migration تاریخ، ستون visit_date را برای ۱۰ گزارش موجود از timestamp اصلی با منطقه زمانی تهران backfill کرده است. هیچ Edge Function جدیدی deploy نشده و PR هنوز merge نشده است. این تغییرات دیتابیس باید در ادامه QA و تطبیق نهایی تأیید شوند.
 
 ## Confirmed product decisions
 - A visit report may be independent, linked to an existing customer profile, or create a new profile.
@@ -11,11 +11,11 @@ Status: implementation is on the isolated review branch and draft PR #46 only. N
 
 ## Live schema observations (read-only)
 - `public.visit_reports.cafe_id` is nullable; reports already contain customer and territory snapshot columns.
-- There was no dedicated `visit_date` column in the production schema when inspected.
+- در زمان بررسی اولیه ستون اختصاصی `visit_date` وجود نداشت؛ migration `20261227132251` اکنون آن را اضافه و برای گزارش‌های قبلی backfill کرده است.
 - Production counts at inspection: cafes=5, visit_reports=10, territories=0, taj_neighborhood_catalog=369.
 - The original commit RPC created a cafe whenever `cafe_id` was null; nullable schema alone did not provide standalone reporting.
 - Product unit inspection: all 29 `products.default_unit` rows and all 29 `product_price_versions.unit` rows were `kg`. No `invoice_items` rows existed to validate yet.
-- Production data/schema has not been changed by this review.
+- چهار migration اعمال‌شده: `20261227132251`, `20261227132302`, `20261227132311`, `20261227132322`. هیچ جدول یا رکوردی حذف نشده؛ با این حال backfill تاریخ گزارش‌های موجود یک تغییر داده‌ای محدود و واقعی بوده است.
 
 ## Branch implementation (not deployed)
 - Added authenticated database-time RPC `alfa_dragon_server_time`; the Edge Function reads it through the authenticated user client. The UI displays its timestamp as Jalali/Tehran and blocks preview/commit if it cannot be loaded.
