@@ -178,6 +178,7 @@ begin
     raise exception 'INVOICE_VOID_REASON_REQUIRED' using errcode='22023';
   end if;
 
+  perform set_config('app.taj_sales_write','on',true);
   select * into v_invoice from public.invoices where id=p_invoice_id for update;
   if not found then raise exception 'INVOICE_NOT_FOUND' using errcode='P0002'; end if;
   if not private.can_manage_org(v_invoice.organization_id) then
@@ -187,7 +188,6 @@ begin
     raise exception 'ONLY_FINAL_INVOICES_CAN_BE_VOIDED' using errcode='22023';
   end if;
 
-  perform set_config('app.taj_sales_write','on',true);
   update public.invoices
      set status='void',voided_at=now(),voided_by=auth.uid(),void_reason=v_reason,
          updated_at=now(),updated_by=auth.uid()
