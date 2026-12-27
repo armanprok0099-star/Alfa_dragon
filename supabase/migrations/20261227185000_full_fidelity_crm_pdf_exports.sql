@@ -17,6 +17,7 @@ declare
   v_id uuid := gen_random_uuid();
   v_has_created_at boolean;
   v_file_name text;
+  v_related_tables jsonb := '{}'::jsonb;
 begin
   if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
   if p_confirm is distinct from true then raise exception 'FINAL_CONFIRMATION_REQUIRED'; end if;
@@ -49,6 +50,32 @@ begin
 
   if jsonb_array_length(coalesce(v_rows,'[]'::jsonb))=0 then raise exception 'NO_VISIBLE_ROWS_TO_EXPORT'; end if;
 
+  if p_module='taj.crm' and p_table_name='visit_reports' then
+    select jsonb_build_object(
+      'cafes',coalesce((select jsonb_agg(to_jsonb(c)) from public.cafes c
+        where c.organization_id=p_organization_id and c.id in
+          (select distinct vr.cafe_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.cafe_id is not null)),'[]'::jsonb),
+      'customer_contacts',coalesce((select jsonb_agg(to_jsonb(cc)) from public.customer_contacts cc
+        where cc.organization_id=p_organization_id and cc.cafe_id in
+          (select distinct vr.cafe_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.cafe_id is not null)),'[]'::jsonb),
+      'customer_followups',coalesce((select jsonb_agg(to_jsonb(cf)) from public.customer_followups cf
+        where cf.organization_id=p_organization_id and cf.visit_report_id in
+          (select vr.id from public.visit_reports vr where vr.organization_id=p_organization_id)),'[]'::jsonb),
+      'territories',coalesce((select jsonb_agg(to_jsonb(t)) from public.territories t
+        where t.organization_id=p_organization_id and t.id in
+          (select distinct vr.territory_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.territory_id is not null)),'[]'::jsonb),
+      'daily_missions',coalesce((select jsonb_agg(to_jsonb(dm)) from public.daily_missions dm
+        where dm.organization_id=p_organization_id and dm.id in
+          (select distinct vr.mission_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.mission_id is not null)),'[]'::jsonb),
+      'mission_stops',coalesce((select jsonb_agg(to_jsonb(ms)) from public.mission_stops ms
+        where ms.organization_id=p_organization_id and ms.id in
+          (select distinct vr.mission_stop_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.mission_stop_id is not null)),'[]'::jsonb),
+      'operation_events',coalesce((select jsonb_agg(to_jsonb(oe)) from public.operation_events oe
+        where oe.organization_id=p_organization_id and oe.operation_id in
+          (select distinct vr.operation_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.operation_id is not null)),'[]'::jsonb)
+    ) into v_related_tables;
+  end if;
+
   v_file_name := 'alfa-dragon-' || replace(p_module,'.','-') || '-' || p_table_name || '-' ||
     to_char(now() at time zone 'Asia/Tehran','YYYYMMDD-HH24MISS') || '.pdf';
 
@@ -59,7 +86,7 @@ begin
     v_id,p_organization_id,'section_report',v_id,v_file_name,'pending',auth.uid(),
     jsonb_build_object(
       'title',p_title,'module',p_module,'table_name',p_table_name,
-      'requested_at',now(),'requested_by',auth.uid(),'rows',v_rows
+      'requested_at',now(),'requested_by',auth.uid(),'rows',v_rows,'related_tables',v_related_tables
     )
   );
 
