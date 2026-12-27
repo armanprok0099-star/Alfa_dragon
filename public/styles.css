@@ -1946,3 +1946,35 @@ h1 em{color:var(--champagne)}
 .mission-lifecycle-controls>button{justify-self:start;max-width:100%}
 .operation-event-form{margin-top:12px}
 @media(max-width:560px){.module-notification-center,.mission-lifecycle-controls{padding:11px}.notification-card{grid-template-columns:1fr}.notification-card-state{justify-self:start}.notification-summary small{margin-inline-start:0}}
+
+
+/* TAJ CRM optional profile linkage control */
+.crm-profile-link-toggle{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:fit-content;
+  max-width:100%;
+  margin:10px 0 14px;
+  padding:10px 12px;
+  border:1px solid #9fb6bd;
+  border-radius:12px;
+  background:linear-gradient(120deg,#f8fbfc,#e8f0f2);
+  color:#18323a;
+  font-size:13px;
+  line-height:1.7;
+  cursor:pointer;
+}
+.crm-profile-link-toggle input{
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  accent-color:#18aebd;
+}
+.crm-profile-link-toggle:focus-within{
+  outline:2px solid #25b8c7;
+  outline-offset:2px;
+}
+@media(max-width:560px){
+  .crm-profile-link-toggle{width:100%;align-items:flex-start}
+}
