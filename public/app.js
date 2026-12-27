@@ -1103,14 +1103,14 @@ function getTehranJalaliMonthInfo(now=new Date()){
   const parts=(formatter,date)=>Object.fromEntries(formatter.formatToParts(date).map(part=>[part.type,part.value]));
   const greg=parts(gregorianFormatter,now),base=Date.UTC(Number(greg.year),Number(greg.month)-1,Number(greg.day),12);
   const current=parts(jalaliFormatter,now),key=String(current.year)+"-"+String(current.month);
-  let first=0,last=0;
+  let first=null,last=null;
   for(let offset=-35;offset<=35;offset++){
     const p=parts(jalaliFormatter,new Date(base+offset*86400000));
-    if(String(p.year)+"-"+String(p.month)===key){if(first===0)first=offset;last=offset;}
+    if(String(p.year)+"-"+String(p.month)===key){if(first===null)first=offset;last=offset;}
   }
   const isoAt=offset=>{const p=parts(gregorianFormatter,new Date(base+offset*86400000));return p.year+"-"+p.month+"-"+p.day;};
-  return {year:Number(current.year),month:Number(current.month),day:Number(current.day),daysInMonth:last-first+1,
-    daysRemaining:Math.max(0,last),start:isoAt(first),next:isoAt(last+1),today:isoAt(0),tomorrow:isoAt(1)};
+  return {year:Number(current.year),month:Number(current.month),day:Number(current.day),daysInMonth:(last??0)-(first??0)+1,
+    daysRemaining:Math.max(0,last??0),start:isoAt(first??0),next:isoAt((last??0)+1),today:isoAt(0),tomorrow:isoAt(1)};
 }
 function renderTajActionsWorkspace(content,module,results){
   const tables=Object.fromEntries(results.map(item=>[item.table,item.result.rows||[]]));
@@ -3388,68 +3388,6 @@ function renderAlfaAdditionalWorkspace(content,module,results){
 }
 
 
-function renderTajActionsWorkspace(content,module,workflow,results){
-  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
-  const cafes=rows.cafes||[],cafeMap=new Map(cafes.map(cafe=>[cafe.id,cafe]));
-  const territories=rows.territories||[],territoryMap=new Map(territories.map(item=>[item.id,item]));
-  const now=new Date(),dateKey=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):"";};
-  const today=dateKey(now),isOpen=status=>!["completed","done","cancelled","closed","failed","void"].includes(String(status||"open").toLowerCase());
-  const items=[];
-  (rows.customer_followups||[]).filter(item=>item.due_at&&new Date(item.due_at)<now&&isOpen(item.status)).forEach(item=>{
-    const cafe=cafeMap.get(item.cafe_id);
-    items.push({kind:"پیگیری مشتری",title:item.title||"پیگیری بدون عنوان",date:item.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",cafeId:cafe?.id,details:item.details||"جزئیات ثبت نشده",source:item});
-  });
-  (rows.operational_missions||[]).filter(item=>item.deadline_at&&new Date(item.deadline_at)<now&&isOpen(item.status)&&String(item.source_module||"taj").startsWith("taj")).forEach(item=>{
-    items.push({kind:"مأموریت عملیاتی",title:item.title||"مأموریت بدون عنوان",date:item.deadline_at,area:"مأموریت TAJ",cafe:"—",details:item.description||item.remaining_items||"گزارش نهایی ثبت نشده",source:item});
-  });
-  (rows.daily_missions||[]).filter(item=>item.mission_date&&item.mission_date<today&&isOpen(item.status)).forEach(mission=>{
-    const area=mission.territory_name_snapshot||territoryMap.get(mission.territory_id)?.name||"محدوده ثبت‌نشده";
-    (rows.mission_stops||[]).filter(stop=>stop.mission_id===mission.id&&stop.status==="pending").forEach(stop=>{
-      const cafe=cafeMap.get(stop.cafe_id);
-      items.push({kind:"توقف انجام‌نشده",title:"توقف "+(stop.stop_number||"")+" • "+(cafe?.name||"مشتری نامشخص"),date:mission.mission_date,area:cafe?.neighborhood||area,cafe:cafe?.name||"مشتری نامشخص",cafeId:cafe?.id,details:stop.notes||mission.route_notes||"این توقف هنوز به‌عنوان ویزیت‌شده ثبت نشده است.",source:mission});
-    });
-  });
-  items.sort((a,b)=>String(a.area).localeCompare(String(b.area),"fa")||String(a.date).localeCompare(String(b.date)));
-  const root=make("section","taj-actions-workspace"),head=make("header","taj-actions-head");
-  head.append(make("span","eyebrow","TAJ • ACTION CONTROL"),make("h3","","اقدامات و پیگیری‌های موعدگذشته"),make("p","muted","فقط موارد باز با موعد گذشته نمایش داده می‌شوند. هر مورد به پرونده واقعی خودش متصل است؛ این نما هیچ رکوردی را تکمیل یا حذف نمی‌کند."));
-  root.append(head);
-  const metrics=make("div","taj-actions-metrics");
-  [[items.length,"کل موارد معوق"],[items.filter(item=>item.kind==="پیگیری مشتری").length,"پیگیری مشتری"],[items.filter(item=>item.kind==="مأموریت عملیاتی"||item.kind==="توقف انجام‌نشده").length,"مأموریت و توقف"]].forEach(([value,label])=>{const card=make("article","taj-actions-metric");card.append(make("strong","",String(value)),make("span","",label));metrics.append(card);});
-  root.append(metrics);
-  const tools=make("div","taj-actions-tools"),search=make("input","taj-actions-search");search.type="search";search.placeholder="جست‌وجوی کافه، محدوده یا عنوان اقدام…";
-  const areaFilter=make("select","taj-actions-area");areaFilter.append(new Option("همه محدوده‌ها","all"));
-  [...new Set(items.map(item=>item.area))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(area=>areaFilter.append(new Option(area,area)));
-  const typeFilter=make("select","taj-actions-type");typeFilter.append(new Option("همه موارد","all"));[...new Set(items.map(item=>item.kind))].forEach(kind=>typeFilter.append(new Option(kind,kind)));
-  tools.append(search,areaFilter,typeFilter);root.append(tools);
-  const list=make("div","taj-actions-groups"),dialog=make("section","taj-actions-dialog");dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
-  const closeDialog=()=>{dialog.hidden=true;dialog.replaceChildren();};
-  const showItem=item=>{
-    const panel=make("section","taj-actions-detail"),header=make("header","crm-customer-profile-head");
-    header.append(make("h4","","جزئیات اقدام"));
-    const close=make("button","crm-customer-profile-close","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");close.addEventListener("click",closeDialog);header.append(close);
-    panel.append(header,make("span","taj-actions-kind",item.kind),make("h5","",item.title),make("p","", "محدوده: "+item.area+" • مشتری: "+item.cafe),make("p","", "موعد: "+formatPersianDate(item.date,true)),make("p","",item.details));
-    if(item.cafeId){const customer=make("button","ghost","باز کردن پرونده مشتری");customer.type="button";customer.addEventListener("click",()=>{const crm=state.modules.find(moduleItem=>moduleItem.module_key==="taj.crm"&&moduleItem.is_enabled);if(crm)openModule(crm);});panel.append(customer);}
-    if(item.source?.id&&(item.kind==="مأموریت عملیاتی"||item.kind==="توقف انجام‌نشده")){const mission=make("button","primary","رفتن به تکمیل و ثبت گزارش مأموریت");mission.type="button";mission.addEventListener("click",()=>openMissionHub("missions",item.source.id));panel.append(mission);}
-    dialog.replaceChildren(panel);dialog.hidden=false;
-  };
-  const render=()=>{
-    list.replaceChildren();
-    const q=String(search.value||"").normalize("NFKC").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[\u200c\u064B-\u065F]/g,"").trim();
-    const filtered=items.filter(item=>(areaFilter.value==="all"||item.area===areaFilter.value)&&(typeFilter.value==="all"||item.kind===typeFilter.value)&&(!q||[item.area,item.cafe,item.title,item.details].join(" ").normalize("NFKC").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").includes(q)));
-    const groups=new Map();filtered.forEach(item=>{const key=item.area+"|"+item.cafe;if(!groups.has(key))groups.set(key,{area:item.area,cafe:item.cafe,items:[]});groups.get(key).items.push(item);});
-    if(!filtered.length){list.append(make("p","empty-state",items.length?"موردی با این فیلتر پیدا نشد.":"در حال حاضر مورد موعدگذشته و بازی در منابع قابل‌دسترسی وجود ندارد."));return;}
-    groups.forEach(group=>{
-      const block=make("section","taj-actions-group");block.append(make("h4","",group.area+" · "+group.cafe));
-      group.items.forEach(item=>{const button=make("button","taj-actions-row");button.type="button";button.append(make("b","",item.title),make("small","",item.kind+" • "+formatPersianDate(item.date,false)));button.addEventListener("click",()=>showItem(item));block.append(button);});
-      list.append(block);
-    });
-  };
-  [search,areaFilter,typeFilter].forEach(control=>control.addEventListener(control===search?"input":"change",render));
-  dialog.addEventListener("click",event=>{if(event.target===dialog)closeDialog();});
-  root.append(list,dialog);render();content.append(root);
-  return true;
-}
-
 function renderTajReportsWorkspace(content,module,workflow,results){
   const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(n)||0);
   const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
@@ -4649,7 +4587,6 @@ async function openModule(module) {
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,results);
-  else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,workflow,results);
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
