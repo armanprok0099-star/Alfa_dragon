@@ -404,6 +404,11 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
   await expect(crmWorkspace.locator(".crm-history-toggle")).toBeVisible();
+  await crmWorkspace.locator(".crm-new-report-launch").click();
+  await expect(crmWorkspace.locator(".crm-new-report-window")).toBeVisible();
+  await page.locator("#back-home").click();
+  await expect(crmWorkspace.locator(".crm-new-report-window")).toBeHidden();
+  await expect(crmWorkspace).toBeVisible();
   await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
