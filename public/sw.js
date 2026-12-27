@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v119-mission-push-links-20261227";
+const CACHE = "alfa-dragon-shell-v120-mission-notification-labels-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -9,7 +9,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261227-26",
   "./design-system.css?v=alfa-dragon-workspace-20261227-26",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-39",
+  "./app.js?v=alfa-dragon-workspace-20261227-40",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
