@@ -88,11 +88,13 @@ test("product profile photo and card background are independently editable", asy
   await mountEditor(page);
   await page.locator(".ad-visual-profile-control").click();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("profile.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".taj-products-card-photo")).toHaveAttribute("src", /^blob:/);
 
   await page.locator(".ad-visual-background-edit").click();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("card-bg.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".ad-visual-editor-modal")).toBeHidden();
   const profileAndBackground = await page.evaluate(() => new Promise(resolve => {
