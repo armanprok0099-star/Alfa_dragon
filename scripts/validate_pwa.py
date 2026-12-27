@@ -148,7 +148,7 @@ for asset in (
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
     "./app.js?v=alfa-dragon-workspace-20261227-73",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261227-29",
+    "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
