@@ -73,17 +73,19 @@
     node.style.setProperty("--ad-user-text-stroke-width", Math.max(0, Math.min(3, Number(settings.outlineWidth) || 0)) + "px");
     node.dataset.visualTypographyApplied = "true";
   };
-  const applySaved = async node => {
-    const key = node.dataset.visualKey;
+  const applySaved = async (node, keyOverride, kindOverride) => {
+    const key = keyOverride || node.dataset.visualKey;
+    const kind = kindOverride || (node.matches(".taj-products-card") ? "profile" : "background");
     if (!key) return;
     const asset = await dbGet("image:" + key);
     if (asset?.blob) {
       const url = urlFor("image:" + key, asset.blob);
-      node.style.setProperty("--ad-user-image", 'url("' + url + '")');
-      node.classList.add("ad-has-user-image");
-      if (node.matches(".taj-products-card")) {
+      if (kind === "profile" && node.matches(".taj-products-card")) {
         const image = node.querySelector(".taj-products-card-photo");
         if (image) { image.src = url; image.classList.remove("is-fallback-photo"); }
+      } else {
+        node.style.setProperty("--ad-user-image", 'url("' + url + '")');
+        node.classList.add("ad-has-user-image");
       }
     }
     const text = await getTextStyle(key);
@@ -196,7 +198,8 @@
     ensureModal();
     modal.hidden = false;
     const existing = await dbGet("image:" + key);
-    sourceImage = null; currentBlob = existing?.blob || null;
+    sourceImage = existing?.blob ? await createImageBitmap(existing.blob) : null;
+    currentBlob = existing?.blob || null;
     const preview = modal.querySelector(".ad-visual-editor-preview img");
     if (existing?.blob) preview.src = urlFor("editor-preview", existing.blob);
     else preview.removeAttribute("src");
@@ -218,7 +221,7 @@
         const blob = sourceImage ? await makeCroppedBlob() : currentBlob;
         if (!blob) throw new Error("تصویر خروجی ساخته نشد.");
         await dbPut({ key: "image:" + activeKey, blob, type: blob.type || "image/webp", blur: Number(control("blur").value), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
-        if (activeTarget) await applySaved(activeTarget);
+        if (activeTarget) await applySaved(activeTarget, activeKey, activeKind);
       }
       const typography = { font: control("font").value, size: Number(control("size").value), color: control("color").value, outline: control("outline").value, outlineWidth: Number(control("outlineWidth").value) };
       await dbPut({ key: "text:" + activeKey, ...typography, updatedAt: new Date().toISOString() });
@@ -233,10 +236,13 @@
   const resetImage = async () => {
     await dbDelete("image:" + activeKey);
     if (activeTarget) {
-      activeTarget.style.removeProperty("--ad-user-image");
-      activeTarget.classList.remove("ad-has-user-image");
-      const image = activeTarget.querySelector?.(".taj-products-card-photo");
-      if (image) image.src = "./assets/products.svg";
+      if (activeKind === "profile") {
+        const image = activeTarget.querySelector?.(".taj-products-card-photo");
+        if (image) { image.src = "./assets/products.svg"; image.classList.add("is-fallback-photo"); }
+      } else {
+        activeTarget.style.removeProperty("--ad-user-image");
+        activeTarget.classList.remove("ad-has-user-image");
+      }
     }
     announce("تصویر سفارشی این بخش حذف شد.");
   };
@@ -261,7 +267,7 @@
     control.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key, target, kind); });
     target.append(control);
     target.classList.add("ad-visual-editable");
-    applySaved(target);
+    applySaved(target, key, kind);
   };
   const enhanceCard = card => {
     if (!card || card.dataset.visualEditorReady === "true") return;
@@ -289,7 +295,8 @@
     } else {
       addControl(card, "background", "افزودن یا ویرایش تصویر پس‌زمینه", "＋");
     }
-    applySaved(card);
+    applySaved(card, key, "profile");
+    applySaved(card, key + ":card", "background");
   };
   const addGlobalTypography = () => {
     const topActions = document.querySelector(".top-actions");
@@ -333,7 +340,7 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape" && modal && !modal.hidden) closeModal(); });
     document.addEventListener("click", event => {
       const target = event.target.closest(".taj-products-card");
-      if (target && !event.target.closest("button")) applySaved(target);
+      if (target && !event.target.closest("button")) applySaved(target, target.dataset.visualKey, "profile");
     });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
