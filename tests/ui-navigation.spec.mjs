@@ -47,7 +47,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
                 if (action === "crm_commit") {
                   qaCrmCommits.push(options.body);
-                  return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.create_profile ? "test-new-cafe" : null, visit_report_id: "test-new-report", followup_id: null } }, error: null };
+                  return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.create_profile ? "test-new-cafe" : null, visit_report_id: "test-new-report", followup_id: options.body?.followup ? "test-followup" : null } }, error: null };
                 }
                 if (action === "write") {
                   qaWrites.push(options.body);
@@ -57,6 +57,8 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                    : table === "customer_followups"
+                      ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
                       : table === "products" && seedProductRows.length
@@ -1107,6 +1109,32 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await workspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
   await workspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
   await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+});
+
+test("TAJ CRM standalone follow-up is attached to the report without a cafe", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
+  const row = workspace.locator(".crm-row-body:not(.hidden)").first();
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
+  await row.locator('[name="report_0"]').fill("گزارش مستقل با پیگیری آینده");
+  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="followup_0"]').fill("۱۴۰۵/۱۰/۰۷ ۱۰:۰۰");
+  await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
+  await workspace.locator(".crm-form button[type=submit]").click();
+  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await workspace.locator(".crm-review button.primary").click();
+  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
+  const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
+  expect(commit.cafe_id).toBeNull();
+  expect(commit.followup).toBeTruthy();
+  expect(commit.followup.due_at).toContain("2026-12-28");
+  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
 test("TAJ CRM creates a customer profile only after explicit selection", async ({ page }) => {
