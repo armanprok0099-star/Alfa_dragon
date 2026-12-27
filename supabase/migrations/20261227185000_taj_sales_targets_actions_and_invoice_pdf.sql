@@ -152,13 +152,26 @@ revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date)
 grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
 
 -- The invoice PDF request creates a document only for a final invoice visible to the authenticated member.
+-- TAJ staff can manage visit reports, but customer invoices and their PDF exports remain owner/admin-only.
+drop policy if exists invoices_manager_select_scope on public.invoices;
+create policy invoices_manager_select_scope on public.invoices
+  as restrictive for select to authenticated
+  using (private.can_manage_org(organization_id));
+drop policy if exists invoice_items_manager_select_scope on public.invoice_items;
+create policy invoice_items_manager_select_scope on public.invoice_items
+  as restrictive for select to authenticated
+  using (exists (
+    select 1 from public.invoices i
+    where i.id=invoice_items.invoice_id and private.can_manage_org(i.organization_id)
+  ));
+
 drop policy if exists generated_documents_invoice_pdf_insert on public.generated_documents;
 create policy generated_documents_invoice_pdf_insert on public.generated_documents
   for insert to authenticated
   with check (
     record_type='invoice'
     and created_by=(select auth.uid())
-    and private.is_org_member(organization_id)
+    and private.can_manage_org(organization_id)
     and exists (
       select 1 from public.invoices i
       where i.id=generated_documents.record_id
@@ -188,8 +201,8 @@ begin
   from public.invoices
   where id=p_invoice_id and status='final';
   if not found then raise exception 'FINAL_INVOICE_NOT_FOUND' using errcode='P0002'; end if;
-  if not private.is_org_member(v_invoice.organization_id) then
-    raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
+  if not private.can_manage_org(v_invoice.organization_id) then
+    raise exception 'INVOICE_PDF_MANAGER_PERMISSION_REQUIRED' using errcode='42501';
   end if;
   if v_invoice.cafe_id is null or not exists(
     select 1 from public.cafes c where c.id=v_invoice.cafe_id and c.organization_id=v_invoice.organization_id
