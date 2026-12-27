@@ -134,8 +134,8 @@ BEGIN
   IF void_result->>'voided'<>'true' OR void_result->>'status'<>'void' THEN
     RAISE EXCEPTION 'Controlled invoice void failed: %',void_result;
   END IF;
-  SELECT status,void_reason INTO invoice_status,void_reason
-    FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
+  SELECT i.status,i.void_reason INTO invoice_status,void_reason
+    FROM public.invoices i WHERE i.id='00000000-0000-0000-0000-000000000701';
   IF invoice_status<>'void' OR void_reason<>'اصلاح با فاکتور جایگزین' THEN
     RAISE EXCEPTION 'Invoice void audit fields were not saved';
   END IF;
