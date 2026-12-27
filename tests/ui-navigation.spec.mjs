@@ -1006,7 +1006,8 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   const disableForm=page.locator(".taj-products-active-view .operational-editor form");
   await expect(disableForm).toBeVisible();
   const activeCheckbox=disableForm.locator('input[name="is_active"]');
-  await expect(activeCheckbox).not.toBeChecked();
+  await expect(activeCheckbox).toBeChecked();
+  await activeCheckbox.uncheck();
   const visibleFields=await disableForm.locator(".form-field:visible").count();
   expect(visibleFields).toBe(1);
   const disableConfirm=disableForm.locator('button[type="button"]');
@@ -1496,7 +1497,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
   const firstInvoice=profile.locator(".crm-customer-invoice-row").filter({hasText:"14051"}).first();
   await firstInvoice.locator("button").click();
-  const detail=profile.locator(".crm-customer-invoice-detail").first();
+  const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("قهوه ۵۰/۵۰");
   await expect(detail).toContainText("مدیر: آقای مدیر تست");
@@ -1585,5 +1586,6 @@ test("module navigation ignores edge taps and scroll-like touch movement", async
   await dispatchTouch("pointerdown",center);
   await dispatchTouch("pointerup",center);
   await dispatchTouch("click",center);
-  await expect(page.locator("#module-panel")).toBeVisible();
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+  await expect(page.locator("#module-panel")).toBeHidden();
 });
