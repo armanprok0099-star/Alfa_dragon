@@ -497,3 +497,59 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel .crm-customer-invoice-line>span{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:right}
   #module-panel .crm-customer-invoice-detail p{overflow-wrap:anywhere;line-height:1.8}
 }
+
+/* 2026-12-28 TAJ workspace, customer profile and circular target corrections */
+#module-panel .crm-new-report-panel{display:grid;gap:10px;padding:14px;border:1px solid #c5dce3;border-radius:16px;background:linear-gradient(145deg,#fff,#f0f8fa)}
+#module-panel .crm-new-report-launch{width:100%;min-height:48px;font-weight:850}
+#module-panel .crm-new-report-window{position:fixed;inset:10px;z-index:10030;overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid #a9c5ce;border-radius:18px;background:linear-gradient(145deg,#fff,#eff7f9);color:#183542;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+#module-panel .crm-new-report-window[hidden]{display:none!important}
+#module-panel .crm-new-report-window-head{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;background:rgba(255,255,255,.96);border-bottom:1px solid #d5e5e9}
+#module-panel .crm-new-report-window-head h3{margin:0;font-size:16px}
+#module-panel .crm-new-report-window-close{width:38px;height:38px;border:1px solid #183542;border-radius:10px;background:#fff;color:#183542;font-size:22px}
+#module-panel .crm-sales-gauge{position:relative;width:min(280px,78vw)!important;aspect-ratio:1!important;height:auto!important;margin:10px auto}
+#module-panel .crm-sales-gauge svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#module-panel .crm-sales-gauge-center{position:absolute;inset:0;display:block;pointer-events:none}
+#module-panel .crm-sales-gauge-center strong{position:absolute;top:27%;left:0;right:0;text-align:center;font-size:clamp(23px,6vw,32px);font-weight:900;color:#183542}
+#module-panel .crm-sales-gauge-center span{position:absolute;left:8%;right:8%;bottom:25%;text-align:center;font-size:12px;font-weight:800;color:#526b77}
+#module-panel .crm-customer-card{display:grid!important;grid-template-columns:clamp(76px,24%,112px) minmax(0,1fr)!important;grid-template-rows:auto auto;align-items:stretch;gap:12px!important;padding:12px!important;min-width:0;min-height:0;border:1px solid rgba(91,157,177,.34)!important;border-radius:18px!important;background:linear-gradient(160deg,#fff,#eaf4f7)!important;color:#183542!important;box-shadow:0 10px 26px rgba(37,76,91,.1)!important;cursor:pointer}
+#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;min-height:76px;max-height:112px;overflow:hidden;border-radius:13px;border:1px solid rgba(91,157,177,.26);background:radial-gradient(circle at 50% 35%,#fff 0%,#e6f4f6 70%,#dcebef 100%)}
+#module-panel .crm-customer-avatar img{width:100%;height:100%;object-fit:cover}
+#module-panel .crm-customer-card-main{min-width:0;display:flex;flex-direction:column;gap:7px}
+#module-panel .crm-customer-card-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#module-panel .crm-customer-card-title strong{font-size:15px;font-weight:900;overflow-wrap:anywhere}
+#module-panel .crm-customer-card-meta{display:grid;grid-template-columns:1fr;gap:5px;text-align:right}
+#module-panel .crm-customer-card-meta span{font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+#module-panel .crm-customer-card-footer{grid-column:1/-1;display:flex;justify-content:flex-start;padding-top:7px;border-top:1px solid #d5e5e9}
+#module-panel .crm-customer-edit{width:34px;height:34px;min-width:34px;padding:0;border:1px solid #183542;border-radius:9px;background:#fff;color:#183542;font-size:18px;font-weight:900}
+#module-panel .crm-customer-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#module-panel .crm-customer-profile-actions button{min-height:42px;padding:8px 10px;border-radius:10px;font-weight:800}
+#module-panel .crm-customer-profile-content{min-width:0}
+#module-panel .crm-customer-profile-content [hidden]{display:none!important}
+#module-panel .crm-customer-edit-source{display:grid;gap:8px}
+#module-panel .crm-customer-edit-source .operational-editor{margin:0}
+#module-panel .crm-customer-edit-source .operational-editor .operational-form{display:grid;gap:9px}
+#module-panel .crm-customer-profile-panel .crm-customer-profile-block p:empty{display:none}
+.dashboard-sales-target-card{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);align-items:center;gap:14px}
+.dashboard-sales-target-ring{--target-progress:0%;position:relative;display:grid;place-items:center;width:min(190px,42vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(#d84a4a 0 30%,#e7b934 30% 70%,#2f9c68 70% 90%,#d5a12b 90% 100%);box-shadow:0 8px 22px rgba(37,76,91,.14)}
+.dashboard-sales-target-ring::before{content:"";position:absolute;inset:13px;border-radius:50%;background:linear-gradient(145deg,#fff,#edf6f8);border:1px solid #d3e4e9}
+.dashboard-sales-target-ring strong,.dashboard-sales-target-ring small{position:relative;z-index:1;display:block;text-align:center;color:#183542}
+.dashboard-sales-target-ring strong{align-self:end;margin-top:30px;font-size:25px;font-weight:900}
+.dashboard-sales-target-ring small{align-self:start;margin-top:8px;font-size:11px;font-weight:800}
+.dashboard-sales-target-values{display:grid;gap:8px;min-width:0}
+.ad-card-visual-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px;padding:9px;border:1px solid #c7dce2;border-radius:13px;background:linear-gradient(120deg,#f7fcfd,#eaf4f7)}
+.ad-card-visual-action{min-height:36px;padding:7px 10px;border:1px solid #a9c5ce;border-radius:9px;background:#fff;color:#183542;font-size:11px;font-weight:800}
+.ad-visual-editor-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;max-height:180px;overflow:auto;padding:10px;border:1px solid #d3e4e9;border-radius:12px;background:#f7fbfc}
+.ad-visual-editor-targets[hidden]{display:none!important}
+.ad-visual-target-choice{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid #e0eaed;border-radius:8px;background:#fff;color:#183542;font-size:11px}
+.ad-visual-editor-text-sample{display:grid;place-items:center;min-height:70px;padding:14px;border:1px dashed #9ab9c4;border-radius:12px;background:linear-gradient(145deg,#fff,#edf6f8);font-family:var(--ad-user-font,Tahoma,sans-serif);font-size:var(--ad-user-font-size,15px);font-weight:850;color:var(--ad-user-text-color,#202a31);-webkit-text-stroke:var(--ad-user-text-stroke-width,0px) var(--ad-user-text-stroke,transparent);text-align:center}
+@media(max-width:520px){.dashboard-sales-target-card{grid-template-columns:1fr;justify-items:center}.dashboard-sales-target-values{text-align:center}.ad-card-visual-action{flex:1 1 100%}#module-panel .crm-new-report-window{inset:5px;padding:10px}}
+
+#module-panel .taj-products-detail-title{display:grid;grid-template-columns:clamp(100px,28%,150px) minmax(0,1fr);align-items:center;gap:14px}
+#module-panel .taj-products-detail-photo{display:block;width:100%;aspect-ratio:1;min-width:0;max-height:150px;object-fit:cover;border:1px solid #c7dce2;border-radius:14px;background:#edf6f8}
+#module-panel .taj-products-detail-photo.is-fallback-photo{object-fit:contain;padding:12px}
+#module-panel .crm-customer-edit-form{display:grid;gap:10px}
+#module-panel .crm-customer-edit-form .form-field{display:grid;gap:6px}
+#module-panel .crm-customer-edit-form :where(input,textarea){width:100%;min-width:0}
+#module-panel .crm-customer-edit-form .operational-preview{max-height:220px;overflow:auto;white-space:pre-wrap;direction:rtl}
+.ad-visual-editor-panel{max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.ad-visual-editor-text-sample{direction:rtl}
