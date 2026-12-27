@@ -156,7 +156,7 @@
         open.addEventListener("click",()=>{selected=p;renderDossier();renderSpecs();renderHistory();show(1);});
         const actions=add(article,"div","taj-products-card-actions");
         const pencil=add(actions,"button","ghost taj-products-icon-button","✎");pencil.type="button";pencil.title="ویرایش مشخصات همین محصول";pencil.setAttribute("aria-label","ویرایش "+(p.name||"محصول"));pencil.addEventListener("click",()=>openEditor(p,false));
-        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","⏻");disable.type="button";disable.title="غیرفعال‌کردن محصول";disable.setAttribute("aria-label","غیرفعال کردن "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
+        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","◐");disable.type="button";disable.title="ویرایش وضعیت محصول";disable.setAttribute("aria-label","ویرایش وضعیت "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
       });
     };
     [search,group,kind].forEach(el=>el.addEventListener(el===search?"input":"change",renderCatalog));
@@ -253,10 +253,8 @@
       const statusField=form?.querySelector('input[name="is_active"]')?.closest(".form-field");
       if(deactivate){
         form?.querySelectorAll(".form-field").forEach(field=>{field.style.display=field===statusField?"grid":"none";});
-        const status=form?.querySelector('input[name="is_active"]');
-        if(status)status.checked=false;
-        const heading=editor.querySelector("h3");if(heading)heading.textContent="تأیید غیرفعال‌سازی محصول";
-        const note=editor.querySelector(".message");if(note)note.textContent="فقط وضعیت فعال‌بودن تغییر می‌کند. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
+        const heading=editor.querySelector("h3");if(heading)heading.textContent="ویرایش وضعیت محصول";
+        const note=editor.querySelector(".message");if(note)note.textContent="وضعیت فعلی را فعال یا غیرفعال کن. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
       }else if(statusField){statusField.style.display="none";}
       show(5);
     };
