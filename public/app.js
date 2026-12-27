@@ -4300,6 +4300,9 @@ async function openModule(module) {
   }
   document.querySelector(".command-dock")?.classList.add("hidden");
   const grid=$("root-grid"), panel=$("module-panel");
+  const previousModuleKey=panel.dataset.moduleKey;
+  const content=$("module-content");
+  if(previousModuleKey&&previousModuleKey!==module.module_key)await saveWorkspaceFormSnapshot(previousModuleKey,content);
   grid.replaceChildren();
   grid.className="root-grid dashboard-inplace-workspace";
   grid.classList.remove("hidden");
@@ -4307,9 +4310,6 @@ async function openModule(module) {
   grid.append(panel);
   panel.dataset.moduleKey = module.module_key;
   panel.classList.remove("hidden");
-  const content = $("module-content");
-  const previousModuleKey=panel.dataset.moduleKey;
-  if(previousModuleKey&&previousModuleKey!==module.module_key)await saveWorkspaceFormSnapshot(previousModuleKey,content);
   delete content.dataset.tajProductsHub;
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
