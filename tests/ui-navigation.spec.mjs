@@ -895,6 +895,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(layout.columns).toBe(2);
   expect(layout.overlaps).toBe(0);
   expect(layout.cards.every(card=>card.width>0&&card.left>=layout.gridLeft-1&&card.right<=layout.gridRight+1)).toBe(true);
+  await wideCatalog.evaluate(el=>[...el.querySelectorAll(".taj-products-card")].slice(1).forEach(card=>card.remove()));
   await page.locator(".taj-products-back").click();
 
   await actions.nth(3).click();
