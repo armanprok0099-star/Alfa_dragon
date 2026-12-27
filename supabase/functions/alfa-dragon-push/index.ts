@@ -27,5 +27,8 @@ Deno.serve(async(req:Request)=>{
    if(delivered)sent++;else keptInApp++;processed++;
   }
   return new Response(JSON.stringify({ok:true,processed,sent,in_app:keptInApp,failed}),{headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
- }catch(error){return new Response(JSON.stringify({ok:false,error:String(error?.message||error)}),{status:500,headers:{...corsHeaders,"Content-Type":"application/json"}});}
+ }catch(error){
+  const message=error instanceof Error?error.message:String(error);
+  return new Response(JSON.stringify({ok:false,error:message}),{status:500,headers:{...corsHeaders,"Content-Type":"application/json"}});
+ }
 });
