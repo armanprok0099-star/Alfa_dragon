@@ -35,7 +35,7 @@ async function mountEditor(page) {
   await page.addStyleTag({ url: "http://127.0.0.1:4173/visual-customization.css" });
   await page.addScriptTag({ url: "http://127.0.0.1:4173/visual-customization.js" });
   await expect(page.locator(".ad-global-typography")).toBeVisible();
-  await expect(page.locator(".ad-visual-quick-control")).toBeVisible();
+  await expect(page.locator(".dashboard-module-card .ad-visual-quick-control")).toBeVisible();
   await expect(page.locator(".ad-visual-profile-control")).toBeVisible();
   await expect(page.locator(".module-card .ad-visual-quick-control")).toBeVisible();
   await expect(page.locator(".ad-product-draft-image")).toBeVisible();
