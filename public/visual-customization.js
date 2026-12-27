@@ -265,11 +265,21 @@
         : "submodule:" + (parent || "workspace") + ":" + (explicit || slug(title));
     return node.dataset.visualKey;
   };
+  const makeQuickControl = (host, className, label, glyph, onActivate) => {
+    const nestedInButton = host.matches("button") || Boolean(host.closest("button"));
+    const control = $(nestedInButton ? "span" : "button", className, glyph || "＋");
+    if (nestedInButton) { control.setAttribute("role", "button"); control.tabIndex = 0; }
+    else control.type = "button";
+    control.title = label; control.setAttribute("aria-label", label);
+    control.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); onActivate(); });
+    if (nestedInButton) control.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onActivate(); }
+    });
+    return control;
+  };
   const addControl = (target, kind, label, glyph) => {
     const key = stableKey(target);
-    const control = $("button", "ad-visual-quick-control", glyph || "＋");
-    control.type = "button"; control.title = label; control.setAttribute("aria-label", label);
-    control.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key, target, kind); });
+    const control = makeQuickControl(target, "ad-visual-quick-control", label, glyph, () => openEditor(key, target, kind));
     target.append(control);
     target.classList.add("ad-visual-editable");
     applySaved(target, key, kind);
@@ -293,9 +303,7 @@
     if (kind === "product") {
       const imageFrame = card.querySelector(".taj-products-card-image");
       if (imageFrame) {
-        const profile = $("button", "ad-visual-profile-control", "＋");
-        profile.type = "button"; profile.title = "افزودن یا ویرایش تصویر پروفایل محصول"; profile.setAttribute("aria-label", profile.title);
-        profile.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key, card, "profile"); });
+        const profile = makeQuickControl(imageFrame, "ad-visual-profile-control", "افزودن یا ویرایش تصویر پروفایل محصول", "＋", () => openEditor(key, card, "profile"));
         imageFrame.append(profile);
       }
       const actions = card.querySelector(".taj-products-card-actions");
