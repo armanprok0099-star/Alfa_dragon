@@ -3768,14 +3768,14 @@ function organizeModuleWorkspace(content,module,workflow) {
     content.dataset.workspacePolicy=workflow.write_policy||"read_only";
     return;
   }
-  if(module.module_key==="taj.sales"){
-    content.dataset.workspaceModule=module.module_key;
-    content.dataset.workspacePolicy=workflow.write_policy||"read_only";
-    return;
-  }
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
-  const nodes=children.filter(node=>node!==back);
+  const salesWorkspace=children.find(node=>node.matches?.(".taj-sales-workspace"));
+  const nodes=children.filter(node=>node!==back&&node!==salesWorkspace);
+  if(salesWorkspace){
+    if(back&&back.parentNode===content)content.insertBefore(salesWorkspace,back.nextSibling);
+    else content.insertBefore(salesWorkspace,content.firstChild);
+  }
   if(!nodes.length)return;
   const priority=node=>node.matches?.(".crm-workspace")?0:node.matches?.(".taj-sales-workspace")?0.5:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
   nodes.sort((a,b)=>priority(a)-priority(b));
