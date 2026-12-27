@@ -961,8 +961,8 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(cardLayout.specsAlign).toBe("right");
   expect(cardLayout.specsDirection).toBe("rtl");
   expect(cardLayout.priceAlign).toBe("center");
-  const pencil=productCard.locator('button[aria-label*="ویرایش"]');
-  const disable=productCard.locator('button[aria-label*="غیرفعال"]');
+  const pencil=productCard.locator(".taj-products-icon-button:not(.ad-visual-image-edit):not(.ad-visual-background-edit):not(.taj-products-disable)");
+  const disable=productCard.locator(".taj-products-disable");
   await expect(pencil).toBeVisible();
   await expect(disable).toBeVisible();
   await pencil.click();
@@ -1478,7 +1478,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
   await expect(profile).toContainText("آخرین تعامل:");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
-  const firstInvoice=profile.locator(".crm-customer-invoice-row").nth(1);
+  const firstInvoice=profile.locator(".crm-customer-invoice-row").first();
   await firstInvoice.locator("button").click();
   const detail=profile.locator(".crm-customer-invoice-detail").first();
   await expect(detail).toBeVisible();
