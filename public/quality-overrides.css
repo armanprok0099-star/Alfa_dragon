@@ -569,3 +569,66 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-history-panel.is-open{z-index:2147483000}
 #module-panel .crm-new-report-window{z-index:2147483001}
 #module-panel .crm-customer-profile-dialog{z-index:2147483002}
+
+/* Customer directory cards intentionally mirror the TAJ product-card geometry. */
+#module-panel .crm-customer-card{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(145px,1fr) auto auto!important;
+  align-items:stretch;
+  gap:9px!important;
+  min-height:430px!important;
+  aspect-ratio:3/5;
+  padding:12px!important;
+}
+#module-panel .crm-customer-avatar{
+  grid-row:1;
+  width:100%!important;
+  min-height:145px!important;
+  max-height:210px!important;
+  aspect-ratio:1/1;
+  border-radius:13px!important;
+}
+#module-panel .crm-customer-card-main{
+  grid-row:2;
+  display:grid!important;
+  grid-template-rows:auto 1fr;
+  gap:8px!important;
+  width:100%;
+  min-width:0;
+}
+#module-panel .crm-customer-card-title{
+  justify-content:center!important;
+  text-align:center;
+}
+#module-panel .crm-customer-card-title strong{
+  width:100%;
+  text-align:center;
+  font-size:15px!important;
+}
+#module-panel .crm-customer-card-meta{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  gap:5px!important;
+  width:100%;
+  text-align:right;
+  direction:rtl;
+}
+#module-panel .crm-customer-card-meta span{
+  padding:4px 2px;
+  border-bottom:1px solid rgba(91,157,177,.16);
+  font-size:11px!important;
+  line-height:1.55;
+}
+#module-panel .crm-customer-card-footer{
+  grid-row:3;
+  grid-column:1;
+  justify-content:center!important;
+  padding-top:8px!important;
+}
+@media(max-width:520px){
+  #module-panel .crm-customer-card{min-height:400px!important;aspect-ratio:3/5;padding:9px!important;gap:7px!important}
+  #module-panel .crm-customer-avatar{min-height:120px!important;max-height:155px!important}
+  #module-panel .crm-customer-card-title strong{font-size:13px!important}
+  #module-panel .crm-customer-card-meta span{font-size:10px!important}
+}
