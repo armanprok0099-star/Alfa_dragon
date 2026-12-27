@@ -72,3 +72,5 @@ body :where(p,li,label,small,summary,th,td,h1,h2,h3,h4,h5,h6,button,a,input,sele
 }
 .taj-products-card{position:relative}
 .taj-products-card.ad-visual-editable:before{z-index:0}
+
+.dashboard-module-card.ad-has-user-image .orbit-art-img{opacity:0!important}
