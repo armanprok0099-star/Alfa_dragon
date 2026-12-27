@@ -456,6 +456,27 @@ Deno.serve(async (req: Request) => {
     return json(req, 200, { saved: true, data });
   }
 
+  if (action === "sales_commit_invoice") {
+    if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
+    if (moduleKey !== "taj.sales" || workflow.write_policy !== "confirm") return json(req, 403, { error: "SALES_COMMIT_NOT_ALLOWED" });
+    if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
+    const args = {
+      p_organization_id: body.organization_id,
+      p_operation_id: body.operation_id,
+      p_cafe_id: body.cafe_id,
+      p_issue_date: body.issue_date,
+      p_delivery_date: body.delivery_date,
+      p_discount: body.discount ?? 0,
+      p_tax: body.tax ?? 0,
+      p_notes: typeof body.notes === "string" ? body.notes : null,
+      p_items: Array.isArray(body.items) ? body.items : null,
+      p_confirm: true
+    };
+    const { data, error } = await userDb.rpc("alfa_dragon_commit_invoice", args);
+    if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "SALES_INVOICE_COMMIT_FAILED", code: error.code, message: error.message });
+    return json(req, 200, { saved: true, data });
+  }
+
   const relation = body.table;
   if (typeof relation !== "string" || !keyPattern.test(relation) || !Array.isArray(workflow.source_tables) || !workflow.source_tables.includes(relation)) return json(req, 403, { error: "RELATION_NOT_ALLOWED_FOR_MODULE" });
   const filters = body.filters && typeof body.filters === "object" && !Array.isArray(body.filters) ? body.filters as Record<string, unknown> : {};
