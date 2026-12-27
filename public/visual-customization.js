@@ -236,6 +236,10 @@
   };
   const resetImage = async () => {
     await dbDelete("image:" + activeKey);
+    currentBlob = null;
+    sourceImage?.close?.();
+    sourceImage = null;
+    modal?.querySelector(".ad-visual-editor-preview img")?.removeAttribute("src");
     if (activeTarget) {
       if (activeKind === "profile") {
         const image = activeTarget.querySelector?.(".taj-products-card-photo");
