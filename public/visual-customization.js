@@ -274,6 +274,17 @@
     card.dataset.visualEditorReady = "true";
     const kind = card.matches(".taj-products-card") ? "product" : "background";
     const key = stableKey(card);
+    card.classList.add("ad-visual-editable");
+    if (kind === "product") {
+      dbGet("image:product-draft").then(draft => {
+        if (!draft || (!draft.sku && !draft.productName)) return;
+        const sameSku = draft.sku && String(draft.sku) === String(card.dataset.productSku || "");
+        const sameName = draft.productName && slug(draft.productName) === slug(card.dataset.productName || "");
+        if (sameSku || sameName) {
+          dbPut({ ...draft, key: "image:" + key }).then(() => dbDelete("image:product-draft")).then(() => applySaved(card, key, "profile"));
+        }
+      }).catch(() => {});
+    }
     if (kind === "product") {
       const imageFrame = card.querySelector(".taj-products-card-image");
       if (imageFrame) {
