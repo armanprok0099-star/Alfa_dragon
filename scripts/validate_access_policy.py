@@ -190,6 +190,7 @@ for required in (
     "request_taj_invoice_pdf",
     "FINAL_INVOICE_NOT_FOUND",
     "generated_documents_invoice_pdf_insert",
+    "generated_documents_invoice_manager_select_scope",
     "invoices_manager_select_scope",
     "invoice_items_manager_select_scope",
     "private.can_manage_org(organization_id)",
