@@ -781,6 +781,10 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
 
   await actions.nth(7).click();
   await expect(page.locator('.taj-products-panel:not(.hidden) .operational-workspace[data-entry-table="product_price_versions"]')).toBeVisible();
+  const priceUnit=page.locator('.taj-products-panel:not(.hidden) [data-entry-table="product_price_versions"] [name="unit"]');
+  await expect(priceUnit).toHaveValue("kg");
+  await expect(priceUnit.locator("option")).toHaveCount(2);
+  expect(await priceUnit.locator("option").evaluateAll(options=>options.map(option=>option.value))).toEqual(["","kg"]);
   await page.locator(".taj-products-back").click();
 
   await actions.nth(8).click();
