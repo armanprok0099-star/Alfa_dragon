@@ -152,6 +152,58 @@ $function$;
 revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date) from public,anon;
 grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
 
+
+-- Controlled invoice voiding; invoices and their line snapshots are retained permanently.
+alter table public.invoices
+  add column if not exists voided_at timestamptz,
+  add column if not exists voided_by uuid references auth.users(id) on delete set null,
+  add column if not exists void_reason text;
+
+create or replace function public.alfa_dragon_void_invoice(
+  p_invoice_id uuid,p_reason text,p_confirm boolean default false
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path='pg_catalog','public','auth','private','pg_temp'
+as $function$
+declare
+  v_invoice public.invoices%rowtype;
+  v_reason text:=btrim(coalesce(p_reason,''));
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
+  if p_confirm is distinct from true then raise exception 'FINAL_CONFIRMATION_REQUIRED' using errcode='22023'; end if;
+  if p_invoice_id is null then raise exception 'INVOICE_ID_REQUIRED' using errcode='22023'; end if;
+  if length(v_reason)<5 or length(v_reason)>1000 then
+    raise exception 'INVOICE_VOID_REASON_REQUIRED' using errcode='22023';
+  end if;
+
+  select * into v_invoice from public.invoices where id=p_invoice_id for update;
+  if not found then raise exception 'INVOICE_NOT_FOUND' using errcode='P0002'; end if;
+  if not private.can_manage_org(v_invoice.organization_id) then
+    raise exception 'INVOICE_VOID_MANAGER_PERMISSION_REQUIRED' using errcode='42501';
+  end if;
+  if v_invoice.status<>'final' then
+    raise exception 'ONLY_FINAL_INVOICES_CAN_BE_VOIDED' using errcode='22023';
+  end if;
+
+  perform set_config('app.taj_sales_write','on',true);
+  update public.invoices
+     set status='void',voided_at=now(),voided_by=auth.uid(),void_reason=v_reason,
+         updated_at=now(),updated_by=auth.uid()
+   where id=v_invoice.id and organization_id=v_invoice.organization_id
+     and status='final';
+  if not found then raise exception 'INVOICE_VOID_CONFLICT' using errcode='40001'; end if;
+
+  return jsonb_build_object(
+    'voided',true,'invoice_id',v_invoice.id,'status','void',
+    'voided_at',now(),'void_reason',v_reason
+  );
+end;
+$function$;
+revoke all on function public.alfa_dragon_void_invoice(uuid,text,boolean) from public,anon;
+grant execute on function public.alfa_dragon_void_invoice(uuid,text,boolean) to authenticated;
+
 -- The invoice PDF request creates a document only for a final invoice visible to the authenticated member.
 -- TAJ staff can manage visit reports, but customer invoices and their PDF exports remain owner/admin-only.
 drop policy if exists invoices_manager_select_scope on public.invoices;
