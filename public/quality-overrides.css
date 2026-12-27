@@ -552,3 +552,8 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .ad-visual-editor-typography[hidden],.ad-visual-editor-file[hidden],.ad-visual-editor-preview[hidden],.ad-visual-editor-controls[hidden]{display:none!important}
 #module-panel .crm-customer-card:focus-visible,#module-panel .crm-customer-edit:focus-visible{outline:3px solid #32a6c4;outline-offset:3px}
 @media(max-width:520px){#module-panel .crm-history-panel.is-open{inset:5px;padding:10px}}
+
+/* Keep dedicated CRM workspaces above the sticky app header. */
+#module-panel .crm-history-panel.is-open{z-index:10080}
+#module-panel .crm-new-report-window{z-index:10090}
+#module-panel .crm-customer-profile-dialog{z-index:10100}

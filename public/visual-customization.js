@@ -487,6 +487,8 @@
       }
     } else if (kind === "customer") {
       card.querySelectorAll(".ad-visual-customer-profile-control").forEach(control=>control.remove());
+    } else {
+      addControl(card, "background", "افزودن یا ویرایش تصویر پس‌زمینه", "＋");
     }
     applySaved(card, key, "profile");
     if (kind === "product") applySaved(card, key + ":card", "background");

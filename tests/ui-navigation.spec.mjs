@@ -721,7 +721,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
-  await waitForCrmClock(crmWorkspace);
+  await waitForCrmClock(crmWorkspace,true);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
@@ -1338,7 +1338,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace);
+  await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
