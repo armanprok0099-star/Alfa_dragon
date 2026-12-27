@@ -94,6 +94,7 @@
 
   let modal, activeKey = "", activeTarget = null, activeKind = "background", sourceImage = null;
   let currentBlob = null;
+  let editorOpenToken = 0;
   const ensureModal = () => {
     if (modal) return modal;
     modal = $("section", "ad-visual-editor-modal");
@@ -156,18 +157,33 @@
       if (!chosen) return;
       if (!chosen.type.startsWith("image/")) { alert("فقط فایل تصویری انتخاب کن."); file.value = ""; return; }
       if (chosen.size > 12 * 1024 * 1024) { alert("حجم تصویر باید کمتر از ۱۲ مگابایت باشد."); file.value = ""; return; }
+      const openToken = editorOpenToken;
+      setEditorBusy(true);
       try {
-        sourceImage = await createImageBitmap(chosen);
+        const bitmap = await createImageBitmap(chosen);
+        if (openToken !== editorOpenToken || modal.hidden) { bitmap.close?.(); return; }
+        sourceImage?.close?.();
+        sourceImage = bitmap;
         currentBlob = chosen;
-        previewImage.src = URL.createObjectURL(chosen);
+        previewImage.src = urlFor("editor-preview", chosen);
         preview.hidden = false;
         updatePreview();
-      } catch (_) { alert("خواندن تصویر ممکن نشد. یک فایل تصویری دیگر انتخاب کن."); }
+      } catch (_) {
+        alert("خواندن تصویر ممکن نشد. یک فایل تصویری دیگر انتخاب کن.");
+      } finally {
+        if (openToken === editorOpenToken && !modal.hidden) setEditorBusy(false);
+      }
     });
     document.body.append(modal);
     return modal;
   };
   const control = name => modal.querySelector('[data-control="' + name + '"]');
+  const setEditorBusy = busy => {
+    if (!modal) return;
+    modal.dataset.editorReady = busy ? "false" : "true";
+    modal.setAttribute("aria-busy", String(busy));
+    modal.querySelectorAll(".ad-visual-editor-file input,.ad-visual-editor-controls input,.ad-visual-editor-typography input,.ad-visual-editor-typography select,.ad-visual-editor-actions button").forEach(node => { node.disabled = busy; });
+  };
   const updatePreview = () => {
     if (!sourceImage) return;
     const zoom = Number(control("zoom").value) / 100;
@@ -193,30 +209,54 @@
     ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
     return new Promise(resolve => canvas.toBlob(resolve, "image/webp", .86));
   };
-  const closeModal = () => { if (modal) modal.hidden = true; sourceImage?.close?.(); sourceImage = null; currentBlob = null; activeTarget = null; };
+  const closeModal = () => {
+    editorOpenToken++;
+    if (modal) modal.hidden = true;
+    sourceImage?.close?.(); sourceImage = null; currentBlob = null; activeTarget = null;
+  };
   const openEditor = async (key, target, kind) => {
+    const token = ++editorOpenToken;
     activeKey = key; activeTarget = target; activeKind = kind || "background";
     ensureModal();
     modal.hidden = false;
-    const existing = await dbGet("image:" + key);
-    sourceImage = existing?.blob ? await createImageBitmap(existing.blob) : null;
-    currentBlob = existing?.blob || null;
-    const preview = modal.querySelector(".ad-visual-editor-preview img");
-    if (existing?.blob) preview.src = urlFor("editor-preview", existing.blob);
-    else preview.removeAttribute("src");
-    const settings = await getTextStyle(key);
-    control("font").value = settings?.font || "vazirmatn";
-    control("size").value = settings?.size || 15;
-    control("color").value = settings?.color || "#202a31";
-    control("outline").value = settings?.outline || "#ffffff";
-    control("outlineWidth").value = settings?.outlineWidth || 0;
-    control("blur").value = existing?.blur || 0;
-    control("zoom").value = existing?.zoom || 100;
-    control("x").value = existing?.x ?? 50;
-    control("y").value = existing?.y ?? 50;
-    updatePreview();
+    setEditorBusy(true);
+    try {
+      const existing = await dbGet("image:" + key);
+      const bitmap = existing?.blob ? await createImageBitmap(existing.blob) : null;
+      const settings = await getTextStyle(key);
+      if (token !== editorOpenToken || modal.hidden) { bitmap?.close?.(); return; }
+      sourceImage?.close?.();
+      sourceImage = bitmap;
+      currentBlob = existing?.blob || null;
+      const preview = modal.querySelector(".ad-visual-editor-preview img");
+      if (existing?.blob) {
+        preview.src = urlFor("editor-preview", existing.blob);
+        preview.hidden = false;
+      } else {
+        preview.removeAttribute("src");
+        preview.hidden = true;
+      }
+      control("font").value = settings?.font || "vazirmatn";
+      control("size").value = settings?.size || 15;
+      control("color").value = settings?.color || "#202a31";
+      control("outline").value = settings?.outline || "#ffffff";
+      control("outlineWidth").value = settings?.outlineWidth || 0;
+      control("blur").value = existing?.blur || 0;
+      control("zoom").value = existing?.zoom || 100;
+      control("x").value = existing?.x ?? 50;
+      control("y").value = existing?.y ?? 50;
+      updatePreview();
+      setEditorBusy(false);
+    } catch (error) {
+      if (token === editorOpenToken) {
+        setEditorBusy(false);
+        announce("بارگذاری تنظیمات این بخش انجام نشد؛ دوباره تلاش کن.");
+        console.error("ALFA visual editor load failed", error);
+      }
+    }
   };
   const saveSettings = async () => {
+    setEditorBusy(true);
     try {
       if (currentBlob) {
         const blob = sourceImage ? await makeCroppedBlob() : currentBlob;
@@ -232,10 +272,13 @@
     } catch (error) {
       console.error("ALFA visual editor save failed", error);
       announce("ذخیره انجام نشد؛ فضای ذخیره‌سازی دستگاه یا دسترسی مرورگر را بررسی کن.");
+      setEditorBusy(false);
     }
   };
   const resetImage = async () => {
-    await dbDelete("image:" + activeKey);
+    setEditorBusy(true);
+    try {
+      await dbDelete("image:" + activeKey);
     currentBlob = null;
     sourceImage?.close?.();
     sourceImage = null;
@@ -249,7 +292,13 @@
         activeTarget.classList.remove("ad-has-user-image");
       }
     }
-    announce("تصویر سفارشی این بخش حذف شد.");
+      announce("تصویر سفارشی این بخش حذف شد.");
+      setEditorBusy(false);
+    } catch (error) {
+      console.error("ALFA visual editor reset failed", error);
+      announce("پاک‌کردن تصویر انجام نشد؛ دوباره تلاش کن.");
+      setEditorBusy(false);
+    }
   };
   const announce = text => {
     const node = document.getElementById("global-message");
