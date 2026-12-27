@@ -158,6 +158,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             rpc: async (name, args) => {
               qaPdfRequests.push({ name, args });
+              if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
               if (name === "mission_hub_complete_with_report") {
                 qaMissionCompletions.push({ name, args });
                 return { data: { saved: true, event_id: "test-mission-event", status: "completed" }, error: null };
