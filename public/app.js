@@ -1265,6 +1265,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const primaryContactFor=cafe=>contacts.find(contact=>contact.cafe_id===cafe.id&&contact.is_primary)||
     contacts.find(contact=>contact.cafe_id===cafe.id&&contact.contact_role==="manager")||
     contacts.find(contact=>contact.cafe_id===cafe.id);
+  const lastInteractionFor=cafe=>{
+    const dates=[...customerVisitsFor(cafe).map(row=>row.visit_date||row.finalized_at||row.created_at),
+      ...customerInvoicesFor(cafe).map(row=>row.issue_date)].filter(Boolean).sort((a,b)=>String(b).localeCompare(String(a)));
+    return dates.length?formatPersianDate(dates[0],false):"ثبت نشده";
+  };
   const customerStatusFor=cafe=>{
     if(["inactive","archived"].includes(String(cafe.status||"").toLowerCase()))return {key:"inactive",label:"غیرفعال"};
     if(cafe.status==="prospect"||cafe.cooperation_status==="temporarily_paused")return {key:"semi",label:"نیمه‌فعال"};
@@ -1372,8 +1377,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const meta=make("div","crm-customer-card-meta");
       meta.append(make("span","", "مدیر: "+(contact?.full_name||"ثبت نشده")));
       meta.append(make("span","", "تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
+      meta.append(make("span","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
       meta.append(make("span","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
       meta.append(make("span","", "آدرس: "+(cafe.address||"ثبت نشده")));
+      meta.append(make("span","", "آخرین تعامل: "+lastInteractionFor(cafe)));
       main.append(title,meta);
       const footer=make("div","crm-customer-card-footer");
       const open=make("button","crm-customer-open","اطلاعات کارت پروفایل مشتری");open.type="button";open.addEventListener("click",()=>openCustomerProfile(cafe));
