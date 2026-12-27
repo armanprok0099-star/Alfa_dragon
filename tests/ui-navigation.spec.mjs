@@ -733,7 +733,8 @@ test.only("TAJ Sales creates a complete kg invoice from an active customer and c
   await expect(sales).toBeVisible({timeout:15000}).catch(async error=>{
     const title=await page.locator("#module-title").innerText().catch(()=>"(no module title)");
     const body=await page.locator("#module-content").innerText().catch(()=>"(no module content)");
-    throw new Error("TAJ Sales workspace missing. title="+title+"; errors="+pageErrors.join(" || ")+"; content="+body.slice(0,4000)+"; original="+error.message);
+    const globalMessage=await page.locator("#global-message").innerText().catch(()=>"(no global message)");
+    throw new Error("TAJ Sales workspace missing. title="+title+"; global="+globalMessage+"; errors="+pageErrors.join(" || ")+"; content="+body.slice(0,4000)+"; original="+error.message);
   });
   await expect(sales.locator('.operational-workspace[data-entry-table="invoices"]')).toHaveCount(0);
   await expect(sales.locator('.operational-workspace[data-entry-table="invoice_items"]')).toHaveCount(0);
