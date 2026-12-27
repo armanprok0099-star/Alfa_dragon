@@ -26,6 +26,7 @@ const state = { modules: [], workflows: [], session: null, bootstrap: null, requ
 const CRM_DRAFT_DB_NAME = "alfa-dragon-local-workspace";
 const CRM_DRAFT_STORE = "taj-crm-report-drafts";
 let crmDraftDbPromise;
+const workspaceSnapshotId=moduleKey=>"workspace:"+String(state.session?.user?.id||"anonymous")+":"+moduleKey;
 function openCrmDraftDb() {
   if (!("indexedDB" in window)) return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
   if (crmDraftDbPromise) return crmDraftDbPromise;
@@ -66,7 +67,7 @@ async function listLocalCrmDrafts(organizationId) {
     const fallback=JSON.parse(localStorage.getItem("alfa-dragon-crm-drafts-fallback")||"[]");
     records=[...records,...fallback.filter(item=>!records.some(existing=>existing.id===item.id))];
   }catch(_){}
-  return records.filter(item=>item.kind!=="workspace"&&(!organizationId||!item.organization_id||item.organization_id===organizationId))
+  return records.filter(item=>item.kind!=="workspace"&&(!organizationId||!item.organization_id||item.organization_id===organizationId)&&(!item.user_id||item.user_id===state.session?.user?.id))
     .sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));
 }
 async function deleteLocalCrmDraft(id) {
@@ -95,7 +96,7 @@ async function saveWorkspaceFormSnapshot(moduleKey,root) {
     key:el.name+"#"+index,type:el.type||el.tagName.toLowerCase(),
     value:el.type==="checkbox"||el.type==="radio"?Boolean(el.checked):el.value
   }));
-  const record={id:"workspace:"+moduleKey,kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),expires_at:Date.now()+25*60*1000,fields};
+  const record={id:workspaceSnapshotId(moduleKey),kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),expires_at:Date.now()+25*60*1000,fields};
   try{await saveLocalCrmDraft(record);return true;}catch(error){console.warn("Workspace draft persistence failed",error);return false;}
 }
 async function deleteWorkspaceFormSnapshot(moduleKey) {
@@ -104,7 +105,7 @@ async function deleteWorkspaceFormSnapshot(moduleKey) {
     const db=await openCrmDraftDb();
     await new Promise((resolve,reject)=>{
       const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
-      tx.objectStore(CRM_DRAFT_STORE).delete("workspace:"+moduleKey);
+      tx.objectStore(CRM_DRAFT_STORE).delete(workspaceSnapshotId(moduleKey));
       tx.oncomplete=()=>resolve(true);
       tx.onerror=()=>reject(tx.error||new Error("WORKSPACE_DRAFT_DELETE_FAILED"));
     });
@@ -117,7 +118,7 @@ async function loadWorkspaceFormSnapshot(moduleKey,root) {
     const db=await openCrmDraftDb();
     const record=await new Promise((resolve,reject)=>{
       const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
-      const request=tx.objectStore(CRM_DRAFT_STORE).get("workspace:"+moduleKey);
+      const request=tx.objectStore(CRM_DRAFT_STORE).get(workspaceSnapshotId(moduleKey));
       request.onsuccess=()=>resolve(request.result||null);
       request.onerror=()=>reject(request.error);
     });
@@ -1897,7 +1898,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!hasContent){if(!silent)draftStatus.textContent="برای ذخیره، ابتدا محدوده یا بخشی از اطلاعات گزارش را وارد کن.";return false;}
     const now=new Date().toISOString();
     draftId=draftId||crypto.randomUUID();
-    const record={id:draftId,organization_id:orgId||null,title:draftTitle(payload),created_at:draftCreatedAt||now,updated_at:now,pending_rows:payload.rows.filter(row=>row.name||row.report||row.phone||row.address||row.needs).filter(row=>!row.finalized).length,payload};
+    const record={id:draftId,organization_id:orgId||null,user_id:state.session?.user?.id||null,title:draftTitle(payload),created_at:draftCreatedAt||now,updated_at:now,pending_rows:payload.rows.filter(row=>row.name||row.report||row.phone||row.address||row.needs).filter(row=>!row.finalized).length,payload};
     try{
       await saveLocalCrmDraft(record);
       draftCreatedAt=record.created_at;
@@ -3677,7 +3678,7 @@ function openMissionCompletionDialog(mission,module){
   if(mission.description)shell.append(make("p","mission-completion-description",mission.description));
   const reportWrap=make("label","mission-completion-field");reportWrap.append(make("span","","گزارش: شرح کاری که شخصاً انجام دادی، نتیجه و شواهد"));
   const report=make("textarea","");report.name="mission_completion_report";report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
-  const missionDraftKey="alfa-dragon-mission-completion-draft:"+module.module_key+":"+mission.id;
+  const missionDraftKey="alfa-dragon-mission-completion-draft:"+String(state.session?.user?.id||"anonymous")+":"+module.module_key+":"+mission.id;
   let restoredMissionDraft=false;
   try{
     const saved=JSON.parse(localStorage.getItem(missionDraftKey)||"null");
