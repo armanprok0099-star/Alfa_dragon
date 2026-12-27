@@ -837,6 +837,37 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
     await expect(menu).toBeVisible();
   }
 
+  await page.setViewportSize({width:390,height:844});
+  await actions.nth(0).click();
+  const narrowCatalog=page.locator(".taj-products-panel:not(.hidden) .taj-products-grid");
+  await expect(narrowCatalog.locator(".taj-products-card")).toHaveCount(1);
+  const narrowColumns=await narrowCatalog.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(narrowColumns).toBe(1);
+  await page.locator(".taj-products-back").click();
+
+  await page.setViewportSize({width:853,height:384});
+  await actions.nth(0).click();
+  const wideCatalog=page.locator(".taj-products-panel:not(.hidden) .taj-products-grid");
+  const layout=await wideCatalog.evaluate(el=>{
+    const first=el.firstElementChild;
+    for(let i=0;i<3;i++)el.append(first.cloneNode(true));
+    const grid=el.getBoundingClientRect();
+    const cards=[...el.querySelectorAll(".taj-products-card")].map(card=>{
+      const r=card.getBoundingClientRect();
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};
+    });
+    let overlaps=0;
+    for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){
+      const a=cards[i],b=cards[j];
+      if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlaps++;
+    }
+    return {gridWidth:grid.width,columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,cards,overlaps};
+  });
+  expect(layout.columns).toBe(2);
+  expect(layout.overlaps).toBe(0);
+  expect(layout.cards.every(card=>card.width>0&&card.left>=0&&card.right<=layout.gridWidth+5)).toBe(true);
+  await page.locator(".taj-products-back").click();
+
   await actions.nth(3).click();
   await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toHaveCount(1);
   await expect(page.locator(".taj-products-panel:not(.hidden) .taj-products-price-row")).toContainText("۱۴۰۵");
