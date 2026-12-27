@@ -916,6 +916,27 @@ test("mission notification opens the exact completion report dialog", async ({ p
   await expect(dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" })).toBeEnabled();
 });
 
+
+test("mission notification opens the exact completion report dialog", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator(".dashboard-quick-actions").getByRole("button", { name: /مرکز اعلان‌ها/ }).click();
+  const notice=page.locator(".module-notification-center");
+  await expect(notice).toContainText("یادآور آزمایشی");
+  await notice.locator(".notification-card-action").click();
+  await expect(page.locator("#module-title")).toHaveText("صف اولویت مأموریت‌ها");
+  const dialog=page.locator("#ad-mission-completion-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("مأموریت آزمایشی");
+  await expect(dialog).toContainText("ثبت‌کننده:");
+  const report=dialog.locator("textarea").first();
+  await report.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
+  await dialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
+  await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
+  await expect(dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" })).toBeEnabled();
+});
+
 test("TAJ field mission hands off visit reporting to the CRM workspace", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 1440, height: 1000 });
