@@ -122,6 +122,9 @@ async function loadRecord(supabase: any, type: string, id: string) {
   const { data, error } = await supabase.from(table).select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("رکورد اصلی برای تولید PDF پیدا نشد");
+  if (type === "invoice" && data.status !== "final") {
+    throw new Error("فقط فاکتور نهایی و تأییدشده امکان تولید PDF دارد.");
+  }
 
   const extra: Record<string, unknown> = {};
   if (type === "product_price") {
