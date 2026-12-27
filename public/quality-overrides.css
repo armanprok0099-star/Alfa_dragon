@@ -409,7 +409,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 }
 
 /* Reduce accidental touch activation: navigation cards require a deliberate central tap. */
-:where(.module-orbit-circle,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip){touch-action:pan-y}
+:where(.module-orbit-circle,.dashboard-root-card,.dashboard-child-card,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip){touch-action:pan-y}
 
 
 /* Dedicated TAJ actions and overdue follow-up submodule. */
