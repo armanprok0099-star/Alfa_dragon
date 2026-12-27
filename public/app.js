@@ -1530,7 +1530,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
           organization_id:orgId, operation_id:crypto.randomUUID(),
           territory_id:territoryId,
-          territory:territoryId ? {} : {
+          territory: {
             name:areaName.value.trim(),
             north_boundary:north.value.trim(), south_boundary:south.value.trim(),
             east_boundary:east.value.trim(), west_boundary:west.value.trim()
