@@ -82,7 +82,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                               : table === "customer_contacts"
                                 ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
                                 : table === "operational_missions"
-                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: qaMissionCompletions.length ? "completed" : "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: qaMissionCompletions.length ? "completed" : "planned", allocated_minutes: 60, planned_start_at: "2026-12-28T09:00:00+03:30", deadline_at: "2026-12-28T10:00:00+03:30" }]
                                   : table === "operation_events" && filterId === "test-mission-event"
                                     ? [{ id: "test-mission-event", organization_id: "test-org", operation_id: "00000000-0000-4000-8000-000000000001", module_key: "taj.crm", event_type: "mission_completion_report", result_status: "succeeded" }]
                                   : table === "notifications"
@@ -1159,6 +1159,7 @@ test("SMART daily mission opens a floating report dialog and verifies completion
   await page.locator('.dashboard-child-card[data-module-key="smart.priorities"]').click();
   const missionCard=page.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آزمایشی"}).first();
   await expect(missionCard).toBeVisible();
+  await expect(missionCard).toContainText("موعد آینده");
   await missionCard.locator("button").filter({hasText:"انجام مأموریت"}).click();
   const dialog=page.locator("#ad-mission-completion-dialog");
   await expect(dialog).toBeVisible();
