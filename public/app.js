@@ -1083,7 +1083,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     const grid=make("div","history-choice-grid");
     [...days.entries()].sort((a,b)=>b[1].dateKey.localeCompare(a[1].dateKey)||a[1].area.localeCompare(b[1].area,"fa")).forEach(([key,g])=>{
-      const date=jalali(g.reports[0].finalized_at||g.reports[0].created_at||g.reports[0].visit_date);
+      const date=jalali(g.reports[0].visit_date||g.reports[0].finalized_at||g.reports[0].created_at);
       const btn=make("button","history-choice history-day-choice");
       btn.type="button";
       btn.append(make("b","","روز "+date.day+" "+date.month),make("small","",g.area+" • "+g.reports.length+" کافه"));
@@ -1096,7 +1096,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به روزها");
     back.type="button";back.addEventListener("click",()=>showHistoryDays(monthKey,group));
-    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].finalized_at||rows[0].created_at||rows[0].visit_date).label));
+    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].visit_date||rows[0].finalized_at||rows[0].created_at).label));
     const bounds=make("div","history-territory");
     bounds.append(make("b","","محدوده: "+area));
     const sides=["north","south","east","west"];
@@ -1382,7 +1382,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
     report.rows = 4;
     const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
-    const gradeNotice=make("small","muted","این انتخاب فعلاً در پیش‌نمایش دیده می‌شود؛ برای ذخیره دائمی باید ستون اختصاصی پایگاه داده اضافه شود.");
+    const gradeNotice=make("small","muted","سطح انتخاب‌شده همراه همین گزارش ذخیره می‌شود و به‌تنهایی پروفایل مشتری را تغییر نمی‌دهد.");
     cafeGrade.parentElement.append(gradeNotice);
     const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
       {value:"active",label:"مشتری فعال"},
@@ -1547,10 +1547,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         territoryId = ids.territory_id || territoryId;
         const checks = [api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:ids.visit_report_id},limit:1})];
         if (ids.cafe_id) checks.push(api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:ids.cafe_id},limit:1}));
+        if (p.followup) checks.push(api({action:"read",module_key:"taj.crm",table:"customer_followups",filters:{visit_report_id:ids.visit_report_id},limit:5}));
         const verified = await Promise.all(checks);
         const reportRow = verified[0].rows?.[0];
         if (!reportRow || reportRow.cafe_id !== (ids.cafe_id || null) || !reportRow.visit_date) throw new Error("بازخوانی گزارش، اتصال اختیاری یا تاریخ رسمی را تأیید نکرد.");
         if (ids.cafe_id && !verified[1].rows?.length) throw new Error("بازخوانی پرونده مشتری ثبت‌شده تأیید نشد.");
+        if (p.followup) {
+          const followups = verified[ids.cafe_id ? 2 : 1].rows || [];
+          if (!followups.length || followups.some(f => f.visit_report_id !== ids.visit_report_id || f.cafe_id !== (ids.cafe_id || null))) throw new Error("ذخیره و اتصال پیگیری به همین گزارش تأیید نشد.");
+        }
         saved++;
       } catch (error) {
         formMessage.textContent = "ثبت پس از " + saved + " ردیف متوقف شد. ردیف " + (p.row.index+1) + ": " + error.message + ". برای جلوگیری از ثبت تکراری، دوباره تأیید نکن؛ ابتدا گزارشات را بازخوانی کن.";
