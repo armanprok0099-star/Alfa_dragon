@@ -141,13 +141,14 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=alfa-dragon-workspace-20261227-27",
+    "./styles.css?v=alfa-dragon-workspace-20261227-28",
+    "./quality-overrides.css?v=20261227-report-drafts-2",
     "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
     "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
     "./design-system.css?v=alfa-dragon-workspace-20261227-27",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261227-61",
+    "./app.js?v=alfa-dragon-workspace-20261227-62",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
