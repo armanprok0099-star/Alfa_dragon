@@ -1185,6 +1185,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
+  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
   await row.locator('[name="report_0"]').fill("گزارش مستقل با پیگیری آینده");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await expect(row.locator('[name="followup_0"]')).toHaveAttribute("data-date-kind","date");
@@ -1205,7 +1206,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
-test("TAJ CRM creates a customer profile only after explicit selection", async ({ page }) => {
+test("TAJ CRM automatically creates a profile for an unmatched new customer", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
@@ -1217,9 +1218,8 @@ test("TAJ CRM creates a customer profile only after explicit selection", async (
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
   const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).not.toBeChecked();
-  await linkProfile.check();
-  await row.locator('[name="report_0"]').fill("گزارش با ساخت اختیاری پرونده مشتری");
+  await expect(linkProfile).toBeChecked();
+  await row.locator('[name="report_0"]').fill("گزارش با ساخت خودکار پرونده مشتری جدید");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
