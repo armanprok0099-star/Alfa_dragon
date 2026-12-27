@@ -87,12 +87,14 @@ test("module background supports image selection, crop and blur", async ({ page 
 test("product profile photo and card background are independently editable", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-profile-control").click();
+  await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("profile.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".taj-products-card-photo")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
 
   await page.locator(".ad-visual-background-edit").click();
+  await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("card-bg.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
