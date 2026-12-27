@@ -490,3 +490,10 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-directory-toggle{flex:0 0 auto;min-height:34px;padding:6px 13px;border:1px solid #183542;border-radius:9px;background:linear-gradient(110deg,#d9f3f5,#fff);color:#183542;font-size:11px;font-weight:900}
 #module-panel .crm-customer-directory-toggle[aria-expanded="false"]{background:#183542;color:#fff}
 #module-panel .crm-customer-directory-tools[hidden],#module-panel .crm-customer-grid[hidden]{display:none!important}
+
+@media(max-width:560px){
+  #module-panel .crm-customer-invoice-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:5px!important}
+  #module-panel .crm-customer-invoice-line>b{grid-column:1/-1;overflow-wrap:anywhere}
+  #module-panel .crm-customer-invoice-line>span{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:right}
+  #module-panel .crm-customer-invoice-detail p{overflow-wrap:anywhere;line-height:1.8}
+}
