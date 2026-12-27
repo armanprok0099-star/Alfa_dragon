@@ -274,14 +274,20 @@ async function enablePushForCurrentDevice(button){
     const config=await api({action:"push_public_config",module_key:"taj.crm"});
     if(!config.public_key)throw new Error("کلید عمومی اعلان دریافت نشد.");
     const subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(config.public_key)});
-    const device=await registerCurrentDeviceForActiveOrganizations({push_enabled:true,notification_permission:"granted"});
+    const device=await registerCurrentDeviceForActiveOrganizations({notification_permission:"granted"});
     if(!device.registered||!device.devices?.length)throw new Error("دستگاه به سازمان فعال متصل نشد.");
     let saved=0;
     for(const item of device.devices){
-      const result=await api({action:"push_register",module_key:"taj.crm",organization_id:item.organization_id,identity:detectDeviceRegistration().identity,subscription:subscription.toJSON()});
-      if(!result.saved)throw new Error("ثبت اشتراک اعلان برای سازمان انجام نشد.");
-      saved++;
+      try{
+        const result=await api({action:"push_register",module_key:"taj.crm",organization_id:item.organization_id,identity:detectDeviceRegistration().identity,subscription:subscription.toJSON()});
+        if(!result.saved)throw new Error("ثبت اشتراک اعلان برای سازمان انجام نشد.");
+        saved++;
+      }catch(error){
+        if(error.code==="ACTIVE_MANAGER_MEMBERSHIP_REQUIRED")continue;
+        throw error;
+      }
     }
+    if(!saved)throw new Error("برای هیچ سازمان فعالی نقش مدیر، مدیرکل یا مالک ثبت نشده است.");
     button.textContent="اعلان این دستگاه فعال است";
     showMessage("اعلان Push برای این دستگاه و "+saved+" سازمان فعال شد. اعلان‌های زمان‌بندی‌شده حتی با بسته بودن صفحه نیز به دستگاه ارسال می‌شوند.");
     return {enabled:true,count:saved};
