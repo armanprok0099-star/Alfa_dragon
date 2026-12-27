@@ -1468,7 +1468,12 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("قهوه ۵۰/۵۰");
   await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
-  await expect(detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"})).toBeVisible();
+  const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
+  await expect(pdfButton).toBeVisible();
+  page.once("dialog",dialog=>dialog.accept());
+  await pdfButton.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
+  await expect(page.locator("#ad-pdf-dialog")).toBeVisible();
 });
 
 test("TAJ actions submodule lists overdue real-source fixtures and opens a dismissible detail panel", async ({ page }) => {
