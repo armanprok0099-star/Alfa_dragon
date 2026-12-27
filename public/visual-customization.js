@@ -323,7 +323,9 @@
     if (activeTarget) {
       if (activeKind === "profile") {
         const image = activeTarget.querySelector?.(".taj-products-card-photo");
+        const customerImage = activeTarget.querySelector?.(".crm-customer-avatar img");
         if (image) { image.src = "./assets/products.svg"; image.classList.add("is-fallback-photo"); }
+        if (customerImage) { customerImage.removeAttribute("src"); customerImage.hidden = true; }
       } else {
         activeTarget.style.removeProperty("--ad-user-image");
         activeTarget.classList.remove("ad-has-user-image");
