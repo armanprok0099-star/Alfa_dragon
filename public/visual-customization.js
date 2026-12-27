@@ -56,6 +56,24 @@
       request.onerror = () => reject(request.error);
     });
   };
+  const decodeImage = async blob => {
+    try {
+      if (typeof createImageBitmap === "function") return await createImageBitmap(blob);
+    } catch (_) {}
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = url;
+      if (typeof image.decode === "function") await image.decode();
+      else await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error("IMAGE_DECODE_FAILED"));
+      });
+      return image;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
   const objectUrls = new Map();
   const urlFor = (key, blob) => {
     if (objectUrls.has(key)) URL.revokeObjectURL(objectUrls.get(key));
@@ -159,7 +177,7 @@
       const saveButton = modal.querySelector(".ad-visual-editor-actions .primary");
       if (saveButton) saveButton.disabled = true;
       try {
-        sourceImage = await createImageBitmap(chosen);
+        sourceImage = await decodeImage(chosen);
         currentBlob = chosen;
         previewImage.src = URL.createObjectURL(chosen);
         preview.hidden = false;
@@ -207,7 +225,7 @@
     ensureModal();
     modal.hidden = true;
     const existing = await dbGet("image:" + key);
-    sourceImage = existing?.blob ? await createImageBitmap(existing.blob) : null;
+    sourceImage = existing?.blob ? await decodeImage(existing.blob) : null;
     currentBlob = existing?.blob || null;
     const preview = modal.querySelector(".ad-visual-editor-preview img");
     if (existing?.blob) preview.src = urlFor("editor-preview", existing.blob);
