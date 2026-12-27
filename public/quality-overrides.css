@@ -635,3 +635,33 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 
 @media(max-width:520px){.crm-customer-card{min-height:400px!important;aspect-ratio:3/5!important}}
 @media(max-width:360px){.crm-customer-card{min-height:430px!important}}
+
+/* Shared customer card geometry also applies in the isolated editor and mobile layouts. */
+.crm-customer-directory .crm-customer-card{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(145px,1fr) auto auto!important;
+  min-height:430px!important;
+  aspect-ratio:3/5!important;
+  gap:9px!important;
+  padding:12px!important;
+}
+.crm-customer-directory .crm-customer-avatar{
+  grid-row:1;
+  width:100%!important;
+  min-height:145px!important;
+  max-height:210px!important;
+  aspect-ratio:1/1;
+  border-radius:13px!important;
+}
+.crm-customer-directory .crm-customer-card-main{grid-row:2;display:grid!important;grid-template-rows:auto 1fr;gap:8px!important;width:100%;min-width:0}
+.crm-customer-directory .crm-customer-card-title{justify-content:center!important;text-align:center}
+.crm-customer-directory .crm-customer-card-title strong{width:100%;text-align:center;font-size:15px!important}
+.crm-customer-directory .crm-customer-card-meta{display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px!important;width:100%;text-align:right;direction:rtl}
+.crm-customer-directory .crm-customer-card-meta span{padding:4px 2px;border-bottom:1px solid rgba(91,157,177,.16);font-size:11px!important;line-height:1.55}
+.crm-customer-directory .crm-customer-card-footer{grid-row:3;grid-column:1;justify-content:center!important;padding-top:8px!important}
+@media(max-width:520px){
+ .crm-customer-directory .crm-customer-card{min-height:400px!important;aspect-ratio:3/5!important;padding:9px!important;gap:7px!important}
+ .crm-customer-directory .crm-customer-avatar{min-height:120px!important;max-height:155px!important}
+ .crm-customer-directory .crm-customer-card-title strong{font-size:13px!important}
+ .crm-customer-directory .crm-customer-card-meta span{font-size:10px!important}
+}
