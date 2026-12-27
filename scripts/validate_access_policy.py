@@ -3,7 +3,12 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+playwright_config = (ROOT / "playwright.config.mjs").read_text(encoding="utf-8")
+navigation_tests = (ROOT / "tests/ui-navigation.spec.mjs").read_text(encoding="utf-8")
+assert "forbidOnly: Boolean(process.env.CI)" in playwright_config, "CI must reject focused Playwright tests"
+assert "test.only(" not in navigation_tests, "Focused Playwright tests must not be committed"
 api = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
+app = (ROOT / "public/app.js").read_text(encoding="utf-8")
 pdf_worker = (ROOT / "supabase/functions/taj-pdf-worker/index.ts").read_text(encoding="utf-8")
 migration_path = ROOT / "supabase/migrations/20261224120000_scope_taj_operator_writes_to_crm_rpc.sql"
 assert migration_path.is_file(), "TAJ operator RLS migration is missing"
@@ -80,3 +85,93 @@ assert "$policy_initplan$" in migration
 assert "DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents" in migration
 assert "CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated" in migration
 assert "record_type = 'section_report'" in migration
+
+
+# Mission handoff, manager push, and completion workflow guardrails.
+# The final CRM migration must preserve caller-scoped RLS on both write RPCs.
+crm_final_migration = (ROOT / "supabase/migrations/20261227132251_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
+for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
+    start = crm_final_migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
+    body_start = crm_final_migration.find("AS $function$", start)
+    signature = crm_final_migration[start:body_start]
+    assert "SECURITY INVOKER" in signature, f"{function_name} must remain SECURITY INVOKER"
+
+mission_migration_path = ROOT / "supabase/migrations/20261227132302_mission_followup_push_completion.sql"
+assert mission_migration_path.is_file(), "Central mission workflow migration is missing"
+mission_migration = mission_migration_path.read_text(encoding="utf-8")
+push_worker = (ROOT / "supabase/functions/alfa-dragon-push/index.ts").read_text(encoding="utf-8")
+app = (ROOT / "public/app.js").read_text(encoding="utf-8")
+push_config = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
+
+for required in (
+    "operational_missions",
+    "notifications",
+    "notifications_hourly_mission_unique",
+    "alfa_dragon_enqueue_hourly_mission_reminders",
+    "extract(hour from v_local) not between 10 and 22",
+    "Asia/Tehran",
+    "cron.schedule",
+    "mission_hub_complete_with_report",
+    "om.role in ('owner','admin','manager')",
+    "MISSION_NOT_DUE_YET",
+    "mission_completion_report",
+    "for v_manager_id in",
+):
+    assert required in mission_migration, f"Mission workflow migration is missing: {required}"
+
+assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
+assert '["owner","admin","manager"].includes(String(membership?.role || ""))' in api, "Active managers must be allowed to register their own push subscription"
+assert 'action === "push_public_config"' in api
+assert 'action === "push_register"' in api
+assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]
+assert 'missionUrl' in push_worker and 'encodeURIComponent(notice.record_id)' in push_worker
+assert 'notificationclick' in (ROOT / "public/sw.js").read_text(encoding="utf-8")
+assert '[functions.alfa-dragon-push]' in push_config and 'verify_jwt = false' in push_config
+assert 'const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");' in app
+assert 'parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30"' in app
+assert 'function enablePushForCurrentDevice' in app
+assert 'function openMissionCompletionDialog' in app
+assert 'mission_hub_complete_with_report' in app
+assert 'smart-insights-priority-detail' in app
+assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("mission")' in app
+
+for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
+    assert forbidden not in mission_migration.upper(), f"Destructive SQL is not allowed in mission migration: {forbidden}"
+
+# Sales prices and invoice quantities are kg-only, enforced in UI and database.
+sales_kg_migration = (ROOT / "supabase/migrations/20261227132311_taj_sales_kg_unit_guard.sql").read_text(encoding="utf-8")
+for required in (
+    "products_default_unit_kg_chk",
+    "product_price_versions_unit_kg_chk",
+    "invoice_items_unit_kg_chk",
+    "validate constraint products_default_unit_kg_chk",
+    "validate constraint product_price_versions_unit_kg_chk",
+    "validate constraint invoice_items_unit_kg_chk",
+):
+    assert required in sales_kg_migration.lower(), f"kg unit migration is missing: {required}"
+assert 'pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);' in app
+assert '["unit","واحد","select",true,[["kg","کیلوگرم"]]]' in app
+assert '["unit","واحد","text",true]' not in app, "Invoice item unit must not be free text"
+invoice_migration = (ROOT / "supabase/migrations/20261227132322_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
+for required in ("alfa_dragon_commit_invoice", "security invoker", "price_version_id", "invoice_items", "final_confirmation_required"):
+    assert required in invoice_migration.lower(), f"atomic invoice migration is missing: {required}"
+assert 'if (action === "sales_commit_invoice")' in api, "Authenticated sales invoice API action is required"
+assert "createTajSalesWorkspace(content,module,workflow,results" in app, "Custom atomic sales workspace is required"
+for policy in (
+    "invoices_atomic_insert_guard",
+    "invoices_atomic_update_guard",
+    "invoices_no_delete_guard",
+    "invoice_items_atomic_insert_guard",
+    "invoice_items_atomic_update_guard",
+    "invoice_items_no_delete_guard",
+):
+    assert policy in invoice_migration, f"Sales RLS guard is missing: {policy}"
+assert "set_config('app.taj_sales_write','on',true)" in invoice_migration
+
+assert 'module.module_key === "taj.sales"' in app
+
+assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);' in app
+assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
+assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
+
+print("PASS: Jalali CRM follow-ups, future mission queue, manager-only hourly push, and atomic completion are present.")

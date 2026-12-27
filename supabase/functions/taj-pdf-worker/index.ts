@@ -50,7 +50,7 @@ const FIELD_LABELS: Record<string, string> = {
   cafe_name_snapshot: "نام مشتری", manager_name_snapshot: "نام مدیر",
   phone_snapshot: "تلفن ثبت‌شده", address_snapshot: "نشانی ثبت‌شده",
   needs_snapshot: "نیازهای مشتری", report_text: "شرح گزارش",
-  visit_number: "شماره ویزیت", follow_up_at: "زمان پیگیری",
+  visit_number: "شماره ویزیت", visit_date: "تاریخ ویزیت (شمسی تهران)", follow_up_at: "زمان پیگیری",
   customer_name_snapshot: "نام مشتری", invoice_number: "شماره فاکتور",
   issue_date: "تاریخ صدور", delivery_date: "تاریخ تحویل",
   subtotal: "جمع جزء", discount: "تخفیف", tax: "مالیات", total: "مبلغ نهایی",

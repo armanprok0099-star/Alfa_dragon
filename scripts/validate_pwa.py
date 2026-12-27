@@ -61,6 +61,8 @@ assert 'email:"alfazeus161@gmail.com"' in app, "Dedicated-password login must us
 assert "armanprok0099@gmail.com" not in app, "Legacy owner email must not remain in the frontend"
 assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
+assert 'userDb.rpc("alfa_dragon_server_time")' in edge_api, "CRM report date must use the authenticated database clock"
+assert "visit_date" in app and "crm-profile-link-toggle" in app, "CRM must support authoritative visit dates and optional profile linkage"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 for control_id in parser.buttons:
     assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
@@ -139,13 +141,13 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=alfa-dragon-workspace-20261225-24",
-    "./products-mobile.css?v=alfa-dragon-workspace-20261225-24",
-    "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
-    "./design-system.css?v=alfa-dragon-workspace-20261225-24",
+    "./styles.css?v=alfa-dragon-workspace-20261227-27",
+    "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
+    "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
+    "./design-system.css?v=alfa-dragon-workspace-20261227-27",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261226-33",
+    "./app.js?v=alfa-dragon-workspace-20261227-61",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
@@ -200,7 +202,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=alfa-dragon-workspace-20261225-24" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=alfa-dragon-workspace-20261227-27" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -266,7 +268,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "alfa-dragon-workspace-20261225-24" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "alfa-dragon-workspace-20261227-27" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")

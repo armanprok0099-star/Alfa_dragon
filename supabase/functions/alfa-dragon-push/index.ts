@@ -20,11 +20,15 @@ Deno.serve(async(req:Request)=>{
    if(subError){await admin.from("notifications").update({delivery_status:"failed",delivery_error:"Subscription lookup failed"}).eq("id",notice.id);failed++;processed++;continue;}
    if(!subscriptions?.length){await admin.from("notifications").update({delivery_status:"in_app",delivery_error:"No device subscription registered"}).eq("id",notice.id);keptInApp++;processed++;continue;}
    let delivered=0,lastError="";
-   const payload=JSON.stringify({title:notice.title||"ALFA DRAGON",body:notice.body||"اعلان جدید در سامانه ثبت شده است.",tag:"alfa-"+notice.id,url:"./",data:{notification_id:notice.id,record_type:notice.record_type,record_id:notice.record_id}});
-   for(const sub of subscriptions){try{await webpush.sendNotification(sub.subscription,payload,{TTL:86400});delivered++;}catch(error){const code=Number(error?.statusCode||0);lastError=code===404||code===410?"Push endpoint expired":"Push delivery failed";}}
+   const missionUrl=String(notice.record_type||"").includes("operational_mission")&&notice.record_id?"./?mission="+encodeURIComponent(notice.record_id):"./";
+   const payload=JSON.stringify({title:notice.title||"ALFA DRAGON",body:notice.body||"اعلان جدید در سامانه ثبت شده است.",tag:"alfa-"+notice.id,url:missionUrl,data:{notification_id:notice.id,record_type:notice.record_type,record_id:notice.record_id,url:missionUrl}});
+   for(const sub of subscriptions){try{await webpush.sendNotification(sub.subscription,payload,{TTL:86400});delivered++;}catch(error){const code=Number((error as {statusCode?:number})?.statusCode||0);lastError=code===404||code===410?"Push endpoint expired":"Push delivery failed";}}
    await admin.from("notifications").update({delivery_status:delivered?"delivered":"in_app",delivered_at:delivered?new Date().toISOString():null,delivery_error:delivered?null:(lastError||"No push delivery succeeded")}).eq("id",notice.id);
    if(delivered)sent++;else keptInApp++;processed++;
   }
   return new Response(JSON.stringify({ok:true,processed,sent,in_app:keptInApp,failed}),{headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}});
- }catch(error){return new Response(JSON.stringify({ok:false,error:String(error?.message||error)}),{status:500,headers:{...corsHeaders,"Content-Type":"application/json"}});}
+ }catch(error){
+  const message=error instanceof Error?error.message:String(error);
+  return new Response(JSON.stringify({ok:false,error:message}),{status:500,headers:{...corsHeaders,"Content-Type":"application/json"}});
+ }
 });

@@ -59,9 +59,20 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
   const cafeInput = body.cafe && typeof body.cafe === "object" && !Array.isArray(body.cafe) ? body.cafe as Record<string, unknown> : {};
   if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED" });
+  if (action === "server_time") {
+    const { data, error } = await userDb.rpc("alfa_dragon_server_time");
+    if (error || !data?.server_now) return json(req, 503, { error: "DATABASE_TIME_UNAVAILABLE" });
+    return json(req, 200, data);
+  }
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (action === "push_public_config") {
+    const { data, error } = await registryDb.rpc("get_push_vapid_config");
+    if (error || typeof data?.public_key !== "string" || !data.public_key) return json(req, 503, { error: "PUSH_PUBLIC_CONFIG_UNAVAILABLE" });
+    return json(req, 200, { public_key: data.public_key, platform: "web_push" });
+  }
 
   if (action === "set_owner_password") {
     if (authData.user.id !== "f7f5936a-f15f-4e5f-99f5-19666009081e") return json(req, 403, { error: "OWNER_ONLY" });
@@ -332,11 +343,15 @@ Deno.serve(async (req: Request) => {
     const isFcm = typeof (sub as any).fcmToken === "string";
     const isApns = typeof (sub as any).apnsToken === "string";
     if (!isWeb && !isFcm && !isApns) return json(req, 400, { error: "UNSUPPORTED_PUSH_SUBSCRIPTION" });
+    const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("role,status").eq("organization_id", orgId).eq("user_id", authData.user.id).maybeSingle();
+    if (membershipError || membership?.status !== "active" || !["owner","admin","manager"].includes(String(membership?.role || ""))) return json(req, 403, { error: "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" });
     const platform = typeof (sub as any).platform === "string" ? (sub as any).platform : isWeb ? "web" : "native";
     const { data, error } = await userDb.from("push_subscriptions").upsert({
       organization_id: orgId, user_id: authData.user.id, identity, platform, subscription: sub, updated_at: new Date().toISOString()
     }, { onConflict: "organization_id,user_id,identity" }).select("id,platform").single();
     if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "PUSH_SUBSCRIPTION_SAVE_FAILED", code: error.code });
+    const { error: deviceError } = await userDb.from("user_devices").update({ push_enabled: true, notification_permission: "granted", updated_at: new Date().toISOString() }).eq("organization_id", orgId).eq("user_id", authData.user.id).eq("identity", identity);
+    if (deviceError) return json(req, 400, { error: "PUSH_DEVICE_STATUS_UPDATE_FAILED", code: deviceError.code });
     return json(req, 200, { saved: true, subscription: data });
   }
 
@@ -379,7 +394,7 @@ Deno.serve(async (req: Request) => {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_FINALIZE_NOT_ALLOWED" });
     if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
-    if (body.cafe_id == null) {
+    if (body.cafe_id == null && body.create_profile === true) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
       p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
@@ -396,7 +411,7 @@ Deno.serve(async (req: Request) => {
       p_visit_report_id: body.visit_report_id,
       p_territory_id: body.territory_id ?? null,
       p_territory: body.territory ?? {},
-      p_cafe: body.cafe ?? {},
+      p_cafe: { ...(body.cafe ?? {}), create_profile: body.create_profile === true },
       p_contact: body.contact ?? null,
       p_update_profile: body.update_profile === true,
       p_followup: body.followup ?? null,
@@ -411,7 +426,7 @@ Deno.serve(async (req: Request) => {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_COMMIT_NOT_ALLOWED" });
     if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
-    if (body.cafe_id == null) {
+    if (body.cafe_id == null && body.create_profile === true) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
       p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
@@ -432,12 +447,33 @@ Deno.serve(async (req: Request) => {
       p_contact_id: body.contact_id ?? null,
       p_contact: body.contact ?? null,
       p_update_profile: body.update_profile === true,
-      p_visit: body.visit ?? {},
+      p_visit: { ...(body.visit ?? {}), create_profile: body.create_profile === true },
       p_followup: body.followup ?? null,
       p_events: Array.isArray(body.events) ? body.events : []
     };
     const { data, error } = await userDb.rpc("alfa_dragon_commit_crm_visit", args);
     if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "CRM_COMMIT_FAILED", code: error.code, message: error.message });
+    return json(req, 200, { saved: true, data });
+  }
+
+  if (action === "sales_commit_invoice") {
+    if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
+    if (moduleKey !== "taj.sales" || workflow.write_policy !== "confirm") return json(req, 403, { error: "SALES_COMMIT_NOT_ALLOWED" });
+    if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
+    const args = {
+      p_organization_id: body.organization_id,
+      p_operation_id: body.operation_id,
+      p_cafe_id: body.cafe_id,
+      p_issue_date: body.issue_date,
+      p_delivery_date: body.delivery_date,
+      p_discount: body.discount ?? 0,
+      p_tax: body.tax ?? 0,
+      p_notes: typeof body.notes === "string" ? body.notes : null,
+      p_items: Array.isArray(body.items) ? body.items : null,
+      p_confirm: true
+    };
+    const { data, error } = await userDb.rpc("alfa_dragon_commit_invoice", args);
+    if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "SALES_INVOICE_COMMIT_FAILED", code: error.code, message: error.message });
     return json(req, 200, { saved: true, data });
   }
 

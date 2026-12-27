@@ -26,3 +26,8 @@ enabled = true
 
 [analytics]
 enabled = false
+
+# The push worker authenticates its internal cron requests with the private
+# x-push-worker-token header, not a user JWT.
+[functions.alfa-dragon-push]
+verify_jwt = false

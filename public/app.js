@@ -21,7 +21,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -112,6 +112,71 @@ function createJalaliDateInput(type, initialValue="") {
   });
   return input;
 }
+function attachJalaliCalendarPicker(input,wrap){
+  const button=make("button","jalali-calendar-trigger","تقویم شمسی");
+  button.type="button";button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-expanded","false");
+  const pop=make("div","jalali-calendar-popover hidden");pop.setAttribute("role","dialog");pop.setAttribute("aria-label","انتخاب تاریخ شمسی");
+  const persianParts=date=>{
+    const p=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"UTC",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date).map(x=>[x.type,x.value]));
+    return {year:Number(p.year),month:Number(p.month),day:Number(p.day)};
+  };
+  const monthStartFor=date=>{
+    const cursor=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),12));
+    for(let i=0;i<32;i++){if(persianParts(cursor).day===1)return cursor;cursor.setUTCDate(cursor.getUTCDate()-1);}
+    return cursor;
+  };
+  const todayParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const todayIso=todayParts.year+"-"+todayParts.month+"-"+todayParts.day;
+  const initialIso=jalaliInputToIso(input.value)||todayIso;
+  let monthStart=monthStartFor(new Date(initialIso+"T12:00:00Z"));
+  const faNumber=value=>String(value).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  const render=()=>{
+    pop.replaceChildren();
+    const monthParts=persianParts(monthStart);
+    const heading=make("div","jalali-calendar-heading");
+    const previous=make("button","ghost jalali-calendar-nav","ماه قبل");previous.type="button";
+    const next=make("button","ghost jalali-calendar-nav","ماه بعد");next.type="button";
+    const monthLabel=make("strong","",new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"UTC",year:"numeric",month:"long"}).format(monthStart));
+    previous.addEventListener("click",()=>{const probe=new Date(monthStart);probe.setUTCDate(probe.getUTCDate()-5);monthStart=monthStartFor(probe);render();});
+    next.addEventListener("click",()=>{const probe=new Date(monthStart);probe.setUTCDate(probe.getUTCDate()+35);monthStart=monthStartFor(probe);render();});
+    heading.append(previous,monthLabel,next);pop.append(heading);
+    const week=make("div","jalali-calendar-weekdays");
+    ["ش","ی","د","س","چ","پ","ج"].forEach(day=>week.append(make("span","",day)));
+    pop.append(week);
+    const grid=make("div","jalali-calendar-grid");
+    const offset=(monthStart.getUTCDay()+1)%7;
+    const selected=jalaliInputToIso(input.value);
+    for(let i=0;i<42;i++){
+      const day=new Date(monthStart);day.setUTCDate(monthStart.getUTCDate()+i-offset);
+      const iso=day.toISOString().slice(0,10),parts=persianParts(day);
+      const cell=make("button","jalali-calendar-day"+(parts.month===monthParts.month&&parts.year===monthParts.year?"":" is-outside")+(iso===selected?" is-selected":"")+(iso===todayIso?" is-today":""),faNumber(parts.day));
+      cell.type="button";cell.disabled=parts.month!==monthParts.month||parts.year!==monthParts.year;
+      cell.setAttribute("aria-label",new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"UTC",dateStyle:"full"}).format(day));
+      cell.addEventListener("click",()=>{
+        input.value=isoToJalaliInput(iso);input.setCustomValidity("");input.dispatchEvent(new Event("change",{bubbles:true}));
+        pop.classList.add("hidden");button.setAttribute("aria-expanded","false");
+      });
+      grid.append(cell);
+    }
+    pop.append(grid);
+    const footer=make("div","jalali-calendar-footer");
+    const today=make("button","ghost","امروز");today.type="button";
+    today.addEventListener("click",()=>{input.value=isoToJalaliInput(todayIso);input.setCustomValidity("");input.dispatchEvent(new Event("change",{bubbles:true}));pop.classList.add("hidden");button.setAttribute("aria-expanded","false");});
+    footer.append(today,make("small","muted","تقویم بر اساس ساعت رسمی تهران"));
+    pop.append(footer);
+  };
+  const toggle=()=>{const opening=pop.classList.contains("hidden");if(opening)render();pop.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));};
+  button.addEventListener("click",toggle);
+  input.addEventListener("click",()=>{if(pop.classList.contains("hidden"))toggle();});
+  input.addEventListener("change",()=>{const iso=jalaliInputToIso(input.value);if(iso)monthStart=monthStartFor(new Date(iso+"T12:00:00Z"));});
+  wrap.append(button,pop);
+}
+function tehranDateAfterDays(days){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const date=new Date(parts.year+"-"+parts.month+"-"+parts.day+"T12:00:00Z");
+  date.setUTCDate(date.getUTCDate()+Number(days||0));
+  return isoToJalaliInput(date.toISOString().slice(0,10));
+}
 function formatRecordPreview(record,fields) {
   const view={...record};
   for(const [key,meta] of Object.entries(fields||{})){
@@ -181,12 +246,60 @@ function detectDeviceRegistration(){
     push_enabled:false,file_picker_supported:typeof window.showSaveFilePicker==="function",
     directory_picker_supported:typeof window.showDirectoryPicker==="function",device_model:isAndroid?(ua.match(/Android[^;)]*/)?.[0]||"Android"):"Desktop"};
 }
-async function registerCurrentDeviceForActiveOrganizations(){
+async function registerCurrentDeviceForActiveOrganizations(overrides={}){
   if(!state.session?.user?.id)return {registered:false,reason:"no_session"};
-  const device=detectDeviceRegistration();
+  const device={...detectDeviceRegistration(),...overrides};
+  if(overrides.push_enabled===undefined&&"serviceWorker" in navigator&&"PushManager" in window){
+    try{
+      const registration=await navigator.serviceWorker.getRegistration();
+      device.push_enabled=!!(registration?.pushManager&&await registration.pushManager.getSubscription());
+      device.notification_permission=("Notification" in window)?Notification.permission:"unsupported";
+    }catch(_){}
+  }
   const result=await api({...device,action:"device_register",module_key:"taj.crm"});
   if(result.registered)console.info("ALFA DRAGON device registration completed:",result.count);
   return result;
+}
+function base64UrlToUint8Array(value){
+  const padding="=".repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64),output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+  return output;
+}
+async function enablePushForCurrentDevice(button){
+  if(!state.session?.user?.id)throw new Error("ابتدا وارد حساب مدیر شو.");
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("این مرورگر اعلان وب Push را پشتیبانی نمی‌کند؛ از Chrome یا Edge به‌روز استفاده کن.");
+  const oldText=button.textContent;button.disabled=true;button.textContent="در حال فعال‌سازی اعلان…";
+  try{
+    let permission=Notification.permission;
+    if(permission==="default")permission=await Notification.requestPermission();
+    if(permission!=="granted")throw new Error(permission==="denied"?"مجوز اعلان برای این سایت در مرورگر مسدود است؛ ابتدا آن را در تنظیمات سایت فعال کن.":"مجوز اعلان داده نشد.");
+    const sw=await navigator.serviceWorker.register("./sw.js");
+    const registration=await navigator.serviceWorker.ready;
+    if(!registration.pushManager)throw new Error("سرویس Push در این دستگاه در دسترس نیست.");
+    const config=await api({action:"push_public_config",module_key:"taj.crm"});
+    if(!config.public_key)throw new Error("کلید عمومی اعلان دریافت نشد.");
+    const subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(config.public_key)});
+    const device=await registerCurrentDeviceForActiveOrganizations({notification_permission:"granted"});
+    if(!device.registered||!device.devices?.length)throw new Error("دستگاه به سازمان فعال متصل نشد.");
+    let saved=0;
+    for(const item of device.devices){
+      try{
+        const result=await api({action:"push_register",module_key:"taj.crm",organization_id:item.organization_id,identity:detectDeviceRegistration().identity,subscription:subscription.toJSON()});
+        if(!result.saved)throw new Error("ثبت اشتراک اعلان برای سازمان انجام نشد.");
+        saved++;
+      }catch(error){
+        if(error.code==="ACTIVE_MANAGER_MEMBERSHIP_REQUIRED")continue;
+        throw error;
+      }
+    }
+    if(!saved)throw new Error("برای هیچ سازمان فعالی نقش مدیر، مدیرکل یا مالک ثبت نشده است.");
+    button.textContent="اعلان این دستگاه فعال است";
+    showMessage("اعلان Push برای این دستگاه و "+saved+" سازمان فعال شد. اعلان‌های زمان‌بندی‌شده حتی با بسته بودن صفحه نیز به دستگاه ارسال می‌شوند.");
+    return {enabled:true,count:saved};
+  }catch(error){button.textContent=oldText;throw error;}
+  finally{button.disabled=false;}
 }
 function showApp(session) {
   if(state.passwordRecovery)return;
@@ -465,7 +578,11 @@ function showRootChoices() {
   alerts.type="button";
   alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارها و یادآورها"));
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
-  actions.append(missions,alerts);
+  const push=make("button","dashboard-quick-card dashboard-push-setup","◉");
+  push.type="button";
+  push.append(make("b","","فعال‌سازی اعلان این دستگاه"),make("small","","اعلان مأموریت‌ها حتی هنگام بسته بودن صفحه"));
+  push.addEventListener("click",()=>enablePushForCurrentDevice(push).catch(error=>showMessage("فعال‌سازی اعلان ناموفق بود: "+error.message)));
+  actions.append(missions,alerts,push);
   grid.append(actions);
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
@@ -498,8 +615,9 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(list);
   return panel;
 }
-function openMissionHub(kind) {
+function openMissionHub(kind, missionId = null) {
   const key = kind === "alerts" ? "smart.risks" : "smart.priorities";
+  state.focusMissionId = missionId || null;
   const target = state.modules.find(item => item.module_key === key && item.is_enabled);
   if (!target) {
     showMessage(kind === "alerts"
@@ -866,7 +984,7 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   wrap.append(table);
   archive.append(wrap);
   card.append(archive);
-  if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && tableName!=="visit_reports" && OPERATIONAL_FORMS[tableName]){
+  if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && !["visit_reports","invoices","invoice_items"].includes(tableName) && OPERATIONAL_FORMS[tableName]){
     rows.slice(0,20).forEach((row,index)=>{
       const edit=make("button","ghost","ویرایش ردیف "+(index+1));edit.type="button";
       edit.addEventListener("click",()=>createOperationalEditor(card,module,tableName,row,allResults));
@@ -910,6 +1028,7 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   input.name = name;
   input.required = required;
   wrap.append(input);
+  if(type==="date")attachJalaliCalendarPicker(input,wrap);
   parent.append(wrap);
   return input;
 }
@@ -923,8 +1042,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const allReports = tables.visit_reports || [];
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
-  const historySchemaReady = allReports.length > 0
-    && ["cafe_grade_snapshot","territory_name_snapshot","north_boundary_snapshot","south_boundary_snapshot","east_boundary_snapshot","west_boundary_snapshot","no_cooperation_followup_days"].every(key=>Object.prototype.hasOwnProperty.call(allReports[0],key));
+  const historySchemaReady = allReports.length === 0
+    || ["visit_date","cafe_grade_snapshot","territory_name_snapshot","north_boundary_snapshot","south_boundary_snapshot","east_boundary_snapshot","west_boundary_snapshot","no_cooperation_followup_days"].every(key=>Object.prototype.hasOwnProperty.call(allReports[0],key));
   const neighborhoods = tables.taj_neighborhood_catalog || [];
   const territories = tables.territories || [];
   const organizations = tables.organizations || [];
@@ -980,7 +1099,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const goalQuery = historyGoalFilter.value.trim().toLocaleLowerCase("fa");
     const territoryQuery = historyTerritoryFilter.value;
     return finalReports.filter(r => {
-      const j = jalali(r.finalized_at||r.created_at||r.visit_date);
+      const j = jalali(r.visit_date||r.finalized_at||r.created_at);
       const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
       const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
@@ -1022,7 +1141,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const territoryNameFor = r => r.territory_name_snapshot || territoryFor(r)?.name || r.neighborhood_snapshot || cafes.find(c=>c.id===r.cafe_id)?.neighborhood || "محدوده ثبت‌نشده";
   const boundaryFor = (r,side) => r[side+"_boundary_snapshot"] || territoryFor(r)?.[side+"_boundary"] || null;
   const reportDateKey = r => {
-    const d=new Date(r.finalized_at||r.created_at||r.visit_date||0);
+    const d=new Date(r.visit_date||r.finalized_at||r.created_at||0);
     return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
   };
   const primaryForHistory = id => contacts.find(c=>c.cafe_id===id&&c.is_primary)||contacts.find(c=>c.cafe_id===id);
@@ -1043,7 +1162,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const filteredReports = getFilteredHistoryReports();
     const availableMonths = new Map();
     for (const r of finalReports) {
-      const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      const j=jalali(r.visit_date||r.finalized_at||r.created_at), key=j.year+"-"+j.month;
       availableMonths.set(key,{year:j.year,month:j.month});
     }
     if (historyMonthFilter.options.length <= 2) {
@@ -1054,13 +1173,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     const groupsFiltered = filteredReports;
     for(const r of groupsFiltered){
-      const j=jalali(r.finalized_at||r.created_at||r.visit_date), key=j.year+"-"+j.month;
+      const j=jalali(r.visit_date||r.finalized_at||r.created_at), key=j.year+"-"+j.month;
       if(!groups.has(key)) groups.set(key,{year:j.year,month:j.month,reports:[]});
       groups.get(key).reports.push(r);
     }
     if (!groups.size) historyBody.append(make("p","empty-state","برای فیلترهای انتخاب‌شده سابقه‌ای پیدا نشد."));
     const grid=make("div","history-choice-grid");
-    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
+    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.visit_date||r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.visit_date||r.created_at||0).getTime()))).forEach(([key,g])=>{
       const btn=make("button","history-choice");
       btn.type="button";
       btn.append(make("b","","ماه "+g.month),make("small","",g.year+" • "+g.reports.length+" گزارش"));
@@ -1083,7 +1202,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     const grid=make("div","history-choice-grid");
     [...days.entries()].sort((a,b)=>b[1].dateKey.localeCompare(a[1].dateKey)||a[1].area.localeCompare(b[1].area,"fa")).forEach(([key,g])=>{
-      const date=jalali(g.reports[0].finalized_at||g.reports[0].created_at||g.reports[0].visit_date);
+      const date=jalali(g.reports[0].visit_date||g.reports[0].finalized_at||g.reports[0].created_at);
       const btn=make("button","history-choice history-day-choice");
       btn.type="button";
       btn.append(make("b","","روز "+date.day+" "+date.month),make("small","",g.area+" • "+g.reports.length+" کافه"));
@@ -1096,7 +1215,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به روزها");
     back.type="button";back.addEventListener("click",()=>showHistoryDays(monthKey,group));
-    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].finalized_at||rows[0].created_at||rows[0].visit_date).label));
+    historyBody.append(back,make("h5","","گزارش‌های "+jalali(rows[0].visit_date||rows[0].finalized_at||rows[0].created_at).label));
     const bounds=make("div","history-territory");
     bounds.append(make("b","","محدوده: "+area));
     const sides=["north","south","east","west"];
@@ -1120,8 +1239,30 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به فهرست کافه‌ها");
     back.type="button";back.addEventListener("click",()=>showHistoryDay(dayRows,dateKey,area,monthKey,group));
-    historyBody.append(back,make("h5","","پروفایل کافه و گزارش ویزیت"));
-    if(!cafe){historyBody.append(make("p","empty-state","پروفایل این کافه در داده‌های قابل‌دسترسی پیدا نشد."));return;}
+    historyBody.append(back,make("h5","",cafe ? "پروفایل کافه و گزارش ویزیت" : "گزارش مستقل ویزیت"));
+    if(!cafe){
+      const standalone=make("section","history-selected-report history-standalone-report");
+      standalone.append(make("h6","",selected.cafe_name_snapshot||"گزارش بدون نام"));
+      standalone.append(make("p","", "تاریخ ثبت: "+jalali(selected.visit_date||selected.created_at).label+" • محدوده: "+territoryNameFor(selected)));
+      standalone.append(make("p","", "مرزها: "+["north","south","east","west"].map(side=>({north:"شمال",south:"جنوب",east:"شرق",west:"غرب"}[side])+": "+(boundaryFor(selected,side)||"ثبت نشده")).join(" | ")));
+      standalone.append(make("p","", "مدیر / مخاطب: "+(selected.manager_name_snapshot||"ثبت نشده")+" • تماس: "+(selected.phone_snapshot||"ثبت نشده")));
+      standalone.append(make("p","", "آدرس: "+(selected.address_snapshot||"ثبت نشده")+" • نیاز: "+(selected.needs_snapshot||"ثبت نشده")));
+      standalone.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||"ثبت نشده")+" • وضعیت: "+(selected.cooperation_status||"ثبت نشده")));
+      const body=make("p","","");body.textContent=selected.report_text||"شرح گزارش ثبت نشده است.";standalone.append(body);
+      if(selected.follow_up_at)standalone.append(make("p","","پیگیری بعدی: "+jalali(selected.follow_up_at).label));
+      const related=dayRows.filter(r=>!r.cafe_id&&r.cafe_name_snapshot===selected.cafe_name_snapshot)
+        .slice().sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
+      if(related.length>1){
+        standalone.append(make("h6","","گزارش‌های مستقل دیگر با همین نام"));
+        related.filter(r=>r.id!==selected.id).forEach(r=>{
+          const item=make("article","history-timeline-item");
+          item.append(make("b","",jalali(r.visit_date||r.created_at).label),make("p","",r.report_text||"بدون شرح"));
+          standalone.append(item);
+        });
+      }
+      historyBody.append(standalone);
+      return;
+    }
     let profile=cafe, reports=finalReports.filter(r=>r.cafe_id===cafe.id);
     try{
       const detail=await api({action:"crm_profile_history",module_key:"taj.crm",organization_id:orgId,cafe_id:cafe.id});
@@ -1133,7 +1274,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profileCard.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • تماس: "+(contact?.phone||profile.phone||"ثبت نشده")));
     profileCard.append(make("p","", "آدرس: "+(profile.address||"ثبت نشده")+" • مصرف ماهانه: "+(profile.monthly_consumption_kg??"—")+" کیلو"));
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
-    const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
+    const latestGrade=reports.slice().sort((a,b)=>String(b.visit_date||b.finalized_at||b.created_at||"").localeCompare(String(a.visit_date||a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
     profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
     const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===(profile.name||cafe.name)));
     const latestOrder=customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")))[0];
@@ -1171,7 +1312,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profileCard.append(orderAction);
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
-    reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
+    reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.visit_date||selected.created_at).label));
     const selectedArea=territoryFor(selected);
     reportCard.append(make("p","", "محدوده: "+(territoryNameFor(selected)||selectedArea?.name||area)));
     reportCard.append(make("p","", "نوع ویزیت: "+(selected.visit_type==="new"?"مشتری جدید":"مشتری قبلی")));
@@ -1245,11 +1386,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
     olderNewer.append(make("h6","","سوابق دیگر همین کافه"));
-    const timeline=reports.filter(r=>r.id!==selected.id).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    const timeline=reports.filter(r=>r.id!==selected.id).sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
     if(!timeline.length) olderNewer.append(make("p","empty-state","گزارش دیگری برای این کافه ثبت نشده است."));
     timeline.forEach(r=>{
       const item=make("article","history-timeline-item");
-      item.append(make("b","",jalali(r.finalized_at||r.created_at||r.visit_date).label),make("small","",territoryNameFor(r)),make("p","",r.report_text||"بدون شرح"));
+      item.append(make("b","",jalali(r.visit_date||r.finalized_at||r.created_at).label),make("small","",territoryNameFor(r)),make("p","",r.report_text||"بدون شرح"));
       olderNewer.append(item);
     });
     historyBody.append(olderNewer);
@@ -1260,11 +1401,26 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
   areaPanel.append(make("h4", "", "۲. محدوده ویزیت جدید"));
-  const today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  let today = "در حال دریافت تاریخ رسمی تهران…";
+  let todayIso = "";
+  let visitDateReady = false;
   const dateLine = make("div", "crm-live-meta");
-  dateLine.append(make("span", "", "تاریخ امروز: " + today));
-  dateLine.append(make("span", "", "منطقه زمانی: تهران"));
+  const dateValue = make("span", "", "تاریخ گزارش: " + today);
+  dateLine.append(dateValue);
+  dateLine.append(make("span", "", "منطقه زمانی: تهران • فقط خواندنی"));
   areaPanel.append(dateLine);
+  api({action:"server_time",module_key:"taj.crm"}).then(clock => {
+    if (!clock?.server_now) throw new Error("SERVER_TIME_UNAVAILABLE");
+    const databaseInstant = new Date(clock.server_now);
+    today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    todayIso = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    visitDateReady = true;
+    dateValue.textContent = "تاریخ گزارش: " + today;
+  }).catch(error => {
+    dateValue.textContent = "تاریخ گزارش: دریافت نشد؛ اتصال به سرور را بررسی کن.";
+    dateValue.classList.add("workflow-read-warning");
+    console.error("TAJ CRM authoritative Tehran date unavailable:", error);
+  });
   const areaName = addField(areaPanel, "نام محدوده / محله", "crm_area_name", "text", true);
   areaName.placeholder = "نام محله را تایپ کن؛ پیشنهادها با هر حرف فیلتر می‌شوند";
   const areaSuggestions = make("div", "crm-suggestions");
@@ -1304,7 +1460,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
   listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
-  listPanel.append(make("p", "muted", "هر ردیف یک پروفایل مشتری و گزارش همان ویزیت دارد. نام مشتری با داده‌های بازیابی‌شده تطبیق داده می‌شود؛ انتخاب مشتری موجود الزامی است تا شناسه اشتباه متصل نشود."));
+  listPanel.append(make("p", "muted", "هر ردیف اطلاعات مشتری و گزارش همان ویزیت را نگه می‌دارد. می‌توانی گزارش را مستقل ثبت کنی، به پرونده موجود وصل کنی یا برای مشتری واقعاً جدید پرونده خودکار بسازی."));
   const form = document.createElement("form");
   form.className = "crm-form crm-twenty-form";
   const rowStates = [];
@@ -1313,8 +1469,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     ["temporarily_paused","توقف موقت"],["unsuccessful","همکاری ناموفق"]
   ];
   const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
-    .sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+    .sort((a,b) => String(b.visit_date || b.finalized_at || b.created_at || "").localeCompare(String(a.visit_date || a.finalized_at || a.created_at || "")))[0];
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
+  const normalizePhone = value => String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
@@ -1355,12 +1512,19 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profile.prepend(profileTitle, profileMeta);
     profile.append(keyInsight);
     rowBody.append(profile);
+    const linkProfileWrap = make("label", "crm-profile-link-toggle");
+    const linkProfile = document.createElement("input");
+    linkProfile.type = "checkbox";
+    linkProfile.checked = false;
+    const linkProfileText = make("span", "", "اتصال به پرونده موجود / ساخت خودکار پرونده فقط برای مشتری جدید");
+    linkProfileWrap.append(linkProfile, linkProfileText);
+    rowBody.append(linkProfileWrap);
     const reportBox = make("div", "crm-report-entry");
     reportBox.append(make("b", "", "ثبت گزارش ویزیت"));
     const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
     report.rows = 4;
     const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
-    const gradeNotice=make("small","muted","این انتخاب فعلاً در پیش‌نمایش دیده می‌شود؛ برای ذخیره دائمی باید ستون اختصاصی پایگاه داده اضافه شود.");
+    const gradeNotice=make("small","muted","سطح انتخاب‌شده همراه همین گزارش ذخیره می‌شود و به‌تنهایی پروفایل مشتری را تغییر نمی‌دهد.");
     cafeGrade.parentElement.append(gradeNotice);
     const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
       {value:"active",label:"مشتری فعال"},
@@ -1379,27 +1543,70 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       noCooperationDelay.classList.toggle("hidden",!inactive);
       if(inactive&&!noCooperationDelay.value) noCooperationDelay.value="30";
       if(inactive&&!followupDate.value){
-        followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
+        followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
       }
     });
     noCooperationDelay.addEventListener("change",()=>{
       if(cooperation.value!=="unsuccessful")return;
-      followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
+      followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
     });
-    const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
+    const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
     rowBody.append(reportBox);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false };
     rowStates.push(row);
     const setNew = () => {
-      row.cafe = null; row.contact = null;
+      row.cafe = null; row.contact = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = true;
       if (!row.temporaryId) row.temporaryId = crypto.randomUUID();
-      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • شناسه دائمی پس از ثبت نهایی توسط پایگاه داده ساخته می‌شود.";
+      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • پرونده و شناسه دائمی پس از ثبت نهایی به‌صورت خودکار ساخته می‌شود.";
       for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) { f.value = ""; f.readOnly = false; }
       keyInsight.textContent = "نکته کلیدی از سوابق: سابقه‌ای در پایگاه داده برای این مشتری انتخاب نشده است.";
     };
+    const selectExistingCafe = c => {
+      row.knownWithoutProfile = false; linkProfile.disabled = false;
+      row.cafe = c;
+      row.contact = primaryContact(c.id);
+      linkProfile.checked = true;
+      row.temporaryId = null;
+      name.value = c.name || "";
+      suggestions.replaceChildren();
+      profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
+      rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
+      address.value = c.address || ""; phone.value = c.phone || "";
+      consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
+      needs.value = c.needs_summary || "";
+      contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
+      for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
+      const last = latestReport(c.id);
+      keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
+    };
+    const markKnownWithoutProfile = message => {
+      row.knownWithoutProfile = true; row.cafe = null; row.contact = null;
+      linkProfile.checked = false; linkProfile.disabled = true;
+      row.profileMeta.textContent = message;
+      suggestions.append(make("small","muted",message));
+    };
+    const matchExistingHistory = predicate => {
+      const history = allReports.filter(report => predicate(report) && report.status !== "deleted");
+      const ids = [...new Set(history.map(report => report.cafe_id).filter(Boolean))];
+      if(ids.length===1){
+        const matched = cafes.find(cafe => cafe.id===ids[0]);
+        if(matched){selectExistingCafe(matched);return true;}
+        markKnownWithoutProfile("سابقه قبلی برای این مشتری پیدا شد، اما پرونده فعلی در فهرست قابل‌دسترسی نیست؛ برای جلوگیری از ساخت مشتری تکراری، پرونده جدید ساخته نمی‌شود.");
+        return true;
+      }
+      if(ids.length>1){
+        markKnownWithoutProfile("چند پرونده در سوابق با این مشخصات پیدا شد؛ برای جلوگیری از اتصال اشتباه، مشتری جدید ساخته نمی‌شود. ابتدا پرونده درست را از نتایج انتخاب کن.");
+        return true;
+      }
+      if(history.length){
+        markKnownWithoutProfile("سابقه گزارش قبلی برای این مشتری پیدا شد، اما هنوز به پروفایل وصل نیست؛ گزارش جدید مستقل ذخیره می‌شود تا مشتری تکراری ساخته نشود.");
+        return true;
+      }
+      return false;
+    };
     name.addEventListener("input", () => {
-      row.cafe = null; row.contact = null; row.temporaryId = null;
+      row.cafe = null; row.contact = null; row.temporaryId = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = false;
       const q = name.value.trim().toLocaleLowerCase("fa");
       suggestions.replaceChildren();
       rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
@@ -1408,28 +1615,41 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       for (const c of matches) {
         const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
         b.type = "button";
-        b.addEventListener("click", () => {
-          row.cafe = c;
-          row.contact = primaryContact(c.id);
-          row.temporaryId = null;
-          name.value = c.name || "";
-          suggestions.replaceChildren();
-          profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
-          rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
-          address.value = c.address || ""; phone.value = c.phone || "";
-          consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
-          needs.value = c.needs_summary || "";
-          contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
-          for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
-          const last = latestReport(c.id);
-          keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
-        });
+        b.addEventListener("click", () => selectExistingCafe(c));
         suggestions.append(b);
       }
-      if (matches.length) suggestions.append(make("small", "muted", "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
-      else { setNew(); suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود.")); }
+      const exactMatches = cafes.filter(c => normalizeCommand(c.name) === normalizeCommand(name.value));
+      if (exactMatches.length === 1) {
+        selectExistingCafe(exactMatches[0]);
+      } else if (exactMatches.length > 1 || matches.length) {
+        suggestions.append(make("small", "muted", exactMatches.length > 1 ? "چند پرونده با نام یکسان پیدا شد؛ پرونده درست را انتخاب کن." : "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
+      } else if (matchExistingHistory(report => normalizeCommand(report.cafe_name_snapshot) === normalizeCommand(name.value))) {
+        return;
+      } else {
+        setNew();
+        suggestions.append(make("small", "muted", "مشتری جدید؛ اگر نام و اطلاعاتش در سوابق نبود، پرونده و شناسه دائمی در ثبت نهایی خودکار ساخته می‌شود."));
+      }
     });
-    rowBody.append(make("div", "crm-row-footnote", "پروفایل موجود فقط خواندنی است؛ برای مشتری جدید فیلدهای هویتی را خودت تکمیل کن."));
+    phone.addEventListener("change", () => {
+      if(row.cafe || !phone.value.trim())return;
+      const phoneKey=normalizePhone(phone.value);
+      if(!phoneKey)return;
+      const matches=cafes.filter(cafe=>normalizePhone(cafe.phone)===phoneKey);
+      if(matches.length===1){selectExistingCafe(matches[0]);return;}
+      if(matches.length>1){
+        row.knownWithoutProfile=true;linkProfile.checked=false;linkProfile.disabled=true;
+        row.profileMeta.textContent="چند پروفایل با این شماره پیدا شد؛ برای جلوگیری از ساخت شناسه تکراری، ابتدا پرونده درست را انتخاب کن.";
+        suggestions.replaceChildren();
+        for(const cafe of matches){const button=make("button","crm-suggestion",cafe.name+" • "+(cafe.cafe_code||cafe.id));button.type="button";button.addEventListener("click",()=>selectExistingCafe(cafe));suggestions.append(button);}
+        suggestions.append(make("small","muted","چند پروفایل با این شماره پیدا شد؛ یکی را انتخاب کن."));
+        return;
+      }
+      if(allReports.some(report=>normalizePhone(report.phone_snapshot)===phoneKey&&report.status!=="deleted")){
+        suggestions.replaceChildren();
+        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+      }
+    });
+    rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
@@ -1446,24 +1666,30 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   form.addEventListener("submit", event => {
     event.preventDefault();
     const area = areaName.value.trim();
+    if (!visitDateReady) { formMessage.textContent = "تا دریافت تاریخ رسمی سرور تهران، ثبت گزارش مجاز نیست."; return; }
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
     const active = rowStates.filter(r => r.name.value.trim() || r.report.value.trim());
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.cooperation.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، گزارش و وضعیت همکاری را تکمیل کن."; return; }
+    const invalidFollowups = active.filter(r => r.followupDate.value && !parseJalaliDateInput(r.followupDate,"date"));
+    if (invalidFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + invalidFollowups.map(r=>r.index+1).join("، ") + " معتبر نیست؛ از تقویم شمسی انتخاب کن."; return; }
+    const pastFollowups = active.filter(r => r.followupDate.value && parseJalaliDateInput(r.followupDate,"date") < todayIso);
+    if (pastFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + pastFollowups.map(r=>r.index+1).join("، ") + " نمی‌تواند قبل از تاریخ امروز تهران باشد."; return; }
     pendingRows = active.map(r => ({
       row:r,
-      cafe_id:r.cafe?.id || null,
+      cafe_id:r.linkProfile.checked ? (r.cafe?.id || null) : null,
+      create_profile:r.linkProfile.checked && !r.cafe && !r.knownWithoutProfile,
       cafe:{
         name:r.name.value.trim(), address:r.address.value.trim(), phone:r.phone.value.trim(),
         monthly_consumption_kg:r.consumption.value.trim(), current_supplier:r.supplier.value.trim(),
         needs_summary:r.needs.value.trim(), neighborhood:area, city:"تهران"
       },
-      contact:!r.cafe && r.contactName.value.trim() ? {
+      contact:r.contactName.value.trim() ? {
         full_name:r.contactName.value.trim(), phone:r.contactPhone.value.trim(),
         role_title:"مدیر / مخاطب", contact_role:"manager", is_decision_maker:false
       } : null,
-      contact_id:r.cafe ? r.contact?.id || null : null,
+      contact_id:r.linkProfile.checked && r.cafe ? r.contact?.id || null : null,
       visit:{
         visit_type:r.cafe ? "existing" : "new",
         report_text:r.report.value.trim(),
@@ -1471,10 +1697,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
         cafe_grade:r.cafeGrade.value||null,
         no_cooperation_followup_days:r.cooperation.value==="unsuccessful" ? Number(r.noCooperationDelay.value||30) : null,
-        follow_up_at:r.followupDate.value ? tehranInputToIso(r.followupDate.value) : null
+        follow_up_at:r.followupDate.value ? new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString() : null
       },
       followup:r.followupDate.value ? {
-        due_at:tehranInputToIso(r.followupDate.value),
+        due_at:new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString(),
         title:"پیگیری " + r.name.value.trim(),
         details:r.followupDetails.value.trim()
       } : null
@@ -1482,9 +1708,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const boundaryText = "شمال: " + north.value + " | جنوب: " + south.value + " | شرق: " + east.value + " | غرب: " + west.value;
     previewText.textContent = "سازمان: " + (org?.name || orgId) + "\nمحدوده: " + area + "\n" + boundaryText +
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
-      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
+      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text+(p.followup?"\nمراجعه بعدی: "+jalali(p.followup.due_at).label+"\nتوضیحات مراجعه بعدی: "+(p.followup.details||"—"):"")).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready;
+    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready || !visitDateReady;
     formMessage.textContent = !orgId
       ? "پیش‌نمایش آماده است؛ ثبت نهایی تا دریافت سازمان مجاز قفل می‌ماند."
       : !readiness.ready
@@ -1494,7 +1720,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
-    if (!pendingRows.length || confirm.disabled) return;
+    if (!pendingRows.length || confirm.disabled || !visitDateReady) return;
     confirm.disabled = true; previewButton.disabled = true;
     formMessage.textContent = "ثبت ردیف‌ها به‌ترتیب با نشست کاربر و RLS آغاز شد؛ با اولین خطا متوقف می‌شود.";
     let territoryId = territories.find(t => t.name === areaName.value.trim() && t.organization_id === orgId)?.id || null;
@@ -1505,24 +1731,32 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
           organization_id:orgId, operation_id:crypto.randomUUID(),
           territory_id:territoryId,
-          territory:territoryId ? {} : {
+          territory: {
             name:areaName.value.trim(),
             north_boundary:north.value.trim(), south_boundary:south.value.trim(),
             east_boundary:east.value.trim(), west_boundary:west.value.trim()
           },
-          cafe_id:p.cafe_id, cafe:p.cafe, contact_id:p.contact_id, contact:p.contact,
-          update_profile:false, visit:p.visit, followup:p.followup,
+          cafe_id:p.cafe_id, create_profile:p.create_profile, cafe:p.cafe, contact_id:p.contact_id, contact:p.contact,
+          update_profile:false, visit:{...p.visit, expected_visit_date:todayIso}, followup:p.followup,
           events:[{stage_key:"confirm",event_type:"crm_visit_committed",result_status:"succeeded",payload:{source:"crm_three_section_workspace",row:p.row.index+1}}]
         };
         const result = await api(payload);
         const ids = result.data || {};
-        if (!ids.cafe_id || !ids.visit_report_id) throw new Error("شناسه کافه یا گزارش از API برنگشت.");
+        if (!ids.visit_report_id) throw new Error("شناسه گزارش از API برنگشت.");
+        if ((p.cafe_id || p.create_profile) && !ids.cafe_id) throw new Error("پرونده مشتری مورد انتظار ساخته یا متصل نشد.");
+        if (!p.cafe_id && !p.create_profile && ids.cafe_id !== null) throw new Error("گزارش مستقل به‌طور غیرمنتظره به پرونده مشتری متصل شد.");
         territoryId = ids.territory_id || territoryId;
-        const [cafeCheck, reportCheck] = await Promise.all([
-          api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:ids.cafe_id},limit:1}),
-          api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:ids.visit_report_id},limit:1})
-        ]);
-        if (!cafeCheck.rows?.length || !reportCheck.rows?.length) throw new Error("بازخوانی رکورد ثبت‌شده تأیید نشد.");
+        const checks = [api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:ids.visit_report_id},limit:1})];
+        if (ids.cafe_id) checks.push(api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:ids.cafe_id},limit:1}));
+        if (p.followup) checks.push(api({action:"read",module_key:"taj.crm",table:"customer_followups",filters:{visit_report_id:ids.visit_report_id},limit:5}));
+        const verified = await Promise.all(checks);
+        const reportRow = verified[0].rows?.[0];
+        if (!reportRow || reportRow.cafe_id !== (ids.cafe_id || null) || !reportRow.visit_date) throw new Error("بازخوانی گزارش، اتصال اختیاری یا تاریخ رسمی را تأیید نکرد.");
+        if (ids.cafe_id && !verified[1].rows?.length) throw new Error("بازخوانی پرونده مشتری ثبت‌شده تأیید نشد.");
+        if (p.followup) {
+          const followups = verified[ids.cafe_id ? 2 : 1].rows || [];
+          if (!followups.length || followups.some(f => f.visit_report_id !== ids.visit_report_id || f.cafe_id !== (ids.cafe_id || null))) throw new Error("ذخیره و اتصال پیگیری به همین گزارش تأیید نشد.");
+        }
         saved++;
       } catch (error) {
         formMessage.textContent = "ثبت پس از " + saved + " ردیف متوقف شد. ردیف " + (p.row.index+1) + ": " + error.message + ". برای جلوگیری از ثبت تکراری، دوباره تأیید نکن؛ ابتدا گزارشات را بازخوانی کن.";
@@ -1587,7 +1821,8 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
   addField("arabica_percent","درصد عربیکا","number");
   addField("robusta_percent","درصد روبوستا","number");
   addField("grade","درجه",null,[["","بدون تعیین"],["A","A"],["B","B"],["AB","AB"]]);
-  addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]],true);
+  addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);
+  fields.default_unit.value="kg";
   addField("description","توضیحات","textarea");
   const message = make("p","message","");
   const preview = make("pre","operational-preview hidden","");
@@ -1661,12 +1896,12 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
       if(opts){el=make("select","");el.append(new Option("انتخاب…",""));opts.forEach(([v,l])=>el.append(new Option(l,v)));}
       else if(type==="date"||type==="datetime-local"){el=createJalaliDateInput(type,type==="date"?tehranDateValue():new Date().toISOString());}
       else{el=make("input","");el.type=type;}
-      el.name=key;el.required=required;if(type==="number"){el.min="0";el.step="any";}
+      el.name=key;el.required=required;if(key==="unit")el.value="kg";if(type==="number"){el.min="0";el.step="any";}
       w.append(el);pf.append(w);pfv[key]=el;
     };
     pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
     pfield("price_label","عنوان قیمت","text",null,true);
-    pfield("unit","واحد","text",[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]],true);
+    pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);
     pfield("currency","ارز","text",[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]],true);
     pfield("price","قیمت","number",null,true);
     pfield("effective_from","شروع اعتبار","date",null,true);
@@ -1724,7 +1959,7 @@ function tehranInputToIso(value){return jalaliDateTimeInputToIso(value);}
 
 const OPERATIONAL_FORMS = {
   products:{title:"ویرایش مشخصات محصول",fields:[
-    ["name","نام محصول","text",true],["group_code","گروه محصول","select",true,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]]],["product_type","نوع محصول","select",true,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]]],["sku","کد محصول","text"],["species","گونه","select",false,[["arabica","عربیکا"],["robusta","روبوستا"]]],["origin_name","خاستگاه","text"],["origin_country","کشور مبدأ","text"],["arabica_percent","درصد عربیکا","number"],["robusta_percent","درصد روبوستا","number"],["grade","درجه","select",false,[["A","A"],["B","B"],["AB","AB"]]],["default_unit","واحد","select",true,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]],["description","توضیحات","textarea"],["is_active","فعال","checkbox"]
+    ["name","نام محصول","text",true],["group_code","گروه محصول","select",true,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]]],["product_type","نوع محصول","select",true,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]]],["sku","کد محصول","text"],["species","گونه","select",false,[["arabica","عربیکا"],["robusta","روبوستا"]]],["origin_name","خاستگاه","text"],["origin_country","کشور مبدأ","text"],["arabica_percent","درصد عربیکا","number"],["robusta_percent","درصد روبوستا","number"],["grade","درجه","select",false,[["A","A"],["B","B"],["AB","AB"]]],["default_unit","واحد","select",true,[["kg","کیلوگرم"]]],["description","توضیحات","textarea"],["is_active","فعال","checkbox"]
   ]},
   alfa_accounts: {title:"پرونده سازمان",fields:[
     ["account_name","نام سازمان","text",true],["account_type","نوع سازمان","select",true,[["organization","سازمان"],["company","شرکت"],["contractor","پیمانکار"],["individual","شخص"]]],
@@ -1754,10 +1989,10 @@ const OPERATIONAL_FORMS = {
     ["product_categories","دسته‌های محصول (با ویرگول جدا شود)","array",true],["province","استان","text"],["city","شهر","text"],["contact_name","نام مخاطب","text"],["contact_phone","تلفن","tel"],["website","وب‌سایت","url"],["capacity_notes","ظرفیت","textarea"],["verification_status","وضعیت بررسی","select",true,[["unverified","تأییدنشده"],["pending","در انتظار"],["verified","تأییدشده"],["rejected","ردشده"]]],["payment_terms","شرایط پرداخت","textarea"],["delivery_terms","شرایط تحویل","textarea"],["notes","یادداشت","textarea"]
   ]},
   alfa_supplier_quotes:{title:"ثبت استعلام تأمین",fields:[
-    ["supplier_id","تأمین‌کننده","relation",true,"alfa_suppliers","supplier_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],["product_or_service","محصول یا خدمت","text",true],["specification","مشخصات","textarea"],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["currency","واحد پول","text"],["minimum_order_quantity","حداقل سفارش","number"],["lead_time_days","زمان تحویل (روز)","number"],["quote_valid_until","اعتبار تا","date"],["shipping_cost","هزینه حمل","number"],["payment_terms","شرایط پرداخت","textarea"],["source_reference","مرجع استعلام","text"],["quote_status","وضعیت","select",true,[["received","دریافت‌شده"],["reviewing","در بررسی"],["accepted","پذیرفته‌شده"],["rejected","ردشده"],["expired","منقضی"]]],["notes","یادداشت","textarea"]
+    ["supplier_id","تأمین‌کننده","relation",true,"alfa_suppliers","supplier_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],["product_or_service","محصول یا خدمت","text",true],["specification","مشخصات","textarea"],["unit","واحد","select",true,[["kg","کیلوگرم"]]],["unit_price","قیمت واحد","number",true],["currency","واحد پول","text"],["minimum_order_quantity","حداقل سفارش","number"],["lead_time_days","زمان تحویل (روز)","number"],["quote_valid_until","اعتبار تا","date"],["shipping_cost","هزینه حمل","number"],["payment_terms","شرایط پرداخت","textarea"],["source_reference","مرجع استعلام","text"],["quote_status","وضعیت","select",true,[["received","دریافت‌شده"],["reviewing","در بررسی"],["accepted","پذیرفته‌شده"],["rejected","ردشده"],["expired","منقضی"]]],["notes","یادداشت","textarea"]
   ]},
   alfa_requirements:{title:"ثبت نیازمندی",fields:[
-    ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["product_category","دسته محصول","text",true],["product_specification","مشخصات محصول","textarea"],["estimated_monthly_quantity","مقدار ماهانه","number"],["unit","واحد","text",true],["estimated_unit_price","قیمت واحد تخمینی","number"],["target_unit_price","قیمت هدف","number"],["delivery_frequency","تناوب تحویل","text"],["packaging_requirements","بسته‌بندی","textarea"],["quality_or_brand_requirements","کیفیت یا برند","textarea"],["certainty","قطعیت","select",true,[["estimated","تخمینی"],["confirmed","تأییدشده"],["unknown","نامشخص"]]],["notes","یادداشت","textarea"]
+    ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["product_category","دسته محصول","text",true],["product_specification","مشخصات محصول","textarea"],["estimated_monthly_quantity","مقدار ماهانه","number"],["unit","واحد","select",true,[["kg","کیلوگرم"]]],["estimated_unit_price","قیمت واحد تخمینی","number"],["target_unit_price","قیمت هدف","number"],["delivery_frequency","تناوب تحویل","text"],["packaging_requirements","بسته‌بندی","textarea"],["quality_or_brand_requirements","کیفیت یا برند","textarea"],["certainty","قطعیت","select",true,[["estimated","تخمینی"],["confirmed","تأییدشده"],["unknown","نامشخص"]]],["notes","یادداشت","textarea"]
   ]},
   alfa_proposals:{title:"پیشنهاد تجاری",fields:[
     ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["proposal_code","کد پیشنهاد","text"],["proposal_type","نوع پیشنهاد","select",true,[["commercial","تجاری"],["technical","فنی"],["combined","فنی و تجاری"]]],["total_value","ارزش کل","number"],["currency","واحد پول","text"],["gross_margin_percent","حاشیه سود (%)","number"],["validity_until","اعتبار تا","date"],["delivery_terms","شرایط تحویل","textarea"],["payment_terms","شرایط پرداخت","textarea"],["document_ref","مرجع سند","text"],["status","وضعیت","select",true,[["draft","پیش‌نویس"],["review","در بررسی"],["approved","تأییدشده"],["sent","ارسال‌شده"]]],["notes","یادداشت","textarea"]
@@ -1826,7 +2061,7 @@ const OPERATIONAL_FORMS = {
     ["achieved_items","موارد انجام‌شده","textarea"],["remaining_items","موارد باقی‌مانده","textarea"],["result_text","نتیجه / توضیح تعیین تکلیف","textarea"]
   ]},
   invoice_items:{title:"افزودن ردیف به فاکتور",fields:[
-    ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
+    ["invoice_id","فاکتور","relation",true,"invoices","invoice_number"],["product_id","محصول","relation",false,"products","name"],["product_name_snapshot","نام محصول","text",true],["quantity","مقدار","number",true],["unit","واحد","select",true,[["kg","کیلوگرم"]]],["unit_price","قیمت واحد","number",true],["sort_order","ترتیب","number"]
   ]}
 };
 
@@ -1920,6 +2155,185 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   content.append(section);renderCards();
 }
 
+function createTajSalesWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
+  const tables=Object.fromEntries(results.map(item=>[item.table,item.result.rows||[]]));
+  const cafes=(tables.cafes||[]).filter(row=>!row.archived_at);
+  const products=(tables.products||[]).filter(row=>row.is_active!==false);
+  const prices=tables.product_price_versions||[];
+  const organizations=tables.organizations||[];
+  const orgIds=[...new Set([...cafes,...products,...prices].map(row=>row.organization_id).filter(Boolean))];
+  const orgId=orgIds.length===1?orgIds[0]:(organizations.length===1?organizations[0].id:null);
+  const section=make("section","taj-sales-workspace");
+  section.dataset.entryTable="invoices";
+  const hero=make("header","taj-sales-hero");
+  hero.append(make("span","taj-sales-kicker","TAJ / SALES WORKSPACE"),make("h3","","ثبت سفارش و فاکتور"),make("p","muted","مشتری تأییدشده ← محصول و قیمت معتبر ← اقلام برحسب کیلوگرم ← پیش‌نمایش جمع ← ثبت اتمیک و بازخوانی"));
+  section.append(hero);
+  if(!readiness.ready) section.append(make("p","workflow-read-warning","منابع لازم برای فروش کامل در دسترس نیستند؛ ثبت تا رفع خطا قفل است: "+(readiness.failures||[]).join("، ")));
+  if(!orgId) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS مشخص نشد؛ فاکتور قابل ثبت نیست."));
+  if(!cafes.length) section.append(make("p","workflow-read-warning","برای ثبت فروش، ابتدا باید مشتری واقعی در CRM وجود داشته باشد."));
+  if(!products.length||!prices.length) section.append(make("p","workflow-read-warning","محصول یا نسخه قیمت معتبر در دسترس نیست؛ قیمت حدسی وارد نمی‌شود."));
+  section.append(make("p","taj-sales-policy","قیمت هر ردیف از نسخه جاری معتبر در تاریخ صدور خوانده می‌شود. قیمت دستی، واحد غیرکیلوگرمی و ویرایش فاکتور نهایی مجاز نیست."));
+  const form=make("form","taj-sales-form");
+  const addSalesField=(parent,label,name,type,required=false,options=[])=>{
+    const wrap=make("label","crm-field");
+    wrap.append(make("span","",label));
+    const input=type==="date"?createJalaliDateInput("date"):type==="textarea"?make("textarea","crm-input"):type==="select"?make("select","crm-input"):make("input","crm-input");
+    if(type==="number"){input.type="number";input.min="0";input.step="0.01";}
+    if(type==="select"){
+      input.append(new Option("انتخاب…",""));
+      options.forEach(option=>input.append(new Option(option.label,option.value)));
+    }
+    input.name=name;input.required=required;wrap.append(input);parent.append(wrap);
+    if(type==="date")attachJalaliCalendarPicker(input,wrap);
+    return input;
+  };
+  const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
+  const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
+  const deliveryDate=addSalesField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
+  issueDate.value=isoToJalaliInput(tehranDateValue());
+  deliveryDate.value=isoToJalaliInput(tehranDateValue());
+  const linesPanel=make("section","taj-sales-lines");
+  const linesHead=make("div","taj-sales-lines-head");
+  linesHead.append(make("strong","","اقلام سفارش"),make("span","","واحد ثابت: کیلوگرم (kg)"));
+  const lines=make("div","taj-sales-line-list");
+  const addLineButton=make("button","ghost taj-sales-add-line","＋ افزودن قلم محصول");addLineButton.type="button";
+  linesPanel.append(linesHead,lines,addLineButton);form.append(linesPanel);
+  const adjustments=make("div","taj-sales-adjustments");
+  const discount=addSalesField(adjustments,"تخفیف (مبلغ)","sales_discount","number");
+  const tax=addSalesField(adjustments,"مالیات / هزینه (مبلغ)","sales_tax","number");
+  discount.value="0";tax.value="0";
+  const notes=addSalesField(form,"توضیحات فاکتور","sales_notes","textarea");
+  form.append(adjustments);
+  const totals=make("section","taj-sales-totals");
+  const currencyText=make("span","taj-sales-currency","ارز: پس از انتخاب قیمت مشخص می‌شود");
+  const subtotalText=make("span","","جمع اقلام: —");
+  const totalText=make("strong","","مبلغ نهایی: —");
+  totals.append(currencyText,subtotalText,totalText);form.append(totals);
+  const message=make("p","message",""),preview=make("pre","operational-preview hidden","");
+  const review=make("button","ghost","پیش‌نمایش کامل فاکتور");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ثبت فاکتور");confirm.type="button";confirm.disabled=true;
+  form.append(review,message,preview,confirm);section.append(form);content.append(section);
+  const lineStates=[];
+  let pending=null,operationId=null;
+  const priceById=new Map(prices.map(price=>[String(price.id),price]));
+  const productById=new Map(products.map(product=>[String(product.id),product]));
+  const currencyLabel=value=>(value==="IRT"||value==="TOMAN")?"تومان":value==="IRR"?"ریال":value||"—";
+  const dateValid=(price,date)=>price&&price.unit==="kg"&&price.is_current===true&&String(price.effective_from||"")<=date&&(!price.effective_to||String(price.effective_to)>=date);
+  const getIssueIso=()=>parseJalaliDateInput(issueDate,"date");
+  const refreshLine=(state)=>{
+    const productId=state.product.value;
+    const issueIso=getIssueIso();
+    const available=prices.filter(price=>String(price.product_id)===String(productId)&&dateValid(price,issueIso));
+    const selectedBefore=state.price.value;
+    state.price.replaceChildren(new Option("انتخاب قیمت معتبر…",""));
+    available.sort((a,b)=>String(b.effective_from||"").localeCompare(String(a.effective_from||"")));
+    available.forEach(price=>state.price.append(new Option(Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" / kg • از "+formatPersianDate(price.effective_from,false),String(price.id))));
+    if(available.some(price=>String(price.id)===selectedBefore))state.price.value=selectedBefore;
+    else if(available.length===1)state.price.value=String(available[0].id);
+    const price=priceById.get(String(state.price.value));
+    state.priceMeta.textContent=price?"قیمت معتبر: "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" به‌ازای هر کیلو":"برای این محصول در تاریخ صدور قیمت جاری معتبر پیدا نشد.";
+    updateTotals();
+  };
+  const updateTotals=()=>{
+    let subtotal=0;const currencies=new Set();
+    for(const state of lineStates){
+      const price=priceById.get(String(state.price.value));
+      const quantity=Number(state.quantity.value);
+      if(price&&Number.isFinite(quantity)&&quantity>0){subtotal+=Math.round(quantity*Number(price.price)*100)/100;currencies.add(price.currency);}
+      const lineTotal=price&&Number.isFinite(quantity)&&quantity>0?Math.round(quantity*Number(price.price)*100)/100:null;
+      state.total.textContent=lineTotal===null?"جمع: —":"جمع: "+lineTotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(price.currency);
+    }
+    const currency=currencies.size===1?[...currencies][0]:null;
+    const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
+    currencyText.textContent=currencies.size>1?"خطا: ارز اقلام یکسان نیست":"ارز: "+currencyLabel(currency);
+    subtotalText.textContent="جمع اقلام: "+subtotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
+    totalText.textContent="مبلغ نهایی: "+(subtotal-discountValue+taxValue).toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
+  };
+  const invalidate=()=>{pending=null;operationId=null;confirm.disabled=true;preview.classList.add("hidden");};
+  const addLine=()=>{
+    const row=make("article","taj-sales-line");
+    const productWrap=make("label","form-field");productWrap.append(make("span","","محصول"));
+    const product=make("select","");product.append(new Option("انتخاب محصول…",""));
+    products.forEach(item=>product.append(new Option(item.name,String(item.id))));
+    productWrap.append(product);
+    const priceWrap=make("label","form-field");priceWrap.append(make("span","","نسخه قیمت معتبر"));
+    const price=make("select","");price.append(new Option("ابتدا محصول را انتخاب کن",""));priceWrap.append(price);
+    const quantityWrap=make("label","form-field");quantityWrap.append(make("span","","مقدار (کیلوگرم)"));
+    const quantity=make("input","");quantity.type="number";quantity.min="0.001";quantity.step="0.001";quantity.value="1";quantity.required=true;quantityWrap.append(quantity);
+    const priceMeta=make("small","taj-sales-price-meta","قیمت برحسب kg");
+    const total=make("strong","taj-sales-line-total","جمع: —");
+    const remove=make("button","ghost taj-sales-remove-line","حذف قلم");remove.type="button";
+    row.append(productWrap,priceWrap,quantityWrap,priceMeta,total,remove);lines.append(row);
+    const state={row,product,price,quantity,priceMeta,total};
+    lineStates.push(state);
+    product.addEventListener("change",()=>{refreshLine(state);invalidate();});
+    price.addEventListener("change",()=>{refreshLine(state);invalidate();});
+    quantity.addEventListener("input",()=>{updateTotals();invalidate();});
+    remove.addEventListener("click",()=>{if(lineStates.length<=1){message.textContent="فاکتور باید حداقل یک قلم داشته باشد.";return;}lineStates.splice(lineStates.indexOf(state),1);row.remove();updateTotals();invalidate();});
+    refreshLine(state);
+  };
+  addLineButton.addEventListener("click",()=>{addLine();invalidate();});
+  issueDate.addEventListener("change",()=>{lineStates.forEach(refreshLine);invalidate();});
+  for(const field of [customer,deliveryDate,discount,tax,notes])field.addEventListener("input",()=>{updateTotals();invalidate();});
+  for(const field of [customer,deliveryDate,discount,tax,notes])field.addEventListener("change",()=>{updateTotals();invalidate();});
+  addLine();
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const cafeId=customer.value,issueIso=getIssueIso(),deliveryIso=parseJalaliDateInput(deliveryDate,"date");
+    if(!orgId||!readiness.ready){message.textContent="تا دسترسی کامل به سازمان و منابع لازم، ثبت فاکتور قفل است.";return;}
+    if(!cafes.some(cafe=>String(cafe.id)===String(cafeId))){message.textContent="یک مشتری واقعی از CRM انتخاب کن.";return;}
+    if(!issueIso||!deliveryIso||deliveryIso<issueIso){message.textContent="تاریخ صدور و تحویل نامعتبر است؛ تاریخ تحویل نباید قبل از صدور باشد.";return;}
+    if(!lineStates.length){message.textContent="حداقل یک قلم محصول لازم است.";return;}
+    const items=[];const currencies=new Set();
+    for(const state of lineStates){
+      const price=priceById.get(String(state.price.value)),product=productById.get(String(state.product.value)),quantity=Number(state.quantity.value);
+      if(!product||!price||!dateValid(price,issueIso)||String(price.product_id)!==String(product.id)||!Number.isFinite(quantity)||quantity<=0){message.textContent="برای هر ردیف، محصول، قیمت معتبر در تاریخ صدور و مقدار مثبت برحسب kg لازم است.";return;}
+      currencies.add(price.currency);
+      items.push({product_id:product.id,price_version_id:price.id,quantity});
+    }
+    if(currencies.size!==1){message.textContent="همه اقلام فاکتور باید یک ارز یکسان داشته باشند.";return;}
+    const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
+    const subtotal=items.reduce((sum,item)=>sum+Math.round(item.quantity*Number(priceById.get(String(item.price_version_id)).price)*100)/100,0);
+    if(!Number.isFinite(discountValue)||!Number.isFinite(taxValue)||discountValue<0||taxValue<0||discountValue>subtotal){message.textContent="تخفیف و مالیات باید معتبر باشند و تخفیف از جمع اقلام بیشتر نباشد.";return;}
+    pending={organization_id:orgId,cafe_id:cafeId,issue_date:issueIso,delivery_date:deliveryIso,discount:discountValue,tax:taxValue,notes:notes.value.trim()||null,items};
+    operationId=crypto.randomUUID();
+    const currency=[...currencies][0];
+    const linesPreview=items.map((item,index)=>{const price=priceById.get(String(item.price_version_id));const product=productById.get(String(item.product_id));return (index+1)+". "+product.name+" • "+item.quantity+" kg × "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(currency)+" = "+(Math.round(item.quantity*Number(price.price)*100)/100).toLocaleString("fa-IR");});
+    preview.textContent=[
+      "مشتری: "+cafes.find(cafe=>String(cafe.id)===String(cafeId)).name,
+      "تاریخ صدور: "+formatPersianDate(issueIso,false),
+      "تاریخ تحویل: "+formatPersianDate(deliveryIso,false),
+      "اقلام:",...linesPreview,
+      "جمع اقلام: "+subtotal.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "تخفیف: "+discountValue.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "مالیات / هزینه: "+taxValue.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "مبلغ نهایی: "+(subtotal-discountValue+taxValue).toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "شماره فاکتور: تخصیص خودکار و یکتا توسط سرور",
+      "قیمت‌ها از نسخه معتبر تاریخ صدور گرفته شده‌اند؛ واحد تمام اقلام kg است."
+    ].join("\n");
+    preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است؛ هنوز فاکتور یا قلمی ذخیره نشده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending||!operationId||confirm.disabled)return;
+    confirm.disabled=true;review.disabled=true;message.textContent="در حال ثبت اتمیک فاکتور و اقلام با نشست کاربر و RLS…";
+    try{
+      const saved=await api({action:"sales_commit_invoice",module_key:"taj.sales",confirm_final_write:true,...pending,operation_id:operationId});
+      const invoice=saved.data?.invoice;
+      if(!invoice?.id||invoice.status!=="final")throw new Error("شناسه یا وضعیت نهایی فاکتور از سرور تأیید نشد.");
+      const [invoiceCheck,itemCheck]=await Promise.all([
+        api({action:"read",module_key:"taj.sales",table:"invoices",filters:{id:invoice.id},limit:1}),
+        api({action:"read",module_key:"taj.sales",table:"invoice_items",filters:{invoice_id:invoice.id},limit:100})
+      ]);
+      const verifiedInvoice=invoiceCheck.rows?.[0],verifiedItems=itemCheck.rows||[];
+      if(!verifiedInvoice||verifiedInvoice.status!=="final"||verifiedItems.length!==pending.items.length)throw new Error("بازخوانی فاکتور نهایی یا تعداد اقلام با پیش‌نمایش مطابقت ندارد.");
+      if(verifiedItems.some(item=>item.unit!=="kg"||!item.price_version_id)||Math.abs(Number(verifiedInvoice.total)-Number(saved.data.invoice.total))>0.01)throw new Error("واحد، نسخه قیمت یا جمع نهایی فاکتور در بازخوانی مغایرت دارد.");
+      message.textContent="فاکتور شماره "+verifiedInvoice.invoice_number+" با "+verifiedItems.length+" قلم ثبت و بازخوانی شد. PDF پس از نهایی‌سازی در صف تولید قرار گرفت.";
+      showMessage("ثبت فاکتور "+verifiedInvoice.invoice_number+" و بازخوانی اقلام موفق بود.");
+      confirm.disabled=true;review.disabled=false;pending=null;operationId=null;
+      await openModule(module);
+    }catch(error){message.textContent="ثبت یا بازخوانی فاکتور کامل نشد: "+error.message+"؛ با همان پیش‌نمایش می‌توانی دوباره تلاش کنی.";confirm.disabled=false;review.disabled=false;}
+  });
+}
 function createOperationalWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
   const contract=workflow.workflow?.operational_contract||{};
   const table=contract.entry_table;
@@ -2632,10 +3046,18 @@ function renderNotificationCenter(content,module,results){
     rows.slice(0,30).forEach(row=>{
       const card=make("article","notification-card");
       const stateLabel=row.is_read?"خوانده‌شده":row.is_dismissed?"بسته‌شده":row.delivery_status==="queued"?"در صف ارسال":row.delivery_status==="sent"?"ارسال‌شده":row.delivery_status==="in_app"?"اعلان داخل برنامه":"باز";
+      const sourceKey=String(row.source_module||"").split(".")[0];
+      const moduleLabel=({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[sourceKey]||sourceKey.toUpperCase()||"SMART";
+      card.append(make("small","notification-card-module",moduleLabel));
       card.append(make("div","notification-card-head",row.title||"اعلان عملیاتی"),make("span","notification-card-state",stateLabel));
       if(row.body)card.append(make("p","",row.body));
       const when=row.scheduled_at||row.created_at;
       card.append(make("small","",(when?formatPersianDate(when,true):"زمان نامشخص")+" • "+(row.notification_type||"اعلان")));
+      if(row.record_id&&String(row.record_type||"").includes("operational_mission")){
+        const action=make("button","primary notification-card-action","برو به تکمیل و ثبت گزارش مأموریت");
+        action.type="button";action.addEventListener("click",()=>openMissionHub("missions",row.record_id));
+        card.append(action);
+      }
       list.append(card);
     });
     section.append(list);
@@ -2877,6 +3299,56 @@ function renderGrowthDomainWorkspace(content,module,results){
   content.append(section);
 }
 
+function openMissionCompletionDialog(mission,module){
+  if(mission.deadline_at){
+    const tehranKey=value=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
+    if(tehranKey(mission.deadline_at)>tehranKey(new Date())){
+      showMessage("این مأموریت برای روز دیگری برنامه‌ریزی شده است و در تاریخ مقرر فعال می‌شود.");
+      return;
+    }
+  }
+  document.getElementById("ad-mission-completion-dialog")?.remove();
+  const dialog=make("dialog","mission-completion-dialog");dialog.id="ad-mission-completion-dialog";dialog.dir="rtl";
+  const shell=make("section","mission-completion-shell");
+  const head=make("header","mission-completion-head");
+  head.append(make("div","","گزارش انجام مأموریت"),make("button","ghost","بستن"));head.lastChild.type="button";head.lastChild.addEventListener("click",()=>dialog.close());
+  shell.append(head);
+  shell.append(make("h3","",mission.title||"مأموریت عملیاتی"));
+  const moduleName=({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[String(mission.source_module||"").split(".")[0]]||String(mission.source_module||"").toUpperCase();
+  shell.append(make("p","mission-completion-meta","ماژول "+moduleName+" • موعد: "+(mission.deadline_at?formatPersianDate(mission.deadline_at,false):"ثبت نشده")+" • ثبت‌کننده: "+(state.session?.user?.email||"مدیر")));
+  if(mission.description)shell.append(make("p","mission-completion-description",mission.description));
+  const reportWrap=make("label","mission-completion-field");reportWrap.append(make("span","","گزارش: شرح کاری که شخصاً انجام دادی، نتیجه و شواهد"));
+  const report=make("textarea","");report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
+  const preview=make("pre","mission-completion-preview hidden","");
+  const message=make("p","message","گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
+  const actions=make("div","mission-completion-actions");
+  const previewButton=make("button","ghost","پیش‌نمایش گزارش");previewButton.type="button";
+  const confirm=make("button","primary","تأیید نهایی و ثبت گزارش");confirm.type="button";confirm.disabled=true;
+  actions.append(previewButton,confirm);shell.append(preview,message,actions);dialog.append(shell);document.body.append(dialog);
+  previewButton.addEventListener("click",()=>{
+    if(report.value.trim().length<3){message.textContent="گزارش واقعی حداقل سه حرف داشته باشد.";return;}
+    preview.textContent="مأموریت: "+(mission.title||mission.id)+"\nماژول: "+moduleName+"\nثبت‌کننده: "+(state.session?.user?.email||"مدیر")+"\nگزارش: "+report.value.trim()+"\n\nبا تأیید، گزارش و وضعیت تکمیل مأموریت در یک تراکنش ثبت می‌شوند.";
+    preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(confirm.disabled||report.value.trim().length<3)return;
+    confirm.disabled=true;previewButton.disabled=true;message.textContent="در حال ثبت اتمیک گزارش و تکمیل مأموریت…";
+    try{
+      const {data,error}=await supabase.rpc("mission_hub_complete_with_report",{p_mission_id:mission.id,p_report_text:report.value.trim(),p_confirm:true});
+      if(error)throw error;
+      if(!data?.saved||!data?.event_id)throw new Error("شناسه گزارش ثبت‌شده دریافت نشد.");
+      const [missionCheck,eventCheck]=await Promise.all([
+        api({action:"read",module_key:"smart.priorities",table:"operational_missions",filters:{id:mission.id},limit:1}),
+        api({action:"read",module_key:"smart.priorities",table:"operation_events",filters:{id:data.event_id},limit:1})
+      ]);
+      if(missionCheck.rows?.[0]?.status!=="completed"||!eventCheck.rows?.[0])throw new Error("بازخوانی گزارش یا وضعیت تکمیل مأموریت تأیید نشد.");
+      message.textContent="گزارش از طرف حساب مدیر ثبت و تکمیل مأموریت از پایگاه داده تأیید شد.";
+      showMessage("گزارش مأموریت ثبت شد و وضعیت آن تکمیل‌شده است.");
+      dialog.close();dialog.remove();await openModule(module);
+    }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;previewButton.disabled=false;}
+  });
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
 function renderSmartInsightsWorkspace(content,module,results){
   if(!module.module_key.startsWith("smart."))return;
   const key=module.module_key;
@@ -2900,7 +3372,7 @@ function renderSmartInsightsWorkspace(content,module,results){
   const riskItems=[];
   (rows.customer_followups||[]).filter(x=>overdue(x.due_at,x.status)).forEach(x=>riskItems.push({source:"TAJ CRM",title:x.title||"پیگیری مشتری",date:x.due_at,owner:"taj.crm",detail:x.details||"پیگیری موعدگذشته"}));
   (rows.alfa_followups||[]).filter(x=>overdue(x.next_action_at,"open")).forEach(x=>riskItems.push({source:"ALFA",title:x.next_action||"اقدام بعدی مذاکره",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||x.objection||"پیگیری موعدگذشته"}));
-  (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:"مهلت مأموریت گذشته است."}));
+  (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"مهلت مأموریت گذشته است.",mission:x}));
   (rows.growth_goals||[]).filter(x=>x.target_date&&dayKey(x.target_date)<dayKey(now)&&String(x.status||"active")!=="completed").forEach(x=>riskItems.push({source:"GROWTH",title:x.title||"هدف رشد",date:x.target_date,owner:"growth.routine",detail:"تاریخ هدف گذشته و وضعیت تکمیل نشده است."}));
   if(key==="smart.overview"){
     const activeOpps=(rows.alfa_opportunities||[]).filter(x=>!["won","lost"].includes(String(x.stage||"").toLowerCase()));
@@ -2950,23 +3422,28 @@ function renderSmartInsightsWorkspace(content,module,results){
     const items=riskItems.map(x=>({...x,priority:100,reason:"موعد گذشته"}));
     (rows.customer_followups||[]).filter(x=>x.due_at&&dayKey(x.due_at)===dayKey(now)&&openStatus(x)).forEach(x=>items.push({source:"TAJ CRM",title:x.title||"پیگیری امروز",date:x.due_at,owner:"taj.crm",detail:x.details||"",priority:80,reason:"موعد امروز"}));
     (rows.alfa_followups||[]).filter(x=>x.next_action_at&&dayKey(x.next_action_at)===dayKey(now)).forEach(x=>items.push({source:"ALFA",title:x.next_action||"اقدام امروز",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||"",priority:80,reason:"موعد امروز"}));
+    (rows.operational_missions||[]).filter(x=>x.deadline_at&&openStatus(x)).forEach(x=>{if(!items.some(item=>item.mission?.id===x.id)){const missionDay=dayKey(x.deadline_at),todayKey=dayKey(now),priority=missionDay<todayKey?100:missionDay===todayKey?80:60;items.push({source:({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[String(x.source_module||"").split(".")[0]]||String(x.source_module||"SMART").toUpperCase(),title:x.title||"مأموریت برنامه‌ریزی‌شده",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"",priority,reason:priority===100?"موعد گذشته":priority===80?"موعد امروز":"موعد آینده",mission:x});}});
     items.sort((a,b)=>b.priority-a.priority||String(a.date).localeCompare(String(b.date)));
     metric("اقدام‌های اولویت‌دار",items.length,"موعدگذشته و امروز");
     metric("فوریت بحرانی",items.filter(x=>x.priority===100).length,"موعد گذشته");
     metric("موعد امروز",items.filter(x=>x.priority===80).length,"نیازمند اقدام");
+    metric("موعد آینده",items.filter(x=>x.priority===60).length,"برنامه‌ریزی‌شده");
     metric("مأموریت‌های SMART", (rows.operational_missions||[]).filter(x=>x.source_module==="smart"||x.source_submodule==="smart.priorities").length,"در صف اجرا");
     section.append(metrics);
     const list=make("div","smart-insights-priority-list");
     items.slice(0,20).forEach(item=>{
       const card=make("article","smart-insights-priority-card");
       card.append(make("span","smart-insights-priority-score","فوریت "+item.priority),make("b","",item.title),make("small","",item.source+" • "+item.reason+" • "+formatPersianDate(item.date,true)));
-      const button=make("button","ghost smart-insights-open","ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
+      if(item.detail)card.append(make("p","smart-insights-priority-detail",item.detail));
+      const missionDue=!item.mission||!item.mission.deadline_at||dayKey(item.mission.deadline_at)<=dayKey(now);
+      const button=make("button",item.mission?"primary smart-insights-open":"ghost smart-insights-open",item.mission?(missionDue?"انجام مأموریت":"برنامه‌ریزی‌شده"):"ارجاع به ماژول مالک");button.type="button";button.disabled=!!item.mission&&!missionDue;button.addEventListener("click",()=>{if(item.mission){if(!missionDue)return;openMissionCompletionDialog(item.mission,module);return;}const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
       card.append(button);list.append(card);
     });
     if(!items.length)list.append(make("p","empty-state","اقدام موعددار فوری برای صف اولویت‌ها وجود ندارد."));
     section.append(list,make("p","smart-insights-note","امتیاز فقط فوریت زمانی را نشان می‌دهد؛ اثر مالی، هزینه اجرا و اعتماد به داده تا وقتی فیلد معتبر ندارند، وارد امتیاز نشده‌اند."));
   }
   content.append(section);
+  if(key==="smart.priorities"&&state.focusMissionId){const mission=(rows.operational_missions||[]).find(x=>x.id===state.focusMissionId);state.focusMissionId=null;if(mission)openMissionCompletionDialog(mission,module);else showMessage("مأموریت موردنظر در فهرست مجاز این سازمان پیدا نشد.");}
 }
 
 function renderOperationalCockpit(content,module,workflow,results){
@@ -3306,12 +3783,19 @@ function organizeModuleWorkspace(content,module,workflow) {
   }
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
-  const nodes=children.filter(node=>node!==back);
+  const salesWorkspace=children.find(node=>node.matches?.(".taj-sales-workspace"));
+  const invoiceHistory=children.filter(node=>node.matches?.('.data-table-card[data-table-name="invoices"]'));
+  const nodes=children.filter(node=>node!==back&&node!==salesWorkspace&&!invoiceHistory.includes(node));
+  if(salesWorkspace){
+    if(back&&back.parentNode===content)content.insertBefore(salesWorkspace,back.nextSibling);
+    else content.insertBefore(salesWorkspace,content.firstChild);
+  }
   if(!nodes.length)return;
-  const priority=node=>node.matches?.(".crm-workspace")?0:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
+  const priority=node=>node.matches?.(".crm-workspace")?0:node.matches?.(".taj-sales-workspace")?0.5:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
   nodes.sort((a,b)=>priority(a)-priority(b));
   const titleFor=(node,fallback)=>{
     if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
+    if(node.matches?.(".taj-sales-workspace"))return "ثبت سفارش و فاکتور";
     if(node.matches?.(".operation-event-workspace"))return "ثبت گزارش اجرا و پیگیری";
     if(node.matches?.(".module-notification-center"))return "یادآورها و اعلان‌های عملیاتی";
     if(node.dataset?.entryTable==="operational_missions")return "برنامه‌ریزی و مأموریت‌های اجرایی";
@@ -3363,12 +3847,12 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.dataset.workspaceSectionsReady==="true")return;
     // CRM is intentionally kept as one visible work surface: its two primary
     // actions (history and new report) must never be buried behind nested cards.
-    if(node.matches?.(".crm-workspace")){
+    if(node.matches?.(".crm-workspace")||node.matches?.(".taj-sales-workspace")){
       node.dataset.workspaceSectionsReady="true";
-      node.dataset.workspaceNavigation="crm-direct-access";
+      node.dataset.workspaceNavigation=node.matches?.(".crm-workspace")?"crm-direct-access":"sales-direct-access";
       return;
     }
-    if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.dataset?.entryTable==="operational_missions"){
+    if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.matches?.(".smart-insights-workspace")||node.dataset?.entryTable==="operational_missions"){
       node.dataset.workspaceSectionsReady="true";
       node.dataset.workspaceNavigation="direct-operational-form";
       return;
@@ -3474,6 +3958,8 @@ function organizeModuleWorkspace(content,module,workflow) {
   });
   content.replaceChildren();
   if(back)content.append(back);
+  if(salesWorkspace)content.append(salesWorkspace);
+  invoiceHistory.forEach(node=>content.append(node));
   if(relatedNav.childElementCount)content.append(relatedNav);
   content.append(grid,stage);
   content.dataset.workspaceModule=module.module_key;
@@ -3552,7 +4038,7 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if (requestId !== state.requestId) return;
+  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
@@ -3586,6 +4072,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
@@ -3664,6 +4151,8 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
+  const missionDeepLink=new URLSearchParams(window.location.search).get("mission");
+  if(missionDeepLink){window.history.replaceState(null,"",window.location.pathname+window.location.hash);openMissionHub("missions",missionDeepLink);}
   if(typeof registerCurrentDeviceForActiveOrganizations === "function") {
     registerCurrentDeviceForActiveOrganizations().catch(error => console.warn("Device registration skipped:", error));
   }
