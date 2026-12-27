@@ -181,6 +181,7 @@ assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migra
 taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
 for required in (
     "create table if not exists public.taj_sales_targets",
+    "revoke all on table public.taj_sales_targets from anon,authenticated",
     "month_start date not null",
     "next_month_start date not null",
     "unique (organization_id,user_id,jalali_year,jalali_month)",
