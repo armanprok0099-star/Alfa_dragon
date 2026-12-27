@@ -220,3 +220,143 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 @media(min-width:601px) and (max-width:900px){
   #module-panel .taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Compact, stable TAJ product cards and four high-contrast controls. */
+#module-panel .taj-products-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;
+  align-items:stretch!important;
+}
+#module-panel .taj-products-card{
+  display:grid!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  min-height:0!important;
+  height:auto!important;
+  aspect-ratio:auto!important;
+  padding:0!important;
+}
+#module-panel .taj-products-card-open{
+  display:grid!important;
+  grid-template-rows:auto minmax(110px,auto) auto auto!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:11px!important;
+  gap:8px!important;
+}
+#module-panel .taj-products-card-image{min-height:110px!important;max-height:160px!important}
+#module-panel .taj-products-card-actions{
+  position:relative!important;
+  inset:auto!important;
+  top:auto!important;
+  z-index:3!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  gap:7px!important;
+  padding:5px 10px 10px!important;
+  margin:0!important;
+  direction:rtl!important;
+  background:transparent!important;
+}
+#module-panel .taj-products-card-action-group{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-evenly!important;
+  gap:6px!important;
+  min-width:0!important;
+}
+#module-panel .taj-products-card-actions .taj-products-icon-button{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  min-height:30px!important;
+  max-width:30px!important;
+  padding:0!important;
+  border:1.5px solid #111!important;
+  border-radius:8px!important;
+  background:rgba(255,255,255,.96)!important;
+  color:#080b0d!important;
+  -webkit-text-fill-color:#080b0d!important;
+  font-size:14px!important;
+  line-height:1!important;
+  font-weight:900!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.18)!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+}
+#module-panel .taj-products-card-actions .taj-products-icon-button::before,
+#module-panel .taj-products-card-actions .taj-products-icon-button::after{content:none!important;display:none!important}
+#module-panel .taj-products-card-actions .taj-products-icon-button:focus-visible{
+  outline:2px solid #087f9b!important;
+  outline-offset:2px!important;
+}
+#module-panel .taj-products-card.ad-visual-editable::before{pointer-events:none!important}
+#module-panel .taj-products-card.ad-has-user-image .taj-products-card-actions{background:transparent!important}
+@media(max-width:600px){
+  #module-panel .taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  #module-panel .taj-products-card-open{padding:8px!important;gap:6px!important}
+  #module-panel .taj-products-card-image{min-height:88px!important;max-height:125px!important}
+  #module-panel .taj-products-card-actions{gap:4px!important;padding:4px 6px 8px!important}
+  #module-panel .taj-products-card-actions .taj-products-icon-button{
+    flex-basis:27px!important;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;max-width:27px!important;font-size:13px!important
+  }
+}
+@media(max-width:350px){
+  #module-panel .taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #module-panel .taj-products-card-name{font-size:11px!important}
+}
+
+/* Customer directory cards mirror the product profile system without fake CRM rows. */
+#module-panel .crm-customer-directory{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid rgba(32,166,205,.24);border-radius:16px;background:linear-gradient(145deg,#fff,#f1f8fa);color:#183542}
+#module-panel .crm-customer-directory-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#module-panel .crm-customer-directory-head h4{margin:0;color:#173846;font-size:15px}
+#module-panel .crm-customer-directory-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.38fr);gap:8px}
+#module-panel .crm-customer-search,#module-panel .crm-customer-status-filter{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #b8d1d9;border-radius:10px;background:#fff;color:#183542;font:12px Tahoma}
+#module-panel .crm-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-customer-card{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start;gap:9px;min-width:0;padding:11px;border:1px solid #a9c5ce;border-radius:14px;background:linear-gradient(130deg,#fff,#edf6f8);color:#183542;box-shadow:0 5px 15px rgba(37,76,91,.07);overflow:hidden}
+#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:44px;height:44px;overflow:hidden;border:1.5px solid #183542;border-radius:50%;background:linear-gradient(145deg,#d9f6ec,#b8d9d2);color:#102a31;font-weight:900}
+#module-panel .crm-customer-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#module-panel .crm-customer-card-main{display:grid;gap:5px;min-width:0}
+#module-panel .crm-customer-card-title{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
+#module-panel .crm-customer-card-title strong{font-size:12px;color:#173846;overflow-wrap:anywhere}
+#module-panel .crm-customer-status{flex:0 0 auto;padding:3px 6px;border-radius:20px;border:1px solid #7c9da7;background:#f4fafb;color:#183542;font-size:9px;font-weight:800}
+#module-panel .crm-customer-status.is-active{border-color:#27885d;background:#e6f7ed;color:#17633f}
+#module-panel .crm-customer-status.is-semi{border-color:#b58a25;background:#fff6dc;color:#76510a}
+#module-panel .crm-customer-status.is-inactive{border-color:#9c6262;background:#faeeee;color:#813c3c}
+#module-panel .crm-customer-card-meta{display:grid;gap:3px;color:#526c77;font-size:10px;line-height:1.65;overflow-wrap:anywhere}
+#module-panel .crm-customer-card-meta b{color:#284b59}
+#module-panel .crm-customer-card-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding-top:7px;border-top:1px solid #d5e5e9}
+#module-panel .crm-customer-open{min-height:32px;padding:6px 10px;border:1px solid #183542;border-radius:8px;background:#fff;color:#183542;font-size:10px;font-weight:800}
+#module-panel .crm-customer-profile-dialog{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+#module-panel .crm-customer-profile-dialog[hidden]{display:none!important}
+#module-panel .crm-customer-profile-panel{width:min(720px,100%);max-height:88dvh;overflow:auto;display:grid;gap:12px;padding:16px;border:1px solid #a9c5ce;border-radius:18px;background:linear-gradient(145deg,#fff,#eff7f9);color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#module-panel .crm-customer-profile-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#module-panel .crm-customer-profile-head h4{margin:0;font-size:16px;color:#173846}
+#module-panel .crm-customer-profile-close{width:34px;height:34px;border:1px solid #183542;border-radius:9px;background:#fff;color:#111;font-size:20px;font-weight:900}
+#module-panel .crm-customer-profile-block{display:grid;gap:7px;padding:11px;border:1px solid #d3e4e9;border-radius:12px;background:#fff}
+#module-panel .crm-customer-profile-block h5{margin:0;color:#1b5264;font-size:12px}
+#module-panel .crm-customer-invoice-row,#module-panel .crm-customer-visit-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:8px 0;border-top:1px solid #e0eaed;color:#284b59;font-size:11px}
+#module-panel .crm-customer-invoice-row button{min-height:30px;padding:5px 9px;border:1px solid #183542;border-radius:8px;background:#fff;color:#183542;font-size:10px}
+#module-panel .crm-customer-invoice-detail{display:grid;gap:6px;padding:10px;border:1px solid #a9c5ce;border-radius:10px;background:#f7fbfc}
+#module-panel .crm-customer-invoice-detail[hidden]{display:none!important}
+#module-panel .crm-customer-invoice-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:6px 0;border-bottom:1px solid #dce8eb;font-size:10px}
+@media(max-width:560px){
+  #module-panel .crm-customer-directory{padding:10px}
+  #module-panel .crm-customer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #module-panel .crm-customer-card{grid-template-columns:36px minmax(0,1fr);gap:6px;padding:8px}
+  #module-panel .crm-customer-avatar{width:35px;height:35px}
+  #module-panel .crm-customer-card-title{display:grid;justify-items:start}
+  #module-panel .crm-customer-card-title strong{font-size:11px}
+  #module-panel .crm-customer-card-meta{font-size:9px}
+  #module-panel .crm-customer-open{width:100%;font-size:9px}
+  #module-panel .crm-customer-directory-tools{grid-template-columns:1fr}
+  #module-panel .crm-customer-profile-panel{padding:11px}
+}
