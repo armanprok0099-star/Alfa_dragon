@@ -99,7 +99,7 @@ test("negative appearance setting increases image clarity and removes shadow sty
   const preview = page.locator(".ad-visual-editor-preview img");
   await expect(preview).toHaveCSS("opacity", "1");
   await expect(preview).toHaveCSS("box-shadow", "none");
-  await expect(preview).toHaveCSS("filter", /brightness\\(/);
+  await expect(preview).toHaveCSS("filter", /brightness\(/);
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   const saved = await page.evaluate(() => new Promise(resolve => {
     const req = indexedDB.open("alfa-dragon-visual-customization");
