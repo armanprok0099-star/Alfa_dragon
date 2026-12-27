@@ -1454,6 +1454,10 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await search.fill("کافه یاس");
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   await expect(directory.locator(".crm-customer-card")).toContainText("کافه ياس");
+  await search.fill("");
+  await directory.locator(".crm-customer-status-filter").selectOption("semi");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  await directory.locator(".crm-customer-status-filter").selectOption("all");
   await search.fill("tASTE");
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
@@ -1462,13 +1466,17 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   const profile=directory.locator(".crm-customer-profile-panel");
   await expect(profile).toContainText("محدوده نارمک");
   await expect(profile).toContainText("شماره تماس: 09120000000");
+  await expect(profile).toContainText("ایمیل: taste@example.invalid");
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
+  await expect(profile).toContainText("آخرین تعامل:");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
   const firstInvoice=profile.locator(".crm-customer-invoice-row").first();
   await firstInvoice.locator("button").click();
   const detail=profile.locator(".crm-customer-invoice-detail").first();
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("قهوه ۵۰/۵۰");
+  await expect(detail).toContainText("مدیر: آقای مدیر تست");
+  await expect(detail).toContainText("تماس: 09120000000");
   await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
   const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
   await expect(pdfButton).toBeVisible();
