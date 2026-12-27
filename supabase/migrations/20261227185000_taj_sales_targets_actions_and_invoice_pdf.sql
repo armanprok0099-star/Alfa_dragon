@@ -118,6 +118,64 @@ $function$;
 revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date) from public,anon;
 grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
 
+-- Server-side aggregation avoids client row limits and counts only finalized invoices tied to a real customer.
+create or replace function public.get_taj_sales_target_progress(
+  p_organization_id uuid,
+  p_start_date date,
+  p_next_date date,
+  p_today date
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path='pg_catalog','public','auth','private','pg_temp'
+as $function$
+declare
+  v_month_total numeric(18,2);
+  v_today_total numeric(18,2);
+  v_unsupported integer;
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
+  if p_organization_id is null or p_start_date is null or p_next_date is null or p_today is null
+     or p_next_date<=p_start_date or p_next_date-p_start_date>32
+     or p_today<p_start_date or p_today>=p_next_date then
+    raise exception 'INVALID_JALALI_MONTH_RANGE' using errcode='22023';
+  end if;
+  if not private.is_org_member(p_organization_id) then
+    raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
+  end if;
+
+  select
+    coalesce(sum(case
+      when upper(coalesce(i.currency,'TOMAN'))='IRR' then i.total/10
+      when upper(coalesce(i.currency,'TOMAN')) in ('TOMAN','IRT') then i.total
+      else 0
+    end),0),
+    coalesce(sum(case
+      when i.issue_date=p_today and upper(coalesce(i.currency,'TOMAN'))='IRR' then i.total/10
+      when i.issue_date=p_today and upper(coalesce(i.currency,'TOMAN')) in ('TOMAN','IRT') then i.total
+      else 0
+    end),0),
+    count(*) filter(where upper(coalesce(i.currency,'TOMAN')) not in ('IRR','TOMAN','IRT'))
+  into v_month_total,v_today_total,v_unsupported
+  from public.invoices i
+  where i.organization_id=p_organization_id
+    and i.status='final'
+    and i.cafe_id is not null
+    and i.issue_date>=p_start_date
+    and i.issue_date<p_next_date;
+
+  return jsonb_build_object(
+    'month_total_toman',v_month_total,
+    'today_total_toman',v_today_total,
+    'unsupported_currency_count',v_unsupported
+  );
+end;
+$function$;
+
+revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date) from public,anon;
+grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
+
 -- The invoice PDF request creates a document only for a final invoice visible to the authenticated member.
 drop policy if exists generated_documents_invoice_pdf_insert on public.generated_documents;
 create policy generated_documents_invoice_pdf_insert on public.generated_documents
