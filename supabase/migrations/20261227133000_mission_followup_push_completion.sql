@@ -57,7 +57,7 @@ begin
         from public.organization_members om
         where om.organization_id=m.organization_id
           and om.status='active'
-          and om.role in ('owner','admin','manager')
+          and om.role in ('owner','admin')
         order by case om.role when 'owner' then 0 when 'admin' then 1 else 2 end,om.created_at
         limit 1
       ) as manager_id
