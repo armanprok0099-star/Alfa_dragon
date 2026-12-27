@@ -73,12 +73,12 @@ create policy taj_sales_targets_member_select on public.taj_sales_targets
 drop policy if exists taj_sales_targets_member_insert on public.taj_sales_targets;
 create policy taj_sales_targets_member_insert on public.taj_sales_targets
   for insert to authenticated
-  with check (user_id=(select auth.uid()) and private.can_write_org(organization_id));
+  with check (user_id=(select auth.uid()) and private.can_manage_org(organization_id));
 drop policy if exists taj_sales_targets_member_update on public.taj_sales_targets;
 create policy taj_sales_targets_member_update on public.taj_sales_targets
   for update to authenticated
-  using (user_id=(select auth.uid()) and private.can_write_org(organization_id))
-  with check (user_id=(select auth.uid()) and private.can_write_org(organization_id));
+  using (user_id=(select auth.uid()) and private.can_manage_org(organization_id))
+  with check (user_id=(select auth.uid()) and private.can_manage_org(organization_id));
 drop policy if exists taj_sales_targets_no_delete on public.taj_sales_targets;
 create policy taj_sales_targets_no_delete on public.taj_sales_targets
   for delete to authenticated using (false);
@@ -116,7 +116,7 @@ begin
      or p_today<p_start_date or p_today>=p_next_date then
     raise exception 'INVALID_JALALI_MONTH_RANGE' using errcode='22023';
   end if;
-  if not private.can_write_org(p_organization_id) then
+  if not private.can_manage_org(p_organization_id) then
     raise exception 'TARGET_MANAGER_PERMISSION_REQUIRED' using errcode='42501';
   end if;
 
