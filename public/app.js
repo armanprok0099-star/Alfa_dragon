@@ -2177,8 +2177,8 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const customer=addField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
   const issueDate=addField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
   const deliveryDate=addField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
-  issueDate.value=tehranDateValue();
-  deliveryDate.value=tehranDateValue();
+  issueDate.value=isoToJalaliInput(tehranDateValue());
+  deliveryDate.value=isoToJalaliInput(tehranDateValue());
   const linesPanel=make("section","taj-sales-lines");
   const linesHead=make("div","taj-sales-lines-head");
   linesHead.append(make("strong","","اقلام سفارش"),make("span","","واحد ثابت: کیلوگرم (kg)"));
