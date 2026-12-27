@@ -1195,13 +1195,11 @@ async function renderHomeTajSalesTarget(grid){
     const orgId=orgIds[0];
     const [targetResult,salesResult]=await Promise.all([
       supabase.from("taj_sales_targets").select("target_amount_toman,is_enabled").eq("organization_id",orgId).eq("user_id",state.session.user.id).eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
-      supabase.from("invoices").select("total,currency,issue_date").eq("organization_id",orgId).eq("status","final").gte("issue_date",month.start).lt("issue_date",month.next).limit(1000)
+      supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today})
     ]);
     if(targetResult.error)throw targetResult.error;if(salesResult.error)throw salesResult.error;
-    const invoices=salesResult.data||[];
-    const toman=invoice=>{const amount=Number(invoice.total||0),currency=String(invoice.currency||"TOMAN").toUpperCase();return currency==="IRR"?amount/10:currency==="TOMAN"||currency==="IRT"?amount:0;};
-    const sold=invoices.reduce((sum,invoice)=>sum+toman(invoice),0);
-    const todaySold=invoices.filter(invoice=>invoice.issue_date===month.today).reduce((sum,invoice)=>sum+toman(invoice),0);
+    const sold=Number(salesResult.data?.month_total_toman||0);
+    const todaySold=Number(salesResult.data?.today_total_toman||0);
     const target=targetResult.data?.is_enabled?Number(targetResult.data.target_amount_toman||0):0;
     const percent=target>0?Math.min(100,sold/target*100):0;
     const remaining=Math.max(0,target-sold);
@@ -1475,19 +1473,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const month=currentJalaliMonth();
       const [targetResult,salesResult]=await Promise.all([
         supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
-        supabase.from("invoices").select("id,total,currency,issue_date,status").eq("organization_id",orgId).eq("status","final").gte("issue_date",month.start).lt("issue_date",month.next).limit(1000)
+        supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today})
       ]);
       if(targetResult.error)throw targetResult.error;
       if(salesResult.error)throw salesResult.error;
       targetSetting=targetResult.data||null;
-      monthInvoices=salesResult.data||[];
-      monthlyActual=monthInvoices.reduce((sum,invoice)=>{
-        const currency=String(invoice.currency||"TOMAN").toUpperCase(),amount=Number(invoice.total||0);
-        return sum+(currency==="IRR"?amount/10:currency==="TOMAN"||currency==="IRT"?amount:0);
-      },0);
-      const unsupported=[...new Set(monthInvoices.map(invoice=>String(invoice.currency||"TOMAN").toUpperCase()).filter(currency=>!["IRR","TOMAN","IRT"].includes(currency)))];
+      monthlyActual=Number(salesResult.data?.month_total_toman||0);
+      const unsupported=Number(salesResult.data?.unsupported_currency_count||0);
       updateGauge();
-      if(unsupported.length)targetMessage.textContent="فاکتورهای با ارز غیرتومانی در جمع تارگت وارد نشده‌اند: "+unsupported.join("، ");
+      if(unsupported)targetMessage.textContent="تعداد "+unsupported+" فاکتور با ارز غیرتومانی از جمع تارگت کنار گذاشته شد.";
       else targetMessage.textContent=targetSetting?.is_enabled?"تارگت فعال است؛ فروش از فاکتورهای نهایی و بازخوانی زنده محاسبه می‌شود.":"برای فعال‌سازی، مبلغ تارگت این ماه را ثبت کن.";
     }catch(error){
       updateGauge();
