@@ -2174,9 +2174,22 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   if(!products.length||!prices.length) section.append(make("p","workflow-read-warning","محصول یا نسخه قیمت معتبر در دسترس نیست؛ قیمت حدسی وارد نمی‌شود."));
   section.append(make("p","taj-sales-policy","قیمت هر ردیف از نسخه جاری معتبر در تاریخ صدور خوانده می‌شود. قیمت دستی، واحد غیرکیلوگرمی و ویرایش فاکتور نهایی مجاز نیست."));
   const form=make("form","taj-sales-form");
-  const customer=addField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
-  const issueDate=addField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
-  const deliveryDate=addField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
+  const addSalesField=(parent,label,name,type,required=false,options=[])=>{
+    const wrap=make("label","crm-field");
+    wrap.append(make("span","",label));
+    const input=type==="date"?createJalaliDateInput("date"):type==="textarea"?make("textarea","crm-input"):type==="select"?make("select","crm-input"):make("input","crm-input");
+    if(type==="number"){input.type="number";input.min="0";input.step="0.01";}
+    if(type==="select"){
+      input.append(new Option("انتخاب…",""));
+      options.forEach(option=>input.append(new Option(option.label,option.value)));
+    }
+    input.name=name;input.required=required;wrap.append(input);parent.append(wrap);
+    if(type==="date")attachJalaliCalendarPicker(input,wrap);
+    return input;
+  };
+  const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
+  const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
+  const deliveryDate=addSalesField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
   issueDate.value=isoToJalaliInput(tehranDateValue());
   deliveryDate.value=isoToJalaliInput(tehranDateValue());
   const linesPanel=make("section","taj-sales-lines");
@@ -2186,10 +2199,10 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const addLineButton=make("button","ghost taj-sales-add-line","＋ افزودن قلم محصول");addLineButton.type="button";
   linesPanel.append(linesHead,lines,addLineButton);form.append(linesPanel);
   const adjustments=make("div","taj-sales-adjustments");
-  const discount=addField(adjustments,"تخفیف (مبلغ)","sales_discount","number");
-  const tax=addField(adjustments,"مالیات / هزینه (مبلغ)","sales_tax","number");
+  const discount=addSalesField(adjustments,"تخفیف (مبلغ)","sales_discount","number");
+  const tax=addSalesField(adjustments,"مالیات / هزینه (مبلغ)","sales_tax","number");
   discount.value="0";tax.value="0";
-  const notes=addField(form,"توضیحات فاکتور","sales_notes","textarea");
+  const notes=addSalesField(form,"توضیحات فاکتور","sales_notes","textarea");
   form.append(adjustments);
   const totals=make("section","taj-sales-totals");
   const currencyText=make("span","taj-sales-currency","ارز: پس از انتخاب قیمت مشخص می‌شود");
