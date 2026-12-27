@@ -185,7 +185,7 @@ for required in (
     "next_month_start date not null",
     "unique (organization_id,user_id,jalali_year,jalali_month)",
     "get_taj_sales_target_progress",
-    "private.can_write_org(p_organization_id)",
+    "private.can_manage_org(p_organization_id)",
     "security invoker",
     "request_taj_invoice_pdf",
     "FINAL_INVOICE_NOT_FOUND",
