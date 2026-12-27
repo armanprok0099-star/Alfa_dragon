@@ -20,6 +20,10 @@ async function mountEditor(page) {
         <button class="taj-products-card-open"><span class="taj-products-card-image"><img class="taj-products-card-photo" src="/assets/products.svg"></span><strong>قهوه تست</strong></button>
         <div class="taj-products-card-actions"></div>
       </article>
+      <form class="operational-workspace" data-entry-table="products">
+        <input name="name" value="قهوه جدید">
+        <input name="sku" value="NEW-01">
+      </form>
       <div id="global-message" role="status"></div>
     </main>
   \`);
@@ -28,6 +32,8 @@ async function mountEditor(page) {
   await expect(page.locator(".ad-global-typography")).toBeVisible();
   await expect(page.locator(".ad-visual-quick-control")).toBeVisible();
   await expect(page.locator(".ad-visual-profile-control")).toBeVisible();
+  await expect(page.locator(".module-card .ad-visual-quick-control")).toBeVisible();
+  await expect(page.locator(".ad-product-draft-image")).toBeVisible();
 }
 
 test("global typography settings persist on this device", async ({ page }) => {
@@ -95,4 +101,20 @@ test("product profile photo and card background are independently editable", asy
   expect(profileAndBackground[0].blob).toBeTruthy();
   expect(profileAndBackground[1].blob).toBeTruthy();
   expect(profileAndBackground[0].key).not.toBe(profileAndBackground[1].key);
+});
+
+
+test("new product form accepts a separate draft profile image", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".ad-product-draft-image input[type=file]").setInputFiles(file("new-product.png"));
+  await expect(page.locator(".ad-product-draft-preview")).toBeVisible();
+  const draft = await page.evaluate(() => new Promise(resolve => {
+    const req = indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess = () => {
+      const get = req.result.transaction("visual-assets", "readonly").objectStore("visual-assets").get("image:product-draft");
+      get.onsuccess = () => resolve(get.result);
+    };
+  }));
+  expect(draft.sku).toBe("NEW-01");
+  expect(draft.productName).toBe("قهوه جدید");
 });
