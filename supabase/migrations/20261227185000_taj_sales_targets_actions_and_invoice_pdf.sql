@@ -65,6 +65,58 @@ alter table public.notifications add column if not exists dedupe_key text;
 create unique index if not exists notifications_dedupe_key_uidx
   on public.notifications(dedupe_key) where dedupe_key is not null;
 
+
+create or replace function public.get_taj_sales_target_progress(
+  p_organization_id uuid,p_start_date date,p_next_date date,p_today date
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path='pg_catalog','public','auth','private','pg_temp'
+as $function$
+declare
+  v_month_total numeric(18,2);
+  v_today_total numeric(18,2);
+  v_unsupported_count bigint;
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
+  if p_organization_id is null or not private.is_org_member(p_organization_id) then
+    raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
+  end if;
+  if p_start_date is null or p_next_date is null or p_today is null
+     or p_next_date<=p_start_date or p_today<p_start_date or p_today>=p_next_date then
+    raise exception 'INVALID_TEHRAN_MONTH_RANGE' using errcode='22023';
+  end if;
+
+  select
+    coalesce(sum(case
+      when upper(coalesce(currency,'TOMAN'))='IRR' then total/10
+      when upper(coalesce(currency,'TOMAN')) in ('TOMAN','IRT') then total
+      else 0
+    end),0),
+    coalesce(sum(case when issue_date=p_today then case
+      when upper(coalesce(currency,'TOMAN'))='IRR' then total/10
+      when upper(coalesce(currency,'TOMAN')) in ('TOMAN','IRT') then total
+      else 0
+    end else 0 end),0),
+    count(*) filter(where upper(coalesce(currency,'TOMAN')) not in ('IRR','TOMAN','IRT'))
+  into v_month_total,v_today_total,v_unsupported_count
+  from public.invoices
+  where organization_id=p_organization_id
+    and status='final'
+    and issue_date>=p_start_date
+    and issue_date<p_next_date;
+
+  return jsonb_build_object(
+    'month_total_toman',v_month_total,
+    'today_total_toman',v_today_total,
+    'unsupported_currency_count',v_unsupported_count
+  );
+end;
+$function$;
+revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date) from public,anon;
+grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
+
 -- The invoice PDF request creates a document only for a final invoice visible to the authenticated member.
 drop policy if exists generated_documents_invoice_pdf_insert on public.generated_documents;
 create policy generated_documents_invoice_pdf_insert on public.generated_documents
@@ -161,7 +213,7 @@ values(
   true
 )
 on conflict(module_key) do update set
-  workflow_version=public.dashboard_workflows.workflow_version+1,
+  workflow_version=dashboard_workflows.workflow_version+1,
   navigation_mode='in_place',
   write_policy='read_only',
   workflow=excluded.workflow,
