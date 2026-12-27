@@ -66,6 +66,7 @@ test("module background supports image selection, crop and blur", async ({ page 
   await mountEditor(page);
   await page.locator(".ad-visual-quick-control").first().click();
   const picker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
+  await expect(picker).toBeEnabled();
   await picker.setInputFiles(file("module.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
   await page.locator('[data-control="blur"]').evaluate(el => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -86,12 +87,20 @@ test("module background supports image selection, crop and blur", async ({ page 
 test("product profile photo and card background are independently editable", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-profile-control").click();
-  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("profile.png"));
+  const profilePicker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
+  await expect(profilePicker).toBeEnabled();
+  await profilePicker.setInputFiles(file("profile.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await expect(profilePicker).toBeEnabled();
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".taj-products-card-photo")).toHaveAttribute("src", /^blob:/);
 
   await page.locator(".ad-visual-background-edit").click();
-  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("card-bg.png"));
+  const backgroundPicker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
+  await expect(backgroundPicker).toBeEnabled();
+  await backgroundPicker.setInputFiles(file("card-bg.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await expect(backgroundPicker).toBeEnabled();
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   const profileAndBackground = await page.evaluate(() => new Promise(resolve => {
     const req = indexedDB.open("alfa-dragon-visual-customization");
