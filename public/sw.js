@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v155-overdue-stop-20261227";
+const CACHE = "alfa-dragon-shell-v156-mobile-invoice-fit-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261227-taj-customer-target-4",
+  "./quality-overrides.css?v=20261227-taj-customer-target-5",
   "./visual-customization.css?v=20261227-1",
   "./visual-customization.js?v=20261227-9",
   "./index.html",
