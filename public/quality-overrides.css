@@ -532,7 +532,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .taj-products-detail-photo{display:block;width:100%;aspect-ratio:1;min-width:0;max-height:150px;object-fit:cover;border:1px solid #c7dce2;border-radius:14px;background:#edf6f8}
 #module-panel .taj-products-detail-photo.is-fallback-photo{object-fit:contain;padding:12px}
 .dashboard-sales-target-card{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);align-items:center;gap:14px}
-.dashboard-sales-target-ring{--target-progress:0%;position:relative;display:grid;place-items:center;width:min(190px,42vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(#d84a4a 0 30%,#e7b934 30% 70%,#2f9c68 70% 90%,#d5a12b 90% 100%);box-shadow:0 8px 22px rgba(37,76,91,.14)}
+.dashboard-sales-target-ring{--target-progress:0%;position:relative;display:grid;place-items:center;width:min(190px,42vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(from -90deg,#d84a4a 0 30%,#e7b934 30% 70%,#2f9c68 70% 90%,#d5a12b 90% var(--target-progress),#e3edf0 var(--target-progress) 100%);box-shadow:0 8px 22px rgba(37,76,91,.14)}
 .dashboard-sales-target-ring::before{content:"";position:absolute;inset:13px;border-radius:50%;background:linear-gradient(145deg,#fff,#edf6f8);border:1px solid #d3e4e9}
 .dashboard-sales-target-ring strong,.dashboard-sales-target-ring small{position:relative;z-index:1;display:block;text-align:center;color:#183542}
 .dashboard-sales-target-ring strong{align-self:end;margin-top:30px;font-size:25px;font-weight:900}
