@@ -50,11 +50,20 @@ INSERT INTO public.invoices (
   CURRENT_DATE,'final','TOMAN',1000,1000,
   '00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101'
 );
+INSERT INTO public.products (id,group_code,product_type,name,default_unit,organization_id,created_by)
+VALUES ('00000000-0000-0000-0000-000000000704','coffee','blend','محصول تست','kg',
+  '00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101');
+INSERT INTO public.product_price_versions (id,product_id,price_label,unit,currency,price,effective_from,is_current,organization_id,created_by)
+VALUES ('00000000-0000-0000-0000-000000000705','00000000-0000-0000-0000-000000000704',
+  'قیمت تست','kg','TOMAN',1000,CURRENT_DATE,true,
+  '00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101');
 INSERT INTO public.invoice_items (
-  id,invoice_id,product_name_snapshot,quantity,unit,unit_price,line_total,organization_id,created_by
+  id,invoice_id,product_id,price_version_id,product_name_snapshot,quantity,unit,unit_price,line_total,organization_id,created_by
 ) VALUES (
   '00000000-0000-0000-0000-000000000702',
-  '00000000-0000-0000-0000-000000000701','قهوه تست',1,'kg',1000,1000,
+  '00000000-0000-0000-0000-000000000701',
+  '00000000-0000-0000-0000-000000000704','00000000-0000-0000-0000-000000000705',
+  'قهوه تست',1,'kg',1000,1000,
   '00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101'
 );
 INSERT INTO public.taj_sales_targets (
