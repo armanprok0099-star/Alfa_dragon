@@ -319,6 +319,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
 
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
+  await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible();
   await expect(crmWorkspace.locator(".crm-history-panel")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
@@ -575,6 +576,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
+  await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
   const reportDate=crmWorkspace.locator(".crm-area-panel .crm-live-meta");
   await expect(reportDate).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶");
@@ -636,6 +638,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   page.on("pageerror", error => console.log("TAJ_CRM_PDF_PAGE_ERROR", error.stack || error.message));
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
+  await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
@@ -692,6 +695,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
+  await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
   await crmWorkspace.locator(".crm-history-toggle").click();
   const exports=crmWorkspace.locator(".crm-pdf-exports");
@@ -1079,6 +1083,7 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await workspace.locator('[name="north_boundary"]').fill("شمال آزمایشی");
@@ -1117,6 +1122,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
@@ -1158,6 +1164,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
@@ -1190,6 +1197,7 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
@@ -1215,6 +1223,7 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
@@ -1237,10 +1246,14 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.locator('.dashboard-child-card[data-module-key="taj"]').click();
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
-  const row=stage.locator(".crm-row-body:not(.hidden)").first();
+  const workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  const row=workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("مشتری با شماره موجود");
   await row.locator('[name="phone_0"]').fill("۰۹۱۲۳۴۵۶۷۸۹");
   const linkProfile=row.locator('.crm-profile-link-toggle input[type="checkbox"]');
@@ -1257,6 +1270,8 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
   // Exact unique name matches auto-link to the existing organization profile.
