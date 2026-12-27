@@ -18,7 +18,7 @@ on:
       - ".github/workflows/ui-browser-validation.yml"
 
 concurrency:
-  group: alfa-dragon-ui-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: alfa-dragon-ui-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
