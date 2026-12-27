@@ -1460,7 +1460,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
   listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
-  listPanel.append(make("p", "muted", "هر ردیف اطلاعات مشتری و گزارش همان ویزیت را نگه می‌دارد. می‌توانی گزارش را مستقل ثبت کنی، به پرونده موجود وصل کنی یا هم‌زمان پرونده جدید بسازی."));
+  listPanel.append(make("p", "muted", "هر ردیف اطلاعات مشتری و گزارش همان ویزیت را نگه می‌دارد. می‌توانی گزارش را مستقل ثبت کنی، به پرونده موجود وصل کنی یا برای مشتری واقعاً جدید پرونده خودکار بسازی."));
   const form = document.createElement("form");
   form.className = "crm-form crm-twenty-form";
   const rowStates = [];
@@ -1471,6 +1471,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
     .sort((a,b) => String(b.visit_date || b.finalized_at || b.created_at || "").localeCompare(String(a.visit_date || a.finalized_at || a.created_at || "")))[0];
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
+  const normalizePhone = value => String(value||"").replace(/\\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
@@ -1515,7 +1516,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const linkProfile = document.createElement("input");
     linkProfile.type = "checkbox";
     linkProfile.checked = false;
-    const linkProfileText = make("span", "", "اتصال به پرونده موجود / ایجاد فقط در صورت نبود مشتری");
+    const linkProfileText = make("span", "", "اتصال به پرونده موجود / ساخت خودکار پرونده فقط برای مشتری جدید");
     linkProfileWrap.append(linkProfile, linkProfileText);
     rowBody.append(linkProfileWrap);
     const reportBox = make("div", "crm-report-entry");
@@ -1552,16 +1553,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
     rowBody.append(reportBox);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false };
     rowStates.push(row);
     const setNew = () => {
-      row.cafe = null; row.contact = null; linkProfile.checked = false;
+      row.cafe = null; row.contact = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = true;
       if (!row.temporaryId) row.temporaryId = crypto.randomUUID();
-      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • شناسه دائمی پس از ثبت نهایی توسط پایگاه داده ساخته می‌شود.";
+      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • پرونده و شناسه دائمی پس از ثبت نهایی به‌صورت خودکار ساخته می‌شود.";
       for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) { f.value = ""; f.readOnly = false; }
       keyInsight.textContent = "نکته کلیدی از سوابق: سابقه‌ای در پایگاه داده برای این مشتری انتخاب نشده است.";
     };
     const selectExistingCafe = c => {
+      row.knownWithoutProfile = false; linkProfile.disabled = false;
       row.cafe = c;
       row.contact = primaryContact(c.id);
       linkProfile.checked = true;
@@ -1578,8 +1580,33 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const last = latestReport(c.id);
       keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
     };
+    const markKnownWithoutProfile = message => {
+      row.knownWithoutProfile = true; row.cafe = null; row.contact = null;
+      linkProfile.checked = false; linkProfile.disabled = true;
+      row.profileMeta.textContent = message;
+      suggestions.append(make("small","muted",message));
+    };
+    const matchExistingHistory = predicate => {
+      const history = allReports.filter(report => predicate(report) && report.status !== "deleted");
+      const ids = [...new Set(history.map(report => report.cafe_id).filter(Boolean))];
+      if(ids.length===1){
+        const matched = cafes.find(cafe => cafe.id===ids[0]);
+        if(matched){selectExistingCafe(matched);return true;}
+        markKnownWithoutProfile("سابقه قبلی برای این مشتری پیدا شد، اما پرونده فعلی در فهرست قابل‌دسترسی نیست؛ برای جلوگیری از ساخت مشتری تکراری، پرونده جدید ساخته نمی‌شود.");
+        return true;
+      }
+      if(ids.length>1){
+        markKnownWithoutProfile("چند پرونده در سوابق با این مشخصات پیدا شد؛ برای جلوگیری از اتصال اشتباه، مشتری جدید ساخته نمی‌شود. ابتدا پرونده درست را از نتایج انتخاب کن.");
+        return true;
+      }
+      if(history.length){
+        markKnownWithoutProfile("سابقه گزارش قبلی برای این مشتری پیدا شد، اما هنوز به پروفایل وصل نیست؛ گزارش جدید مستقل ذخیره می‌شود تا مشتری تکراری ساخته نشود.");
+        return true;
+      }
+      return false;
+    };
     name.addEventListener("input", () => {
-      row.cafe = null; row.contact = null; row.temporaryId = null; linkProfile.checked = false;
+      row.cafe = null; row.contact = null; row.temporaryId = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = false;
       const q = name.value.trim().toLocaleLowerCase("fa");
       suggestions.replaceChildren();
       rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
@@ -1594,14 +1621,30 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const exactMatches = cafes.filter(c => normalizeCommand(c.name) === normalizeCommand(name.value));
       if (exactMatches.length === 1) {
         selectExistingCafe(exactMatches[0]);
-      } else if (matches.length) {
+      } else if (exactMatches.length > 1 || matches.length) {
         suggestions.append(make("small", "muted", exactMatches.length > 1 ? "چند پرونده با نام یکسان پیدا شد؛ پرونده درست را انتخاب کن." : "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
+      } else if (matchExistingHistory(report => normalizeCommand(report.cafe_name_snapshot) === normalizeCommand(name.value))) {
+        return;
       } else {
         setNew();
-        suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود."));
+        suggestions.append(make("small", "muted", "مشتری جدید؛ اگر نام و اطلاعاتش در سوابق نبود، پرونده و شناسه دائمی در ثبت نهایی خودکار ساخته می‌شود."));
       }
     });
-    rowBody.append(make("div", "crm-row-footnote", "پرونده موجود فقط خواندنی است؛ با فعال‌کردن گزینه اتصال، گزارش به همان پرونده وصل می‌شود. برای مشتری جدید، ایجاد پرونده اختیاری است."));
+    phone.addEventListener("change", () => {
+      if(row.cafe || !phone.value.trim())return;
+      const phoneKey=normalizePhone(phone.value);
+      if(!phoneKey)return;
+      const matches=cafes.filter(cafe=>normalizePhone(cafe.phone)===phoneKey);
+      if(matches.length===1){selectExistingCafe(matches[0]);return;}
+      if(matches.length>1){
+        suggestions.replaceChildren();
+        for(const cafe of matches){const button=make("button","crm-suggestion",cafe.name+" • "+(cafe.cafe_code||cafe.id));button.type="button";button.addEventListener("click",()=>selectExistingCafe(cafe));suggestions.append(button);}
+        suggestions.append(make("small","muted","چند پروفایل با این شماره پیدا شد؛ یکی را انتخاب کن."));
+        return;
+      }
+      matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+    });
+    rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
@@ -1631,7 +1674,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     pendingRows = active.map(r => ({
       row:r,
       cafe_id:r.linkProfile.checked ? (r.cafe?.id || null) : null,
-      create_profile:r.linkProfile.checked && !r.cafe,
+      create_profile:r.linkProfile.checked && !r.cafe && !r.knownWithoutProfile,
       cafe:{
         name:r.name.value.trim(), address:r.address.value.trim(), phone:r.phone.value.trim(),
         monthly_consumption_kg:r.consumption.value.trim(), current_supplier:r.supplier.value.trim(),
