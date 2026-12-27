@@ -1105,6 +1105,7 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await workspace.locator('[name="east_boundary"]').fill("شرق آزمایشی");
   await workspace.locator('[name="west_boundary"]').fill("غرب آزمایشی");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
+  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
   await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
@@ -1139,6 +1140,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
+  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
   await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
