@@ -1134,11 +1134,13 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
-  await workspace.locator(".crm-history-toggle").click();
-  await workspace.locator(".history-choice").filter({hasText:"ماه دی"}).click();
-  await workspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
-  await workspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
-  await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+  const historyStage=await openInnerAction(stage,"سابقه گزارش");
+  const historyWorkspace=historyStage.locator(".crm-workspace");
+  await historyWorkspace.locator(".crm-history-toggle").click();
+  await historyWorkspace.locator(".history-choice").filter({hasText:"ماه دی"}).click();
+  await historyWorkspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
+  await historyWorkspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
+  await expect(historyWorkspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
 });
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
@@ -1259,7 +1261,9 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row=workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("مشتری با شماره موجود");
-  await row.locator('[name="phone_0"]').fill("۰۹۱۲۳۴۵۶۷۸۹");
+  const phoneInput=row.locator('[name="phone_0"]');
+  await phoneInput.fill("۰۹۱۲۳۴۵۶۷۸۹");
+  await phoneInput.dispatchEvent("change");
   const linkProfile=row.locator('.crm-profile-link-toggle input[type="checkbox"]');
   await expect(linkProfile).toBeChecked();
   await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
