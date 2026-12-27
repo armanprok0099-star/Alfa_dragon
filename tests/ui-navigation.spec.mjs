@@ -160,7 +160,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
               return query;
             },
             rpc: async (name, args) => {
-              qaPdfRequests.push({ name, args });
+              if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf") qaPdfRequests.push({ name, args });
               if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
               if (name === "mission_hub_complete_with_report") {
                 qaMissionCompletions.push({ name, args });
@@ -1472,7 +1472,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
   await expect(profile).toContainText("آخرین تعامل:");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
-  const firstInvoice=profile.locator(".crm-customer-invoice-row").first();
+  const firstInvoice=profile.locator(".crm-customer-invoice-row").nth(1);
   await firstInvoice.locator("button").click();
   const detail=profile.locator(".crm-customer-invoice-detail").first();
   await expect(detail).toBeVisible();
