@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const png = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
+  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGOo2HLnPzJmIF0AAGGWMHGCSiYmAAAAAElFTkSuQmCC",
   "base64"
 );
 const file = name => ({ name, mimeType: "image/png", buffer: png });
