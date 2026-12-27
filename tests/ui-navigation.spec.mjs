@@ -140,7 +140,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 lt() { return this; },
                 limit: async () => ({
                   data: table === "organization_members"
-                    ? [{organization_id:"test-org"}]
+                    ? [{organization_id:"test-org",role:"owner"}]
                     : table === "invoices"
                       ? [{id:"home-invoice",total:130000000,currency:"TOMAN",issue_date:"2026-12-27"}]
                       : [],
@@ -151,7 +151,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
                     : table === "taj_sales_targets"
                       ? { target_amount_toman: 500000000, is_enabled: true }
-                      : null,
+                      : table === "organization_members"
+                        ? { role: "owner" }
+                        : null,
                   error: null
                 })
               };
