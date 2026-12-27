@@ -7,7 +7,10 @@ const png = Buffer.from(
 const file = name => ({ name, mimeType: "image/png", buffer: png });
 
 async function mountEditor(page) {
-  await page.setContent(\`
+  await page.route("**/app.js*", route => route.abort());
+  await page.route("**/products-mobile.js*", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/");
+  await page.setContent(`
     <header><div class="top-actions"></div></header>
     <main>
       <div class="root-grid">
@@ -26,7 +29,7 @@ async function mountEditor(page) {
       </form>
       <div id="global-message" role="status"></div>
     </main>
-  \`);
+  `);
   await page.addStyleTag({ url: "http://127.0.0.1:4173/visual-customization.css" });
   await page.addScriptTag({ url: "http://127.0.0.1:4173/visual-customization.js" });
   await expect(page.locator(".ad-global-typography")).toBeVisible();
