@@ -4959,7 +4959,7 @@ if ("serviceWorker" in navigator) {
 
 /* Intentional-touch guard for module navigation; scrolling never selects a nearby card. */
 (() => {
-  const selector=".module-orbit-circle,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip";
+  const selector=".module-orbit-circle,.dashboard-root-card,.dashboard-child-card,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip";
   let touch=null;
   document.addEventListener("pointerdown",event=>{
     if(!["touch","pen"].includes(event.pointerType))return;
