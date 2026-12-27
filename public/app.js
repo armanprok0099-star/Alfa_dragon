@@ -4951,13 +4951,15 @@ if ("serviceWorker" in navigator) {
   },{capture:true,passive:true});
   document.addEventListener("pointercancel",()=>{touch=null;},{capture:true,passive:true});
   document.addEventListener("click",event=>{
-    if(!touch||event.detail===0||performance.now()-touch.at>900)return;
+    if(!touch||performance.now()-touch.at>900)return;
     const target=event.target instanceof Element?event.target.closest(selector):null;
     if(!target||!(target===touch.target||touch.target.contains(target)))return;
     const rect=target.getBoundingClientRect();
+    const x=event.detail===0||!event.clientX?touch.x:event.clientX;
+    const y=event.detail===0||!event.clientY?touch.y:event.clientY;
     const marginX=rect.width*.07,marginY=rect.height*.07;
-    const outside=event.clientX<rect.left+marginX||event.clientX>rect.right-marginX||
-      event.clientY<rect.top+marginY||event.clientY>rect.bottom-marginY;
+    const outside=x<rect.left+marginX||x>rect.right-marginX||
+      y<rect.top+marginY||y>rect.bottom-marginY;
     if(touch.moved||outside){
       event.preventDefault();event.stopImmediatePropagation();
     }
