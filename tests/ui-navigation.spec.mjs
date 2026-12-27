@@ -55,7 +55,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
@@ -921,29 +921,17 @@ test("mission notification opens the exact completion report dialog", async ({ p
   await report.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
   await dialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
   await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
-  await expect(dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" })).toBeEnabled();
+  const confirm=dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" });
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(1);
+  const saved=await page.evaluate(() => window.__qaMissionCompletions[0]);
+  expect(saved.args.p_mission_id).toBe("00000000-0000-4000-8000-000000000001");
+  expect(saved.args.p_report_text).toContain("مأموریت را شخصاً انجام دادم");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#global-message")).toContainText("گزارش مأموریت ثبت شد");
 });
 
-
-test("mission notification opens the exact completion report dialog", async ({ page }) => {
-  await installSupabaseMock(page, true);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.locator(".dashboard-quick-actions").getByRole("button", { name: /مرکز اعلان‌ها/ }).click();
-  const notice=page.locator(".module-notification-center");
-  await expect(notice).toContainText("یادآور آزمایشی");
-  await notice.locator(".notification-card-action").click();
-  await expect(page.locator("#module-title")).toHaveText("صف اولویت مأموریت‌ها");
-  const dialog=page.locator("#ad-mission-completion-dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("مأموریت آزمایشی");
-  await expect(dialog).toContainText("ثبت‌کننده:");
-  const report=dialog.locator("textarea").first();
-  await report.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
-  await dialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
-  await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
-  await expect(dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" })).toBeEnabled();
-});
 
 test("TAJ field mission hands off visit reporting to the CRM workspace", async ({ page }) => {
   await installSupabaseMock(page, true);
