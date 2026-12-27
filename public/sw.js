@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v137-sales-request-guard-20261227";
+const CACHE = "alfa-dragon-shell-v138-sales-request-debug-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -9,7 +9,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
   "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-57",
+  "./app.js?v=alfa-dragon-workspace-20261227-58",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
