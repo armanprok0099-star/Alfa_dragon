@@ -1585,7 +1585,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const newReportPanel = make("section", "crm-new-report-panel");
   newReportPanel.append(make("h4", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
   newReportPanel.append(make("p", "crm-row-summary", "برای شروع، فرم را باز کن. پیش‌نویس‌ها جداگانه ذخیره می‌شوند و تا ثبت نهایی باقی می‌مانند."));
-  const launchButton=make("button","primary crm-open-report-button","＋ بازکردن فرم گزارش جدید");
+  const launchButton=make("button","primary crm-open-report-button","＋ بازکردن پیش‌نویس جدید گزارش");
   launchButton.type="button";
   const draftList=make("div","crm-saved-drafts");
   const reportDialog=document.createElement("dialog");
