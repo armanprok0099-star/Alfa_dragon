@@ -146,6 +146,7 @@ for required in (
     assert required in sales_kg_migration.lower(), f"kg unit migration is missing: {required}"
 assert 'pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);' in app
 assert '["unit","واحد","select",true,[["kg","کیلوگرم"]]]' in app
+assert '["unit","واحد","text",true]' not in app, "Invoice item unit must not be free text"
 assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);' in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
