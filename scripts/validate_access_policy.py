@@ -147,6 +147,13 @@ for required in (
 assert 'pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);' in app
 assert '["unit","واحد","select",true,[["kg","کیلوگرم"]]]' in app
 assert '["unit","واحد","text",true]' not in app, "Invoice item unit must not be free text"
+invoice_migration = (ROOT / "supabase/migrations/20261227163000_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
+for required in ("alfa_dragon_commit_invoice", "security invoker", "price_version_id", "invoice_items", "final_confirmation_required"):
+    assert required in invoice_migration.lower(), f"atomic invoice migration is missing: {required}"
+assert 'if (action === "sales_commit_invoice")' in api, "Authenticated sales invoice API action is required"
+assert "createTajSalesWorkspace(content,module,workflow,results" in app, "Custom atomic sales workspace is required"
+assert 'module.module_key === "taj.sales"' in app
+
 assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);' in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
