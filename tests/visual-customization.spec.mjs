@@ -63,13 +63,17 @@ test("global typography settings persist on this device", async ({ page }) => {
   expect(saved.size).toBe(18);
 });
 
-test("module background supports image selection, crop and blur", async ({ page }) => {
+test("module background supports image selection, crop and neutral-to-fade appearance control", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-quick-control").first().click();
   const picker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
   await picker.setInputFiles(file("module.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
-  await page.locator('[data-control="blur"]').evaluate(el => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const appearance = page.locator('[data-control="appearance"]');
+  await expect(appearance).toHaveAttribute("min", "-100");
+  await expect(appearance).toHaveValue("0");
+  await appearance.evaluate(el => { el.value = "30"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveCSS("opacity", "0.865");
   await page.locator('[data-control="zoom"]').evaluate(el => { el.value = "130"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".dashboard-module-card")).toHaveClass(/ad-has-user-image/);
@@ -80,9 +84,34 @@ test("module background supports image selection, crop and blur", async ({ page 
       get.onsuccess = () => resolve(get.result);
     };
   }));
-  expect(saved.blur).toBe(6);
+  expect(saved.appearance).toBe(30);
+  expect(saved.blur).toBe(30);
   expect(saved.zoom).toBe(130);
 });
+
+test("negative appearance setting increases image clarity and removes shadow styling", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".ad-visual-quick-control").first().click();
+  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("vivid.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
+  const appearance = page.locator('[data-control="appearance"]');
+  await appearance.evaluate(el => { el.value = "-60"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const preview = page.locator(".ad-visual-editor-preview img");
+  await expect(preview).toHaveCSS("opacity", "1");
+  await expect(preview).toHaveCSS("box-shadow", "none");
+  await expect(preview).toHaveCSS("filter", /brightness\\(/);
+  await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  const saved = await page.evaluate(() => new Promise(resolve => {
+    const req = indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess = () => {
+      const get = req.result.transaction("visual-assets", "readonly").objectStore("visual-assets").get("image:module:alfa");
+      get.onsuccess = () => resolve(get.result);
+    };
+  }));
+  expect(saved.appearance).toBe(-60);
+  expect(saved.blur).toBe(0);
+});
+
 
 test("product profile photo and card background are independently editable", async ({ page }) => {
   await mountEditor(page);
