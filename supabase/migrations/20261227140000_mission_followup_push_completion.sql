@@ -167,7 +167,7 @@ end;
 $schedule$;
 
 -- Every mission lifecycle notification is addressed to an active organization
--- manager (owner/admin), not whichever staff account happened to create it.
+-- manager (owner/admin/manager), not whichever staff account happened to create it.
 create or replace function public.notify_operational_mission_changes()
 returns trigger
 language plpgsql
@@ -181,6 +181,12 @@ declare
   v_type text;
 begin
   if tg_op='INSERT' then
+    -- Future-dated missions stay in the central schedule; notify only on their Tehran due date.
+    if new.deadline_at is not null
+       and (new.deadline_at at time zone 'Asia/Tehran')::date >
+           (pg_catalog.now() at time zone 'Asia/Tehran')::date then
+      return new;
+    end if;
     v_title:='مأموریت جدید: '||new.title;
     v_body:=coalesce(new.description,'مأموریت جدید ثبت شد.');
     v_type:='info';
