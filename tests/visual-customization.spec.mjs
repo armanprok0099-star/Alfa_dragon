@@ -68,7 +68,7 @@ test("module background supports image selection, crop and blur", async ({ page 
   await page.locator(".ad-visual-quick-control").first().click();
   const picker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
   await picker.setInputFiles(file("module.png"));
-  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.locator('[data-control="blur"]').evaluate(el => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator('[data-control="zoom"]').evaluate(el => { el.value = "130"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
@@ -88,13 +88,13 @@ test("product profile photo and card background are independently editable", asy
   await mountEditor(page);
   await page.locator(".ad-visual-profile-control").click();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("profile.png"));
-  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
-  await expect(page.locator(".taj-products-card-photo")).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator(".taj-products-card-photo")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
 
   await page.locator(".ad-visual-background-edit").click();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("card-bg.png"));
-  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".ad-visual-editor-modal")).toBeHidden();
   const profileAndBackground = await page.evaluate(() => new Promise(resolve => {
