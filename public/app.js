@@ -3168,11 +3168,12 @@ function renderSmartInsightsWorkspace(content,module,results){
     const items=riskItems.map(x=>({...x,priority:100,reason:"موعد گذشته"}));
     (rows.customer_followups||[]).filter(x=>x.due_at&&dayKey(x.due_at)===dayKey(now)&&openStatus(x)).forEach(x=>items.push({source:"TAJ CRM",title:x.title||"پیگیری امروز",date:x.due_at,owner:"taj.crm",detail:x.details||"",priority:80,reason:"موعد امروز"}));
     (rows.alfa_followups||[]).filter(x=>x.next_action_at&&dayKey(x.next_action_at)===dayKey(now)).forEach(x=>items.push({source:"ALFA",title:x.next_action||"اقدام امروز",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||"",priority:80,reason:"موعد امروز"}));
-    (rows.operational_missions||[]).filter(x=>x.deadline_at&&dayKey(x.deadline_at)===dayKey(now)&&openStatus(x)).forEach(x=>{if(!items.some(item=>item.mission?.id===x.id))items.push({source:(String(x.source_module||"").toUpperCase()),title:x.title||"مأموریت امروز",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"",priority:80,reason:"موعد امروز",mission:x});});
+    (rows.operational_missions||[]).filter(x=>x.deadline_at&&openStatus(x)).forEach(x=>{if(!items.some(item=>item.mission?.id===x.id)){const missionDay=dayKey(x.deadline_at),todayKey=dayKey(now),priority=missionDay<todayKey?100:missionDay===todayKey?80:60;items.push({source:({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[String(x.source_module||"").split(".")[0]]||String(x.source_module||"SMART").toUpperCase(),title:x.title||"مأموریت برنامه‌ریزی‌شده",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"",priority,reason:priority===100?"موعد گذشته":priority===80?"موعد امروز":"موعد آینده",mission:x});}});
     items.sort((a,b)=>b.priority-a.priority||String(a.date).localeCompare(String(b.date)));
     metric("اقدام‌های اولویت‌دار",items.length,"موعدگذشته و امروز");
     metric("فوریت بحرانی",items.filter(x=>x.priority===100).length,"موعد گذشته");
     metric("موعد امروز",items.filter(x=>x.priority===80).length,"نیازمند اقدام");
+    metric("موعد آینده",items.filter(x=>x.priority===60).length,"برنامه‌ریزی‌شده");
     metric("مأموریت‌های SMART", (rows.operational_missions||[]).filter(x=>x.source_module==="smart"||x.source_submodule==="smart.priorities").length,"در صف اجرا");
     section.append(metrics);
     const list=make("div","smart-insights-priority-list");
