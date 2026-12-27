@@ -1134,6 +1134,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await closeInnerAction(stage);
   const historyStage=await openInnerAction(stage,"سابقه گزارش");
   const historyWorkspace=historyStage.locator(".crm-workspace");
   await historyWorkspace.locator(".crm-history-toggle").click();
