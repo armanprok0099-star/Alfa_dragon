@@ -4296,7 +4296,8 @@ function organizeModuleWorkspace(content,module,workflow) {
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
   content.dataset.workspaceNavigation="single-surface-v2";
 }
-function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+async function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+  if(moduleKey&&moduleKey!=="taj.crm")await saveWorkspaceFormSnapshot(moduleKey,$("module-content"));
   state.requestId++;
   const current = state.modules.find(item => item.module_key === moduleKey);
   const parent = current ? state.modules.find(item => item.module_key === current.parent_key) : null;
