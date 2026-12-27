@@ -100,6 +100,7 @@ for required in (
     "cron.schedule",
     "mission_hub_complete_with_report",
     "om.role in ('owner','admin','manager')",
+    "MISSION_NOT_DUE_YET",
     "mission_completion_report",
     "for v_manager_id in",
 ):
