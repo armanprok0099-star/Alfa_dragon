@@ -142,7 +142,7 @@
       input.addEventListener("input", () => { valueText.value = input.value; updatePreview(); });
       wrap.append(title, input, valueText); controls.append(wrap); return input;
     };
-    makeRange("blur", "درصد محوشدگی", 0, 100, 0, 1);
+    makeRange("appearance", "برجستگی و غنا (−)  ↔  محوشدگی و کم‌رنگی (+)", -100, 100, 0, 1);
     makeRange("zoom", "بزرگ‌نمایی / کادر برش", 100, 220, 100, 1);
     makeRange("x", "جابه‌جایی افقی کادر", 0, 100, 50, 1);
     makeRange("y", "جابه‌جایی عمودی کادر", 0, 100, 50, 1);
@@ -194,6 +194,11 @@
     return modal;
   };
   const control = name => modal.querySelector('[data-control="' + name + '"]');
+  const appearanceStyle = value => {
+    const amount = Math.min(100, Math.abs(Number(value) || 0)) / 100;
+    if (Number(value) < 0) return { filter: "brightness(" + (1 + amount * .08) + ") contrast(" + (1 + amount * .18) + ") saturate(" + (1 + amount * .28) + ")", opacity: 1 };
+    return { filter: "blur(" + (amount * 20) + "px)", opacity: 1 - amount * .45 };
+  };
   const updatePreview = () => {
     if (!sourceImage) return;
     const zoom = Number(control("zoom").value) / 100;
@@ -202,7 +207,10 @@
     const frame = modal.querySelector(".ad-visual-editor-preview img");
     frame.style.objectPosition = (x * 100) + "% " + (y * 100) + "%";
     frame.style.transform = "scale(" + zoom + ")";
-    frame.style.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
+    const appearance = appearanceStyle(control("appearance").value);
+    frame.style.filter = appearance.filter;
+    frame.style.opacity = String(appearance.opacity);
+    frame.style.boxShadow = Number(control("appearance").value) < 0 ? "none" : "";
   };
   const makeCroppedBlob = async () => {
     if (!sourceImage) return currentBlob;
@@ -215,7 +223,9 @@
     const sw = width / scale, sh = height / scale;
     const sx = Math.max(0, Math.min(sourceImage.width - sw, (sourceImage.width - sw) * Number(control("x").value) / 100));
     const sy = Math.max(0, Math.min(sourceImage.height - sh, (sourceImage.height - sh) * Number(control("y").value) / 100));
-    ctx.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
+    const appearance = appearanceStyle(control("appearance").value);
+    ctx.filter = appearance.filter;
+    ctx.globalAlpha = appearance.opacity;
     ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
     return new Promise(resolve => canvas.toBlob(resolve, "image/webp", .86));
   };
@@ -240,7 +250,7 @@
       control("color").value = settings?.color || "#202a31";
       control("outline").value = settings?.outline || "#ffffff";
       control("outlineWidth").value = settings?.outlineWidth || 0;
-      control("blur").value = existing?.blur || 0;
+      control("appearance").value = existing?.appearance ?? existing?.blur ?? 0;
       control("zoom").value = existing?.zoom || 100;
       control("x").value = existing?.x ?? 50;
       control("y").value = existing?.y ?? 50;
@@ -262,7 +272,8 @@
       if (currentBlob) {
         const blob = sourceImage ? await makeCroppedBlob() : currentBlob;
         if (!blob) throw new Error("تصویر خروجی ساخته نشد.");
-        await dbPut({ key: "image:" + activeKey, blob, type: blob.type || "image/webp", blur: Number(control("blur").value), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
+        const appearance = Number(control("appearance").value);
+        await dbPut({ key: "image:" + activeKey, blob, type: blob.type || "image/webp", appearance, blur: Math.max(0, appearance), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
         if (activeTarget) await applySaved(activeTarget, activeKey, activeKind);
       }
       const typography = { font: control("font").value, size: Number(control("size").value), color: control("color").value, outline: control("outline").value, outlineWidth: Number(control("outlineWidth").value) };
