@@ -1069,6 +1069,7 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   expect(commit.cafe_id).toBeNull();
   expect(commit.create_profile).toBe(false);
   expect(commit.visit.create_profile).toBe(false);
+  expect(commit.visit.expected_visit_date).toBe("2026-12-27");
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
