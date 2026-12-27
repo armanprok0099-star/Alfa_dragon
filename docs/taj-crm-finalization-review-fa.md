@@ -37,7 +37,7 @@ Status: implementation is on the isolated review branch and draft PR #46 only. N
 - An earlier iteration of the migration passed the isolated Supabase migration reset and RLS smoke test. The later addition of draft-finalization support and the date-bound confirmation guard still requires a fresh isolated run.
 - At commit `77d6481`, backend type-check, PWA validation, dashboard validation, demo validation, and isolated database validation completed successfully. The browser test run was cancelled because newer commits were pushed while it was running.
 - A PWA validation failure on an earlier commit was traced to stale expected asset versions in `scripts/validate_pwa.py`; the validator was updated. The next run must confirm the fix on the latest head.
-- Latest branch commits after `77d6481` have not yet completed a full CI/browser pass. Do not treat the current branch as release-ready until those runs finish.
+- The hourly reminder and atomic mission-completion migration are part of the branch migration set; CI initially exposed a duplicate timestamp caused by two migration files sharing `20261227133000`. The duplicate files were removed, leaving one migration at that version. A fresh complete run on the latest head is required before release.
 - PDF export, desktop/Android journeys, midnight date guard, linked/standalone follow-up paths, and no-duplicate retry behavior still need final end-to-end evidence.
 
 ## Remaining QA gates
@@ -63,8 +63,8 @@ No production SQL, merge to `main`, or deployment until the latest migration, ba
 - SMART priorities and risk workflows now include `operational_missions` and `notifications` in their authorized read contracts. The mission queue adds same-day operational missions and the notification center provides a direct handoff to the matching mission.
 - Added a floating “انجام مأموریت” report dialog. Its final action calls an atomic, manager-authorized RPC that writes the manager's report to `operation_events` and closes the matching mission in one database transaction; the UI then reads both records back before reporting success.
 - Hourly manager reminders are scheduled for each open mission due on the current Tehran date, once per local hour from 10:00 through 22:00. Duplicate prevention is enforced by a partial unique index. Message wording alternates between the two requested variants.
-- Mission lifecycle notifications are addressed to active organization owners/admins. The existing push worker dispatches each queued notification to every registered push subscription for that manager.
-- Added an explicit per-device “فعال‌سازی اعلان این دستگاه” control. It requests browser permission only after a user click, registers the Web Push subscription, and restricts subscription registration to active owner/admin accounts. The public VAPID key is returned by the API; private VAPID material remains server-side. Push clicks deep-link to the related mission.
+- Mission lifecycle notifications are addressed to active organization owners/admins/managers. The existing push worker dispatches each queued notification to every registered push subscription for that manager.
+- Added an explicit per-device “فعال‌سازی اعلان این دستگاه” control. It requests browser permission only after a user click, registers the Web Push subscription, and restricts subscription registration to active owner/admin/manager accounts. The public VAPID key is returned by the API; private VAPID material remains server-side. Push clicks deep-link to the related mission.
 - The push worker endpoint is configured for its internal worker-token authentication (`verify_jwt=false`); it still validates the private worker token before dispatch.
 
 ## Mission / push verification and limits
