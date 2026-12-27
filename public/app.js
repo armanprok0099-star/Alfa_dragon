@@ -21,7 +21,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -602,8 +602,9 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(list);
   return panel;
 }
-function openMissionHub(kind) {
+function openMissionHub(kind, missionId = null) {
   const key = kind === "alerts" ? "smart.risks" : "smart.priorities";
+  state.focusMissionId = missionId || null;
   const target = state.modules.find(item => item.module_key === key && item.is_enabled);
   if (!target) {
     showMessage(kind === "alerts"
@@ -2796,6 +2797,11 @@ function renderNotificationCenter(content,module,results){
       if(row.body)card.append(make("p","",row.body));
       const when=row.scheduled_at||row.created_at;
       card.append(make("small","",(when?formatPersianDate(when,true):"زمان نامشخص")+" • "+(row.notification_type||"اعلان")));
+      if(row.record_id&&String(row.record_type||"").includes("operational_mission")){
+        const action=make("button","primary notification-card-action","برو به تکمیل و ثبت گزارش مأموریت");
+        action.type="button";action.addEventListener("click",()=>openMissionHub("missions",row.record_id));
+        card.append(action);
+      }
       list.append(card);
     });
     section.append(list);
@@ -3037,6 +3043,49 @@ function renderGrowthDomainWorkspace(content,module,results){
   content.append(section);
 }
 
+function openMissionCompletionDialog(mission,module){
+  document.getElementById("ad-mission-completion-dialog")?.remove();
+  const dialog=make("dialog","mission-completion-dialog");dialog.id="ad-mission-completion-dialog";dialog.dir="rtl";
+  const shell=make("section","mission-completion-shell");
+  const head=make("header","mission-completion-head");
+  head.append(make("div","","گزارش انجام مأموریت"),make("button","ghost","بستن"));head.lastChild.type="button";head.lastChild.addEventListener("click",()=>dialog.close());
+  shell.append(head);
+  shell.append(make("h3","",mission.title||"مأموریت عملیاتی"));
+  const moduleName=({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[String(mission.source_module||"").split(".")[0]]||String(mission.source_module||"").toUpperCase();
+  shell.append(make("p","mission-completion-meta","ماژول "+moduleName+" • موعد: "+(mission.deadline_at?formatPersianDate(mission.deadline_at,false):"ثبت نشده")+" • ثبت‌کننده: "+(state.session?.user?.email||"مدیر")));
+  if(mission.description)shell.append(make("p","mission-completion-description",mission.description));
+  const reportWrap=make("label","mission-completion-field");reportWrap.append(make("span","","گزارش: شرح کاری که شخصاً انجام دادی، نتیجه و شواهد"));
+  const report=make("textarea","");report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
+  const preview=make("pre","mission-completion-preview hidden","");
+  const message=make("p","message","گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
+  const actions=make("div","mission-completion-actions");
+  const previewButton=make("button","ghost","پیش‌نمایش گزارش");previewButton.type="button";
+  const confirm=make("button","primary","تأیید نهایی و ثبت گزارش");confirm.type="button";confirm.disabled=true;
+  actions.append(previewButton,confirm);shell.append(preview,message,actions);dialog.append(shell);document.body.append(dialog);
+  previewButton.addEventListener("click",()=>{
+    if(report.value.trim().length<3){message.textContent="گزارش واقعی حداقل سه حرف داشته باشد.";return;}
+    preview.textContent="مأموریت: "+(mission.title||mission.id)+"\nماژول: "+moduleName+"\nثبت‌کننده: "+(state.session?.user?.email||"مدیر")+"\nگزارش: "+report.value.trim()+"\n\nبا تأیید، گزارش و وضعیت تکمیل مأموریت در یک تراکنش ثبت می‌شوند.";
+    preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است؛ هنوز چیزی ذخیره نشده.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(confirm.disabled||report.value.trim().length<3)return;
+    confirm.disabled=true;previewButton.disabled=true;message.textContent="در حال ثبت اتمیک گزارش و تکمیل مأموریت…";
+    try{
+      const {data,error}=await supabase.rpc("mission_hub_complete_with_report",{p_mission_id:mission.id,p_report_text:report.value.trim(),p_confirm:true});
+      if(error)throw error;
+      if(!data?.saved||!data?.event_id)throw new Error("شناسه گزارش ثبت‌شده دریافت نشد.");
+      const [missionCheck,eventCheck]=await Promise.all([
+        api({action:"read",module_key:"smart.priorities",table:"operational_missions",filters:{id:mission.id},limit:1}),
+        api({action:"read",module_key:"smart.priorities",table:"operation_events",filters:{id:data.event_id},limit:1})
+      ]);
+      if(missionCheck.rows?.[0]?.status!=="completed"||!eventCheck.rows?.[0])throw new Error("بازخوانی گزارش یا وضعیت تکمیل مأموریت تأیید نشد.");
+      message.textContent="گزارش از طرف حساب مدیر ثبت و تکمیل مأموریت از پایگاه داده تأیید شد.";
+      showMessage("گزارش مأموریت ثبت شد و وضعیت آن تکمیل‌شده است.");
+      dialog.close();dialog.remove();await openModule(module);
+    }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;previewButton.disabled=false;}
+  });
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
 function renderSmartInsightsWorkspace(content,module,results){
   if(!module.module_key.startsWith("smart."))return;
   const key=module.module_key;
@@ -3060,7 +3109,7 @@ function renderSmartInsightsWorkspace(content,module,results){
   const riskItems=[];
   (rows.customer_followups||[]).filter(x=>overdue(x.due_at,x.status)).forEach(x=>riskItems.push({source:"TAJ CRM",title:x.title||"پیگیری مشتری",date:x.due_at,owner:"taj.crm",detail:x.details||"پیگیری موعدگذشته"}));
   (rows.alfa_followups||[]).filter(x=>overdue(x.next_action_at,"open")).forEach(x=>riskItems.push({source:"ALFA",title:x.next_action||"اقدام بعدی مذاکره",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||x.objection||"پیگیری موعدگذشته"}));
-  (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:"مهلت مأموریت گذشته است."}));
+  (rows.operational_missions||[]).filter(x=>overdue(x.deadline_at,x.status)).forEach(x=>riskItems.push({source:"مأموریت",title:x.title||"مأموریت عملیاتی",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"مهلت مأموریت گذشته است.",mission:x}));
   (rows.growth_goals||[]).filter(x=>x.target_date&&dayKey(x.target_date)<dayKey(now)&&String(x.status||"active")!=="completed").forEach(x=>riskItems.push({source:"GROWTH",title:x.title||"هدف رشد",date:x.target_date,owner:"growth.routine",detail:"تاریخ هدف گذشته و وضعیت تکمیل نشده است."}));
   if(key==="smart.overview"){
     const activeOpps=(rows.alfa_opportunities||[]).filter(x=>!["won","lost"].includes(String(x.stage||"").toLowerCase()));
@@ -3110,6 +3159,7 @@ function renderSmartInsightsWorkspace(content,module,results){
     const items=riskItems.map(x=>({...x,priority:100,reason:"موعد گذشته"}));
     (rows.customer_followups||[]).filter(x=>x.due_at&&dayKey(x.due_at)===dayKey(now)&&openStatus(x)).forEach(x=>items.push({source:"TAJ CRM",title:x.title||"پیگیری امروز",date:x.due_at,owner:"taj.crm",detail:x.details||"",priority:80,reason:"موعد امروز"}));
     (rows.alfa_followups||[]).filter(x=>x.next_action_at&&dayKey(x.next_action_at)===dayKey(now)).forEach(x=>items.push({source:"ALFA",title:x.next_action||"اقدام امروز",date:x.next_action_at,owner:"alfa.followups",detail:x.outcome||"",priority:80,reason:"موعد امروز"}));
+    (rows.operational_missions||[]).filter(x=>x.deadline_at&&dayKey(x.deadline_at)===dayKey(now)&&openStatus(x)).forEach(x=>{if(!items.some(item=>item.mission?.id===x.id))items.push({source:(String(x.source_module||"").toUpperCase()),title:x.title||"مأموریت امروز",date:x.deadline_at,owner:x.source_submodule||"smart.priorities",detail:x.description||"",priority:80,reason:"موعد امروز",mission:x});});
     items.sort((a,b)=>b.priority-a.priority||String(a.date).localeCompare(String(b.date)));
     metric("اقدام‌های اولویت‌دار",items.length,"موعدگذشته و امروز");
     metric("فوریت بحرانی",items.filter(x=>x.priority===100).length,"موعد گذشته");
@@ -3120,13 +3170,14 @@ function renderSmartInsightsWorkspace(content,module,results){
     items.slice(0,20).forEach(item=>{
       const card=make("article","smart-insights-priority-card");
       card.append(make("span","smart-insights-priority-score","فوریت "+item.priority),make("b","",item.title),make("small","",item.source+" • "+item.reason+" • "+formatPersianDate(item.date,true)));
-      const button=make("button","ghost smart-insights-open","ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
+      const button=make("button",item.mission?"primary smart-insights-open":"ghost smart-insights-open",item.mission?"انجام مأموریت":"ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{if(item.mission){openMissionCompletionDialog(item.mission,module);return;}const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
       card.append(button);list.append(card);
     });
     if(!items.length)list.append(make("p","empty-state","اقدام موعددار فوری برای صف اولویت‌ها وجود ندارد."));
     section.append(list,make("p","smart-insights-note","امتیاز فقط فوریت زمانی را نشان می‌دهد؛ اثر مالی، هزینه اجرا و اعتماد به داده تا وقتی فیلد معتبر ندارند، وارد امتیاز نشده‌اند."));
   }
   content.append(section);
+  if(key==="smart.priorities"&&state.focusMissionId){const mission=(rows.operational_missions||[]).find(x=>x.id===state.focusMissionId);state.focusMissionId=null;if(mission)openMissionCompletionDialog(mission,module);else showMessage("مأموریت موردنظر در فهرست مجاز این سازمان پیدا نشد.");}
 }
 
 function renderOperationalCockpit(content,module,workflow,results){
