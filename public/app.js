@@ -1622,13 +1622,19 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(targetConfirm.disabled||!Number.isFinite(amount)||amount<=0)return;
     targetConfirm.disabled=true;targetPreviewButton.disabled=true;targetDialogMessage.textContent="در حال ذخیره با نشست کاربر و RLS…";
-    const {data,error}=await supabase.from("taj_sales_targets").upsert({
-      organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
-      month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
-    },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
-    targetPreviewButton.disabled=false;
-    if(error||!data){targetDialogMessage.textContent="ذخیره تارگت انجام نشد: "+(error?.message||"رکورد تأیید نشد.");targetConfirm.disabled=false;return;}
-    targetSetting=data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+    try{
+      const {data,error}=await supabase.from("taj_sales_targets").upsert({
+        organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
+        month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
+      },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
+      if(error||!data)throw error||new Error("رکورد تأیید نشد.");
+      targetSetting=data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+    }catch(error){
+      targetDialogMessage.textContent="ذخیره تارگت ناموفق بود: "+(error?.message||"خطای نامشخص")+" • پیش‌نویس محلی حفظ شده و هیچ موفقیتی ثبت نشده است.";
+      targetConfirm.disabled=false;
+    }finally{
+      targetPreviewButton.disabled=false;
+    }
   });
   pushButton.addEventListener("click",async()=>{
     if(!canManageTarget)return;
