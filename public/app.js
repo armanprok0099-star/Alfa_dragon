@@ -1523,55 +1523,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   else targetMessage.textContent="برای محاسبه و ثبت تارگت، نشست احراز‌شده و سازمان مجاز لازم است.";
   section.append(salesTargetSection);
 
-  const overdueSection=make("section","crm-overdue-actions");
-  overdueSection.append(make("h4","","اقدامات، پیگیری‌ها و مأموریت‌های موعدگذشته"));
-  overdueSection.append(make("p","muted","موارد بازِ دارای موعد گذشته؛ دسته‌بندی‌شده بر اساس محدوده و مشتری. انتخاب هر مورد، جزئیات همان پرونده را باز می‌کند."));
-  const overdueList=make("div","crm-overdue-list");
-  const overdueDialog=make("section","crm-overdue-dialog");overdueDialog.hidden=true;overdueDialog.setAttribute("role","dialog");overdueDialog.setAttribute("aria-modal","true");
-  const closeOverdue=()=>{overdueDialog.hidden=true;overdueDialog.replaceChildren();};
-  const now=new Date(),todayKey=tehranGregorianParts(now).year+"-"+tehranGregorianParts(now).month+"-"+tehranGregorianParts(now).day;
-  const cafeById=new Map(cafes.map(cafe=>[cafe.id,cafe]));
-  const overdueItems=[];
-  (tables.customer_followups||[]).filter(item=>item.due_at&&new Date(item.due_at)<now&&!["done","completed","cancelled","closed"].includes(String(item.status||"open").toLowerCase())).forEach(item=>{
-    const cafe=cafeById.get(item.cafe_id);
-    overdueItems.push({kind:"پیگیری مشتری",title:item.title||"پیگیری بدون عنوان",date:item.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:item.details||"جزئیات ثبت نشده",source:item});
-  });
-  (tables.operational_missions||[]).filter(item=>item.deadline_at&&new Date(item.deadline_at)<now&&!["completed","cancelled","closed","failed"].includes(String(item.status||"planned").toLowerCase())&&String(item.source_module||"taj").startsWith("taj")).forEach(item=>{
-    overdueItems.push({kind:"مأموریت عملیاتی",title:item.title||"مأموریت بدون عنوان",date:item.deadline_at,area:"مأموریت TAJ",cafe:"—",details:item.description||item.remaining_items||"گزارش تکمیل مأموریت ثبت نشده",source:item});
-  });
-  (tables.daily_missions||[]).filter(item=>item.mission_date&&item.mission_date<todayKey&&!["completed","cancelled"].includes(String(item.status||"planned").toLowerCase())).forEach(item=>{
-    const stops=(tables.mission_stops||[]).filter(stop=>stop.mission_id===item.id&&stop.status==="pending");
-    stops.forEach(stop=>{
-      const cafe=cafeById.get(stop.cafe_id);
-      overdueItems.push({kind:"توقف انجام‌نشده مأموریت",title:"توقف "+(stop.stop_number||"")+" • "+(cafe?.name||"مشتری ثبت‌نشده"),date:item.mission_date,area:item.territory_name_snapshot||cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:stop.notes||item.route_notes||"توقف هنوز به‌عنوان ویزیت‌شده ثبت نشده است.",source:item});
-    });
-  });
-  overdueItems.sort((a,b)=>String(a.area).localeCompare(String(b.area),"fa")||String(a.date).localeCompare(String(b.date)));
-  const groupedOverdue=new Map();
-  overdueItems.forEach(item=>{const key=item.area+"|"+item.cafe;if(!groupedOverdue.has(key))groupedOverdue.set(key,{area:item.area,cafe:item.cafe,items:[]});groupedOverdue.get(key).items.push(item);});
-  if(!overdueItems.length)overdueList.append(make("p","empty-state","در منابع بارگذاری‌شده اقدام موعدگذشته و باز پیدا نشد."));
-  groupedOverdue.forEach(group=>{
-    const block=make("section","crm-overdue-group");block.append(make("h5","",group.area+" · "+group.cafe));
-    group.items.forEach(item=>{
-      const button=make("button","crm-overdue-item");
-      button.type="button";button.append(make("b","",item.title),make("small","",item.kind+" • "+formatPersianDate(item.date,false)));
-      button.addEventListener("click",()=>{
-        const panel=make("section","crm-overdue-panel");
-        const header=make("header","crm-customer-profile-head");header.append(make("h4","","جزئیات اقدام"));
-        const close=make("button","crm-customer-profile-close","×");close.type="button";close.addEventListener("click",closeOverdue);header.append(close);
-        panel.append(header,make("b","",item.title),make("p","", "محدوده: "+item.area+" • مشتری: "+item.cafe),make("p","", "موعد: "+formatPersianDate(item.date,true)),make("p","",item.details));
-        if(item.kind==="مأموریت عملیاتی"&&item.source?.id){const go=make("button","primary","رفتن به تکمیل مأموریت");go.type="button";go.addEventListener("click",()=>openMissionHub("missions",item.source.id));panel.append(go);}
-        const done=make("p","muted","برای بستن پنجره، علامت × بالای آن را بزن.");panel.append(done);
-        overdueDialog.replaceChildren(panel);overdueDialog.hidden=false;
-      });
-      block.append(button);
-    });
-    overdueList.append(block);
-  });
-  overdueDialog.addEventListener("click",event=>{if(event.target===overdueDialog)closeOverdue();});
-  overdueSection.append(overdueList,overdueDialog);
-  section.append(overdueSection);
-
   if(!historySchemaReady){
     section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
   }
