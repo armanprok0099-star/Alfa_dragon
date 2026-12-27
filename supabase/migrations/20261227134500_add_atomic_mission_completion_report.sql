@@ -23,7 +23,7 @@ BEGIN
   IF p_confirm IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'FINAL_CONFIRMATION_REQUIRED';
   END IF;
-  IF pg_catalog.length(pg_catalog.btrim(pg_catalog.coalesce(p_report_text,''))) < 3 THEN
+  IF pg_catalog.length(pg_catalog.btrim(coalesce(p_report_text,''))) < 3 THEN
     RAISE EXCEPTION 'COMPLETION_REPORT_REQUIRED';
   END IF;
 
@@ -56,7 +56,7 @@ BEGIN
       finished_at = pg_catalog.now(),
       actual_duration_seconds = CASE
         WHEN started_at IS NOT NULL
-          THEN pg_catalog.greatest(0, pg_catalog.floor(pg_catalog.extract(epoch FROM (pg_catalog.now()-started_at)))::integer)
+          THEN greatest(0, pg_catalog.floor(extract(epoch FROM (pg_catalog.now()-started_at)))::integer)
         ELSE NULL
       END,
       result_text = pg_catalog.btrim(p_report_text),
