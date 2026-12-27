@@ -1,5 +1,4 @@
-import { test, expect } from "@playwright/test";
-import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
+ort { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
   const session = authenticated ? {
@@ -580,6 +579,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateTimezone("Europe/Berlin");
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
