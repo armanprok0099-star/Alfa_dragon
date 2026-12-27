@@ -912,7 +912,7 @@ test("mission notification opens the exact completion report dialog", async ({ p
   const notice=page.locator(".module-notification-center");
   await expect(notice).toContainText("یادآور آزمایشی");
   await notice.locator(".notification-card-action").click();
-  await expect(page.locator("#module-title")).toHaveText("صف اولویت مأموریت‌ها");
+  await expect(page.locator("#module-title")).toHaveText("مأموریت‌های اولویت‌دار");
   const dialog=page.locator("#ad-mission-completion-dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("مأموریت آزمایشی");
