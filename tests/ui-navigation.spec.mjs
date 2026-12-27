@@ -23,9 +23,11 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaWrites = [];
           const qaPdfRequests = [];
           const qaCrmCommits = [];
+          const qaMissionCompletions = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaCrmCommits = qaCrmCommits;
+          window.__qaMissionCompletions = qaMissionCompletions;
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
@@ -80,7 +82,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                               : table === "customer_contacts"
                                 ? [{ id: "test-contact", organization_id: "test-org", cafe_id: "test-cafe", full_name: "مدیر آزمایشی", is_primary: true }]
                                 : table === "operational_missions"
-                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: qaMissionCompletions.length ? "completed" : "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
+                                  : table === "operation_events" && filterId === "test-mission-event"
+                                    ? [{ id: "test-mission-event", organization_id: "test-org", operation_id: "00000000-0000-4000-8000-000000000001", module_key: "taj.crm", event_type: "mission_completion_report", result_status: "succeeded" }]
                                   : table === "notifications"
                                     ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], record_type: "operational_mission_hourly", record_id: "00000000-0000-4000-8000-000000000001", title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
                                     : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
@@ -103,6 +107,10 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             rpc: async (name, args) => {
               qaPdfRequests.push({ name, args });
+              if (name === "mission_hub_complete_with_report") {
+                qaMissionCompletions.push({ name, args });
+                return { data: { saved: true, event_id: "test-mission-event", status: "completed" }, error: null };
+              }
               return { data: { document_id: "qa-pdf-document" }, error: null };
             }
           };
@@ -1153,6 +1161,26 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await workspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
   await workspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
   await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+});
+
+test("SMART daily mission opens a floating report dialog and verifies completion", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="smart.priorities"]').click();
+  const missionCard=page.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آزمایشی"}).first();
+  await expect(missionCard).toBeVisible();
+  await missionCard.locator("button").filter({hasText:"انجام مأموریت"}).click();
+  const dialog=page.locator("#ad-mission-completion-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("textarea").fill("امروز به مشتری مراجعه کردم و نتیجه تست را ثبت کردم.");
+  await dialog.locator("button").filter({hasText:"پیش‌نمایش گزارش"}).click();
+  await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش واقعی");
+  await dialog.locator("button").filter({hasText:"تأیید نهایی و ثبت گزارش"}).click();
+  await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(1);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#global-message")).toContainText("گزارش مأموریت ثبت شد");
 });
 
 test("TAJ CRM standalone follow-up is attached to the report without a cafe", async ({ page }) => {
