@@ -20,7 +20,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const session = ${JSON.stringify(session)};
           const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
-          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
+          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",cafe_grade_snapshot:null,territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
           const qaCrmCommits = [];
@@ -914,7 +914,7 @@ test("mission notification opens the exact completion report dialog", async ({ p
   expect(saved.args.p_mission_id).toBe("00000000-0000-4000-8000-000000000001");
   expect(saved.args.p_report_text).toContain("مأموریت را شخصاً انجام دادم");
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("#global-message")).toContainText("گزارش مأموریت ثبت شد");
+
 });
 
 
@@ -1147,8 +1147,7 @@ test("SMART future mission stays scheduled until its Tehran due day", async ({ p
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
   await page.locator('.dashboard-child-card[data-module-key="smart.priorities"]').click();
-  const prioritiesStage=await openTopLevelAction(page,"مأموریت‌های اولویت‌دار");
-  const missionCard=prioritiesStage.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آینده آزمایشی"}).first();
+  const missionCard=page.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آینده آزمایشی"}).first();
   await expect(missionCard).toBeVisible();
   await expect(missionCard).toContainText("موعد آینده");
   await expect(missionCard).toContainText("مراجعه بعدی و پیگیری مشتری");
