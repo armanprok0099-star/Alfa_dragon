@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v153-taj-actions-20261227";
+const CACHE = "alfa-dragon-shell-v154-customer-directory-toggle-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261227-taj-customer-target-3",
+  "./quality-overrides.css?v=20261227-taj-customer-target-4",
   "./visual-customization.css?v=20261227-1",
   "./visual-customization.js?v=20261227-9",
   "./index.html",
