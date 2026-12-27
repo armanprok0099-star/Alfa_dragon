@@ -34,6 +34,8 @@ Status: implementation is on the isolated review branch and draft PR #46 only. N
 - PWA cache versions and the static PWA validator were updated for the branch assets.
 
 ## QA status
+- Latest complete pre-parity-fix CI run at head `0fcf63bf`: all six workflows passed, including 26 Playwright browser tests (desktop/mobile), isolated full Supabase migration reset, TAJ operator RLS boundaries, backend type-check, PWA/security validation, dashboard validation, and demo validation.
+- A final authorization review found that the API push-registration role allowlist initially omitted `manager` while mission reminders and completion allow `owner/admin/manager`. The branch API now includes `manager`, and the static access-policy validator asserts the three-role parity. A fresh six-workflow run is in progress on the corrected head; release remains blocked until it completes.
 - An earlier iteration of the migration passed the isolated Supabase migration reset and RLS smoke test. The later addition of draft-finalization support and the date-bound confirmation guard still requires a fresh isolated run.
 - At commit `77d6481`, backend type-check, PWA validation, dashboard validation, demo validation, and isolated database validation completed successfully. The browser test run was cancelled because newer commits were pushed while it was running.
 - A PWA validation failure on an earlier commit was traced to stale expected asset versions in `scripts/validate_pwa.py`; the validator was updated. The next run must confirm the fix on the latest head.
