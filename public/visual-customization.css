@@ -1,7 +1,7 @@
 /* Per-item visual customization: local device assets, crop/blur and typography. */
 .ad-visual-editable{position:relative!important;isolation:isolate}
 .ad-visual-editable:before{
-  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;
   background-image:var(--ad-user-image);background-size:cover;background-position:center;
   opacity:.88;pointer-events:none;
 }
@@ -61,3 +61,14 @@
   .ad-visual-editor-preview{height:175px}
   .ad-visual-quick-control{width:34px;height:34px;min-height:34px}
 }
+.ad-visual-editable>*{position:relative;z-index:1}
+.ad-visual-editable:before{filter:blur(var(--ad-user-blur,0px))}
+body{font-family:var(--ad-user-font,Tahoma,"Segoe UI",Arial,sans-serif)!important}
+body :where(p,li,label,small,summary,th,td,h1,h2,h3,h4,h5,h6,button,a,input,select,textarea){
+  font-family:var(--ad-user-font,inherit)!important;
+  font-size:var(--ad-user-font-size,inherit);
+  color:var(--ad-user-text-color,inherit);
+  -webkit-text-stroke:var(--ad-user-text-stroke-width,0) var(--ad-user-text-stroke,transparent);
+}
+.taj-products-card{position:relative}
+.taj-products-card.ad-visual-editable:before{z-index:0}
