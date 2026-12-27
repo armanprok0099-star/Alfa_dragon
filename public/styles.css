@@ -2059,3 +2059,120 @@ h1 em{color:var(--champagne)}
  .taj-sales-adjustments{grid-template-columns:1fr}
  .taj-sales-totals strong{font-size:16px}
 }
+
+
+/* Product catalog cards: isolate each product card into its own row to prevent
+   narrow content, long SKUs, or RTL metadata from painting into the next column. */
+.record-profile-grid-products{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-flow:row!important;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  gap:12px;
+}
+.record-profile-grid-products>.record-profile-card{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr);
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+  contain:layout paint;
+}
+.record-profile-grid-products .record-profile-main,
+.record-profile-grid-products .record-profile-head,
+.record-profile-grid-products .record-profile-meta,
+.record-profile-grid-products .record-profile-details,
+.record-profile-grid-products .record-profile-fields,
+.record-profile-grid-products .record-profile-field{min-width:0;max-width:100%}
+.record-profile-grid-products .record-profile-name,
+.record-profile-grid-products .record-profile-field span,
+.record-profile-grid-products .record-profile-chip b{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+@media(max-width:680px){
+  .record-profile-grid-products>.record-profile-card{
+    grid-template-columns:34px minmax(0,1fr);
+    padding:10px;
+  }
+}
+
+
+/* TAJ CRM new-visit dialog, persistent draft shelf, and sticky save actions. */
+.crm-open-report-button{width:100%;min-height:48px;margin:10px 0;border:1px solid #101719;border-radius:14px;background:linear-gradient(110deg,#d9e7e9,#fff4d8 52%,#c9d6db);color:#15272d;font-weight:900;box-shadow:0 6px 18px #172f381a}
+.crm-saved-drafts{display:grid;gap:8px;margin:10px 0}
+.crm-saved-drafts>h5{margin:4px 0;color:#1a3b43}
+.crm-saved-draft-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #a9c5ca;border-radius:12px;background:#f5fbfc;color:#17353d;min-width:0}
+.crm-resume-draft{min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;border:0;background:transparent;color:#126f7a;font-weight:800}
+.crm-saved-draft-card small{color:#5d7379;font-size:10px;white-space:nowrap}
+.crm-report-dialog{
+  width:min(980px,calc(100vw - 16px));
+  max-width:980px;
+  max-height:94dvh;
+  margin:auto;
+  padding:0;
+  border:1px solid #92b6bd;
+  border-radius:20px;
+  background:#f7fbfc;
+  color:#17343b;
+  box-shadow:0 26px 90px #071b21a8;
+  overflow:hidden;
+}
+.crm-report-dialog::backdrop{background:#07191fc4;backdrop-filter:blur(8px)}
+.crm-report-dialog-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:94dvh;min-height:0}
+.crm-report-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #c8dadd;background:linear-gradient(110deg,#fff,#eaf5f6)}
+.crm-report-dialog-head>div{display:grid;gap:3px;min-width:0}
+.crm-report-dialog-head strong{font-size:15px;color:#15353d}
+.crm-report-dialog-head small{font-size:10px;color:#587178}
+.crm-report-dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px}
+.crm-report-dialog-body .crm-area-panel,.crm-report-dialog-body .crm-rows-panel{margin:0 0 14px}
+.crm-report-dialog-footer{
+  position:sticky;
+  bottom:0;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:11px 14px calc(11px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid #afc8cd;
+  background:#f8fcfdf2;
+  box-shadow:0 -8px 24px #16363d1a;
+}
+.crm-draft-status{flex:1 0 100%;margin:0;color:#42636b;font-size:11px;line-height:1.6}
+.crm-report-dialog-footer button{min-height:42px}
+.crm-report-dialog-footer .crm-save-draft-button{border:1px solid #5b9b8c;background:#eef9f4;color:#176b58;font-weight:800}
+.crm-report-dialog-footer .crm-export-report-button{border:1px solid #9db8c0;background:#f0f7fa;color:#24505c}
+.crm-report-dialog-footer .primary{margin-inline-start:auto}
+.crm-report-dialog-footer .section-pdf-message{flex-basis:100%}
+.crm-add-row-button{
+  display:block;
+  width:100%;
+  min-height:38px;
+  margin:8px 0 0;
+  border:1px dashed #45a9a9;
+  border-radius:10px;
+  background:#effaf8;
+  color:#137b7c;
+  font-weight:800;
+}
+.crm-add-row-button[hidden]{display:none!important}
+.crm-row-card{min-width:0;max-width:100%;overflow:hidden}
+.crm-row-body,.crm-row-body>*{min-width:0;max-width:100%}
+@media(max-width:600px){
+  .crm-report-dialog{width:calc(100vw - 8px);max-height:96dvh;border-radius:14px}
+  .crm-report-dialog-shell{max-height:96dvh}
+  .crm-report-dialog-head{padding:10px 12px}
+  .crm-report-dialog-body{padding:9px}
+  .crm-report-dialog-footer{display:grid;grid-template-columns:1fr 1fr;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  .crm-draft-status,.crm-report-dialog-footer .section-pdf-message{grid-column:1/-1}
+  .crm-report-dialog-footer .primary{margin-inline-start:0}
+  .crm-report-dialog-footer button{width:100%;font-size:12px}
+  .crm-saved-draft-card{grid-template-columns:1fr}
+  .crm-saved-draft-card small{white-space:normal}
+}

@@ -10,6 +10,10 @@ assert "test.only(" not in navigation_tests, "Focused Playwright tests must not 
 api = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
 app = (ROOT / "public/app.js").read_text(encoding="utf-8")
 pdf_worker = (ROOT / "supabase/functions/taj-pdf-worker/index.ts").read_text(encoding="utf-8")
+quality_overrides = (ROOT / "public/quality-overrides.css").read_text(encoding="utf-8")
+pdf_export_migration_path = ROOT / "supabase/migrations/20261227185000_full_fidelity_crm_pdf_exports.sql"
+assert pdf_export_migration_path.is_file(), "Full-fidelity PDF export migration is missing"
+pdf_export_migration = pdf_export_migration_path.read_text(encoding="utf-8")
 migration_path = ROOT / "supabase/migrations/20261224120000_scope_taj_operator_writes_to_crm_rpc.sql"
 assert migration_path.is_file(), "TAJ operator RLS migration is missing"
 migration = migration_path.read_text(encoding="utf-8")
@@ -22,6 +26,39 @@ assert 'TAJ_OPERATOR_EVENTS_REQUIRE_CRM_COMMIT' in api
 assert 'if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm")' in api
 assert 'action === "crm_commit"' in api
 assert 'action === "crm_finalize_draft"' in api
+
+# CRM report drafts must persist locally across reloads, while mission/workspace forms
+# retain their unfinished values for at least 25 minutes after app switching.
+for required in (
+    "CRM_DRAFT_DB_NAME",
+    "indexedDB.open(CRM_DRAFT_DB_NAME",
+    "const saveDraftSnapshot=async",
+    "saveDraftButton.addEventListener",
+    "crm-report-dialog-footer",
+    "row.addNextButton",
+    'window.addEventListener("pagehide"',
+    'document.addEventListener("visibilitychange"',
+    "25*60*1000",
+    "saveWorkspaceFormSnapshot",
+    "loadWorkspaceFormSnapshot",
+):
+    assert required in app, f"Persistent CRM/workspace draft workflow is missing: {required}"
+assert "crm-report-dialog" in (ROOT / "public/styles.css").read_text(encoding="utf-8")
+assert "record-profile-grid-products" in (ROOT / "public/styles.css").read_text(encoding="utf-8")
+assert "#module-panel .taj-products-grid" in quality_overrides
+assert "@media(max-width:600px)" in quality_overrides and "grid-template-columns:minmax(0,1fr)!important" in quality_overrides
+
+# PDF export must include all row fields and must not silently truncate at 100 rows.
+assert ".filter(([key]) => !omit.includes(key))" in pdf_worker
+assert "displayRows(row,[])" in pdf_worker
+assert "limit 100" not in pdf_export_migration.lower()
+assert "jsonb_agg(to_jsonb(x))" in pdf_export_migration
+assert "'related_tables',v_related_tables" in pdf_export_migration
+for related_table in ("cafes","customer_contacts","customer_followups","territories","territory_neighborhoods","daily_missions","mission_stops","operation_events"):
+    assert related_table in pdf_export_migration and related_table in pdf_worker, f"Visit report PDF must include related table: {related_table}"
+assert "const relatedTables=(payload.related_tables||{})" in pdf_worker
+for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
+    assert forbidden not in pdf_export_migration.upper(), f"Destructive SQL is not allowed in PDF export migration: {forbidden}"
 
 assert "private.can_write_taj_crm_org" in migration
 assert "current_setting('app.taj_crm_write', true) = 'on'" in migration
