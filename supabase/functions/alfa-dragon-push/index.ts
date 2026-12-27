@@ -36,8 +36,8 @@ async function enqueueTajSalesTargetReminders(admin:any){
   const invoices:any[]=[];
   for(let offset=0;offset<100000;offset+=1000){
    const {data:page,error:invoiceError}=await admin.from("invoices")
-    .select("total,currency").eq("organization_id",target.organization_id).eq("status","final")
-    .gte("issue_date",month.start).lt("issue_date",month.next).range(offset,offset+999);
+    .select("total,currency,cafe_id").eq("organization_id",target.organization_id).eq("status","final")
+    .not("cafe_id","is",null).gte("issue_date",month.start).lt("issue_date",month.next).range(offset,offset+999);
    if(invoiceError)throw invoiceError;
    invoices.push(...(page||[]));
    if(!page||page.length<1000)break;
