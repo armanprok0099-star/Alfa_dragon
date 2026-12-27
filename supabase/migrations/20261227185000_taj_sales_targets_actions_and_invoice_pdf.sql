@@ -103,6 +103,7 @@ begin
   into v_month_total,v_today_total,v_unsupported_count
   from public.invoices
   where organization_id=p_organization_id
+    and cafe_id is not null
     and status='final'
     and issue_date>=p_start_date
     and issue_date<p_next_date;
