@@ -259,7 +259,7 @@
         form?.querySelectorAll(".form-field").forEach(field=>{field.style.display=field===statusField?"grid":"none";});
         const heading=editor.querySelector("h3");if(heading)heading.textContent="ویرایش وضعیت محصول";
         const note=editor.querySelector(".message");if(note)note.textContent="وضعیت فعلی را فعال یا غیرفعال کن. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
-      }else if(statusField){statusField.style.display="none";}
+      }
       show(5);
     };
     // Variant builder remains preview-only until a dedicated, verified persistence contract exists.
