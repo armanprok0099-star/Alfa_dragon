@@ -263,6 +263,8 @@ async function closeInnerAction(container) {
 }
 
 async function closeTopLevelAction(page) {
+  const reportClose=page.locator(".crm-new-report-window:visible .crm-new-report-window-close").first();
+  if(await reportClose.count())await reportClose.click();
   await page.locator("#module-content > .workspace-action-stage > .workspace-inline-back").click();
   await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 }
