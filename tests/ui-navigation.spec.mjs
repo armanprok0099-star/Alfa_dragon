@@ -1102,7 +1102,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
   await workspace.locator(".crm-history-toggle").click();
   await workspace.locator(".history-launch-circle").click();
-  await workspace.locator(".history-choice").filter({hasText:"ماه ۱۰"}).click();
+  await workspace.locator(".history-choice").filter({hasText:"ماه دی"}).click();
   await workspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
   await workspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
   await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
