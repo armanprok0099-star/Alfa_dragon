@@ -3875,6 +3875,8 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
   renderRoots();
+  const missionDeepLink=new URLSearchParams(window.location.search).get("mission");
+  if(missionDeepLink){window.history.replaceState(null,"",window.location.pathname+window.location.hash);openMissionHub("missions",missionDeepLink);}
   if(typeof registerCurrentDeviceForActiveOrganizations === "function") {
     registerCurrentDeviceForActiveOrganizations().catch(error => console.warn("Device registration skipped:", error));
   }
