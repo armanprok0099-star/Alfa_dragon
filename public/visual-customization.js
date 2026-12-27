@@ -239,6 +239,7 @@
       const brightness = 1 + amount * .08;
       const contrast = 1 + amount * .18;
       const saturation = 1 + amount * .28;
+      const shadowLift = amount * 24;
       const pixels = ctx.getImageData(0, 0, width, height);
       const data = pixels.data;
       for (let i = 0; i < data.length; i += 4) {
@@ -247,7 +248,8 @@
         for (let channel = 0; channel < 3; channel++) {
           const original = channel === 0 ? r : channel === 1 ? g : b;
           const vivid = gray + (original - gray) * saturation;
-          data[i + channel] = Math.max(0, Math.min(255, ((vivid - 128) * contrast + 128) * brightness));
+          const lifted = ((vivid - 128) * contrast + 128) * brightness + shadowLift * (1 - gray / 255);
+          data[i + channel] = Math.max(0, Math.min(255, lifted));
         }
       }
       ctx.putImageData(pixels, 0, 0);
