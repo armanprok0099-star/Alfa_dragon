@@ -213,7 +213,7 @@ test("customer profile cards match the product catalog card geometry", async ({ 
   expect(customerStyle.minHeight).toBe(productStyle.minHeight);
   await expect(customer.locator(".crm-customer-avatar")).toBeVisible();
   await expect(customer.locator(".crm-customer-card-title strong")).toBeVisible();
-  await expect(customer.locator(".crm-customer-card-meta span")).toHaveCount(3);
+  await expect(customer.locator(".crm-customer-card-meta span")).toHaveCount(4);
   await expect(customer.locator(".crm-customer-card-footer button")).toHaveCount(1);
 });
 
