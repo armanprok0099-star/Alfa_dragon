@@ -258,7 +258,11 @@
     const parent = node.closest("[data-module-key],[data-workflow-key]")?.dataset.moduleKey || node.closest("[data-workflow-key]")?.dataset.workflowKey || "";
     const kind = node.matches(".taj-products-card") ? "product" : node.matches(".dashboard-module-card,.root-card") ? "module" : "submodule";
     const id = node.dataset.productId || node.dataset.recordId || node.getAttribute("data-id") || "";
-    node.dataset.visualKey = [kind, explicit || parent || "workspace", id || slug(title)].join(":");
+    node.dataset.visualKey = kind === "product"
+      ? "product:" + (id || slug(title))
+      : kind === "module"
+        ? "module:" + (explicit || slug(title))
+        : "submodule:" + (parent || "workspace") + ":" + (explicit || slug(title));
     return node.dataset.visualKey;
   };
   const addControl = (target, kind, label, glyph) => {
