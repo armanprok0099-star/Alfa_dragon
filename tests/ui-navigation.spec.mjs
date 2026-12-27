@@ -670,6 +670,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(reportDate).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶");
   await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
   await expect(reportDate).toContainText("فقط خواندنی");
+  await crmWorkspace.locator(".crm-new-report-window-close").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -728,6 +729,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await waitForCrmClock(crmWorkspace,true);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-new-report-window-close").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -1377,7 +1379,7 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace);
+  await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
@@ -1404,7 +1406,7 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace);
+  await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
@@ -1433,7 +1435,7 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace);
+  await waitForCrmClock(workspace,true);
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row=workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("مشتری با شماره موجود");
@@ -1454,7 +1456,7 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace);
+  await waitForCrmClock(workspace,true);
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
