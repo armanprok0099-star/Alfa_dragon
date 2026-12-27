@@ -33,11 +33,16 @@ async function enqueueTajSalesTargetReminders(admin:any){
  if(targetError)throw targetError;
  let queued=0;
  for(const target of targets||[]){
-  const {data:invoices,error:invoiceError}=await admin.from("invoices")
-   .select("total,currency").eq("organization_id",target.organization_id).eq("status","final")
-   .gte("issue_date",month.start).lt("issue_date",month.next).limit(1000);
-  if(invoiceError)throw invoiceError;
-  const sold=(invoices||[]).reduce((sum:number,invoice:any)=>{
+  const invoices:any[]=[];
+  for(let offset=0;offset<100000;offset+=1000){
+   const {data:page,error:invoiceError}=await admin.from("invoices")
+    .select("total,currency").eq("organization_id",target.organization_id).eq("status","final")
+    .gte("issue_date",month.start).lt("issue_date",month.next).range(offset,offset+999);
+   if(invoiceError)throw invoiceError;
+   invoices.push(...(page||[]));
+   if(!page||page.length<1000)break;
+  }
+  const sold=invoices.reduce((sum:number,invoice:any)=>{
    const currency=String(invoice.currency||"TOMAN").toUpperCase(),amount=Number(invoice.total||0);
    return sum+(currency==="IRR"?amount/10:currency==="TOMAN"||currency==="IRT"?amount:0);
   },0);
