@@ -1644,7 +1644,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         suggestions.append(make("small","muted","چند پروفایل با این شماره پیدا شد؛ یکی را انتخاب کن."));
         return;
       }
-      matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+      if(allReports.some(report=>normalizePhone(report.phone_snapshot)===phoneKey&&report.status!=="deleted")){
+        suggestions.replaceChildren();
+        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+      }
     });
     rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
     form.append(card);
