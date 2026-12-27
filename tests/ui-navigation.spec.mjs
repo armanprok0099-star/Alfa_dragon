@@ -907,7 +907,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(cardLayout.children[1]).toContain("taj-products-card-image");
   expect(cardLayout.children[2]).toContain("taj-products-card-specs");
   expect(cardLayout.children[3]).toContain("taj-products-card-price");
-  expect(cardLayout.aspectRatio).toBe("3 / 5");
+  expect(cardLayout.aspectRatio).toBe("auto");
   expect(cardLayout.specsAlign).toBe("right");
   expect(cardLayout.specsDirection).toBe("rtl");
   expect(cardLayout.priceAlign).toBe("center");
