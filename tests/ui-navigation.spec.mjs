@@ -135,6 +135,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
               const query = {
                 select() { return this; },
                 eq() { return this; },
+                not() { return this; },
                 gte() { return this; },
                 lt() { return this; },
                 limit: async () => ({
