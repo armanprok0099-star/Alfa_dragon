@@ -895,7 +895,7 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
   } finally {button.disabled=false;}
 }
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
-  const section=make("section","record-profile-grid");
+  const section=make("section","record-profile-grid record-profile-grid-"+String(tableName||"records").replace(/[^a-z0-9_-]/gi,"-"));
   section.setAttribute("aria-label","کارت‌های پروفایل "+tableName);
   rows.slice(0,20).forEach((row,index)=>{
     const card=make("article","record-profile-card");
