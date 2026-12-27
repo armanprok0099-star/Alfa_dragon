@@ -4575,12 +4575,11 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
     return;
   }
 
-  const stages = Array.from(document.querySelectorAll(
-    ".workspace-action-stage:not(.hidden),.taj-products-active-view:not(.hidden)"
-  )).filter(isVisible);
-  const activeStage = stages[stages.length - 1];
+  const activeStage = Array.from(document.querySelectorAll(
+    ".taj-products-active-view:not(.hidden)"
+  )).filter(isVisible).pop();
   if (activeStage) {
-    const back = activeStage.querySelector(".workspace-inline-back,.taj-products-back");
+    const back = activeStage.querySelector(".taj-products-back");
     if (back) { back.click(); return; }
   }
 

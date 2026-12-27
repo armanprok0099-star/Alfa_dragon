@@ -96,7 +96,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert "./luminous-refresh.css?v=20261228-ui-fix-8" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+assert "./luminous-refresh.css?v=20261228-ui-fix-9" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
@@ -141,16 +141,16 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=20261228-ui-fix-8",
-    "./products-mobile.css?v=20261228-ui-fix-8",
-    "./visual-system.css?v=20261228-ui-fix-8",
-    "./design-system.css?v=20261228-ui-fix-8",
-    "./professional-layout.css?v=20261228-ui-fix-8",
-    "./luminous-refresh.css?v=20261228-ui-fix-8",
-    "./quality-overrides.css?v=20261228-ui-fix-8",
-    "./visual-customization.js?v=20261228-ui-fix-8",
-    "./app.js?v=20261228-ui-fix-8",
-    "./products-mobile.js?v=20261228-ui-fix-8",
+    "./styles.css?v=20261228-ui-fix-9",
+    "./products-mobile.css?v=20261228-ui-fix-9",
+    "./visual-system.css?v=20261228-ui-fix-9",
+    "./design-system.css?v=20261228-ui-fix-9",
+    "./professional-layout.css?v=20261228-ui-fix-9",
+    "./luminous-refresh.css?v=20261228-ui-fix-9",
+    "./quality-overrides.css?v=20261228-ui-fix-9",
+    "./visual-customization.js?v=20261228-ui-fix-9",
+    "./app.js?v=20261228-ui-fix-9",
+    "./products-mobile.js?v=20261228-ui-fix-9",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -204,7 +204,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=20261228-ui-fix-8" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=20261228-ui-fix-9" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -270,7 +270,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "20261228-ui-fix-8" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "20261228-ui-fix-9" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
