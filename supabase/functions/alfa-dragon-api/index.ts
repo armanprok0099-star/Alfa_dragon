@@ -59,6 +59,7 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
   const cafeInput = body.cafe && typeof body.cafe === "object" && !Array.isArray(body.cafe) ? body.cafe as Record<string, unknown> : {};
   if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED" });
+  if (action === "server_time") return json(req, 200, { server_now: new Date().toISOString(), time_zone: "Asia/Tehran" });
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
