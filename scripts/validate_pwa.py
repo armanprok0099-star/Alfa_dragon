@@ -147,6 +147,8 @@ for asset in (
     "./design-system.css?v=alfa-dragon-workspace-20261227-27",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
+    "./quality-overrides.css?v=20261227-taj-customer-target-4",
+    "./visual-customization.js?v=20261227-9",
     "./app.js?v=alfa-dragon-workspace-20261227-96",
     "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
 ):
