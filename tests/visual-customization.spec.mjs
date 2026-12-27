@@ -159,3 +159,46 @@ test("new product form accepts a separate draft profile image", async ({ page })
   expect(draft.sku).toBe("NEW-01");
   expect(draft.productName).toBe("قهوه جدید");
 });
+
+test("saved new-product draft image attaches to the matching created product card", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".ad-product-draft-image input[type=file]").setInputFiles(file("created-product.png"));
+  await expect(page.locator(".ad-product-draft-preview")).toBeVisible();
+  await page.evaluate(() => {
+    const card = document.createElement("article");
+    card.className = "taj-products-card";
+    card.dataset.productId = "created-qa-product";
+    card.dataset.productName = "قهوه جدید";
+    card.dataset.productSku = "NEW-01";
+    const open = document.createElement("button");
+    open.className = "taj-products-card-open";
+    const frame = document.createElement("span");
+    frame.className = "taj-products-card-image";
+    const photo = document.createElement("img");
+    photo.className = "taj-products-card-photo";
+    photo.src = "/assets/products.svg";
+    frame.append(photo);
+    open.append(frame, document.createElement("strong"));
+    const actions = document.createElement("div");
+    actions.className = "taj-products-card-actions";
+    card.append(open, actions);
+    document.querySelector("main").append(card);
+  });
+  const photo = page.locator('.taj-products-card[data-product-id="created-qa-product"] .taj-products-card-photo');
+  await expect(photo).toHaveAttribute("src", /^blob:/);
+  const stored = await page.evaluate(() => new Promise(resolve => {
+    const req = indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess = () => {
+      const tx = req.result.transaction("visual-assets", "readonly");
+      const store = tx.objectStore("visual-assets");
+      const attached = store.get("image:product:created-qa-product");
+      const draft = store.get("image:product-draft");
+      Promise.all([
+        new Promise(r => attached.onsuccess = () => r(attached.result)),
+        new Promise(r => draft.onsuccess = () => r(draft.result))
+      ]).then(([image, remainingDraft]) => resolve({ image, remainingDraft }));
+    };
+  }));
+  expect(stored.image?.blob).toBeTruthy();
+  expect(stored.remainingDraft).toBeUndefined();
+});
