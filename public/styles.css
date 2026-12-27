@@ -2017,3 +2017,5 @@ h1 em{color:var(--champagne)}
 }
 
 .notification-card-module{grid-column:1/-1;color:#178e9b;font-size:10px;font-weight:800;letter-spacing:.04em}
+
+.smart-insights-priority-detail{grid-column:1/-1;margin:0;color:#526b74;font-size:12px;line-height:1.85;white-space:pre-wrap}
