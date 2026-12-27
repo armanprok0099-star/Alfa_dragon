@@ -1987,6 +1987,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const scheduleDraftAutosave=()=>{
     if(restoringDraft)return;
     updateAddRowButtons();
+    if(!preview.classList.contains("hidden")){
+      preview.classList.add("hidden");
+      confirm.disabled=true;
+      formMessage.textContent="اطلاعات گزارش تغییر کرد؛ برای تأیید نهایی، پیش‌نمایش را دوباره بساز.";
+    }
     if(autosaveTimer)clearTimeout(autosaveTimer);
     autosaveTimer=setTimeout(()=>{void saveDraftSnapshot({silent:true});},350);
   };
