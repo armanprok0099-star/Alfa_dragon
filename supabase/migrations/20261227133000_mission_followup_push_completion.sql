@@ -55,7 +55,7 @@ begin
       om.user_id as manager_id
     from public.operational_missions m
     join public.organization_members om
-      on om.organization_id=m.organization_id and om.status='active' and om.role in ('owner','admin')
+      on om.organization_id=m.organization_id and om.status='active' and om.role in ('owner','admin','manager')
     where m.deadline_at is not null
       and (m.deadline_at at time zone 'Asia/Tehran')::date = v_local::date
       and m.status not in ('completed','cancelled','closed')
@@ -111,7 +111,12 @@ begin
   if length(v_report)<3 then raise exception 'MISSION_REPORT_REQUIRED' using errcode='22023'; end if;
   select * into v_mission from public.operational_missions where id=p_mission_id for update;
   if not found then raise exception 'MISSION_NOT_FOUND' using errcode='P0002'; end if;
-  if not private.can_manage_org(v_mission.organization_id) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
+  if not exists (
+    select 1 from public.organization_members om
+    where om.organization_id=v_mission.organization_id
+      and om.user_id=v_actor and om.status='active'
+      and om.role in ('owner','admin','manager')
+  ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
   if v_mission.status in ('completed','cancelled','closed') then raise exception 'MISSION_ALREADY_FINAL' using errcode='22023'; end if;
 
   v_module_key := coalesce(nullif(v_mission.source_submodule,''),nullif(v_mission.source_module,''),'smart');
@@ -201,7 +206,7 @@ begin
 
   for v_manager_id in
     select om.user_id from public.organization_members om
-    where om.organization_id=new.organization_id and om.status='active' and om.role in ('owner','admin')
+    where om.organization_id=new.organization_id and om.status='active' and om.role in ('owner','admin','manager')
     order by case om.role when 'owner' then 0 else 1 end,om.created_at
   loop
     insert into public.notifications(
