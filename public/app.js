@@ -246,12 +246,47 @@ function detectDeviceRegistration(){
     push_enabled:false,file_picker_supported:typeof window.showSaveFilePicker==="function",
     directory_picker_supported:typeof window.showDirectoryPicker==="function",device_model:isAndroid?(ua.match(/Android[^;)]*/)?.[0]||"Android"):"Desktop"};
 }
-async function registerCurrentDeviceForActiveOrganizations(){
+async function registerCurrentDeviceForActiveOrganizations(overrides={}){
   if(!state.session?.user?.id)return {registered:false,reason:"no_session"};
-  const device=detectDeviceRegistration();
+  const device={...detectDeviceRegistration(),...overrides};
   const result=await api({...device,action:"device_register",module_key:"taj.crm"});
   if(result.registered)console.info("ALFA DRAGON device registration completed:",result.count);
   return result;
+}
+function base64UrlToUint8Array(value){
+  const padding="=".repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64),output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+  return output;
+}
+async function enablePushForCurrentDevice(button){
+  if(!state.session?.user?.id)throw new Error("ابتدا وارد حساب مدیر شو.");
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))throw new Error("این مرورگر اعلان وب Push را پشتیبانی نمی‌کند؛ از Chrome یا Edge به‌روز استفاده کن.");
+  const oldText=button.textContent;button.disabled=true;button.textContent="در حال فعال‌سازی اعلان…";
+  try{
+    let permission=Notification.permission;
+    if(permission==="default")permission=await Notification.requestPermission();
+    if(permission!=="granted")throw new Error(permission==="denied"?"مجوز اعلان برای این سایت در مرورگر مسدود است؛ ابتدا آن را در تنظیمات سایت فعال کن.":"مجوز اعلان داده نشد.");
+    const sw=await navigator.serviceWorker.register("./sw.js");
+    const registration=await navigator.serviceWorker.ready;
+    if(!registration.pushManager)throw new Error("سرویس Push در این دستگاه در دسترس نیست.");
+    const config=await api({action:"push_public_config",module_key:"taj.crm"});
+    if(!config.public_key)throw new Error("کلید عمومی اعلان دریافت نشد.");
+    const subscription=await registration.pushManager.getSubscription()||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(config.public_key)});
+    const device=await registerCurrentDeviceForActiveOrganizations({push_enabled:true,notification_permission:"granted"});
+    if(!device.registered||!device.devices?.length)throw new Error("دستگاه به سازمان فعال متصل نشد.");
+    let saved=0;
+    for(const item of device.devices){
+      const result=await api({action:"push_register",module_key:"taj.crm",organization_id:item.organization_id,identity:detectDeviceRegistration().identity,subscription:subscription.toJSON()});
+      if(!result.saved)throw new Error("ثبت اشتراک اعلان برای سازمان انجام نشد.");
+      saved++;
+    }
+    button.textContent="اعلان این دستگاه فعال است";
+    showMessage("اعلان Push برای این دستگاه و "+saved+" سازمان فعال شد. اعلان‌های زمان‌بندی‌شده حتی با بسته بودن صفحه نیز به دستگاه ارسال می‌شوند.");
+    return {enabled:true,count:saved};
+  }catch(error){button.textContent=oldText;throw error;}
+  finally{button.disabled=false;}
 }
 function showApp(session) {
   if(state.passwordRecovery)return;
@@ -530,7 +565,11 @@ function showRootChoices() {
   alerts.type="button";
   alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارها و یادآورها"));
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
-  actions.append(missions,alerts);
+  const push=make("button","dashboard-quick-card dashboard-push-setup","◉");
+  push.type="button";
+  push.append(make("b","","فعال‌سازی اعلان این دستگاه"),make("small","","اعلان مأموریت‌ها حتی هنگام بسته بودن صفحه"));
+  push.addEventListener("click",()=>enablePushForCurrentDevice(push).catch(error=>showMessage("فعال‌سازی اعلان ناموفق بود: "+error.message)));
+  actions.append(missions,alerts,push);
   grid.append(actions);
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
