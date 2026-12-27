@@ -649,9 +649,12 @@ function renderModules(module) {
   document.querySelector(".command-dock")?.classList.add("hidden");
 
   const heading=make("div","dashboard-grid-heading dashboard-child-heading");
-  const back=make("button","ghost dashboard-level-back","← بازگشت به ماژول‌ها");
+  const back=make("button","ghost dashboard-level-back","← بازگشت یک مرحله");
   back.type="button";
-  back.addEventListener("click",showRootChoices);
+  back.addEventListener("click",()=>{
+    const parent=module.parent_key?state.modules.find(item=>item.module_key===module.parent_key):null;
+    if(parent)renderModules(parent);else showRootChoices();
+  });
   heading.append(back,make("span","eyebrow",(module.module_key||"").toUpperCase()),make("h2","",module.title||module.module_key),make("p","muted","زیرماژول موردنظر را انتخاب کن؛ سوابق و عملیات در پنل همان بخش باز می‌شوند."));
   grid.append(heading);
 
