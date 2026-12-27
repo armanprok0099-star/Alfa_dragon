@@ -2881,7 +2881,7 @@ export const workflows = [
     "is_enabled": true,
     "workflow_version": 1,
     "write_policy": "read_only",
-    "source_tables": ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","notifications","organizations"],
+    "source_tables": ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],
     "workflow": {
       "stages": [{"id":"overdue","label":"اقدامات و پیگیری‌های موعدگذشته","interaction":"in_place"}],
       "ui_presentation": {"accent":"#39D8E8","profile_cards":"horizontal_casefile_with_collapsible_history","workspace_pattern":"taj_overdue_action_queue","preserve_existing_data":true},
