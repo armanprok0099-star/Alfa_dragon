@@ -3199,6 +3199,7 @@ function renderSmartInsightsWorkspace(content,module,results){
     items.slice(0,20).forEach(item=>{
       const card=make("article","smart-insights-priority-card");
       card.append(make("span","smart-insights-priority-score","فوریت "+item.priority),make("b","",item.title),make("small","",item.source+" • "+item.reason+" • "+formatPersianDate(item.date,true)));
+      if(item.detail)card.append(make("p","smart-insights-priority-detail",item.detail));
       const button=make("button",item.mission?"primary smart-insights-open":"ghost smart-insights-open",item.mission?"انجام مأموریت":"ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{if(item.mission){openMissionCompletionDialog(item.mission,module);return;}const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
       card.append(button);list.append(card);
     });
