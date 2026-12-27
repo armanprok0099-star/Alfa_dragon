@@ -360,3 +360,53 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel .crm-customer-directory-tools{grid-template-columns:1fr}
   #module-panel .crm-customer-profile-panel{padding:11px}
 }
+
+
+/* TAJ sales target: analog arc, month countdown and accessible target dialog. */
+#module-panel .crm-sales-target{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid rgba(32,166,205,.28);border-radius:16px;background:linear-gradient(145deg,#fff,#edf6f8);color:#183542}
+#module-panel .crm-sales-target-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#module-panel .crm-sales-target-head h4{margin:0;color:#173846;font-size:15px}
+#module-panel .crm-sales-target-head small{color:#607985;font-size:10px}
+#module-panel .crm-sales-gauge-wrap{display:grid;justify-items:center;gap:9px}
+#module-panel .crm-sales-gauge{position:relative;width:min(100%,320px);height:185px;display:grid;place-items:start center}
+#module-panel .crm-sales-gauge svg{width:100%;height:auto;overflow:visible}
+#module-panel .crm-sales-gauge-center{position:absolute;top:76px;left:50%;transform:translateX(-50%);display:grid;gap:3px;justify-items:center;min-width:145px;text-align:center}
+#module-panel .crm-sales-gauge-center strong{font-size:25px;font-weight:950;color:#173846;font-variant-numeric:tabular-nums}
+#module-panel .crm-sales-gauge-center span{font-size:11px;color:#607985}
+#module-panel .crm-sales-gauge-values{display:grid;gap:4px;justify-items:center;text-align:center}
+#module-panel .crm-sales-gauge-values b{font-size:13px;color:#173846}
+#module-panel .crm-sales-gauge-values span{font-size:11px;color:#607985}
+#module-panel .crm-sales-target-button{width:min(280px,100%);min-height:40px;padding:8px 14px;border:1px solid #142f39;border-radius:10px;background:linear-gradient(110deg,#c7d1d6,#f0d7a2 50%,#b7c1c6);color:#111;font-weight:900;font-size:12px}
+#module-panel .crm-sales-push-button{min-height:36px;padding:7px 12px;border:1px solid #86b8c5;border-radius:9px;background:#fff;color:#183542;font-size:11px}
+#module-panel .crm-sales-target-message{margin:0;text-align:center;line-height:1.8}
+#module-panel .crm-target-dialog{position:fixed;inset:0;z-index:10030;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+#module-panel .crm-target-dialog[hidden]{display:none!important}
+#module-panel .crm-target-panel{width:min(480px,100%);display:grid;gap:12px;padding:16px;border:1px solid #a9c5ce;border-radius:17px;background:linear-gradient(145deg,#fff,#eff7f9);color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#module-panel .crm-target-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#module-panel .crm-target-dialog-head h4{margin:0;color:#173846;font-size:15px}
+#module-panel .crm-target-amount{width:100%;min-height:44px;padding:10px;border:1px solid #a9c5ce;border-radius:10px;background:#fff;color:#183542;font-size:15px;direction:ltr;text-align:left}
+#module-panel .crm-target-preview{white-space:pre-wrap;padding:10px;border:1px solid #d3e4e9;border-radius:10px;background:#f7fbfc;color:#284b59;font:11px/1.9 Tahoma}
+#module-panel .crm-target-preview.hidden{display:none!important}
+
+/* Overdue TAJ actions: one compact list grouped by territory and cafe. */
+#module-panel .crm-overdue-actions{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid rgba(32,166,205,.25);border-radius:16px;background:linear-gradient(145deg,#fff,#f1f8fa);color:#183542}
+#module-panel .crm-overdue-actions h4{margin:0;color:#173846;font-size:15px}
+#module-panel .crm-overdue-actions>p{margin:0;color:#607985;font-size:11px;line-height:1.8}
+#module-panel .crm-overdue-list{display:grid;gap:9px}
+#module-panel .crm-overdue-group{display:grid;gap:6px;padding:10px;border:1px solid #d3e4e9;border-radius:12px;background:#fff}
+#module-panel .crm-overdue-group h5{margin:0;color:#1b5264;font-size:12px}
+#module-panel .crm-overdue-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;padding:9px;border:1px solid #dce8eb;border-radius:9px;background:#f8fbfc;color:#183542;text-align:right}
+#module-panel .crm-overdue-item b{font-size:11px;overflow-wrap:anywhere}
+#module-panel .crm-overdue-item small{flex:0 0 auto;color:#8b4c32;font-size:9px}
+#module-panel .crm-overdue-dialog{position:fixed;inset:0;z-index:10025;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+#module-panel .crm-overdue-dialog[hidden]{display:none!important}
+#module-panel .crm-overdue-panel{width:min(560px,100%);max-height:86dvh;overflow:auto;display:grid;gap:10px;padding:15px;border:1px solid #a9c5ce;border-radius:16px;background:#fff;color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+@media(max-width:560px){
+  #module-panel .crm-sales-target,#module-panel .crm-overdue-actions{padding:10px}
+  #module-panel .crm-sales-gauge{height:165px}
+  #module-panel .crm-sales-gauge-center{top:68px}
+  #module-panel .crm-overdue-item{align-items:flex-start;flex-direction:column}
+}
+
+/* Reduce accidental touch activation: navigation cards require a deliberate central tap. */
+:where(.module-orbit-circle,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip){touch-action:pan-y}
