@@ -174,6 +174,7 @@ async function openTopLevelAction(page, text) {
 }
 
 async function waitForCrmClock(workspace) {
+  await workspace.locator(".crm-open-report-button").click();
   await expect(workspace.locator(".crm-area-panel .crm-live-meta")).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶", { timeout: 15000 });
 }
 
@@ -427,7 +428,8 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm).toBeVisible();
         await expect(crm.locator(".crm-history-panel")).toBeVisible();
         await expect(crm.locator(".crm-new-report-panel")).toBeVisible();
-        await expect(crm.locator("[name='crm_area_name']")).toBeVisible();
+        await crm.locator(".crm-open-report-button").click();
+         await expect(crm.locator("[name='crm_area_name']")).toBeVisible();
         for(const boundary of ["[name='north_boundary']","[name='south_boundary']","[name='east_boundary']","[name='west_boundary']"]){
           await expect(crm.locator(boundary)).toBeVisible();
         }
@@ -591,6 +593,8 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(reportDate).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶");
   await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
   await expect(reportDate).toContainText("فقط خواندنی");
+  await crmWorkspace.locator(".crm-report-dialog-head button").click();
+  await crmWorkspace.locator(".crm-report-dialog-head button").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -706,6 +710,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-report-dialog-head button").click();
   await crmWorkspace.locator(".crm-history-toggle").click();
   const exports=crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
@@ -1150,8 +1155,8 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toBeVisible();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
-  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
-  await workspace.locator(".crm-review button.primary").click();
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+  await workspace.locator(".crm-report-dialog-footer button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.action).toBe("crm_commit");
@@ -1182,8 +1187,8 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
-  await workspace.locator(".crm-review button.primary").click();
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+  await workspace.locator(".crm-report-dialog-footer button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
   const historyStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const historyWorkspace=historyStage.locator(".crm-workspace");
@@ -1235,8 +1240,8 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
-  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
-  await workspace.locator(".crm-review button.primary").click();
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+  await workspace.locator(".crm-report-dialog-footer button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.cafe_id).toBeNull();
@@ -1264,8 +1269,8 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
-  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
-  await workspace.locator(".crm-review button.primary").click();
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+  await workspace.locator(".crm-report-dialog-footer button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.create_profile).toBe(false);
@@ -1290,8 +1295,8 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
-  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
-  await workspace.locator(".crm-review button.primary").click();
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+  await workspace.locator(".crm-report-dialog-footer button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.create_profile).toBe(true);
@@ -1345,7 +1350,7 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("متصل به پرونده موجود");
-  const reviewConfirm=workspace.locator(".crm-review button.primary");
+  const reviewConfirm=workspace.locator(".crm-report-dialog-footer button.primary");
   await expect(reviewConfirm).toBeEnabled();
   await reviewConfirm.click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
