@@ -1822,6 +1822,7 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
   addField("robusta_percent","درصد روبوستا","number");
   addField("grade","درجه",null,[["","بدون تعیین"],["A","A"],["B","B"],["AB","AB"]]);
   addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);
+  fields.default_unit.value="kg";
   addField("description","توضیحات","textarea");
   const message = make("p","message","");
   const preview = make("pre","operational-preview hidden","");
@@ -1895,7 +1896,7 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
       if(opts){el=make("select","");el.append(new Option("انتخاب…",""));opts.forEach(([v,l])=>el.append(new Option(l,v)));}
       else if(type==="date"||type==="datetime-local"){el=createJalaliDateInput(type,type==="date"?tehranDateValue():new Date().toISOString());}
       else{el=make("input","");el.type=type;}
-      el.name=key;el.required=required;if(type==="number"){el.min="0";el.step="any";}
+      el.name=key;el.required=required;if(key==="unit")el.value="kg";if(type==="number"){el.min="0";el.step="any";}
       w.append(el);pf.append(w);pfv[key]=el;
     };
     pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
