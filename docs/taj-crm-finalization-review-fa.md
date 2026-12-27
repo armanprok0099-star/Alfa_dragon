@@ -23,8 +23,10 @@ Status: review branch only. No live database migration, production deployment, m
 ## Branch implementation status (not deployed)
 - Added authenticated read-only `server_time` API action returning the Edge Function server timestamp.
 - CRM area panel now displays the Jalali Tehran date derived from that server timestamp, labels it read-only, and blocks preview/commit if the authoritative clock cannot be loaded.
-- PWA shell and app asset cache versions were bumped for the branch.
+- PWA shell, app asset version, and PWA validator were updated for the branch.
+- Browser-test mock now returns the server timestamp; the Jalali date assertion verifies the expected Tehran date and read-only presentation.
 - These code changes exist only on this review branch; the Edge Function has not been deployed and the branch has not been merged.
+- GitHub Actions workflow-run lookup returned no runs for the latest branch commit, so CI execution is not yet verified.
 
 ## Remaining implementation design (not applied)
 1. Add visit_reports.visit_date DATE with a database-owned default derived from transaction time in Asia/Tehran. Backfill existing rows using (finalized_at or created_at) AT TIME ZONE 'Asia/Tehran'. Keep created_at/finalized_at unchanged.
