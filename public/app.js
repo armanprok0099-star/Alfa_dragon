@@ -1255,13 +1255,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const currentJalaliMonth=()=>{
     const now=new Date(),greg=tehranGregorianParts(now),base=Date.UTC(Number(greg.year),Number(greg.month)-1,Number(greg.day),12);
     const current=tehranJalaliParts(now),key=String(current.year)+"-"+String(current.month);
-    let first=0,last=0;
+    let first=null,last=null;
     for(let offset=-35;offset<=35;offset++){
       const date=new Date(base+offset*86400000),parts=tehranJalaliParts(date);
-      if(String(parts.year)+"-"+String(parts.month)===key){if(first===0)first=offset;last=offset;}
+      if(String(parts.year)+"-"+String(parts.month)===key){if(first===null)first=offset;last=offset;}
     }
     const isoAt=offset=>{const p=tehranGregorianParts(new Date(base+offset*86400000));return p.year+"-"+p.month+"-"+p.day;};
-    return {year:Number(current.year),month:Number(current.month),day:Number(current.day),key,start:isoAt(first),next:isoAt(last+1),daysRemaining:Math.max(0,last),today:isoAt(0)};
+    return {year:Number(current.year),month:Number(current.month),day:Number(current.day),key,start:isoAt(first??0),next:isoAt((last??0)+1),daysRemaining:Math.max(0,last??0),today:isoAt(0)};
   };
   const salesTargetSection=make("section","crm-sales-target");
   const targetHead=make("div","crm-sales-target-head");
