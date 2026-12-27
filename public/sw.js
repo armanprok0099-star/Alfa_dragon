@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v130-empty-history-crm-20261227";
+const CACHE = "alfa-dragon-shell-v131-smart-priority-workspace-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
