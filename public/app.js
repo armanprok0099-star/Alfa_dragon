@@ -57,7 +57,7 @@ async function listLocalCrmDrafts(organizationId) {
     const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
     const request=tx.objectStore(CRM_DRAFT_STORE).getAll();
     request.onsuccess=()=>resolve((request.result||[])
-      .filter(item=>!organizationId||!item.organization_id||item.organization_id===organizationId)
+      .filter(item=>item.kind!=="workspace"&&(!organizationId||!item.organization_id||item.organization_id===organizationId))
       .sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||""))));
     request.onerror=()=>reject(request.error||new Error("CRM_DRAFT_READ_FAILED"));
   });
@@ -72,6 +72,62 @@ async function deleteLocalCrmDraft(id) {
     tx.onerror=()=>reject(tx.error||new Error("CRM_DRAFT_DELETE_FAILED"));
   });
 }
+
+async function saveWorkspaceFormSnapshot(moduleKey,root) {
+  if(!moduleKey||moduleKey==="taj.crm"||!root?.querySelectorAll)return false;
+  const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
+    .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
+  if(!controls.length)return false;
+  const fields=controls.map((el,index)=>({
+    key:el.name+"#"+index,type:el.type||el.tagName.toLowerCase(),
+    value:el.type==="checkbox"||el.type==="radio"?Boolean(el.checked):el.value
+  }));
+  const record={id:"workspace:"+moduleKey,kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),expires_at:Date.now()+25*60*1000,fields};
+  try{await saveLocalCrmDraft(record);return true;}catch(error){console.warn("Workspace draft persistence failed",error);return false;}
+}
+async function loadWorkspaceFormSnapshot(moduleKey,root) {
+  if(!moduleKey||moduleKey==="taj.crm"||!root?.querySelectorAll)return false;
+  try{
+    const db=await openCrmDraftDb();
+    const record=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
+      const request=tx.objectStore(CRM_DRAFT_STORE).get("workspace:"+moduleKey);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error);
+    });
+    if(!record||Number(record.expires_at||0)<Date.now())return false;
+    const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
+      .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
+    record.fields.forEach(saved=>{
+      const match=saved.key.match(/^(.*)#(\d+)$/);if(!match)return;
+      const el=controls[Number(match[2])];
+      if(!el||el.name!==match[1])return;
+      if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
+      else el.value=saved.value??"";
+    });
+    return true;
+  }catch(error){console.warn("Workspace draft restore failed",error);return false;}
+}
+let workspaceSnapshotTimer=null;
+function scheduleWorkspaceFormSnapshot(){
+  const moduleKey=$("module-panel")?.dataset.moduleKey;
+  const root=$("module-content");
+  if(!moduleKey||moduleKey==="taj.crm"||!root)return;
+  if(workspaceSnapshotTimer)clearTimeout(workspaceSnapshotTimer);
+  workspaceSnapshotTimer=setTimeout(()=>{void saveWorkspaceFormSnapshot(moduleKey,root);},250);
+}
+document.addEventListener("input",event=>{if(event.target?.closest?.("#module-content"))scheduleWorkspaceFormSnapshot();});
+document.addEventListener("change",event=>{if(event.target?.closest?.("#module-content"))scheduleWorkspaceFormSnapshot();});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){
+    const moduleKey=$("module-panel")?.dataset.moduleKey;
+    if(moduleKey&&moduleKey!=="taj.crm")void saveWorkspaceFormSnapshot(moduleKey,$("module-content"));
+  }
+});
+window.addEventListener("pagehide",()=>{
+  const moduleKey=$("module-panel")?.dataset.moduleKey;
+  if(moduleKey&&moduleKey!=="taj.crm")void saveWorkspaceFormSnapshot(moduleKey,$("module-content"));
+});
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -4252,6 +4308,8 @@ async function openModule(module) {
   panel.dataset.moduleKey = module.module_key;
   panel.classList.remove("hidden");
   const content = $("module-content");
+  const previousModuleKey=panel.dataset.moduleKey;
+  if(previousModuleKey&&previousModuleKey!==module.module_key)await saveWorkspaceFormSnapshot(previousModuleKey,content);
   delete content.dataset.tajProductsHub;
   content.replaceChildren();
   const loading = make("div", "loading", "در حال خواندن جداول منبع با نشست کاربر…");
@@ -4377,6 +4435,7 @@ async function openModule(module) {
   renderNotificationCenter(content,module,results);
   // TAJ Products keeps its full eight-action workspace in products-mobile.js.
   organizeModuleWorkspace(content,module,workflow);
+  await loadWorkspaceFormSnapshot(module.module_key,content);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
