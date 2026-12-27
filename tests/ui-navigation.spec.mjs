@@ -41,11 +41,13 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",cafe_grade_snapshot:null,territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
+          const qaInvoiceVoids = [];
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
           const qaSalesCommits = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
+          window.__qaInvoiceVoids = qaInvoiceVoids;
           window.__qaCrmCommits = qaCrmCommits;
           window.__qaMissionCompletions = qaMissionCompletions;
           window.__qaSalesCommits = qaSalesCommits;
@@ -162,6 +164,10 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             rpc: async (name, args) => {
               if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf") qaPdfRequests.push({ name, args });
               if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
+              if (name === "alfa_dragon_void_invoice") {
+                qaInvoiceVoids.push({name,args});
+                return {data:{voided:true,status:"void",voided_at:"2026-12-27T12:00:00+03:30",void_reason:args?.p_reason},error:null};
+              }
               if (name === "mission_hub_complete_with_report") {
                 qaMissionCompletions.push({ name, args });
                 return { data: { saved: true, event_id: "test-mission-event", status: "completed" }, error: null };
@@ -1485,7 +1491,21 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   page.once("dialog",dialog=>dialog.accept());
   await pdfButton.click();
   await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
-  await expect(page.locator("#ad-pdf-dialog")).toBeVisible();
+  const pdfDialog=page.locator("#ad-pdf-dialog");
+  await expect(pdfDialog).toBeVisible();
+  await pdfDialog.locator("[data-pdf-cancel]").first().click();
+  await expect(pdfDialog).not.toBeVisible();
+  page.on("dialog",async dialog=>{
+    if(dialog.type()==="prompt")await dialog.accept("اصلاح با فاکتور جایگزین");
+    else await dialog.accept();
+  });
+  await detail.getByRole("button",{name:"ابطال کنترل‌شده فاکتور"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaInvoiceVoids.length)).toBe(1);
+  const voidRequest=await page.evaluate(()=>window.__qaInvoiceVoids[0]);
+  expect(voidRequest.name).toBe("alfa_dragon_void_invoice");
+  expect(voidRequest.args).toMatchObject({p_invoice_id:"taste-invoice-2",p_reason:"اصلاح با فاکتور جایگزین",p_confirm:true});
+  await expect(profile).toContainText("علت ابطال: اصلاح با فاکتور جایگزین");
+  await expect(profile).not.toContainText("ساخت PDF و دانلود همین فاکتور");
   await expectNoHorizontalOverflow(page);
 });
 
