@@ -284,7 +284,7 @@ begin
     );
   end if;
   if nullif(p_visit->>'expected_visit_date','') is not null then
-    if (p_visit->>'expected_visit_date') !~ '^\\d{4}-\\d{2}-\\d{2}$'
+    if (p_visit->>'expected_visit_date') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
        or (p_visit->>'expected_visit_date')::date <> (clock_timestamp() at time zone 'Asia/Tehran')::date then
       raise exception 'VISIT_DATE_CHANGED_REFRESH_REQUIRED' using errcode='22023';
     end if;
