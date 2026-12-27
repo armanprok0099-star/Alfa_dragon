@@ -235,7 +235,7 @@ values(
   'taj.actions',1,'in_place','read_only',
   jsonb_build_object(
     'operational_contract',jsonb_build_object(
-      'read_tables',jsonb_build_array('cafes','customer_followups','operational_missions','daily_missions','mission_stops','notifications','organizations')
+      'read_tables',jsonb_build_array('cafes','customer_followups','operational_missions','daily_missions','mission_stops','visit_reports','notifications','organizations')
     ),
     'specialized_flow',jsonb_build_object(
       'contract_version','taj-actions-v1',
@@ -243,7 +243,7 @@ values(
       'execution_sequence',jsonb_build_array('خواندن پرونده‌های باز و موعدهای گذشته','گروه‌بندی بر اساس محدوده و مشتری','نمایش جزئیات هر اقدام در پنجره شناور','ارجاع مأموریت به مرکز تکمیل مأموریت‌ها')
     )
   ),
-  array['cafes','customer_followups','operational_missions','daily_missions','mission_stops','notifications','organizations']::text[],
+  array['cafes','customer_followups','operational_missions','daily_missions','mission_stops','visit_reports','notifications','organizations']::text[],
   true
 )
 on conflict(module_key) do update set
