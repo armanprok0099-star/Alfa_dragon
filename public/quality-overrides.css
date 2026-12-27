@@ -557,3 +557,15 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-history-panel.is-open{z-index:10080}
 #module-panel .crm-new-report-window{z-index:10090}
 #module-panel .crm-customer-profile-dialog{z-index:10100}
+
+/* Explicitly expose the report contents inside its independent dialog. */
+#module-panel .crm-new-report-window-body{display:grid!important;gap:14px;min-height:180px;visibility:visible!important}
+#module-panel .crm-new-report-window-body>.crm-area-panel,
+#module-panel .crm-new-report-window-body>.crm-rows-panel{display:grid!important;visibility:visible!important;min-width:0}
+#module-panel .crm-new-report-window-body .form-field,
+#module-panel .crm-new-report-window-body input,
+#module-panel .crm-new-report-window-body textarea,
+#module-panel .crm-new-report-window-body select{visibility:visible!important}
+#module-panel .crm-history-panel.is-open{z-index:2147483000}
+#module-panel .crm-new-report-window{z-index:2147483001}
+#module-panel .crm-customer-profile-dialog{z-index:2147483002}
