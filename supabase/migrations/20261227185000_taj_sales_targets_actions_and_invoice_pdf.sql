@@ -63,7 +63,7 @@ create policy taj_sales_targets_no_delete on public.taj_sales_targets
 -- A dedupe key lets the existing minute-based push dispatcher safely enqueue one target reminder per day.
 alter table public.notifications add column if not exists dedupe_key text;
 create unique index if not exists notifications_dedupe_key_uidx
-  on public.notifications(dedupe_key) where dedupe_key is not null;
+  on public.notifications(dedupe_key);
 
 
 create or replace function public.get_taj_sales_target_progress(
