@@ -1194,7 +1194,7 @@ async function renderHomeTajSalesTarget(grid){
     if(memberError)throw memberError;
     const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
     if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
-    if(!["owner","admin","manager"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
+    if(!["owner","admin"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
     const orgId=orgIds[0];
     const [targetResult,salesResult]=await Promise.all([
       supabase.from("taj_sales_targets").select("target_amount_toman,is_enabled").eq("organization_id",orgId).eq("user_id",state.session.user.id).eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
@@ -1482,7 +1482,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     try{
       const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
       if(memberResult.error)throw memberResult.error;
-      canManageTarget=["owner","admin","manager"].includes(String(memberResult.data?.role||""));
+      canManageTarget=["owner","admin"].includes(String(memberResult.data?.role||""));
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
       if(!canManageTarget){
         targetSetting=null;monthlyActual=0;updateGauge();
