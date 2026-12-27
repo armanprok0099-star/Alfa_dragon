@@ -196,6 +196,13 @@ export const modules = [
     "parent_key": "taj",
     "is_enabled": true,
     "sort_order": 2
+  },
+  {
+    "module_key": "taj.actions",
+    "title": "اقدامات و پیگیری‌ها",
+    "parent_key": "taj",
+    "is_enabled": true,
+    "sort_order": 6
   }
 ];
 export const workflows = [
@@ -2867,6 +2874,27 @@ export const workflows = [
         "entry_table": "visit_reports",
         "write_tables": []
       }
+    }
+  },
+  {
+    "module_key": "taj.actions",
+    "is_enabled": true,
+    "workflow_version": 1,
+    "write_policy": "read_only",
+    "source_tables": ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],
+    "workflow": {
+      "stages": [{"id":"overdue","label":"اقدامات و پیگیری‌های موعدگذشته","interaction":"in_place"}],
+      "ui_presentation": {"accent":"#39D8E8","profile_cards":"horizontal_casefile_with_collapsible_history","workspace_pattern":"taj_overdue_action_queue","preserve_existing_data":true},
+      "specialized_flow": {
+        "outputs":["فهرست اقدامات باز و موعدگذشته","جزئیات اقدام و مشتری"],
+        "purpose":"مرکز یکپارچه اقدامات، پیگیری‌ها و مأموریت‌های TAJ",
+        "related_modules":["taj.crm","taj.missions","taj.sales"],
+        "contract_version":"taj-actions-v1",
+        "validation_rules":["فقط موارد باز با موعد گذشته نمایش داده شوند","منبع و مشتری واقعی حفظ شود","هیچ موردی بدون ثبت نتیجه بسته نشود"],
+        "execution_sequence":["خواندن پیگیری‌ها و مأموریت‌های واقعی","گروه‌بندی بر اساس محدوده و مشتری","نمایش جزئیات در پنجره شناور","ارجاع تکمیل مأموریت به گردش‌کار اصلی"],
+        "required_source_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports"]
+      },
+      "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],"write_tables":[]}
     }
   }
 ];

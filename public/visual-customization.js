@@ -22,6 +22,41 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
+  const setProductActionIcon = (button, kind) => {
+    if (!button) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    const add = (tag, attrs) => {
+      const element = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, String(value)));
+      svg.append(element);
+    };
+    if (kind === "profile") {
+      add("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 });
+      add("circle", { cx: 8.5, cy: 8.5, r: 1.5 });
+      add("path", { d: "M21 15l-5-5L5 21" });
+    } else if (kind === "background") {
+      add("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 });
+      add("path", { d: "M3 16l5-5 4 4 3-3 6 6M3 19h18" });
+    } else if (kind === "status") {
+      add("circle", { cx: 12, cy: 12, r: 9 });
+      add("path", { d: "M12 3v18M12 3a9 9 0 0 0 0 18" });
+    } else {
+      add("path", { d: "M12 20h9" });
+      add("path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" });
+    }
+    button.replaceChildren(svg);
+  };
   const slug = value => String(value || "").normalize("NFKC").toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 90) || "section";
   const dbOpen = () => new Promise((resolve, reject) => {
@@ -101,6 +136,9 @@
       if (kind === "profile" && node.matches(".taj-products-card")) {
         const image = node.querySelector(".taj-products-card-photo");
         if (image) { image.src = url; image.classList.remove("is-fallback-photo"); }
+      } else if (kind === "profile" && node.matches(".crm-customer-card")) {
+        const image = node.querySelector(".crm-customer-avatar img");
+        if (image) { image.src = url; image.hidden = false; image.classList.remove("is-fallback-photo"); }
       } else {
         node.style.setProperty("--ad-user-image", 'url("' + url + '")');
         node.classList.add("ad-has-user-image");
@@ -142,7 +180,7 @@
       input.addEventListener("input", () => { valueText.value = input.value; updatePreview(); });
       wrap.append(title, input, valueText); controls.append(wrap); return input;
     };
-    makeRange("blur", "درصد محوشدگی", 0, 100, 0, 1);
+    makeRange("appearance", "کم‌رنگی و محوشدگی (−)  ↔  برجستگی و غنا (+)", -100, 100, 0, 1);
     makeRange("zoom", "بزرگ‌نمایی / کادر برش", 100, 220, 100, 1);
     makeRange("x", "جابه‌جایی افقی کادر", 0, 100, 50, 1);
     makeRange("y", "جابه‌جایی عمودی کادر", 0, 100, 50, 1);
@@ -194,6 +232,11 @@
     return modal;
   };
   const control = name => modal.querySelector('[data-control="' + name + '"]');
+  const appearanceStyle = value => {
+    const amount = Math.min(100, Math.abs(Number(value) || 0)) / 100;
+    if (Number(value) > 0) return { filter: "brightness(" + (1 + amount * .08) + ") contrast(" + (1 + amount * .18) + ") saturate(" + (1 + amount * .28) + ")", opacity: 1 };
+    return { filter: "blur(" + (amount * 20) + "px)", opacity: 1 - amount * .45 };
+  };
   const updatePreview = () => {
     if (!sourceImage) return;
     const zoom = Number(control("zoom").value) / 100;
@@ -202,22 +245,51 @@
     const frame = modal.querySelector(".ad-visual-editor-preview img");
     frame.style.objectPosition = (x * 100) + "% " + (y * 100) + "%";
     frame.style.transform = "scale(" + zoom + ")";
-    frame.style.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
+    const appearance = appearanceStyle(control("appearance").value);
+    frame.style.filter = appearance.filter;
+    frame.style.opacity = String(appearance.opacity);
+    frame.style.boxShadow = Number(control("appearance").value) > 0 ? "none" : "";
   };
   const makeCroppedBlob = async () => {
     if (!sourceImage) return currentBlob;
     const width = activeKind === "profile" ? 1100 : 1600;
     const height = activeKind === "profile" ? 1100 : 900;
     const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const baseScale = Math.max(width / sourceImage.width, height / sourceImage.height);
     const scale = baseScale * (Number(control("zoom").value) / 100);
     const sw = width / scale, sh = height / scale;
     const sx = Math.max(0, Math.min(sourceImage.width - sw, (sourceImage.width - sw) * Number(control("x").value) / 100));
     const sy = Math.max(0, Math.min(sourceImage.height - sh, (sourceImage.height - sh) * Number(control("y").value) / 100));
-    ctx.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
-    ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
-    return new Promise(resolve => canvas.toBlob(resolve, "image/webp", .86));
+    const rawAppearance = Number(control("appearance").value) || 0;
+    const appearance = appearanceStyle(rawAppearance);
+    if (rawAppearance <= 0) {
+      ctx.filter = appearance.filter;
+      ctx.globalAlpha = appearance.opacity;
+      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
+    } else {
+      ctx.filter = "none";
+      ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
+      const amount = Math.min(1, Math.abs(rawAppearance) / 100);
+      const brightness = 1 + amount * .08;
+      const contrast = 1 + amount * .18;
+      const saturation = 1 + amount * .28;
+      const shadowLift = amount * 24;
+      const pixels = ctx.getImageData(0, 0, width, height);
+      const data = pixels.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const gray = .2126 * r + .7152 * g + .0722 * b;
+        for (let channel = 0; channel < 3; channel++) {
+          const original = channel === 0 ? r : channel === 1 ? g : b;
+          const vivid = gray + (original - gray) * saturation;
+          const lifted = ((vivid - 128) * contrast + 128) * brightness + shadowLift * (1 - gray / 255);
+          data[i + channel] = Math.max(0, Math.min(255, lifted));
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("IMAGE_EXPORT_FAILED")), "image/webp", .86));
   };
   const closeModal = () => { if (modal) modal.hidden = true; sourceImage?.close?.(); sourceImage = null; currentBlob = null; activeTarget = null; };
   const openEditor = async (key, target, kind) => {
@@ -240,7 +312,8 @@
       control("color").value = settings?.color || "#202a31";
       control("outline").value = settings?.outline || "#ffffff";
       control("outlineWidth").value = settings?.outlineWidth || 0;
-      control("blur").value = existing?.blur || 0;
+      const savedAppearance=existing?.appearance ?? existing?.blur ?? 0;
+      control("appearance").value = existing?.appearanceAxis==="enhance-positive-v2" ? savedAppearance : -Number(savedAppearance);
       control("zoom").value = existing?.zoom || 100;
       control("x").value = existing?.x ?? 50;
       control("y").value = existing?.y ?? 50;
@@ -262,7 +335,8 @@
       if (currentBlob) {
         const blob = sourceImage ? await makeCroppedBlob() : currentBlob;
         if (!blob) throw new Error("تصویر خروجی ساخته نشد.");
-        await dbPut({ key: "image:" + activeKey, blob, type: blob.type || "image/webp", blur: Number(control("blur").value), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
+        const appearance = Number(control("appearance").value);
+        await dbPut({ key: "image:" + activeKey, blob, type: blob.type || "image/webp", appearance, appearanceAxis:"enhance-positive-v2", blur: Math.max(0, -appearance), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
         if (activeTarget) await applySaved(activeTarget, activeKey, activeKind);
       }
       const typography = { font: control("font").value, size: Number(control("size").value), color: control("color").value, outline: control("outline").value, outlineWidth: Number(control("outlineWidth").value) };
@@ -287,7 +361,9 @@
     if (activeTarget) {
       if (activeKind === "profile") {
         const image = activeTarget.querySelector?.(".taj-products-card-photo");
+        const customerImage = activeTarget.querySelector?.(".crm-customer-avatar img");
         if (image) { image.src = "./assets/products.svg"; image.classList.add("is-fallback-photo"); }
+        if (customerImage) { customerImage.removeAttribute("src"); customerImage.hidden = true; }
       } else {
         activeTarget.style.removeProperty("--ad-user-image");
         activeTarget.classList.remove("ad-has-user-image");
@@ -304,13 +380,15 @@
     const explicit = node.dataset.moduleKey || node.dataset.workflowKey || node.dataset.submoduleKey || node.dataset.module || "";
     const title = node.querySelector("h1,h2,h3,b,strong")?.textContent || node.getAttribute("aria-label") || node.textContent || "";
     const parent = node.closest("[data-module-key],[data-workflow-key]")?.dataset.moduleKey || node.closest("[data-workflow-key]")?.dataset.workflowKey || "";
-    const kind = node.matches(".taj-products-card") ? "product" : node.matches(".dashboard-module-card,.root-card") ? "module" : "submodule";
-    const id = node.dataset.productId || node.dataset.recordId || node.getAttribute("data-id") || "";
+    const kind = node.matches(".taj-products-card") ? "product" : node.matches(".crm-customer-card") ? "customer" : node.matches(".dashboard-module-card,.root-card") ? "module" : "submodule";
+    const id = node.dataset.productId || node.dataset.customerId || node.dataset.recordId || node.getAttribute("data-id") || "";
     node.dataset.visualKey = kind === "product"
       ? "product:" + (id || slug(title))
-      : kind === "module"
-        ? "module:" + (explicit || slug(title))
-        : "submodule:" + (parent || "workspace") + ":" + (explicit || slug(title));
+      : kind === "customer"
+        ? "customer:" + (id || slug(title))
+        : kind === "module"
+          ? "module:" + (explicit || slug(title))
+          : "submodule:" + (parent || "workspace") + ":" + (explicit || slug(title));
     return node.dataset.visualKey;
   };
   const makeQuickControl = (host, className, label, glyph, onActivate) => {
@@ -335,7 +413,7 @@
   const enhanceCard = card => {
     if (!card || card.dataset.visualEditorReady === "true") return;
     card.dataset.visualEditorReady = "true";
-    const kind = card.matches(".taj-products-card") ? "product" : "background";
+    const kind = card.matches(".taj-products-card") ? "product" : card.matches(".crm-customer-card") ? "customer" : "background";
     const key = stableKey(card);
     card.classList.add("ad-visual-editable");
     if (kind === "product") {
@@ -349,26 +427,40 @@
       }).catch(() => {});
     }
     if (kind === "product") {
-      const imageFrame = card.querySelector(".taj-products-card-image");
-      if (imageFrame) {
-        const profile = makeQuickControl(imageFrame, "ad-visual-profile-control", "افزودن یا ویرایش تصویر پروفایل محصول", "＋", () => openEditor(key, card, "profile"));
-        imageFrame.append(profile);
-      }
       const actions = card.querySelector(".taj-products-card-actions");
       if (actions) {
-        const profileEdit = $("button", "ghost taj-products-icon-button ad-visual-image-edit", "▧");
+        const profileEdit = $("button", "ghost taj-products-icon-button ad-visual-image-edit");
         profileEdit.type = "button"; profileEdit.title = "ویرایش تصویر پروفایل محصول";
         profileEdit.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key, card, "profile"); });
-        const backgroundEdit = $("button", "ghost taj-products-icon-button ad-visual-background-edit", "▤");
+        const backgroundEdit = $("button", "ghost taj-products-icon-button ad-visual-background-edit");
         backgroundEdit.type = "button"; backgroundEdit.title = "ویرایش پس‌زمینه کارت";
         backgroundEdit.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key + ":card", card, "background"); });
-        actions.prepend(profileEdit, backgroundEdit);
+        profileEdit.setAttribute("aria-label", "ویرایش تصویر پروفایل محصول");
+        backgroundEdit.setAttribute("aria-label", "ویرایش پس‌زمینه کارت محصول");
+        const disable = actions.querySelector(".taj-products-disable");
+        const details = [...actions.querySelectorAll("button")].find(button => button !== disable && button !== profileEdit && button !== backgroundEdit);
+        setProductActionIcon(profileEdit, "profile");
+        setProductActionIcon(backgroundEdit, "background");
+        setProductActionIcon(disable, "status");
+        setProductActionIcon(details, "edit");
+        const imageGroup = $("div", "taj-products-card-action-group is-image");
+        const dataGroup = $("div", "taj-products-card-action-group is-data");
+        imageGroup.append(profileEdit, backgroundEdit);
+        if (disable) dataGroup.append(disable);
+        if (details) dataGroup.append(details);
+        actions.replaceChildren(imageGroup, dataGroup);
+      }
+    } else if (kind === "customer") {
+      const avatar = card.querySelector(".crm-customer-avatar");
+      if (avatar && !avatar.querySelector(".ad-visual-customer-profile-control")) {
+        const profile = makeQuickControl(avatar, "ad-visual-customer-profile-control", "افزودن یا ویرایش تصویر مشتری", "＋", () => openEditor(key, card, "profile"));
+        avatar.append(profile);
       }
     } else {
       addControl(card, "background", "افزودن یا ویرایش تصویر پس‌زمینه", "＋");
     }
     applySaved(card, key, "profile");
-    applySaved(card, key + ":card", "background");
+    if (kind === "product") applySaved(card, key + ":card", "background");
   };
   const addGlobalTypography = () => {
     const topActions = document.querySelector(".top-actions");
@@ -409,7 +501,7 @@
   const enhance = () => {
     addGlobalTypography();
     document.querySelectorAll(".root-grid .dashboard-module-card,.root-grid .root-card,.module-content .module-card,.module-content .dashboard-module-card").forEach(enhanceCard);
-    document.querySelectorAll(".taj-products-card").forEach(enhanceCard);
+    document.querySelectorAll(".taj-products-card,.crm-customer-card").forEach(enhanceCard);
     enhanceCreateProductForm();
   };
   const observer = new MutationObserver(enhance);

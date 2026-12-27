@@ -330,12 +330,13 @@ function showLogin() {
 
 
 function normalizeCommand(value) {
-  return String(value || "")
+  return String(value || "").normalize("NFKC").toLocaleLowerCase("fa")
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
-    .replace(/[\u200c\u200d\u200e\u200f]/g, "")
-    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/ئ/g, "ی").replace(/ؤ/g, "و").replace(/[أإآٱ]/g, "ا").replace(/[ةۀ]/g, "ه")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[\u200c\u200d\u200e\u200fـ]/g, "")
     .replace(/[،؛.!؟?]/g, " ")
-    .replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
+    .replace(/\s+/g, " ").trim();
 }
 async function runQuickCommand(raw) {
   const command = normalizeCommand(raw);
@@ -584,6 +585,7 @@ function showRootChoices() {
   push.addEventListener("click",()=>enablePushForCurrentDevice(push).catch(error=>showMessage("فعال‌سازی اعلان ناموفق بود: "+error.message)));
   actions.append(missions,alerts,push);
   grid.append(actions);
+  renderHomeTajSalesTarget(grid);
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
 }
 function renderBootstrapDiagnostics(checks) {
@@ -844,6 +846,68 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
     button.textContent=previous;delete button.dataset.documentId;
   } finally {button.disabled=false;}
 }
+
+async function generateInvoicePdf(module,invoice,button,message){
+  if(!invoice?.id||invoice.status!=="final")throw new Error("فقط فاکتور نهایی و تأییدشده امکان دریافت PDF دارد.");
+  if(!button.dataset.documentId&&!window.confirm("PDF فقط برای همین فاکتور نهایی ساخته می‌شود. نام مشتری، تاریخ، اقلام و مبالغ ثبت‌شده در سند قرار می‌گیرند. درخواست ساخت PDF را تأیید می‌کنی؟"))return;
+  button.disabled=true;
+  const previous=button.textContent;
+  try{
+    let documentId=button.dataset.documentId||"";
+    if(!documentId){
+      message.textContent="در حال درخواست PDF اختصاصی همین فاکتور…";
+      const {data,error}=await supabase.rpc("request_taj_invoice_pdf",{p_invoice_id:invoice.id});
+      if(error)throw error;
+      documentId=data?.document_id||data?.id;
+      if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+      button.dataset.documentId=documentId;
+    }else message.textContent="در حال بررسی وضعیت همان درخواست PDF…";
+    let doc=null;
+    for(let attempt=0;attempt<24;attempt++){
+      const {data:found,error:readError}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
+      if(readError)throw readError;
+      doc=found;
+      if(doc?.status==="ready")break;
+      if(doc?.status==="failed")throw new Error(doc.error_message||"تولید PDF ناموفق بود.");
+      message.textContent="فاکتور در حال آماده‌سازی PDF است…";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!doc||doc.status!=="ready"){message.textContent="PDF هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.";button.textContent="بررسی وضعیت PDF";return;}
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:documentId}});
+    if(signedError)throw signedError;
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن PDF دریافت نشد.");
+    const dialog=ensurePdfDialog(),frame=dialog.querySelector("#ad-pdf-preview"),save=dialog.querySelector("#ad-pdf-save"),status=dialog.querySelector("#ad-pdf-status"),open=dialog.querySelector("#ad-pdf-open");
+    const filename=doc.file_name||("invoice-"+invoice.invoice_number+".pdf");
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • فاکتور نهایی";
+    frame.src=signed.signed_url;open.href=signed.signed_url;open.textContent="بازکردن PDF (ذخیره دستی)";open.hidden=false;
+    status.textContent="فقط همین فاکتور در PDF قرار دارد. برای ذخیره، دانلود را بزن.";
+    save.onclick=async()=>{
+      save.disabled=true;
+      try{
+        if(typeof window.showSaveFilePicker!=="function"){
+          const viewer=window.open(signed.signed_url,"_blank");
+          if(viewer){viewer.opener=null;status.textContent="نمایشگر PDF باز شد؛ از گزینه دانلود آن استفاده کن.";}
+          else status.textContent="لینک بازکردن PDF را بزن و از نمایشگر، دانلود را انتخاب کن.";
+          return;
+        }
+        const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+        const response=await fetch(signed.signed_url,{cache:"no-store",credentials:"omit"});
+        if(!response.ok)throw new Error("دریافت PDF ناموفق بود.");
+        const blob=await response.blob(),signature=new TextDecoder().decode(await blob.slice(0,5).arrayBuffer());
+        if(signature!=="%PDF-")throw new Error("فایل دریافتی PDF معتبر نیست.");
+        const writable=await handle.createWritable();await writable.write(blob);await writable.close();
+        status.textContent="PDF فاکتور در دستگاه ذخیره شد.";
+      }catch(error){status.textContent=error.name==="AbortError"?"ذخیره‌سازی لغو شد.":"ذخیره مستقیم انجام نشد؛ از لینک بازکردن PDF استفاده کن.";}
+      finally{save.disabled=false;}
+    };
+    if(!dialog.open)dialog.showModal();
+    delete button.dataset.documentId;
+    button.textContent=previous;
+    message.textContent="PDF اختصاصی فاکتور آماده شد.";
+  }catch(error){message.textContent="ساخت PDF انجام نشد: "+(error.message||"خطای نامشخص");}
+  finally{button.disabled=false;if(button.textContent===previous)button.textContent=previous;}
+}
+
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
   const section=make("section","record-profile-grid");
   section.setAttribute("aria-label","کارت‌های پروفایل "+tableName);
@@ -1033,6 +1097,138 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   return input;
 }
 
+
+function getTehranJalaliMonthInfo(now=new Date()){
+  const gregorianFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"});
+  const jalaliFormatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"});
+  const parts=(formatter,date)=>Object.fromEntries(formatter.formatToParts(date).map(part=>[part.type,part.value]));
+  const greg=parts(gregorianFormatter,now),base=Date.UTC(Number(greg.year),Number(greg.month)-1,Number(greg.day),12);
+  const current=parts(jalaliFormatter,now),key=String(current.year)+"-"+String(current.month);
+  let first=null,last=null;
+  for(let offset=-35;offset<=35;offset++){
+    const p=parts(jalaliFormatter,new Date(base+offset*86400000));
+    if(String(p.year)+"-"+String(p.month)===key){if(first===null)first=offset;last=offset;}
+  }
+  const isoAt=offset=>{const p=parts(gregorianFormatter,new Date(base+offset*86400000));return p.year+"-"+p.month+"-"+p.day;};
+  return {year:Number(current.year),month:Number(current.month),day:Number(current.day),daysInMonth:(last??0)-(first??0)+1,
+    daysRemaining:Math.max(0,last??0),start:isoAt(first??0),next:isoAt((last??0)+1),today:isoAt(0),tomorrow:isoAt(1)};
+}
+function renderTajActionsWorkspace(content,module,results){
+  const tables=Object.fromEntries(results.map(item=>[item.table,item.result.rows||[]]));
+  const cafes=tables.cafes||[],cafeById=new Map(cafes.map(cafe=>[cafe.id,cafe]));
+  const now=new Date(),dateInfo=getTehranJalaliMonthInfo(now);
+  const section=make("section","taj-actions-workspace");
+  section.append(make("div","card-kicker","TAJ • ACTION CONTROL"));
+  section.append(make("h3","","اقدامات، پیگیری‌ها و مأموریت‌ها"));
+  section.append(make("p","muted","فقط موارد باز با موعد گذشته نمایش داده می‌شوند؛ گروه‌بندی بر اساس محدوده و نام کافه است. این فهرست خواندنی است و وضعیت هیچ پرونده‌ای را خودکار تغییر نمی‌دهد."));
+  const list=make("div","crm-overdue-list");
+  const dialog=make("section","crm-overdue-dialog");dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+  const close=()=>{dialog.hidden=true;dialog.replaceChildren();};
+  const items=[];
+  const completedSourceKeys=new Set((tables.operational_missions||[]).filter(row=>
+    ["completed","awaiting_review","cancelled","closed"].includes(String(row.status||"").toLowerCase())||
+    Boolean(String(row.result_text||row.completion_outcome||"").trim())
+  ).filter(row=>row.source_record_type&&row.source_record_id).map(row=>row.source_record_type+":"+row.source_record_id));
+  (tables.customer_followups||[]).filter(row=>row.due_at&&new Date(row.due_at)<now&&!["done","completed","cancelled","closed"].includes(String(row.status||"open").toLowerCase())&&!completedSourceKeys.has("customer_followups:"+row.id)).forEach(row=>{
+    const cafe=cafeById.get(row.cafe_id);
+    items.push({kind:"پیگیری مشتری",title:row.title||"پیگیری بدون عنوان",date:row.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:row.details||"جزئیات ثبت نشده",source:row,cafeId:cafe?.id||row.cafe_id||null});
+  });
+  (tables.operational_missions||[]).filter(row=>row.deadline_at&&new Date(row.deadline_at)<now&&!["completed","awaiting_review","cancelled","closed","failed"].includes(String(row.status||"planned").toLowerCase())&&!String(row.result_text||row.completion_outcome||"").trim()&&String(row.source_module||"taj").startsWith("taj")&&!["customer_followups","daily_missions"].includes(row.source_record_type)).forEach(row=>{
+    const sourceRecord=(tables[row.source_record_type]||[]).find(record=>record.id===row.source_record_id);
+    const cafe=cafeById.get(sourceRecord?.cafe_id);
+    items.push({kind:"مأموریت عملیاتی",title:row.title||"مأموریت بدون عنوان",date:row.deadline_at,area:cafe?.neighborhood||"مأموریت TAJ",cafe:cafe?.name||"—",details:row.description||row.remaining_items||"گزارش تکمیل ثبت نشده",source:row,cafeId:cafe?.id||null});
+  });
+  (tables.daily_missions||[]).filter(row=>row.mission_date&&row.mission_date<dateInfo.today).forEach(row=>{
+    (tables.mission_stops||[]).filter(stop=>stop.mission_id===row.id&&stop.status==="pending").forEach(stop=>{
+      const cafe=cafeById.get(stop.cafe_id);
+      items.push({kind:"توقف انجام‌نشده مأموریت",title:"توقف "+(stop.stop_number||"")+" • "+(cafe?.name||"مشتری ثبت‌نشده"),date:row.mission_date,area:row.territory_name_snapshot||cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:stop.notes||row.route_notes||"توقف هنوز به‌عنوان ویزیت‌شده ثبت نشده است",source:row,cafeId:cafe?.id||stop.cafe_id||null});
+    });
+  });
+  items.sort((a,b)=>String(a.area).localeCompare(String(b.area),"fa")||String(a.date).localeCompare(String(b.date)));
+  const groups=new Map();
+  items.forEach(item=>{const key=item.area+"|"+item.cafe;if(!groups.has(key))groups.set(key,{area:item.area,cafe:item.cafe,items:[]});groups.get(key).items.push(item);});
+  if(!items.length)list.append(make("p","empty-state","در منابع قابل‌دسترسی، اقدام باز و موعدگذشته‌ای پیدا نشد."));
+  groups.forEach(group=>{
+    const block=make("section","crm-overdue-group");block.append(make("h5","",group.area+" · "+group.cafe));
+    group.items.forEach(item=>{
+      const button=make("button","crm-overdue-item");button.type="button";
+      button.append(make("b","",item.title),make("small","",item.kind+" • "+formatPersianDate(item.date,false)));
+      button.addEventListener("click",()=>{
+        const panel=make("section","crm-overdue-panel"),head=make("header","crm-customer-profile-head");
+        head.append(make("h4","","جزئیات اقدام"));
+        const closeButton=make("button","crm-customer-profile-close","×");closeButton.type="button";closeButton.setAttribute("aria-label","بستن پنجره");closeButton.addEventListener("click",close);
+        head.append(closeButton);
+        panel.append(head,make("b","",item.title),make("p","", "نوع: "+item.kind+" • محدوده: "+item.area+" • مشتری: "+item.cafe),
+          make("p","", "موعد: "+formatPersianDate(item.date,true)),make("p","",item.details));
+        if(item.kind==="مأموریت عملیاتی"&&item.source?.id){
+          const go=make("button","primary","رفتن به تکمیل مأموریت");go.type="button";
+          go.addEventListener("click",()=>openMissionHub("missions",item.source.id));panel.append(go);
+        }
+        if(item.cafeId){
+          const customer=make("button","ghost","باز کردن پرونده مشتری در CRM");customer.type="button";
+          customer.addEventListener("click",async()=>{
+            const crm=state.modules.find(entry=>entry.module_key==="taj.crm"&&entry.is_enabled);
+            if(!crm)return;
+            close();await openModule(crm);
+            const search=document.querySelector(".crm-customer-search");
+            if(search){search.value=item.cafe;search.dispatchEvent(new Event("input",{bubbles:true}));}
+            document.querySelector(".crm-customer-directory")?.scrollIntoView({behavior:"smooth",block:"start"});
+          });
+          panel.append(customer);
+        }
+        panel.append(make("small","muted","این پنجره فقط جزئیات منبع را نمایش می‌دهد؛ برای ثبت نتیجه از گردش‌کار اصلی استفاده کن."));
+        dialog.replaceChildren(panel);dialog.hidden=false;
+      });
+      block.append(button);
+    });
+    list.append(block);
+  });
+  dialog.addEventListener("click",event=>{if(event.target===dialog)close();});
+  section.append(make("div","taj-actions-summary",items.length+" اقدام باز و موعدگذشته"),list,dialog);
+  content.append(section);
+}
+async function renderHomeTajSalesTarget(grid){
+  if(!state.session?.user?.id)return;
+  const card=make("section","dashboard-sales-target-card");
+  card.append(make("h3","","عملکرد فروش TAJ"),make("p","muted","در حال محاسبه فروش و تارگت ماه شمسی…"));
+  grid.append(card);
+  try{
+    const month=getTehranJalaliMonthInfo();
+    const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",state.session.user.id).eq("status","active").limit(2);
+    if(memberError)throw memberError;
+    const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
+    if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
+    if(!["owner","admin"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
+    const orgId=orgIds[0];
+    const [targetResult,salesResult]=await Promise.all([
+      supabase.from("taj_sales_targets").select("target_amount_toman,is_enabled").eq("organization_id",orgId).eq("user_id",state.session.user.id).eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
+      supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today})
+    ]);
+    if(targetResult.error)throw targetResult.error;if(salesResult.error)throw salesResult.error;
+    const sold=Number(salesResult.data?.month_total_toman||0);
+    const todaySold=Number(salesResult.data?.today_total_toman||0);
+    const target=targetResult.data?.is_enabled?Number(targetResult.data.target_amount_toman||0):0;
+    const percent=target>0?Math.min(100,sold/target*100):0;
+    const remaining=Math.max(0,target-sold);
+    const money=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.round(value))+" تومان";
+    card.replaceChildren(make("div","dashboard-sales-target-head", "عملکرد فروش TAJ • "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(new Date())));
+    const values=make("div","dashboard-sales-target-values");
+    values.append(make("strong","",target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"تارگت ثبت نشده"),
+      make("span","", "فروش قطعی ماه: "+money(sold)),make("span","", "فروش امروز: "+money(todaySold)),
+      make("span","",target>0?"باقی‌مانده: "+money(remaining)+" از "+money(target):"برای شروع، تارگت ماه را در CRM ثبت کن."));
+    const track=make("div","dashboard-sales-target-track");const fill=make("span","");fill.style.width=percent+"%";track.append(fill);
+    const button=make("button","ghost","مدیریت تارگت در CRM");button.type="button";
+    button.addEventListener("click",async()=>{
+      const crm=state.modules.find(entry=>entry.module_key==="taj.crm"&&entry.is_enabled);
+      if(!crm)return;await openModule(crm);
+      document.querySelector(".crm-sales-target")?.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    card.append(values,track,button);
+  }catch(error){
+    card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","محاسبه تارگت در این نشست ممکن نشد؛ وضعیت اتصال و دسترسی جدول تارگت را بررسی کن."));
+  }
+}
+
 function createCrmWorkspace(content, module, results, readiness = { ready: true, failures: [] }) {
   const tables = Object.fromEntries(results.map(x => [x.table, x.result.rows || []]));
   const cafes = tables.cafes || [];
@@ -1060,7 +1256,320 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   meta.append(make("span", "", "خواندن زنده: " + new Date().toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })));
   meta.append(make("span", "", "مشتری: " + cafes.length));
   meta.append(make("span", "", "گزارش نهایی: " + finalReports.length));
+
   section.append(meta);
+
+  const normalizeCustomerSearch=value=>String(value??"").normalize("NFKC").toLocaleLowerCase("fa")
+    .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
+    .replace(/[أإآٱ]/g,"ا").replace(/[ةۀ]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"")
+    .replace(/[\u200c\u200f\u200eـ]/g,"").replace(/\s+/g," ").trim();
+  const customerVisitsFor=cafe=>finalReports.filter(report=>report.cafe_id===cafe.id||
+    (!report.cafe_id&&normalizeCustomerSearch(report.cafe_name_snapshot)===normalizeCustomerSearch(cafe.name)));
+  const customerInvoicesFor=cafe=>invoices.filter(invoice=>invoice.cafe_id===cafe.id);
+  const primaryContactFor=cafe=>contacts.find(contact=>contact.cafe_id===cafe.id&&contact.is_primary)||
+    contacts.find(contact=>contact.cafe_id===cafe.id&&contact.contact_role==="manager")||
+    contacts.find(contact=>contact.cafe_id===cafe.id);
+  const lastInteractionFor=cafe=>{
+    const dates=[...customerVisitsFor(cafe).map(row=>row.visit_date||row.finalized_at||row.created_at),
+      ...customerInvoicesFor(cafe).map(row=>row.issue_date)].filter(Boolean).sort((a,b)=>String(b).localeCompare(String(a)));
+    return dates.length?formatPersianDate(dates[0],false):"ثبت نشده";
+  };
+  const customerStatusFor=cafe=>{
+    if(["inactive","archived"].includes(String(cafe.status||"").toLowerCase()))return {key:"inactive",label:"غیرفعال"};
+    if(cafe.status==="prospect"||cafe.cooperation_status==="temporarily_paused")return {key:"semi",label:"نیمه‌فعال"};
+    return {key:"active",label:"فعال"};
+  };
+  const customerDirectory=make("section","crm-customer-directory");
+  const directoryHead=make("div","crm-customer-directory-head");
+  const directoryToggle=make("button","crm-customer-directory-toggle","مشتریان");directoryToggle.type="button";directoryToggle.setAttribute("aria-expanded","true");directoryToggle.title="نمایش یا بستن فهرست مشتریان";
+  directoryToggle.addEventListener("click",()=>{
+    const expanded=directoryToggle.getAttribute("aria-expanded")==="true";
+    directoryToggle.setAttribute("aria-expanded",String(!expanded));
+    directoryTools.hidden=expanded;customerGrid.hidden=expanded;
+  });
+  directoryHead.append(directoryToggle,make("h4","","کارت‌های پروفایل مشتریان"));
+  directoryHead.append(make("small","muted",cafes.length+" پرونده مشتری از دیتابیس"));
+  const directoryTools=make("div","crm-customer-directory-tools");
+  const customerSearch=make("input","crm-customer-search");customerSearch.type="search";customerSearch.placeholder="جست‌وجو بر اساس نام کافه، مدیر، محله یا شماره تماس…";
+  const customerStatusFilter=make("select","crm-customer-status-filter");
+  [["all","همه وضعیت‌ها"],["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([value,label])=>customerStatusFilter.append(new Option(label,value)));
+  directoryTools.append(customerSearch,customerStatusFilter);
+  const customerGrid=make("div","crm-customer-grid");
+  let canManageTarget=false,currentProfileCafe=null;
+  const customerProfileDialog=make("section","crm-customer-profile-dialog");
+  customerProfileDialog.hidden=true;customerProfileDialog.setAttribute("role","dialog");customerProfileDialog.setAttribute("aria-modal","true");
+  const closeCustomerProfile=()=>{customerProfileDialog.hidden=true;customerProfileDialog.replaceChildren();};
+  const openCustomerProfile=cafe=>{
+    const contact=primaryContactFor(cafe);
+    const visits=customerVisitsFor(cafe).slice().sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
+    const orders=customerInvoicesFor(cafe).slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")));
+    const panel=make("section","crm-customer-profile-panel");
+    const header=make("header","crm-customer-profile-head");
+    header.append(make("h4","","کارت و پروفایل مشتری"));
+    const close=make("button","crm-customer-profile-close","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");close.addEventListener("click",closeCustomerProfile);
+    header.append(close);panel.append(header);
+    const identity=make("div","crm-customer-profile-block");
+    identity.append(make("h5","","مشتریان · محدوده "+(cafe.neighborhood||"ثبت‌نشده")));
+    identity.append(make("b","",cafe.name||"کافه بدون نام"));
+    identity.append(make("small","data-meta","شناسه یکتای مشتری: "+cafe.id));
+    identity.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • "+(contact?.role_title||contact?.contact_role||"سمت ثبت نشده")));
+    identity.append(make("p","", "شماره تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
+    identity.append(make("p","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
+    identity.append(make("p","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
+    identity.append(make("p","", "آدرس: "+(cafe.address||"ثبت نشده")));
+    identity.append(make("p","", "آخرین تعامل: "+lastInteractionFor(cafe)));
+    const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
+    panel.append(identity);
+    const visitBlock=make("section","crm-customer-profile-block");
+    visitBlock.append(make("h5","","سوابق ویزیت • "+visits.length));
+    if(visits.length){
+      visits.forEach(visit=>{
+        const row=make("article","crm-customer-visit-row");
+        row.append(make("b","",formatPersianDate(visit.visit_date||visit.created_at,false)),make("span","",visit.visit_type||visit.cooperation_status||"گزارش ویزیت"));
+        row.append(make("small","",visit.report_text||visit.needs_snapshot||"شرح تکمیلی در گزارش ثبت نشده است."));
+        visitBlock.append(row);
+      });
+    }else visitBlock.append(make("p","empty-state","گزارش ویزیت ثبت‌شده‌ای برای این مشتری پیدا نشد."));
+    panel.append(visitBlock);
+    const invoiceBlock=make("section","crm-customer-profile-block");
+    invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها"+(canManageTarget?" • "+orders.length:"")));
+    if(!canManageTarget)invoiceBlock.append(make("p","muted","سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است."));
+    else if(orders.length){
+      const monthGroups=new Map();
+      orders.forEach(invoice=>{
+        const d=invoice.issue_date?new Date(invoice.issue_date+"T12:00:00+03:30"):null;
+        const month=d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(d):"ماه نامشخص";
+        if(!monthGroups.has(month))monthGroups.set(month,[]);
+        monthGroups.get(month).push(invoice);
+      });
+      monthGroups.forEach((group,month)=>{
+        const monthSection=make("div","crm-customer-profile-block");monthSection.append(make("h5","",month));
+        group.forEach(invoice=>{
+          const row=make("article","crm-customer-invoice-row");
+          const title=make("div","");
+          const invoiceStatusLabel=invoice.status==="final"?"نهایی":invoice.status==="void"?"ابطال‌شده":invoice.status==="draft"?"پیش‌نویس":String(invoice.status||"وضعیت نامشخص");
+          title.append(make("b","", "فاکتور "+(invoice.invoice_number??"—")+" • "+formatPersianDate(invoice.issue_date,false)),make("small","",invoiceStatusLabel+" • "+formatFieldForUi("total",invoice.total)));
+          const open=make("button","","نمایش فاکتور");open.type="button";
+          const detail=make("div","crm-customer-invoice-detail");detail.hidden=true;
+          const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
+          detail.append(make("p","", "نام مشتری: "+(invoice.customer_name_snapshot||cafe.name)+" • تاریخ صدور: "+formatPersianDate(invoice.issue_date,false)));
+          detail.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||contact?.full_name||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||contact?.phone||cafe.phone||"ثبت نشده")));
+          if(invoice.status==="void")detail.append(make("p","muted","علت ابطال: "+(invoice.void_reason||"ثبت نشده")+" • تاریخ ابطال: "+formatPersianDate(invoice.voided_at||invoice.updated_at,false)));
+          const invoiceCurrency=invoice.currency==="TOMAN"||invoice.currency==="IRT"?" تومان":invoice.currency==="IRR"?" ریال":invoice.currency?" "+invoice.currency:"";
+          const formatInvoiceAmount=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(value)||0)+invoiceCurrency;
+          items.forEach(item=>{
+            const line=make("div","crm-customer-invoice-line");
+            line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatInvoiceAmount(item.unit_price)),make("span","", "جمع: "+formatInvoiceAmount(item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
+            detail.append(line);
+          });
+          detail.append(make("b","", "جمع نهایی: "+formatInvoiceAmount(invoice.total)));
+          if(invoice.status==="final"){
+            const pdf=make("button","ghost","ساخت PDF و دانلود همین فاکتور");pdf.type="button";
+            const pdfMessage=make("small","data-meta","");
+            pdf.addEventListener("click",()=>generateInvoicePdf(module,invoice,pdf,pdfMessage));
+            detail.append(pdf,pdfMessage);
+            if(canManageTarget){
+              const voidButton=make("button","danger","ابطال کنترل‌شده فاکتور");voidButton.type="button";
+              const voidMessage=make("small","data-meta","");
+              voidButton.addEventListener("click",async()=>{
+                const reason=window.prompt("علت ابطال فاکتور را وارد کن (حداقل ۵ نویسه):");
+                if(!reason||reason.trim().length<5)return;
+                if(!window.confirm("فاکتور حذف نمی‌شود؛ وضعیت آن به «ابطال‌شده» تغییر می‌کند و سابقه اقلام حفظ می‌شود. تأیید نهایی می‌کنی؟"))return;
+                voidButton.disabled=true;
+                try{
+                  const {data,error}=await supabase.rpc("alfa_dragon_void_invoice",{p_invoice_id:invoice.id,p_reason:reason.trim(),p_confirm:true});
+                  if(error)throw error;
+                  invoice.status="void";invoice.void_reason=reason.trim();invoice.voided_at=data?.voided_at||new Date().toISOString();
+                  await loadSalesTarget();openCustomerProfile(cafe);
+                }catch(error){voidMessage.textContent="ابطال انجام نشد: "+(error.message||"خطای نامشخص");voidButton.disabled=false;}
+              });
+              detail.append(voidButton,voidMessage,make("small","muted","برای اصلاح، فاکتور جایگزین صادر کن و سپس فاکتور قبلی را با علت اصلاح ابطال کن."));
+            }
+          }else detail.append(make("small","muted","فاکتور پیش‌نویس یا ابطال‌شده است؛ خروجی رسمی PDF برای آن فعال نیست."));
+          open.addEventListener("click",()=>{detail.hidden=!detail.hidden;open.textContent=detail.hidden?"نمایش فاکتور":"بستن جزئیات";});
+          row.append(title,open);monthSection.append(row,detail);
+        });
+        invoiceBlock.append(monthSection);
+      });
+    }else invoiceBlock.append(make("p","empty-state","سفارشی برای این مشتری در فاکتورهای قابل‌دسترسی ثبت نشده است."));
+    panel.append(invoiceBlock);
+    customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
+  };
+  const renderCustomerDirectory=()=>{
+    customerGrid.replaceChildren();
+    const query=normalizeCustomerSearch(customerSearch.value);
+    const filtered=cafes.filter(cafe=>{
+      const contact=primaryContactFor(cafe),status=customerStatusFor(cafe);
+      const searchable=normalizeCustomerSearch([cafe.name,cafe.neighborhood,cafe.address,cafe.phone,cafe.needs_summary,contact?.full_name,contact?.phone].filter(Boolean).join(" "));
+      return (!query||searchable.includes(query))&&(customerStatusFilter.value==="all"||status.key===customerStatusFilter.value);
+    });
+    if(!filtered.length){customerGrid.append(make("p","empty-state",cafes.length?"مشتری‌ای با این جست‌وجو یا وضعیت پیدا نشد.":"هنوز پرونده مشتری واقعی در این منبع قابل‌دسترسی وجود ندارد."));return;}
+    filtered.forEach(cafe=>{
+      const contact=primaryContactFor(cafe),status=customerStatusFor(cafe);
+      const card=make("article","crm-customer-card");card.dataset.customerId=String(cafe.id);
+      const avatar=make("div","crm-customer-avatar");avatar.append(make("span","",String(cafe.name||"ک").trim().slice(0,1)||"ک"));
+      const image=make("img","");image.alt="تصویر "+(cafe.name||"مشتری");image.hidden=true;avatar.append(image);
+      const main=make("div","crm-customer-card-main");
+      const title=make("div","crm-customer-card-title");title.append(make("strong","",cafe.name||"کافه بدون نام"),make("span","crm-customer-status is-"+status.key,status.label));
+      const meta=make("div","crm-customer-card-meta");
+      meta.append(make("span","", "مدیر: "+(contact?.full_name||"ثبت نشده")));
+      meta.append(make("span","", "تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
+      meta.append(make("span","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
+      meta.append(make("span","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
+      meta.append(make("span","", "آدرس: "+(cafe.address||"ثبت نشده")));
+      meta.append(make("span","", "آخرین تعامل: "+lastInteractionFor(cafe)));
+      main.append(title,meta);
+      const footer=make("div","crm-customer-card-footer");
+      const open=make("button","crm-customer-open","اطلاعات کارت پروفایل مشتری");open.type="button";open.addEventListener("click",()=>openCustomerProfile(cafe));
+      footer.append(open);card.append(avatar,main,footer);customerGrid.append(card);
+    });
+  };
+  customerSearch.addEventListener("input",renderCustomerDirectory);customerStatusFilter.addEventListener("change",renderCustomerDirectory);
+  customerProfileDialog.addEventListener("click",event=>{if(event.target===customerProfileDialog)closeCustomerProfile();});
+  customerDirectory.append(directoryHead,directoryTools,customerGrid,customerProfileDialog);
+  renderCustomerDirectory();
+  section.append(customerDirectory);
+
+  const tehranGregorianParts=date=>Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date).map(part=>[part.type,part.value]));
+  const tehranJalaliParts=date=>Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date).map(part=>[part.type,part.value]));
+  const currentJalaliMonth=()=>{
+    const now=new Date(),greg=tehranGregorianParts(now),base=Date.UTC(Number(greg.year),Number(greg.month)-1,Number(greg.day),12);
+    const current=tehranJalaliParts(now),key=String(current.year)+"-"+String(current.month);
+    let first=null,last=null;
+    for(let offset=-35;offset<=35;offset++){
+      const date=new Date(base+offset*86400000),parts=tehranJalaliParts(date);
+      if(String(parts.year)+"-"+String(parts.month)===key){if(first===null)first=offset;last=offset;}
+    }
+    const isoAt=offset=>{const p=tehranGregorianParts(new Date(base+offset*86400000));return p.year+"-"+p.month+"-"+p.day;};
+    return {year:Number(current.year),month:Number(current.month),day:Number(current.day),key,start:isoAt(first??0),next:isoAt((last??0)+1),daysRemaining:Math.max(0,last??0),today:isoAt(0)};
+  };
+  const salesTargetSection=make("section","crm-sales-target");
+  const targetHead=make("div","crm-sales-target-head");
+  targetHead.append(make("h4","","تارگت فروش ماهانه TAJ"));
+  targetHead.append(make("small","muted","مبنای محاسبه: فاکتورهای نهایی ماه شمسی تهران"));
+  const gaugeWrap=make("div","crm-sales-gauge-wrap");
+  const gauge=make("div","crm-sales-gauge");
+  const gaugeSvg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  gaugeSvg.setAttribute("viewBox","0 0 240 150");gaugeSvg.setAttribute("role","img");gaugeSvg.setAttribute("aria-label","درجه‌نمای تکمیل تارگت فروش");
+  const svgEl=(tag,attrs)=>{const el=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.entries(attrs||{}).forEach(([key,value])=>el.setAttribute(key,String(value)));return el;};
+  const arc=(from,to,color)=>{
+    const angle=value=>Math.PI-(Math.PI*value/100),r=91,cx=120,cy=120;
+    const a=angle(from),b=angle(to),x1=cx+r*Math.cos(a),y1=cy-r*Math.sin(a),x2=cx+r*Math.cos(b),y2=cy-r*Math.sin(b);
+    gaugeSvg.append(svgEl("path",{d:"M "+x1+" "+y1+" A "+r+" "+r+" 0 0 1 "+x2+" "+y2,fill:"none",stroke:color,"stroke-width":13,"stroke-linecap":"round"}));
+  };
+  arc(0,30,"#d84a4a");arc(30,70,"#e7b934");arc(70,90,"#2f9c68");arc(90,100,"#d5a12b");
+  const needle=svgEl("line",{x1:120,y1:120,x2:120,y2:43,stroke:"#173846","stroke-width":4,"stroke-linecap":"round"});
+  const hub=svgEl("circle",{cx:120,cy:120,r:7,fill:"#173846",stroke:"#fff","stroke-width":2});
+  gaugeSvg.append(needle,hub);
+  const gaugeCenter=make("div","crm-sales-gauge-center");
+  const gaugePercent=make("strong","","—");const gaugeDays=make("span","","ثبت تارگت برای شروع");
+  gaugeCenter.append(gaugePercent,gaugeDays);
+  gauge.append(gaugeSvg,gaugeCenter);
+  const gaugeNumbers=make("div","crm-sales-gauge-values");
+  const salesActual=make("b","","فروش ماه: در حال محاسبه…");
+  const salesRemaining=make("span","","باقی‌مانده: —");
+  gaugeNumbers.append(salesActual,salesRemaining);
+  const targetButton=make("button","crm-sales-target-button","ثبت تارگت فروش");targetButton.type="button";
+  const pushButton=make("button","ghost crm-sales-push-button","فعال‌سازی اعلان روی این دستگاه");pushButton.type="button";
+  const targetMessage=make("p","data-meta crm-sales-target-message","");
+  gaugeWrap.append(gauge,gaugeNumbers,targetButton,pushButton,targetMessage);
+  salesTargetSection.append(targetHead,gaugeWrap);
+  const targetDialog=make("section","crm-target-dialog");targetDialog.hidden=true;targetDialog.setAttribute("role","dialog");targetDialog.setAttribute("aria-modal","true");
+  const targetPanel=make("div","crm-target-panel");
+  const targetDialogHead=make("header","crm-target-dialog-head");targetDialogHead.append(make("h4","","ثبت تارگت فروش ماهانه"));
+  const targetClose=make("button","crm-customer-profile-close","×");targetClose.type="button";targetClose.addEventListener("click",()=>targetDialog.hidden=true);targetDialogHead.append(targetClose);
+  const targetMonthLabel=make("p","muted","ماه جاری: "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(new Date()));
+  const targetInput=make("input","crm-target-amount");targetInput.type="text";targetInput.inputMode="numeric";targetInput.autocomplete="off";targetInput.placeholder="مثلاً ۵۰۰٬۰۰۰٬۰۰۰";
+  const targetPreview=make("pre","crm-target-preview hidden","");
+  const targetPreviewButton=make("button","ghost","پیش‌نمایش تارگت");targetPreviewButton.type="button";
+  const targetConfirm=make("button","primary","تأیید نهایی و ثبت تارگت");targetConfirm.type="button";targetConfirm.disabled=true;
+  const targetDialogMessage=make("p","message","");
+  targetPanel.append(targetDialogHead,targetMonthLabel,make("label","form-field","مبلغ تارگت به تومان"),targetInput,targetPreviewButton,targetPreview,targetConfirm,targetDialogMessage);
+  targetDialog.append(targetPanel);
+  targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
+  salesTargetSection.append(targetDialog);
+  let targetSetting=null,monthInvoices=[],monthlyActual=0;
+  const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
+  const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
+  const updateGauge=()=>{
+    const month=currentJalaliMonth();
+    const target=Number(targetSetting?.target_amount_toman||0);
+    const percent=target>0?Math.max(0,Math.min(100,monthlyActual/target*100)):0;
+    const needleAngle=180-percent*1.8;
+    needle.setAttribute("x2",120+77*Math.cos(needleAngle*Math.PI/180));
+    needle.setAttribute("y2",120-77*Math.sin(needleAngle*Math.PI/180));
+    needle.setAttribute("stroke",percent<30?"#d84a4a":percent<70?"#c5961e":percent<90?"#258b5d":"#b98512");
+    gaugePercent.textContent=target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"—";
+    gaugeDays.textContent=target>0?(month.daysRemaining+" روز تا پایان ماه"):"ابتدا مبلغ تارگت را ثبت کن";
+    salesActual.textContent="فروش قطعی: "+moneyToman(monthlyActual);
+    salesRemaining.textContent="باقی‌مانده: "+(target>0?moneyToman(Math.max(0,target-monthlyActual)):"—");
+    targetButton.textContent=target>0?"ویرایش تارگت فروش":"ثبت تارگت فروش";
+    salesTargetSection.dataset.progress=String(percent);
+  };
+  const loadSalesTarget=async()=>{
+    try{
+      const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
+      if(memberResult.error)throw memberResult.error;
+      canManageTarget=["owner","admin"].includes(String(memberResult.data?.role||""));
+      targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
+      if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
+      if(!canManageTarget){
+        targetSetting=null;monthlyActual=0;updateGauge();
+        targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
+        return;
+      }
+      const month=currentJalaliMonth();
+      const [targetResult,salesResult]=await Promise.all([
+        supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
+        supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today})
+      ]);
+      if(targetResult.error)throw targetResult.error;
+      if(salesResult.error)throw salesResult.error;
+      targetSetting=targetResult.data||null;
+      monthlyActual=Number(salesResult.data?.month_total_toman||0);
+      const unsupported=Number(salesResult.data?.unsupported_currency_count||0);
+      updateGauge();
+      if(unsupported)targetMessage.textContent="تعداد "+unsupported+" فاکتور با ارز غیرتومانی از جمع تارگت کنار گذاشته شد.";
+      else targetMessage.textContent=targetSetting?.is_enabled?"تارگت فعال است؛ فروش از فاکتورهای نهایی و بازخوانی زنده محاسبه می‌شود.":"برای فعال‌سازی، مبلغ تارگت این ماه را ثبت کن.";
+    }catch(error){
+      updateGauge();
+      targetMessage.textContent="دریافت تارگت/فروش ممکن نشد: "+(error.message||"خطای دسترسی")+" • جدول تنظیمات پس از اعمال مهاجرت فعال می‌شود.";
+    }
+  };
+  targetButton.addEventListener("click",()=>{
+    if(!canManageTarget)return;
+    targetInput.value=targetSetting?.target_amount_toman||"";
+    targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
+    targetDialog.hidden=false;targetInput.focus();
+  });
+  targetPreviewButton.addEventListener("click",()=>{
+    const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
+    if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="مبلغ تارگت باید بیشتر از صفر باشد.";targetConfirm.disabled=true;return;}
+    targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+moneyToman(monthlyActual)+"\nدرصد تکمیل فعلی: "+new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
+    targetPreview.classList.remove("hidden");targetConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
+    targetDialogMessage.textContent=targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
+  });
+  targetConfirm.addEventListener("click",async()=>{
+    const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
+    if(targetConfirm.disabled||!Number.isFinite(amount)||amount<=0)return;
+    targetConfirm.disabled=true;targetPreviewButton.disabled=true;targetDialogMessage.textContent="در حال ذخیره با نشست کاربر و RLS…";
+    const {data,error}=await supabase.from("taj_sales_targets").upsert({
+      organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
+      month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
+    },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
+    targetPreviewButton.disabled=false;
+    if(error||!data){targetDialogMessage.textContent="ذخیره تارگت انجام نشد: "+(error?.message||"رکورد تأیید نشد.");targetConfirm.disabled=false;return;}
+    targetSetting=data;targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+  });
+  pushButton.addEventListener("click",async()=>{
+    if(!canManageTarget)return;
+    try{const result=await enablePushForCurrentDevice(pushButton);targetMessage.textContent="اعلان Push برای این دستگاه فعال شد. یادآورهای سروری پس از راه‌اندازی زمان‌بند ارسال می‌شوند.";}
+    catch(error){targetMessage.textContent=error.message||"فعال‌سازی اعلان ناموفق بود.";}
+  });
+  if(orgId&&state.session?.user?.id)loadSalesTarget();
+  else targetMessage.textContent="برای محاسبه و ثبت تارگت، نشست احراز‌شده و سازمان مجاز لازم است.";
+  section.append(salesTargetSection);
+
   if(!historySchemaReady){
     section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
   }
@@ -2641,6 +3150,7 @@ function renderGrowthLearningWorkspace(content,module,results){
 }
 const DOMAIN_WORKSPACE_CONFIG = {
   "taj.crm": {eyebrow:"TAJ / CUSTOMER INTELLIGENCE",title:"میزکار مدیریت مشتری و ویزیت",purpose:"از شناسایی مشتری تا پروفایل، گزارش بازدید، پیگیری و تاریخچه رابطه.",stages:["جست‌وجوی مشتری و تشخیص مشابه","انتخاب مشتری جدید یا قبلی","تکمیل پروفایل و تصمیم‌گیر","ثبت گزارش ویزیت و نیاز مصرف","تعیین گام بعدی و موعد پیگیری","بازبینی و تأیید نهایی"],metrics:[["cafes","پرونده مشتری"],["visit_reports","گزارش ویزیت"],["customer_followups","پیگیری باز"]],entry:"cafes"},
+  "taj.actions": {eyebrow:"TAJ / ACTION & FOLLOW-UP CENTER",title:"مرکز اقدامات و پیگیری‌های TAJ",purpose:"فهرست متمرکز مأموریت‌ها و پیگیری‌های موعدگذشته، گروه‌بندی‌شده بر اساس محدوده و مشتری؛ فقط خواندنی و متصل به پرونده اصلی.",stages:["خواندن موعدهای واقعی از منابع TAJ","تشخیص موارد باز و موعدگذشته","گروه‌بندی بر اساس محدوده و مشتری","نمایش جزئیات و سابقه اقدام","رفتن به پرونده مالک برای تکمیل گزارش"],metrics:[["customer_followups","پیگیری مشتری"],["operational_missions","مأموریت عملیاتی"],["daily_missions","مأموریت روزانه"],["mission_stops","توقف انجام‌نشده"]],entry:"",readOnly:true},
   "taj.products": {eyebrow:"TAJ / PRODUCT INTELLIGENCE",title:"میزکار کاتالوگ و قیمت‌گذاری",purpose:"کنترل مشخصات ترکیب، نوع محصول، آسیاب، بسته‌بندی و نسخه‌های معتبر قیمت.",stages:["جست‌وجو و انتخاب محصول","کنترل ترکیب و مشخصات","بررسی قیمت جاری و اعتبار","ساخت نسخه جدید قیمت","بازبینی سازگاری و پیش‌نمایش","تأیید و بازخوانی"],metrics:[["products","محصول فعال"],["product_price_versions","نسخه قیمت"],["operation_events","رویداد ثبت‌شده"]],entry:"products"},
   "taj.sales": {eyebrow:"TAJ / SALES OPERATIONS",title:"میزکار سفارش و فاکتور",purpose:"تبدیل نیاز مشتری به سفارش دقیق با قیمت معتبر، اقلام و شرایط قابل پیگیری.",stages:["انتخاب مشتری تأییدشده","بررسی اعتبار قیمت و محصول","افزودن اقلام و مقدار","محاسبه جمع و شرایط","پیش‌نمایش فاکتور","تأیید نهایی و بازخوانی"],metrics:[["invoices","فاکتور"],["invoice_items","قلم فاکتور"],["products","محصول مرجع"]],entry:"invoices"},
   "taj.missions": {eyebrow:"TAJ / FIELD EXECUTION",title:"میزکار مأموریت میدانی",purpose:"برنامه‌ریزی تور فروش، ترتیب توقف‌ها، اجرای ویزیت و پیگیری بعد از بازدید.",stages:["تعیین هدف، تاریخ و محدوده مأموریت","انتخاب محدوده جغرافیایی و مرزها","چیدن توقف‌ها با مشتری واقعی","اجرای بازدید و پیش‌نویس گزارش","ثبت نتیجه و پیگیری زمان‌دار","مرور مسیر و تأیید مأموریت"],metrics:[["daily_missions","مأموریت روزانه"],["mission_stops","توقف مسیر"],["visit_reports","گزارش ویزیت"]],entry:"daily_missions"},
@@ -2871,6 +3381,7 @@ function renderAlfaAdditionalWorkspace(content,module,results){
   content.append(section);
   return true;
 }
+
 
 function renderTajReportsWorkspace(content,module,workflow,results){
   const fmt=n=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(n)||0);
@@ -4017,6 +4528,13 @@ async function openModule(module) {
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
+  // The overdue-action center is read-only and has a fixed, explicit source contract.
+  // Keep it operational even if an older registry snapshot omits source_tables.
+  if(module.module_key==="taj.actions"){
+    for(const table of ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"]){
+      if(!sourceTables.includes(table))sourceTables.push(table);
+    }
+  }
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
@@ -4070,6 +4588,7 @@ async function openModule(module) {
     for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results));
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
+  else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,results);
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
@@ -4443,4 +4962,45 @@ if ("serviceWorker" in navigator) {
     try{localStorage.setItem(storageKey,soundEnabled?"1":"0");}catch(_){}
     syncToggle();
   });
+})();
+
+/* Intentional-touch guard for module navigation; scrolling never selects a nearby card. */
+(() => {
+  const selector=".module-orbit-circle,.dashboard-root-card,.dashboard-child-card,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip";
+  let touch=null;
+  document.addEventListener("pointerdown",event=>{
+    if(!["touch","pen"].includes(event.pointerType))return;
+    const target=event.target instanceof Element?event.target.closest(selector):null;
+    if(!target)return;
+    touch={target,x:event.clientX,y:event.clientY,moved:false,at:performance.now(),pointerId:event.pointerId};
+  },{capture:true,passive:true});
+  document.addEventListener("pointermove",event=>{
+    if(!touch||!["touch","pen"].includes(event.pointerType))return;
+    if(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId)return;
+    if(Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>10)touch.moved=true;
+  },{capture:true,passive:true});
+  document.addEventListener("pointercancel",event=>{
+    if(!touch||(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId))return;
+    touch=null;
+  },{capture:true,passive:true});
+  document.addEventListener("click",event=>{
+    if(!touch||performance.now()-touch.at>900)return;
+    const target=event.target instanceof Element?event.target.closest(selector):null;
+    if(!target||!(target===touch.target||touch.target.contains(target)))return;
+    const rect=target.getBoundingClientRect();
+    const x=event.detail===0||!event.clientX?touch.x:event.clientX;
+    const y=event.detail===0||!event.clientY?touch.y:event.clientY;
+    const marginX=rect.width*.07,marginY=rect.height*.07;
+    const outside=x<rect.left+marginX||x>rect.right-marginX||
+      y<rect.top+marginY||y>rect.bottom-marginY;
+    if(touch.moved||outside){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+    touch=null;
+  },true);
+  document.addEventListener("pointerup",event=>{
+    if(!touch||(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId))return;
+    const completedTouch=touch;
+    setTimeout(()=>{if(touch===completedTouch)touch=null;},950);
+  },{capture:true,passive:true});
 })();

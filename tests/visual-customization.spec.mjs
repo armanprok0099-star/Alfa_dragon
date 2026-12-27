@@ -23,8 +23,9 @@ async function mountEditor(page) {
       </div>
       <article class="taj-products-card" data-product-id="qa-product" data-product-name="قهوه تست" data-product-sku="QA-01">
         <button class="taj-products-card-open"><span class="taj-products-card-image"><img class="taj-products-card-photo" src="/assets/products.svg"></span><strong>قهوه تست</strong></button>
-        <div class="taj-products-card-actions"></div>
+        <div class="taj-products-card-actions"><button class="taj-products-icon-button" type="button">✎</button><button class="taj-products-icon-button taj-products-disable" type="button">⏻</button></div>
       </article>
+      <article class="crm-customer-card" data-customer-id="qa-customer"><div class="crm-customer-avatar">ک<img hidden alt="تصویر مشتری"></div><strong>کافه تست</strong></article>
       <form class="operational-workspace" data-entry-table="products">
         <input name="name" value="قهوه جدید">
         <input name="sku" value="NEW-01">
@@ -36,7 +37,8 @@ async function mountEditor(page) {
   await page.addScriptTag({ url: "http://127.0.0.1:4173/visual-customization.js" });
   await expect(page.locator(".ad-global-typography")).toBeVisible();
   await expect(page.locator(".dashboard-module-card .ad-visual-quick-control")).toBeVisible();
-  await expect(page.locator(".ad-visual-profile-control")).toBeVisible();
+  await expect(page.locator(".ad-visual-image-edit")).toBeVisible();
+  await expect(page.locator(".crm-customer-card .ad-visual-customer-profile-control")).toBeVisible();
   await expect(page.locator(".module-card .ad-visual-quick-control")).toBeVisible();
   await expect(page.locator(".ad-product-draft-image")).toBeVisible();
 }
@@ -63,13 +65,17 @@ test("global typography settings persist on this device", async ({ page }) => {
   expect(saved.size).toBe(18);
 });
 
-test("module background supports image selection, crop and blur", async ({ page }) => {
+test("module background supports neutral zero and negative fade appearance control", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-quick-control").first().click();
   const picker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
   await picker.setInputFiles(file("module.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
-  await page.locator('[data-control="blur"]').evaluate(el => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const appearance = page.locator('[data-control="appearance"]');
+  await expect(appearance).toHaveAttribute("min", "-100");
+  await expect(appearance).toHaveValue("0");
+  await appearance.evaluate(el => { el.value = "-30"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveCSS("opacity", "0.865");
   await page.locator('[data-control="zoom"]').evaluate(el => { el.value = "130"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".dashboard-module-card")).toHaveClass(/ad-has-user-image/);
@@ -80,13 +86,41 @@ test("module background supports image selection, crop and blur", async ({ page 
       get.onsuccess = () => resolve(get.result);
     };
   }));
-  expect(saved.blur).toBe(6);
+  expect(saved.appearance).toBe(-30);
+  expect(saved.blur).toBe(30);
   expect(saved.zoom).toBe(130);
 });
 
+test("positive appearance setting increases image clarity and removes shadow styling", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".ad-visual-quick-control").first().click();
+  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("vivid.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
+  const appearance = page.locator('[data-control="appearance"]');
+  await appearance.evaluate(el => { el.value = "60"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const preview = page.locator(".ad-visual-editor-preview img");
+  await expect(preview).toHaveCSS("opacity", "1");
+  await expect(preview).toHaveCSS("box-shadow", "none");
+  await expect(preview).toHaveCSS("filter", /brightness\(/);
+  await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.locator("#global-message")).toContainText("ذخیره شد");
+  const saved = await page.evaluate(() => new Promise(resolve => {
+    const req = indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess = () => {
+      const get = req.result.transaction("visual-assets", "readonly").objectStore("visual-assets").get("image:module:alfa");
+      get.onsuccess = () => resolve(get.result || null);
+    };
+  }));
+  expect(saved).toBeTruthy();
+  expect(saved.appearance).toBe(60);
+  expect(saved.appearanceAxis).toBe("enhance-positive-v2");
+  expect(saved.blur).toBe(0);
+});
+
+
 test("product profile photo and card background are independently editable", async ({ page }) => {
   await mountEditor(page);
-  await page.locator(".ad-visual-profile-control").click();
+  await page.locator(".ad-visual-image-edit").click();
   await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("profile.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
@@ -128,4 +162,29 @@ test("new product form accepts a separate draft profile image", async ({ page })
   }));
   expect(draft.sku).toBe("NEW-01");
   expect(draft.productName).toBe("قهوه جدید");
+});
+
+
+test("product card actions are compact and split into consistent image and data groups", async ({ page }) => {
+  await mountEditor(page);
+  const actions = page.locator(".taj-products-card-actions");
+  await expect(actions.locator("button")).toHaveCount(4);
+  await expect(actions.locator(".taj-products-card-action-group")).toHaveCount(2);
+  await expect(actions.locator(".is-image button")).toHaveCount(2);
+  await expect(actions.locator(".is-data button")).toHaveCount(2);
+  await expect(actions.locator("button svg")).toHaveCount(4);
+  await expect(actions.locator("button svg path, button svg rect, button svg circle").first()).toBeVisible();
+  for (const button of await actions.locator("button").all()) {
+    await expect(button).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(button).toHaveCSS("visibility", "visible");
+  }
+});
+
+test("customer profile photo control stores a separate local image", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".ad-visual-customer-profile-control").click();
+  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("customer.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
+  await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.locator(".crm-customer-avatar img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
 });

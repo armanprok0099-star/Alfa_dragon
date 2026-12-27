@@ -3,6 +3,10 @@
   const root=document.getElementById("module-content");
   if(!root)return;
   const norm=s=>String(s??"").trim();
+  const normalizeSearch=value=>String(value??"").normalize("NFKC").toLocaleLowerCase("fa")
+    .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
+    .replace(/[أإآٱ]/g,"ا").replace(/[ةۀ]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"")
+    .replace(/[\u200c\u200f\u200eـ]/g,"").replace(/\s+/g," ").trim();
   const jalaliDate=value=>{if(!value)return "تاریخ نامشخص";const raw=String(value);const date=new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw)?raw+"T12:00:00+03:30":raw);return Number.isNaN(date.getTime())?raw:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(date);};
   const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
   const add=(parent,tag,cls,txt)=>{const el=make(tag,cls,txt);parent.append(el);return el;};
@@ -118,9 +122,9 @@
     const list=add(catalog,"div","taj-products-grid");
     const renderCatalog=()=>{
       list.replaceChildren();
-      const q=search.value.trim().toLocaleLowerCase("fa");
+      const q=normalizeSearch(search.value);
       const filtered=products.filter(p=>{
-        const text=Object.values(p).join(" ").toLocaleLowerCase("fa");
+        const text=normalizeSearch(Object.values(p).join(" "));
         return (!q||text.includes(q))&&(!group.value||p.group_code===group.value)&&(!kind.value||p.product_type===kind.value);
       });
       if(!filtered.length){add(list,"div","taj-products-empty","محصولی با این فیلتر پیدا نشد.");return;}
@@ -152,7 +156,7 @@
         open.addEventListener("click",()=>{selected=p;renderDossier();renderSpecs();renderHistory();show(1);});
         const actions=add(article,"div","taj-products-card-actions");
         const pencil=add(actions,"button","ghost taj-products-icon-button","✎");pencil.type="button";pencil.title="ویرایش مشخصات همین محصول";pencil.setAttribute("aria-label","ویرایش "+(p.name||"محصول"));pencil.addEventListener("click",()=>openEditor(p,false));
-        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","⏻");disable.type="button";disable.title="غیرفعال‌کردن محصول";disable.setAttribute("aria-label","غیرفعال کردن "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
+        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","◐");disable.type="button";disable.title="ویرایش وضعیت محصول";disable.setAttribute("aria-label","ویرایش وضعیت "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
       });
     };
     [search,group,kind].forEach(el=>el.addEventListener(el===search?"input":"change",renderCatalog));
@@ -186,8 +190,8 @@
     const editList=add(edit,"div","taj-products-edit-list");
     const renderEditList=()=>{
       editList.replaceChildren();
-      const q=editSearch.value.trim().toLocaleLowerCase("fa");
-      const matches=products.filter(p=>Object.values(p).join(" ").toLocaleLowerCase("fa").includes(q));
+      const q=normalizeSearch(editSearch.value);
+      const matches=products.filter(p=>normalizeSearch(Object.values(p).join(" ")).includes(q));
       if(!matches.length){add(editList,"p","taj-products-empty","محصولی برای ویرایش پیدا نشد.");return;}
       matches.forEach(p=>{
         const item=add(editList,"article","taj-products-edit-item");
@@ -249,10 +253,8 @@
       const statusField=form?.querySelector('input[name="is_active"]')?.closest(".form-field");
       if(deactivate){
         form?.querySelectorAll(".form-field").forEach(field=>{field.style.display=field===statusField?"grid":"none";});
-        const status=form?.querySelector('input[name="is_active"]');
-        if(status)status.checked=false;
-        const heading=editor.querySelector("h3");if(heading)heading.textContent="تأیید غیرفعال‌سازی محصول";
-        const note=editor.querySelector(".message");if(note)note.textContent="فقط وضعیت فعال‌بودن تغییر می‌کند. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
+        const heading=editor.querySelector("h3");if(heading)heading.textContent="ویرایش وضعیت محصول";
+        const note=editor.querySelector(".message");if(note)note.textContent="وضعیت فعلی را فعال یا غیرفعال کن. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
       }else if(statusField){statusField.style.display="none";}
       show(5);
     };

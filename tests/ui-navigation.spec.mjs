@@ -20,14 +20,34 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const session = ${JSON.stringify(session)};
           const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
+          const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active"},
+            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect"},
+            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active"}
+          ] : [])};
+          const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
+            {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true},
+            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",is_primary:true}
+          ] : [])};
+          const seedInvoiceRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-invoice-1",invoice_number:14051,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-04",status:"final",currency:"TOMAN",subtotal:2500000,discount:0,tax:0,total:2500000},
+            {id:"taste-invoice-2",invoice_number:14052,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-11",status:"final",currency:"TOMAN",subtotal:1250000,discount:0,tax:0,total:1250000}
+          ] : [])};
+          const seedInvoiceItemRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-item-1",invoice_id:"taste-invoice-1",product_name_snapshot:"قهوه ۵۰/۵۰",quantity:2,unit:"kg",unit_price:1250000,line_total:2500000,sort_order:1},
+            {id:"taste-item-2",invoice_id:"taste-invoice-2",product_name_snapshot:"قهوه عربیکا",quantity:1,unit:"kg",unit_price:1250000,line_total:1250000,sort_order:1}
+          ] : [])};
           const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",cafe_grade_snapshot:null,territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
+          const qaInvoiceVoids = [];
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
           const qaSalesCommits = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
+          window.__qaInvoiceVoids = qaInvoiceVoids;
           window.__qaCrmCommits = qaCrmCommits;
           window.__qaMissionCompletions = qaMissionCompletions;
           window.__qaSalesCommits = qaSalesCommits;
@@ -65,7 +85,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "invoices" && qaSalesCommits.length && (!filterId || filterId === "test-invoice")\n                    ? [{ id:"test-invoice", invoice_number:1, organization_id:"test-org", cafe_id:"test-cafe", customer_name_snapshot:"کافه آزمایشی", issue_date:"2026-12-27", delivery_date:"2026-12-27", status:"final", currency:"TOMAN", subtotal:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0), discount:Number(qaSalesCommits.at(-1).discount||0), tax:Number(qaSalesCommits.at(-1).tax||0), total:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0)-Number(qaSalesCommits.at(-1).discount||0)+Number(qaSalesCommits.at(-1).tax||0) }]\n                    : table === "invoice_items" && qaSalesCommits.length && (!options.body?.filters?.invoice_id || options.body?.filters?.invoice_id === "test-invoice")\n                      ? qaSalesCommits.at(-1).items.map((item,index)=>({id:"test-invoice-item-"+(index+1),invoice_id:"test-invoice",product_id:item.product_id,price_version_id:item.price_version_id,product_name_snapshot:"قهوه ترکیبی تست",quantity:item.quantity,unit:"kg",unit_price:1250000,line_total:Number(item.quantity)*1250000,sort_order:index+1}))\n                    : table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "invoices" && qaSalesCommits.length && (!filterId || filterId === "test-invoice")\n                    ? [{ id:"test-invoice", invoice_number:1, organization_id:"test-org", cafe_id:"test-cafe", customer_name_snapshot:"کافه آزمایشی", issue_date:"2026-12-27", delivery_date:"2026-12-27", status:"final", currency:"TOMAN", subtotal:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0), discount:Number(qaSalesCommits.at(-1).discount||0), tax:Number(qaSalesCommits.at(-1).tax||0), total:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0)-Number(qaSalesCommits.at(-1).discount||0)+Number(qaSalesCommits.at(-1).tax||0) }]\n                    : table === "invoice_items" && qaSalesCommits.length && (!options.body?.filters?.invoice_id || options.body?.filters?.invoice_id === "test-invoice")\n                      ? qaSalesCommits.at(-1).items.map((item,index)=>({id:"test-invoice-item-"+(index+1),invoice_id:"test-invoice",product_id:item.product_id,price_version_id:item.price_version_id,product_name_snapshot:"قهوه ترکیبی تست",quantity:item.quantity,unit:"kg",unit_price:1250000,line_total:Number(item.quantity)*1250000,sort_order:index+1}))\n                    : table === "operational_missions" && moduleKey === "taj.actions"
+                      ? [{id:"overdue-taj-action",organization_id:"test-org",source_module:"taj",source_submodule:"taj.crm",title:"پیگیری موعدگذشته تست",description:"تماس با مدیر کافه برای نتیجه نمونه",status:"planned",deadline_at:"2020-01-01T10:00:00Z",source_record_id:"test-cafe"}]
+                    : table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.cafe_id || (qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
@@ -85,7 +107,15 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                           ? qaCrmCommits.length
                             ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                             : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
-                          : table === "cafes"
+                          : table === "cafes" && seedCafeRows.length
+                            ? seedCafeRows
+                            : table === "customer_contacts" && seedContactRows.length
+                              ? seedContactRows
+                              : table === "invoices" && seedInvoiceRows.length
+                                ? seedInvoiceRows
+                                : table === "invoice_items" && seedInvoiceItemRows.length
+                                  ? seedInvoiceItemRows
+                    : table === "cafes"
                             ? filterId === "test-new-cafe"
                               ? [{ id: "test-new-cafe", organization_id: "test-org", name: "کافه تازه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
                               : [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", phone: "09123456789", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
@@ -107,18 +137,37 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
               const query = {
                 select() { return this; },
                 eq() { return this; },
-                limit: async () => ({ data: [], error: null }),
+                not() { return this; },
+                gte() { return this; },
+                lt() { return this; },
+                limit: async () => ({
+                  data: table === "organization_members"
+                    ? [{organization_id:"test-org",role:"owner"}]
+                    : table === "invoices"
+                      ? [{id:"home-invoice",total:130000000,currency:"TOMAN",issue_date:"2026-12-27"}]
+                      : [],
+                  error: null
+                }),
                 maybeSingle: async () => ({
                   data: table === "generated_documents"
                     ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
-                    : null,
+                    : table === "taj_sales_targets"
+                      ? { target_amount_toman: 500000000, is_enabled: true }
+                      : table === "organization_members"
+                        ? { role: "owner" }
+                        : null,
                   error: null
                 })
               };
               return query;
             },
             rpc: async (name, args) => {
-              qaPdfRequests.push({ name, args });
+              if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf") qaPdfRequests.push({ name, args });
+              if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
+              if (name === "alfa_dragon_void_invoice") {
+                qaInvoiceVoids.push({name,args});
+                return {data:{voided:true,status:"void",voided_at:"2026-12-27T12:00:00+03:30",void_reason:args?.p_reason},error:null};
+              }
               if (name === "mission_hub_complete_with_report") {
                 qaMissionCompletions.push({ name, args });
                 return { data: { saved: true, event_id: "test-mission-event", status: "completed" }, error: null };
@@ -130,6 +179,20 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
       `
     })
   );
+}
+
+async function freezeTehranClock(page) {
+  await page.addInitScript(() => {
+    const NativeDate = Date;
+    const fixedNow = NativeDate.parse("2026-12-27T08:30:00.000Z");
+    class FixedDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+      static now() { return fixedNow; }
+      static parse(value) { return NativeDate.parse(value); }
+      static UTC(...args) { return NativeDate.UTC(...args); }
+    }
+    Object.defineProperty(window, "Date", { value: FixedDate });
+  });
 }
 
 async function revealAncestors(locator) {
@@ -360,7 +423,7 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
 });
 
 
-test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+test("all 25 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
   test.setTimeout(300000);
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -377,7 +440,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     modules.filter(module => module.parent_key === root.module_key).sort((a,b)=>a.sort_order-b.sort_order)
   ]));
   expect(roots).toHaveLength(4);
-  expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  expect(modules.filter(module => module.parent_key)).toHaveLength(25);
   const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.priorities","smart.overview"]};
   for(const root of roots)expect(childrenByRoot.get(root.module_key).slice(0,2).map(item=>item.module_key)).toEqual(sharedOperationalPairs[root.module_key]);
   
@@ -395,6 +458,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
          "taj.missions":".domain-operational-cockpit",
          "taj.reports":".taj-reports-workspace",
          "taj.crm":".crm-workspace",
+         "taj.actions":".taj-actions-workspace",
          "taj.sales":".domain-operational-cockpit",
          "alfa.accounts":".alfa-accounts-workspace",
          "alfa.opportunities":".alfa-opportunities-workspace",
@@ -724,6 +788,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
 
 test("TAJ Sales creates a complete kg invoice from an active customer and current price", async ({ page }) => {
   await installSupabaseMock(page,true,null,true,true);
+  await freezeTehranClock(page);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -911,8 +976,8 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(cardLayout.specsAlign).toBe("right");
   expect(cardLayout.specsDirection).toBe("rtl");
   expect(cardLayout.priceAlign).toBe("center");
-  const pencil=productCard.locator('button[aria-label*="ویرایش"]');
-  const disable=productCard.locator('button[aria-label*="غیرفعال"]');
+  const pencil=productCard.locator(".taj-products-icon-button:not(.ad-visual-image-edit):not(.ad-visual-background-edit):not(.taj-products-disable)");
+  const disable=productCard.locator(".taj-products-disable");
   await expect(pencil).toBeVisible();
   await expect(disable).toBeVisible();
   await pencil.click();
@@ -937,11 +1002,12 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await page.locator(".taj-products-action-card").filter({hasText:"کاتالوگ محصولات"}).click();
   const refreshedCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
   await expect(refreshedCard).toBeVisible();
-  await refreshedCard.locator('button[aria-label*="غیرفعال"]').click();
+  await refreshedCard.locator(".taj-products-disable").click();
   const disableForm=page.locator(".taj-products-active-view .operational-editor form");
   await expect(disableForm).toBeVisible();
   const activeCheckbox=disableForm.locator('input[name="is_active"]');
-  await expect(activeCheckbox).not.toBeChecked();
+  await expect(activeCheckbox).toBeChecked();
+  await activeCheckbox.uncheck();
   const visibleFields=await disableForm.locator(".form-field:visible").count();
   expect(visibleFields).toBe(1);
   const disableConfirm=disableForm.locator('button[type="button"]');
@@ -971,7 +1037,7 @@ test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ 
 
   await expect(page.locator("#module-panel")).toBeHidden();
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(6);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
@@ -1238,6 +1304,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
   await installSupabaseMock(page, true);
+  await freezeTehranClock(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
@@ -1396,4 +1463,129 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   expect(commit.create_profile).toBe(false);
   expect(commit.update_profile).toBe(false);
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+});
+
+
+test("TAJ customer directory searches normalized Persian names and opens Taste invoice details", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const directory=stage.locator(".crm-customer-directory");
+  await expect(directory).toContainText("Taste");
+  const search=directory.locator(".crm-customer-search");
+  await search.fill("کافه یاس");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  await expect(directory.locator(".crm-customer-card")).toContainText("کافه ياس");
+  await search.fill("");
+  await directory.locator(".crm-customer-status-filter").selectOption("semi");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  await directory.locator(".crm-customer-status-filter").selectOption("all");
+  await search.fill("tASTE");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
+  await expect(taste).toContainText("آقای مدیر تست");
+  await taste.locator(".crm-customer-open").click();
+  const profile=directory.locator(".crm-customer-profile-panel");
+  await expect(profile).toContainText("محدوده نارمک");
+  await expect(profile).toContainText("شماره تماس: 09120000000");
+  await expect(profile).toContainText("ایمیل: taste@example.invalid");
+  await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
+  await expect(profile).toContainText("آخرین تعامل:");
+  await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
+  const firstInvoice=profile.locator(".crm-customer-invoice-row").filter({hasText:"14051"}).first();
+  await firstInvoice.locator("button").click();
+  const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText("قهوه ۵۰/۵۰");
+  await expect(detail).toContainText("مدیر: آقای مدیر تست");
+  await expect(detail).toContainText("تماس: 09120000000");
+  await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
+  const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
+  await expect(pdfButton).toBeVisible();
+  page.once("dialog",dialog=>dialog.accept());
+  await pdfButton.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
+  const pdfDialog=page.locator("#ad-pdf-dialog");
+  await expect(pdfDialog).toBeVisible();
+  await pdfDialog.locator("[data-pdf-cancel]").first().click();
+  await expect(pdfDialog).not.toBeVisible();
+  page.on("dialog",async dialog=>{
+    if(dialog.type()==="prompt")await dialog.accept("اصلاح با فاکتور جایگزین");
+    else await dialog.accept();
+  });
+  await detail.getByRole("button",{name:"ابطال کنترل‌شده فاکتور"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaInvoiceVoids.length)).toBe(1);
+  const voidRequest=await page.evaluate(()=>window.__qaInvoiceVoids[0]);
+  expect(voidRequest.name).toBe("alfa_dragon_void_invoice");
+  expect(voidRequest.args).toMatchObject({p_invoice_id:"taste-invoice-1",p_reason:"اصلاح با فاکتور جایگزین",p_confirm:true});
+  await expect(profile).toContainText("ابطال‌شده");
+  await expect(profile).toContainText("علت ابطال: اصلاح با فاکتور جایگزین");
+  const voidDetail=profile.locator(".crm-customer-invoice-detail").filter({hasText:"علت ابطال: اصلاح با فاکتور جایگزین"});
+  await expect(voidDetail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"})).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("TAJ actions submodule lists overdue real-source fixtures and opens a dismissible detail panel", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.actions"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const workspace=await findWorkspaceElement(page,".taj-actions-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".crm-overdue-item").first()).toBeVisible();
+  await workspace.locator(".crm-overdue-item").first().click();
+  await expect(workspace.locator(".crm-overdue-panel")).toBeVisible();
+  await workspace.locator(".crm-overdue-panel .crm-customer-profile-close").click();
+  await expect(workspace.locator(".crm-overdue-dialog")).toBeHidden();
+});
+
+
+test("home dashboard displays live monthly and daily TAJ sales against the Jalali target", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const summary=page.locator(".dashboard-sales-target-card");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("۲۶٪");
+  await expect(summary).toContainText("۱۳۰٬۰۰۰٬۰۰۰ تومان");
+  await expect(summary).toContainText("۵۰۰٬۰۰۰٬۰۰۰ تومان");
+});
+
+
+test("module navigation ignores edge taps and scroll-like touch movement", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const card=page.locator('.dashboard-root-card[data-module-key="taj"]');
+  const rect=await card.boundingBox();
+  expect(rect).toBeTruthy();
+  const dispatchTouch = async (type, point) => card.evaluate((element, payload) => {
+    const event = payload.type === "click"
+      ? new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: payload.x, clientY: payload.y })
+      : new PointerEvent(payload.type, { bubbles: true, cancelable: true, pointerType: "touch", pointerId: 17, isPrimary: true, button: 0, clientX: payload.x, clientY: payload.y });
+    element.dispatchEvent(event);
+  }, { type, x: point.x, y: point.y });
+  const edge={x:rect.x+1,y:rect.y+rect.height/2};
+  await dispatchTouch("pointerdown",edge);
+  await dispatchTouch("pointerup",edge);
+  await dispatchTouch("click",edge);
+  await expect(page.locator("#module-panel")).toBeHidden();
+
+  const center={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+  await dispatchTouch("pointerdown",center);
+  await dispatchTouch("pointermove",{x:center.x+18,y:center.y+18});
+  await dispatchTouch("pointerup",{x:center.x+18,y:center.y+18});
+  await dispatchTouch("click",{x:center.x+18,y:center.y+18});
+  await expect(page.locator("#module-panel")).toBeHidden();
+
+  await dispatchTouch("pointerdown",center);
+  await dispatchTouch("pointerup",center);
+  await dispatchTouch("click",center);
+  await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
+  await expect(page.locator("#module-panel")).toBeHidden();
 });
