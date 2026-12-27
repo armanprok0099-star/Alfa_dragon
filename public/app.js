@@ -3010,6 +3010,7 @@ function renderGrowthLearningWorkspace(content,module,results){
 }
 const DOMAIN_WORKSPACE_CONFIG = {
   "taj.crm": {eyebrow:"TAJ / CUSTOMER INTELLIGENCE",title:"میزکار مدیریت مشتری و ویزیت",purpose:"از شناسایی مشتری تا پروفایل، گزارش بازدید، پیگیری و تاریخچه رابطه.",stages:["جست‌وجوی مشتری و تشخیص مشابه","انتخاب مشتری جدید یا قبلی","تکمیل پروفایل و تصمیم‌گیر","ثبت گزارش ویزیت و نیاز مصرف","تعیین گام بعدی و موعد پیگیری","بازبینی و تأیید نهایی"],metrics:[["cafes","پرونده مشتری"],["visit_reports","گزارش ویزیت"],["customer_followups","پیگیری باز"]],entry:"cafes"},
+  "taj.actions": {eyebrow:"TAJ / ACTION & FOLLOW-UP CENTER",title:"مرکز اقدامات و پیگیری‌های TAJ",purpose:"فهرست متمرکز مأموریت‌ها و پیگیری‌های موعدگذشته، گروه‌بندی‌شده بر اساس محدوده و مشتری؛ فقط خواندنی و متصل به پرونده اصلی.",stages:["خواندن موعدهای واقعی از منابع TAJ","تشخیص موارد باز و موعدگذشته","گروه‌بندی بر اساس محدوده و مشتری","نمایش جزئیات و سابقه اقدام","رفتن به پرونده مالک برای تکمیل گزارش"],metrics:[["customer_followups","پیگیری مشتری"],["operational_missions","مأموریت عملیاتی"],["daily_missions","مأموریت روزانه"],["mission_stops","توقف انجام‌نشده"]],entry:"",readOnly:true},
   "taj.products": {eyebrow:"TAJ / PRODUCT INTELLIGENCE",title:"میزکار کاتالوگ و قیمت‌گذاری",purpose:"کنترل مشخصات ترکیب، نوع محصول، آسیاب، بسته‌بندی و نسخه‌های معتبر قیمت.",stages:["جست‌وجو و انتخاب محصول","کنترل ترکیب و مشخصات","بررسی قیمت جاری و اعتبار","ساخت نسخه جدید قیمت","بازبینی سازگاری و پیش‌نمایش","تأیید و بازخوانی"],metrics:[["products","محصول فعال"],["product_price_versions","نسخه قیمت"],["operation_events","رویداد ثبت‌شده"]],entry:"products"},
   "taj.sales": {eyebrow:"TAJ / SALES OPERATIONS",title:"میزکار سفارش و فاکتور",purpose:"تبدیل نیاز مشتری به سفارش دقیق با قیمت معتبر، اقلام و شرایط قابل پیگیری.",stages:["انتخاب مشتری تأییدشده","بررسی اعتبار قیمت و محصول","افزودن اقلام و مقدار","محاسبه جمع و شرایط","پیش‌نمایش فاکتور","تأیید نهایی و بازخوانی"],metrics:[["invoices","فاکتور"],["invoice_items","قلم فاکتور"],["products","محصول مرجع"]],entry:"invoices"},
   "taj.missions": {eyebrow:"TAJ / FIELD EXECUTION",title:"میزکار مأموریت میدانی",purpose:"برنامه‌ریزی تور فروش، ترتیب توقف‌ها، اجرای ویزیت و پیگیری بعد از بازدید.",stages:["تعیین هدف، تاریخ و محدوده مأموریت","انتخاب محدوده جغرافیایی و مرزها","چیدن توقف‌ها با مشتری واقعی","اجرای بازدید و پیش‌نویس گزارش","ثبت نتیجه و پیگیری زمان‌دار","مرور مسیر و تأیید مأموریت"],metrics:[["daily_missions","مأموریت روزانه"],["mission_stops","توقف مسیر"],["visit_reports","گزارش ویزیت"]],entry:"daily_missions"},
@@ -3238,6 +3239,69 @@ function renderAlfaAdditionalWorkspace(content,module,results){
     section.append(make("p","alfa-module-note","این نما فقط خواندنی است. نرخ برد فقط از فرصت‌های بسته‌شده محاسبه می‌شود؛ ارزش‌های چندارزی با هم جمع نمی‌شوند. روند بر اساس created_at رکوردهاست."));
   }
   content.append(section);
+  return true;
+}
+
+
+function renderTajActionsWorkspace(content,module,workflow,results){
+  const rows=Object.fromEntries(results.map(item=>[item.table,Array.isArray(item.result.rows)?item.result.rows:[]]));
+  const cafes=rows.cafes||[],cafeMap=new Map(cafes.map(cafe=>[cafe.id,cafe]));
+  const territories=rows.territories||[],territoryMap=new Map(territories.map(item=>[item.id,item]));
+  const now=new Date(),dateKey=value=>{const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d):"";};
+  const today=dateKey(now),isOpen=status=>!["completed","done","cancelled","closed","failed","void"].includes(String(status||"open").toLowerCase());
+  const items=[];
+  (rows.customer_followups||[]).filter(item=>item.due_at&&new Date(item.due_at)<now&&isOpen(item.status)).forEach(item=>{
+    const cafe=cafeMap.get(item.cafe_id);
+    items.push({kind:"پیگیری مشتری",title:item.title||"پیگیری بدون عنوان",date:item.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",cafeId:cafe?.id,details:item.details||"جزئیات ثبت نشده",source:item});
+  });
+  (rows.operational_missions||[]).filter(item=>item.deadline_at&&new Date(item.deadline_at)<now&&isOpen(item.status)&&String(item.source_module||"taj").startsWith("taj")).forEach(item=>{
+    items.push({kind:"مأموریت عملیاتی",title:item.title||"مأموریت بدون عنوان",date:item.deadline_at,area:"مأموریت TAJ",cafe:"—",details:item.description||item.remaining_items||"گزارش نهایی ثبت نشده",source:item});
+  });
+  (rows.daily_missions||[]).filter(item=>item.mission_date&&item.mission_date<today&&isOpen(item.status)).forEach(mission=>{
+    const area=mission.territory_name_snapshot||territoryMap.get(mission.territory_id)?.name||"محدوده ثبت‌نشده";
+    (rows.mission_stops||[]).filter(stop=>stop.mission_id===mission.id&&stop.status==="pending").forEach(stop=>{
+      const cafe=cafeMap.get(stop.cafe_id);
+      items.push({kind:"توقف انجام‌نشده",title:"توقف "+(stop.stop_number||"")+" • "+(cafe?.name||"مشتری نامشخص"),date:mission.mission_date,area:cafe?.neighborhood||area,cafe:cafe?.name||"مشتری نامشخص",cafeId:cafe?.id,details:stop.notes||mission.route_notes||"این توقف هنوز به‌عنوان ویزیت‌شده ثبت نشده است.",source:mission});
+    });
+  });
+  items.sort((a,b)=>String(a.area).localeCompare(String(b.area),"fa")||String(a.date).localeCompare(String(b.date)));
+  const root=make("section","taj-actions-workspace"),head=make("header","taj-actions-head");
+  head.append(make("span","eyebrow","TAJ • ACTION CONTROL"),make("h3","","اقدامات و پیگیری‌های موعدگذشته"),make("p","muted","فقط موارد باز با موعد گذشته نمایش داده می‌شوند. هر مورد به پرونده واقعی خودش متصل است؛ این نما هیچ رکوردی را تکمیل یا حذف نمی‌کند."));
+  root.append(head);
+  const metrics=make("div","taj-actions-metrics");
+  [[items.length,"کل موارد معوق"],[items.filter(item=>item.kind==="پیگیری مشتری").length,"پیگیری مشتری"],[items.filter(item=>item.kind==="مأموریت عملیاتی"||item.kind==="توقف انجام‌نشده").length,"مأموریت و توقف"]].forEach(([value,label])=>{const card=make("article","taj-actions-metric");card.append(make("strong","",String(value)),make("span","",label));metrics.append(card);});
+  root.append(metrics);
+  const tools=make("div","taj-actions-tools"),search=make("input","taj-actions-search");search.type="search";search.placeholder="جست‌وجوی کافه، محدوده یا عنوان اقدام…";
+  const areaFilter=make("select","taj-actions-area");areaFilter.append(new Option("همه محدوده‌ها","all"));
+  [...new Set(items.map(item=>item.area))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(area=>areaFilter.append(new Option(area,area)));
+  const typeFilter=make("select","taj-actions-type");typeFilter.append(new Option("همه موارد","all"));[...new Set(items.map(item=>item.kind))].forEach(kind=>typeFilter.append(new Option(kind,kind)));
+  tools.append(search,areaFilter,typeFilter);root.append(tools);
+  const list=make("div","taj-actions-groups"),dialog=make("section","taj-actions-dialog");dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+  const closeDialog=()=>{dialog.hidden=true;dialog.replaceChildren();};
+  const showItem=item=>{
+    const panel=make("section","taj-actions-detail"),header=make("header","crm-customer-profile-head");
+    header.append(make("h4","","جزئیات اقدام"));
+    const close=make("button","crm-customer-profile-close","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");close.addEventListener("click",closeDialog);header.append(close);
+    panel.append(header,make("span","taj-actions-kind",item.kind),make("h5","",item.title),make("p","", "محدوده: "+item.area+" • مشتری: "+item.cafe),make("p","", "موعد: "+formatPersianDate(item.date,true)),make("p","",item.details));
+    if(item.cafeId){const customer=make("button","ghost","باز کردن پرونده مشتری");customer.type="button";customer.addEventListener("click",()=>{const crm=state.modules.find(moduleItem=>moduleItem.module_key==="taj.crm"&&moduleItem.is_enabled);if(crm)openModule(crm);});panel.append(customer);}
+    if(item.source?.id&&(item.kind==="مأموریت عملیاتی"||item.kind==="توقف انجام‌نشده")){const mission=make("button","primary","رفتن به تکمیل و ثبت گزارش مأموریت");mission.type="button";mission.addEventListener("click",()=>openMissionHub("missions",item.source.id));panel.append(mission);}
+    dialog.replaceChildren(panel);dialog.hidden=false;
+  };
+  const render=()=>{
+    list.replaceChildren();
+    const q=String(search.value||"").normalize("NFKC").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[\u200c\u064B-\u065F]/g,"").trim();
+    const filtered=items.filter(item=>(areaFilter.value==="all"||item.area===areaFilter.value)&&(typeFilter.value==="all"||item.kind===typeFilter.value)&&(!q||[item.area,item.cafe,item.title,item.details].join(" ").normalize("NFKC").toLocaleLowerCase("fa").replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").includes(q)));
+    const groups=new Map();filtered.forEach(item=>{const key=item.area+"|"+item.cafe;if(!groups.has(key))groups.set(key,{area:item.area,cafe:item.cafe,items:[]});groups.get(key).items.push(item);});
+    if(!filtered.length){list.append(make("p","empty-state",items.length?"موردی با این فیلتر پیدا نشد.":"در حال حاضر مورد موعدگذشته و بازی در منابع قابل‌دسترسی وجود ندارد."));return;}
+    groups.forEach(group=>{
+      const block=make("section","taj-actions-group");block.append(make("h4","",group.area+" · "+group.cafe));
+      group.items.forEach(item=>{const button=make("button","taj-actions-row");button.type="button";button.append(make("b","",item.title),make("small","",item.kind+" • "+formatPersianDate(item.date,false)));button.addEventListener("click",()=>showItem(item));block.append(button);});
+      list.append(block);
+    });
+  };
+  [search,areaFilter,typeFilter].forEach(control=>control.addEventListener(control===search?"input":"change",render));
+  dialog.addEventListener("click",event=>{if(event.target===dialog)closeDialog();});
+  root.append(list,dialog);render();content.append(root);
   return true;
 }
 
