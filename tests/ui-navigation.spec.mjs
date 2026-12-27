@@ -1504,6 +1504,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   const voidRequest=await page.evaluate(()=>window.__qaInvoiceVoids[0]);
   expect(voidRequest.name).toBe("alfa_dragon_void_invoice");
   expect(voidRequest.args).toMatchObject({p_invoice_id:"taste-invoice-1",p_reason:"اصلاح با فاکتور جایگزین",p_confirm:true});
+  await expect(profile).toContainText("ابطال‌شده");
   await expect(profile).toContainText("علت ابطال: اصلاح با فاکتور جایگزین");
   const voidDetail=profile.locator(".crm-customer-invoice-detail").filter({hasText:"علت ابطال: اصلاح با فاکتور جایگزین"});
   await expect(voidDetail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"})).toHaveCount(0);
