@@ -1806,8 +1806,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
-  previewButton.type = "button";
-  previewButton.addEventListener("click",()=>form.requestSubmit());
+  previewButton.type = "submit";
   const formMessage = make("p", "message", "");
   const preview = make("section", "crm-review hidden");
   const previewText = make("pre", "", "");
