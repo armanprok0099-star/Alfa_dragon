@@ -330,12 +330,13 @@ function showLogin() {
 
 
 function normalizeCommand(value) {
-  return String(value || "")
+  return String(value || "").normalize("NFKC").toLocaleLowerCase("fa")
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
-    .replace(/[\u200c\u200d\u200e\u200f]/g, "")
-    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/ئ/g, "ی").replace(/ؤ/g, "و").replace(/[أإآٱ]/g, "ا").replace(/[ةۀ]/g, "ه")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[\u200c\u200d\u200e\u200fـ]/g, "")
     .replace(/[،؛.!؟?]/g, " ")
-    .replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
+    .replace(/\s+/g, " ").trim();
 }
 async function runQuickCommand(raw) {
   const command = normalizeCommand(raw);
