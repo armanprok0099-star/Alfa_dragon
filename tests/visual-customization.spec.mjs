@@ -84,6 +84,29 @@ test("module background supports image selection, crop and blur", async ({ page 
   expect(saved.zoom).toBe(130);
 });
 
+test("submodule background has its own independent image settings", async ({ page }) => {
+  await mountEditor(page);
+  await page.locator(".module-card .ad-visual-quick-control").click();
+  await expect(page.locator(".ad-visual-editor-modal")).toBeVisible();
+  const picker = page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
+  await expect(picker).toBeEnabled();
+  await picker.setInputFiles(file("submodule.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
+  await page.locator('[data-control="blur"]').evaluate(el => { el.value = "9"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.locator(".ad-visual-editor-modal")).toBeHidden();
+  await expect(page.locator(".module-card")).toHaveClass(/ad-has-user-image/);
+  const saved = await page.evaluate(() => new Promise(resolve => {
+    const req = indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess = () => {
+      const get = req.result.transaction("visual-assets", "readonly").objectStore("visual-assets").get("image:submodule:workspace:crm");
+      get.onsuccess = () => resolve(get.result);
+    };
+  }));
+  expect(saved.blob).toBeTruthy();
+  expect(saved.blur).toBe(9);
+});
+
 test("product profile photo and card background are independently editable", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-profile-control").click();
@@ -116,16 +139,6 @@ test("product profile photo and card background are independently editable", asy
       Promise.all([new Promise(r => a.onsuccess = () => r(a.result)), new Promise(r => b.onsuccess = () => r(b.result))]).then(resolve);
     };
   }));
-  const debugState = await page.evaluate(() => new Promise(resolve => {
-    const req = indexedDB.open("alfa-dragon-visual-customization");
-    req.onsuccess = () => {
-      const tx = req.result.transaction("visual-assets", "readonly");
-      const store = tx.objectStore("visual-assets");
-      const all = store.getAll();
-      all.onsuccess = () => resolve({ keys: all.result.map(item => item.key), message: document.querySelector("#global-message")?.textContent || "" });
-    };
-  }));
-  console.log("VISUAL_PRODUCT_SAVE_DEBUG", JSON.stringify(debugState));
   expect(profileAndBackground[0]?.blob).toBeTruthy();
   expect(profileAndBackground[1]?.blob).toBeTruthy();
   expect(profileAndBackground[0].key).not.toBe(profileAndBackground[1].key);
