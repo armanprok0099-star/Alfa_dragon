@@ -71,13 +71,19 @@ async function listLocalCrmDrafts(organizationId) {
 }
 async function deleteLocalCrmDraft(id) {
   if(!id)return;
-  const db=await openCrmDraftDb();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
-    tx.objectStore(CRM_DRAFT_STORE).delete(id);
-    tx.oncomplete=()=>resolve(true);
-    tx.onerror=()=>reject(tx.error||new Error("CRM_DRAFT_DELETE_FAILED"));
-  });
+  try{
+    const db=await openCrmDraftDb();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
+      tx.objectStore(CRM_DRAFT_STORE).delete(id);
+      tx.oncomplete=()=>resolve(true);
+      tx.onerror=()=>reject(tx.error||new Error("CRM_DRAFT_DELETE_FAILED"));
+    });
+  }catch(error){console.warn("IndexedDB draft deletion failed",error);}
+  try{
+    const key="alfa-dragon-crm-drafts-fallback";
+    localStorage.setItem(key,JSON.stringify(JSON.parse(localStorage.getItem(key)||"[]").filter(item=>item.id!==id)));
+  }catch(_){}
 }
 
 async function saveWorkspaceFormSnapshot(moduleKey,root) {
@@ -1593,8 +1599,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   reportDialog.append(dialogShell);
   dialogBody.append(areaPanel);
   newReportPanel.append(launchButton,draftList,reportDialog);
-  dialogClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.close();});
-  reportDialog.addEventListener("cancel",()=>{void saveDraftSnapshot({silent:true});});
+  dialogClose.addEventListener("click",async()=>{await saveDraftSnapshot({silent:true});reportDialog.close();});
+  reportDialog.addEventListener("cancel",event=>{event.preventDefault();void (async()=>{await saveDraftSnapshot({silent:true});reportDialog.close();})();});
   exportReportButton.addEventListener("click",()=>generateSectionPdf(module,"visit_reports",orgId,exportReportButton,exportReportMessage));
 
   // Section 3 — twenty independent profile + visit-report rows.
@@ -1975,9 +1981,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&form.isConnected)void saveDraftSnapshot({silent:true});});
   window.addEventListener("pagehide",()=>{if(form.isConnected)void saveDraftSnapshot({silent:true});});
   saveDraftButton.addEventListener("click",()=>{void saveDraftSnapshot({silent:false});});
-  launchButton.addEventListener("click",()=>{
+  launchButton.addEventListener("click",async()=>{
     if(reportDialog.open)return;
-    if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim())resetCurrentDraftForm();
+    if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim()){
+      await saveDraftSnapshot({silent:true});
+      resetCurrentDraftForm();
+    }
     reportDialog.showModal();
   });
   void renderDraftList();
