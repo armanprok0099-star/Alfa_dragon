@@ -126,6 +126,9 @@
       if(!filtered.length){add(list,"div","taj-products-empty","محصولی با این فیلتر پیدا نشد.");return;}
       filtered.forEach(p=>{
         const article=add(list,"article","taj-products-card");
+        article.dataset.productId=String(p.id ?? p.sku ?? p.name ?? "");
+        article.dataset.productName=String(p.name || "");
+        article.dataset.productSku=String(p.sku || "");
         const open=add(article,"button","taj-products-card-open");
         open.type="button";
         add(open,"strong","taj-products-card-name",p.name||"محصول بدون نام");
