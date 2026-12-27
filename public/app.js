@@ -1530,7 +1530,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   reportDialog.append(dialogShell);
   dialogBody.append(areaPanel);
   newReportPanel.append(launchButton,draftList,reportDialog);
-  launchButton.addEventListener("click",()=>{if(!reportDialog.open)reportDialog.showModal();});
   dialogClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.close();});
   reportDialog.addEventListener("cancel",()=>{void saveDraftSnapshot({silent:true});});
   exportReportButton.addEventListener("click",()=>generateSectionPdf(module,"visit_reports",orgId,exportReportButton,exportReportMessage));
@@ -1924,7 +1923,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const area = areaName.value.trim();
     if (!visitDateReady) { formMessage.textContent = "تا دریافت تاریخ رسمی سرور تهران، ثبت گزارش مجاز نیست."; return; }
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
-    const active = rowStates.filter(r => r.name.value.trim() || r.report.value.trim());
+    const active = rowStates.filter(r => !r.finalized && (r.name.value.trim() || r.report.value.trim()));
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.cooperation.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، گزارش و وضعیت همکاری را تکمیل کن."; return; }
@@ -1985,7 +1984,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       try {
         const payload = {
           action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
-          organization_id:orgId, operation_id:crypto.randomUUID(),
+          organization_id:orgId, operation_id:(p.row.operationId||(p.row.operationId=crypto.randomUUID())),
           territory_id:territoryId,
           territory: {
             name:areaName.value.trim(),
@@ -2014,7 +2013,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           if (!followups.length || followups.some(f => f.visit_report_id !== ids.visit_report_id || f.cafe_id !== (ids.cafe_id || null))) throw new Error("ذخیره و اتصال پیگیری به همین گزارش تأیید نشد.");
         }
         saved++;
+        p.row.finalized=true;
+        await saveDraftSnapshot({silent:true});
       } catch (error) {
+        await saveDraftSnapshot({silent:true});
         formMessage.textContent = "ثبت پس از " + saved + " ردیف متوقف شد. ردیف " + (p.row.index+1) + ": " + error.message + ". برای جلوگیری از ثبت تکراری، دوباره تأیید نکن؛ ابتدا گزارشات را بازخوانی کن.";
         showMessage("CRM: بخشی از ثبت‌ها موفق شد و ادامه به علت خطا متوقف شد؛ وضعیت با بازخوانی بررسی شود.");
         await openModule(module).catch(()=>{});
@@ -2023,6 +2025,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     formMessage.textContent = saved + " گزارش با موفقیت ثبت و هر کدام از همان شناسه‌ها دوباره از Supabase خوانده شدند.";
     pendingRows = [];
+    if(draftId){await deleteLocalCrmDraft(draftId).catch(()=>{});draftId=null;draftCreatedAt=null;await renderDraftList();}
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
