@@ -1325,7 +1325,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     ["temporarily_paused","توقف موقت"],["unsuccessful","همکاری ناموفق"]
   ];
   const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
-    .sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+    .sort((a,b) => String(b.visit_date || b.finalized_at || b.created_at || "").localeCompare(String(a.visit_date || a.finalized_at || a.created_at || "")))[0];
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
