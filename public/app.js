@@ -1499,19 +1499,49 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
   });
   
-  // Keep the area, boundaries and visit-report form in one continuous screen.
-  // Separating these into different navigation cards made the required area
-  // value easy to miss and hid the actual report fields from first-time users.
+  // The new-report form starts closed; the launch button opens a floating dialog.
   const newReportPanel = make("section", "crm-new-report-panel");
   newReportPanel.append(make("h4", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
-  newReportPanel.append(make("p", "crm-row-summary", "ابتدا محدوده و مرزها را تکمیل کن؛ سپس اطلاعات مشتری و گزارش ویزیت را در همین صفحه وارد کن."));
-  newReportPanel.append(areaPanel);
+  newReportPanel.append(make("p", "crm-row-summary", "برای شروع، فرم را باز کن. پیش‌نویس‌ها جداگانه ذخیره می‌شوند و تا ثبت نهایی باقی می‌مانند."));
+  const launchButton=make("button","primary crm-open-report-button","＋ بازکردن فرم گزارش جدید");
+  launchButton.type="button";
+  const draftList=make("div","crm-saved-drafts");
+  const reportDialog=document.createElement("dialog");
+  reportDialog.className="crm-report-dialog";
+  reportDialog.setAttribute("aria-label","فرم گزارش جدید ویزیت");
+  const dialogShell=make("section","crm-report-dialog-shell");
+  const dialogHead=make("header","crm-report-dialog-head");
+  dialogHead.append(make("div","",""));
+  dialogHead.firstChild.append(make("strong","","ثبت گزارش جدید ویزیت"),make("small","","پیش‌نویس خودکار • تاریخ تهران • ذخیره محلی و ماندگار"));
+  const dialogClose=make("button","ghost","بستن");
+  dialogClose.type="button";
+  dialogHead.append(dialogClose);
+  const dialogBody=make("div","crm-report-dialog-body");
+  const dialogFooter=make("footer","crm-report-dialog-footer");
+  const draftStatus=make("p","crm-draft-status","تغییرات فرم به‌صورت خودکار ذخیره می‌شوند.");
+  const saveDraftButton=make("button","ghost crm-save-draft-button","ذخیره پیش‌نویس");
+  saveDraftButton.type="button";
+  const exportReportButton=make("button","ghost crm-export-report-button","خروجی PDF گزارش‌های ویزیت");
+  exportReportButton.type="button";
+  exportReportButton.disabled=!orgId;
+  const exportReportMessage=make("small","data-meta","");
+  dialogFooter.append(draftStatus,saveDraftButton,exportReportButton,exportReportMessage);
+  dialogShell.append(dialogHead,dialogBody,dialogFooter);
+  reportDialog.append(dialogShell);
+  dialogBody.append(areaPanel);
+  newReportPanel.append(launchButton,draftList,reportDialog);
+  launchButton.addEventListener("click",()=>{if(!reportDialog.open)reportDialog.showModal();});
+  dialogClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.close();});
+  reportDialog.addEventListener("cancel",()=>{void saveDraftSnapshot({silent:true});});
+  exportReportButton.addEventListener("click",()=>generateSectionPdf(module,"visit_reports",orgId,exportReportButton,exportReportMessage));
 
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
   listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
   listPanel.append(make("p", "muted", "هر ردیف اطلاعات مشتری و گزارش همان ویزیت را نگه می‌دارد. می‌توانی گزارش را مستقل ثبت کنی، به پرونده موجود وصل کنی یا برای مشتری واقعاً جدید پرونده خودکار بسازی."));
+  dialogBody.append(listPanel);
   const form = document.createElement("form");
+  form.id = "crm-visit-report-form";
   form.className = "crm-form crm-twenty-form";
   const rowStates = [];
   const statusOptions = [
@@ -1603,7 +1633,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
     rowBody.append(reportBox);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false };
+    const addNextButton=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
+    addNextButton.type="button";
+    addNextButton.hidden=true;
+    card.append(addNextButton);
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false, selectExistingCafe };
+    addNextButton.addEventListener("click",()=>{
+      const next=rowStates[i+1];
+      if(!next)return;
+      rowStates.forEach(other=>{other.body.classList.add("hidden");other.toggle.setAttribute("aria-expanded","false");other.toggle.textContent="ردیف "+String(other.index+1).padStart(2,"0")+"  ▾";});
+      next.body.classList.remove("hidden");next.toggle.setAttribute("aria-expanded","true");next.toggle.textContent="ردیف "+String(next.index+1).padStart(2,"0")+"  ▴";
+      next.name.focus();
+    });
     rowStates.push(row);
     const setNew = () => {
       row.cafe = null; row.contact = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = true;
@@ -1703,15 +1744,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
-  previewButton.type = "submit";
+  previewButton.type = "button";
+  previewButton.addEventListener("click",()=>form.requestSubmit());
   const formMessage = make("p", "message", "");
   const preview = make("section", "crm-review hidden");
   const previewText = make("pre", "", "");
   const confirm = make("button", "primary", "تأیید نهایی و ثبت گزارش‌ها");
   confirm.type = "button";
   confirm.disabled = true;
-  preview.append(make("h4", "", "پیش‌نمایش نهایی"), previewText, confirm);
+  preview.append(make("h4", "", "پیش‌نمایش نهایی"), previewText);
   form.append(previewButton, formMessage, preview);
+  dialogFooter.append(saveDraftButton,confirm);
   let pendingRows = [];
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -1820,7 +1863,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
-  newReportPanel.append(listPanel);
   section.append(newReportPanel);
   const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
   listPanel.append(rowSummary,form);
