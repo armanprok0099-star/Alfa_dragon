@@ -441,3 +441,36 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel .taj-actions-row{align-items:flex-start;flex-direction:column}
   #module-panel .taj-actions-metric{padding:8px}
 }
+
+
+/* Home dashboard sales snapshot: live values from finalized TAJ invoices. */
+.dashboard-sales-target-card{
+  display:grid;gap:10px;min-width:0;margin:12px 0;padding:14px;
+  border:1px solid rgba(32,166,205,.28);border-radius:16px;
+  background:linear-gradient(145deg,#fff,#edf6f8);color:#183542;
+  box-shadow:0 7px 22px rgba(27,76,92,.08);
+}
+.dashboard-sales-target-head{font-size:14px;font-weight:900;color:#173846}
+.dashboard-sales-target-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.dashboard-sales-target-values strong{grid-column:1/-1;font-size:23px;color:#173846;font-variant-numeric:tabular-nums}
+.dashboard-sales-target-values span{font-size:11px;color:#526c77;line-height:1.7;overflow-wrap:anywhere}
+.dashboard-sales-target-track{height:9px;overflow:hidden;border-radius:20px;background:#dce7ea}
+.dashboard-sales-target-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d84a4a 0 30%,#e7b934 30% 70%,#2f9c68 70% 90%,#d5a12b 90% 100%);transition:width .25s ease}
+.dashboard-sales-target-card>button{justify-self:start;min-height:34px;padding:7px 12px;border:1px solid #183542;border-radius:9px;background:#fff;color:#183542;font-size:11px;font-weight:800}
+@media(max-width:560px){.dashboard-sales-target-card{padding:10px}.dashboard-sales-target-values strong{font-size:20px}}
+
+/* Customer image upload stays as a small corner marker, not a second large button. */
+#module-panel .crm-customer-avatar .ad-visual-customer-profile-control{
+  top:auto!important;bottom:-2px!important;inset-inline-end:-3px!important;
+  width:19px!important;height:19px!important;min-height:19px!important;
+  border:1.5px solid #111!important;border-radius:50%!important;
+  background:#fff!important;color:#080b0d!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.2)!important;font-size:12px!important;
+}
+
+/* Dedicated overdue action submodule. */
+#module-panel .taj-actions-workspace{display:grid;gap:12px;padding:14px;border:1px solid rgba(32,166,205,.26);border-radius:17px;background:linear-gradient(145deg,#fff,#f1f8fa);color:#183542}
+#module-panel .taj-actions-workspace>h3{margin:0;color:#173846;font-size:18px}
+#module-panel .taj-actions-workspace>.muted{margin:0;color:#607985;font-size:11px;line-height:1.8}
+#module-panel .taj-actions-summary{justify-self:start;padding:5px 9px;border:1px solid #c7dce2;border-radius:20px;background:#fff;color:#1b5264;font-size:11px;font-weight:800}
+#module-panel .taj-actions-workspace .crm-overdue-list{width:100%;min-width:0}
