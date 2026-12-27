@@ -73,7 +73,7 @@ begin
   if coalesce(p_discount,0) < 0 or coalesce(p_tax,0) < 0 then
     raise exception 'INVOICE_ADJUSTMENTS_INVALID' using errcode='22023';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 50 then
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 50 then
     raise exception 'INVOICE_ITEMS_REQUIRED' using errcode='22023';
   end if;
 
