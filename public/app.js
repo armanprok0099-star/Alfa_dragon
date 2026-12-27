@@ -1430,7 +1430,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const targetDialogHead=make("header","crm-target-dialog-head");targetDialogHead.append(make("h4","","ثبت تارگت فروش ماهانه"));
   const targetClose=make("button","crm-customer-profile-close","×");targetClose.type="button";targetClose.addEventListener("click",()=>targetDialog.hidden=true);targetDialogHead.append(targetClose);
   const targetMonthLabel=make("p","muted","ماه جاری: "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(new Date()));
-  const targetInput=make("input","crm-target-amount");targetInput.type="number";targetInput.min="1";targetInput.step="1000000";targetInput.inputMode="numeric";targetInput.placeholder="مثلاً ۵۰۰۰۰۰۰۰۰";
+  const targetInput=make("input","crm-target-amount");targetInput.type="text";targetInput.inputMode="numeric";targetInput.autocomplete="off";targetInput.placeholder="مثلاً ۵۰۰٬۰۰۰٬۰۰۰";
   const targetPreview=make("pre","crm-target-preview hidden","");
   const targetPreviewButton=make("button","ghost","پیش‌نمایش تارگت");targetPreviewButton.type="button";
   const targetConfirm=make("button","primary","تأیید نهایی و ثبت تارگت");targetConfirm.type="button";targetConfirm.disabled=true;
@@ -1440,6 +1440,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   salesTargetSection.append(targetDialog);
   let targetSetting=null,monthInvoices=[],monthlyActual=0;
+  const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
   const updateGauge=()=>{
     const month=currentJalaliMonth();
@@ -1486,14 +1487,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetDialog.hidden=false;targetInput.focus();
   });
   targetPreviewButton.addEventListener("click",()=>{
-    const amount=Number(targetInput.value),month=currentJalaliMonth();
+    const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="مبلغ تارگت باید بیشتر از صفر باشد.";targetConfirm.disabled=true;return;}
     targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+moneyToman(monthlyActual)+"\nدرصد تکمیل فعلی: "+new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
     targetPreview.classList.remove("hidden");targetConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
     targetDialogMessage.textContent=targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
   });
   targetConfirm.addEventListener("click",async()=>{
-    const amount=Number(targetInput.value),month=currentJalaliMonth();
+    const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(targetConfirm.disabled||!Number.isFinite(amount)||amount<=0)return;
     targetConfirm.disabled=true;targetPreviewButton.disabled=true;targetDialogMessage.textContent="در حال ذخیره با نشست کاربر و RLS…";
     const {data,error}=await supabase.from("taj_sales_targets").upsert({
