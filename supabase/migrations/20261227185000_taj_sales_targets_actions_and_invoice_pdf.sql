@@ -1,3 +1,27 @@
+-- Expose the operational sources required by the CRM profile and overdue action panel.
+UPDATE public.dashboard_workflows w
+SET source_tables=ARRAY(
+      SELECT DISTINCT t FROM unnest(COALESCE(w.source_tables,ARRAY[]::text[])||
+        ARRAY['cafes','customer_contacts','customer_followups','visit_reports','invoices','invoice_items',
+              'operational_missions','daily_missions','mission_stops','territories','notifications']::text[]) AS t
+      ORDER BY t
+    ),
+    workflow=jsonb_set(
+      COALESCE(w.workflow,'{}'::jsonb),
+      '{operational_contract,read_tables}',
+      (
+        SELECT to_jsonb(array_agg(DISTINCT t ORDER BY t))
+        FROM unnest(
+          COALESCE(ARRAY(SELECT jsonb_array_elements_text(COALESCE(w.workflow#>'{operational_contract,read_tables}','[]'::jsonb))),ARRAY[]::text[])||
+          ARRAY['cafes','customer_contacts','customer_followups','visit_reports','invoices','invoice_items',
+                'operational_missions','daily_missions','mission_stops','territories','notifications']::text[]
+        ) AS t
+      ),true
+    ),
+    workflow_version=workflow_version+1,
+    updated_at=now()
+WHERE w.module_key='taj.crm' AND w.is_enabled=true;
+
 -- TAJ monthly sales target, scheduled target reminders, customer action queue, and invoice-only PDF requests.
 -- Branch-only migration. Production application requires the user's final release approval.
 
@@ -7,7 +31,10 @@ create table if not exists public.taj_sales_targets (
   user_id uuid not null references auth.users(id) on delete cascade,
   jalali_year integer not null check (jalali_year between 1200 and 1600),
   jalali_month integer not null check (jalali_month between 1 and 12),
+  month_start date not null,
+  next_month_start date not null,
   target_amount_toman numeric(18,0) not null check (target_amount_toman > 0),
+  check (next_month_start > month_start),
   is_enabled boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -51,6 +78,8 @@ create policy generated_documents_invoice_pdf_insert on public.generated_documen
       where i.id=generated_documents.record_id
         and i.organization_id=generated_documents.organization_id
         and i.status='final'
+        and i.cafe_id is not null
+        and exists(select 1 from public.cafes c where c.id=i.cafe_id and c.organization_id=i.organization_id)
     )
   );
 
@@ -75,6 +104,11 @@ begin
   if not found then raise exception 'FINAL_INVOICE_NOT_FOUND' using errcode='P0002'; end if;
   if not private.is_org_member(v_invoice.organization_id) then
     raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
+  end if;
+  if v_invoice.cafe_id is null or not exists(
+    select 1 from public.cafes c where c.id=v_invoice.cafe_id and c.organization_id=v_invoice.organization_id
+  ) then
+    raise exception 'INVOICE_CUSTOMER_REQUIRED' using errcode='22023';
   end if;
 
   select * into v_document
