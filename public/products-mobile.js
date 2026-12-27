@@ -171,7 +171,14 @@
     const renderDossier=()=>{
       dossier.replaceChildren();panelTitle(dossier,"پرونده محصول",selected?.sku||"بدون کد");
       if(!selected){add(dossier,"p","taj-products-empty","ابتدا محصولی را از کاتالوگ انتخاب کن.");return;}
-      const hero=add(dossier,"div","taj-products-detail-title");add(hero,"span","taj-products-product-mark","☕");
+      const hero=add(dossier,"div","taj-products-detail-title");
+      const productPhoto=add(hero,"img","taj-products-card-photo taj-products-detail-photo");
+      productPhoto.alt="تصویر "+(selected.name||"محصول");
+      const productImageValue=selected.image_url||selected.product_image_url||selected.photo_url||selected.image_path||selected.image_uri||selected.image||selected.photo||"";
+      productPhoto.src=typeof productImageValue==="string"&&productImageValue.trim()&&!/^javascript:/i.test(productImageValue)?productImageValue:"./assets/products.svg";
+      productPhoto.addEventListener("error",()=>{productPhoto.src="./assets/products.svg";productPhoto.classList.add("is-fallback-photo");},{once:true});
+      hero.dataset.productId=String(selected.id||"");
+      hero.dataset.visualKey="product:"+String(selected.id||selected.sku||selected.name||"");
       const info=add(hero,"div","");add(info,"h3","",selected.name||"محصول");add(info,"p","","شناسه: "+selected.id);
       const grid=add(dossier,"div","taj-products-facts");
       facts(selected).forEach(([k,v])=>{const f=add(grid,"div","taj-products-fact");add(f,"span","",k);add(f,"b","",String(v));});
