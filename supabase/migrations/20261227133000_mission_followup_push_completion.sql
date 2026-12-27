@@ -166,3 +166,62 @@ begin
   end if;
 end;
 $schedule$;
+
+-- Every mission lifecycle notification is addressed to an active organization
+-- manager (owner/admin), not whichever staff account happened to create it.
+create or replace function public.notify_operational_mission_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_manager_id uuid;
+  v_title text;
+  v_body text;
+  v_type text;
+begin
+  select om.user_id into v_manager_id
+  from public.organization_members om
+  where om.organization_id=new.organization_id
+    and om.status='active'
+    and om.role in ('owner','admin')
+  order by case om.role when 'owner' then 0 else 1 end,om.created_at
+  limit 1;
+  if v_manager_id is null then return new; end if;
+
+  if tg_op='INSERT' then
+    v_title:='مأموریت جدید: '||new.title;
+    v_body:=coalesce(new.description,'مأموریت جدید ثبت شد.');
+    v_type:='info';
+  elsif old.status is distinct from new.status then
+    if new.status='in_progress' then
+      v_title:='شروع مأموریت: '||new.title;
+      v_body:='زمان‌سنج مأموریت فعال شد.';
+      v_type:='info';
+    elsif new.status='needs_followup' then
+      v_title:='نیازمند پیگیری: '||new.title;
+      v_body:=coalesce(new.remaining_items,new.result_text,'مأموریت نیازمند ادامه است.');
+      v_type:='reminder';
+    elsif new.status='completed' then
+      v_title:=case when new.completion_outcome='failure' then 'مأموریت با نتیجه ناموفق بسته شد: '||new.title else 'مأموریت تکمیل شد: '||new.title end;
+      v_body:=coalesce(new.achieved_items,new.result_text,'تعیین تکلیف نهایی ثبت شد.');
+      v_type:=case when new.completion_outcome='failure' then 'warning' else 'success' end;
+    else
+      return new;
+    end if;
+  else
+    return new;
+  end if;
+
+  insert into public.notifications(
+    source_module,record_type,record_id,title,body,notification_type,scheduled_at,
+    organization_id,created_by,recipient_id,delivery_status
+  ) values (
+    new.source_module,'operational_mission',new.id,v_title,v_body,v_type,
+    case when v_type='reminder' then new.follow_up_at else null end,
+    new.organization_id,auth.uid(),v_manager_id,'queued'
+  );
+  return new;
+end;
+$function$;
