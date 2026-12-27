@@ -109,7 +109,8 @@ SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
 DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer;
-  progress jsonb; pdf_request jsonb;
+  progress jsonb; pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
+  invoice_delete_denied boolean:=false; item_delete_denied boolean:=false;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items WHERE id='00000000-0000-0000-0000-000000000702';
@@ -126,6 +127,38 @@ BEGIN
   pdf_request:=public.request_taj_invoice_pdf('00000000-0000-0000-0000-000000000701');
   IF pdf_request->>'status'<>'pending' OR nullif(pdf_request->>'document_id','') IS NULL THEN
     RAISE EXCEPTION 'Owner invoice PDF request failed: %',pdf_request;
+  END IF;
+  void_result:=public.alfa_dragon_void_invoice(
+    '00000000-0000-0000-0000-000000000701','اصلاح با فاکتور جایگزین',true
+  );
+  IF void_result->>'voided'<>'true' OR void_result->>'status'<>'void' THEN
+    RAISE EXCEPTION 'Controlled invoice void failed: %',void_result;
+  END IF;
+  SELECT status,void_reason INTO invoice_status,void_reason
+    FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
+  IF invoice_status<>'void' OR void_reason<>'اصلاح با فاکتور جایگزین' THEN
+    RAISE EXCEPTION 'Invoice void audit fields were not saved';
+  END IF;
+  progress:=public.get_taj_sales_target_progress(
+    '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE+1,CURRENT_DATE
+  );
+  IF (progress->>'month_total_toman')::numeric<>0 OR (progress->>'today_total_toman')::numeric<>0 THEN
+    RAISE EXCEPTION 'Voided invoice still counts toward sales target: %',progress;
+  END IF;
+  BEGIN
+    DELETE FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
+    RAISE EXCEPTION 'Direct invoice deletion was unexpectedly allowed';
+  EXCEPTION WHEN insufficient_privilege THEN
+    invoice_delete_denied:=true;
+  END;
+  BEGIN
+    DELETE FROM public.invoice_items WHERE id='00000000-0000-0000-0000-000000000702';
+    RAISE EXCEPTION 'Direct invoice-item deletion was unexpectedly allowed';
+  EXCEPTION WHEN insufficient_privilege THEN
+    item_delete_denied:=true;
+  END;
+  IF NOT invoice_delete_denied OR NOT item_delete_denied THEN
+    RAISE EXCEPTION 'Direct invoice or invoice-item deletion was not blocked';
   END IF;
   SELECT count(*) INTO mission_count FROM public.growth_learning_missions WHERE id='00000000-0000-0000-0000-000000000301';
   SELECT count(*) INTO step_count FROM public.growth_learning_mission_steps WHERE id='00000000-0000-0000-0000-000000000401';
