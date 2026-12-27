@@ -82,7 +82,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                                 : table === "operational_missions"
                                   ? [{ id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "planned", allocated_minutes: 60, planned_start_at: "2026-12-27T09:00:00+03:30", deadline_at: "2026-12-27T10:00:00+03:30" }]
                                   : table === "notifications"
-                                    ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
+                                    ? [{ id: "test-notification", organization_id: "test-org", source_module: moduleKey.split(".")[0], record_type: "operational_mission_hourly", record_id: "00000000-0000-4000-8000-000000000001", title: "یادآور آزمایشی", body: "آزمون نمایش اعلان", notification_type: "reminder", scheduled_at: "2026-12-27T09:00:00+03:30", delivery_status: "queued", is_read: false, is_dismissed: false }]
                                     : [];\n                  return { data: { rows, total_count: rows.length }, error: null };\n                }
                 return { data: {}, error: null };
               }
@@ -894,6 +894,27 @@ test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ 
   await expectNoHorizontalOverflow(page);
 });
 
+
+
+test("mission notification opens the exact completion report dialog", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator(".dashboard-quick-actions").getByRole("button", { name: /مرکز اعلان‌ها/ }).click();
+  const notice=page.locator(".module-notification-center");
+  await expect(notice).toContainText("یادآور آزمایشی");
+  await notice.locator(".notification-card-action").click();
+  await expect(page.locator("#module-title")).toHaveText("صف اولویت مأموریت‌ها");
+  const dialog=page.locator("#ad-mission-completion-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("مأموریت آزمایشی");
+  await expect(dialog).toContainText("ثبت‌کننده:");
+  const report=dialog.locator("textarea").first();
+  await report.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
+  await dialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
+  await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
+  await expect(dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" })).toBeEnabled();
+});
 
 test("TAJ field mission hands off visit reporting to the CRM workspace", async ({ page }) => {
   await installSupabaseMock(page, true);
