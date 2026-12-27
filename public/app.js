@@ -1120,8 +1120,30 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به فهرست کافه‌ها");
     back.type="button";back.addEventListener("click",()=>showHistoryDay(dayRows,dateKey,area,monthKey,group));
-    historyBody.append(back,make("h5","","پروفایل کافه و گزارش ویزیت"));
-    if(!cafe){historyBody.append(make("p","empty-state","پروفایل این کافه در داده‌های قابل‌دسترسی پیدا نشد."));return;}
+    historyBody.append(back,make("h5","",cafe ? "پروفایل کافه و گزارش ویزیت" : "گزارش مستقل ویزیت"));
+    if(!cafe){
+      const standalone=make("section","history-selected-report history-standalone-report");
+      standalone.append(make("h6","",selected.cafe_name_snapshot||"گزارش بدون نام"));
+      standalone.append(make("p","", "تاریخ ثبت: "+jalali(selected.visit_date||selected.created_at).label+" • محدوده: "+territoryNameFor(selected)));
+      standalone.append(make("p","", "مرزها: "+["north","south","east","west"].map(side=>({north:"شمال",south:"جنوب",east:"شرق",west:"غرب"}[side])+": "+(boundaryFor(selected,side)||"ثبت نشده")).join(" | ")));
+      standalone.append(make("p","", "مدیر / مخاطب: "+(selected.manager_name_snapshot||"ثبت نشده")+" • تماس: "+(selected.phone_snapshot||"ثبت نشده")));
+      standalone.append(make("p","", "آدرس: "+(selected.address_snapshot||"ثبت نشده")+" • نیاز: "+(selected.needs_snapshot||"ثبت نشده")));
+      standalone.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||"ثبت نشده")+" • وضعیت: "+(selected.cooperation_status||"ثبت نشده")));
+      const body=make("p","","");body.textContent=selected.report_text||"شرح گزارش ثبت نشده است.";standalone.append(body);
+      if(selected.follow_up_at)standalone.append(make("p","","پیگیری بعدی: "+jalali(selected.follow_up_at).label));
+      const related=dayRows.filter(r=>!r.cafe_id&&r.cafe_name_snapshot===selected.cafe_name_snapshot)
+        .slice().sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
+      if(related.length>1){
+        standalone.append(make("h6","","گزارش‌های مستقل دیگر با همین نام"));
+        related.filter(r=>r.id!==selected.id).forEach(r=>{
+          const item=make("article","history-timeline-item");
+          item.append(make("b","",jalali(r.visit_date||r.created_at).label),make("p","",r.report_text||"بدون شرح"));
+          standalone.append(item);
+        });
+      }
+      historyBody.append(standalone);
+      return;
+    }
     let profile=cafe, reports=finalReports.filter(r=>r.cafe_id===cafe.id);
     try{
       const detail=await api({action:"crm_profile_history",module_key:"taj.crm",organization_id:orgId,cafe_id:cafe.id});
@@ -1133,7 +1155,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profileCard.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • تماس: "+(contact?.phone||profile.phone||"ثبت نشده")));
     profileCard.append(make("p","", "آدرس: "+(profile.address||"ثبت نشده")+" • مصرف ماهانه: "+(profile.monthly_consumption_kg??"—")+" کیلو"));
     profileCard.append(make("p","", "تأمین‌کننده فعلی: "+(profile.current_supplier||"ثبت نشده")));
-    const latestGrade=reports.slice().sort((a,b)=>String(b.finalized_at||b.created_at||"").localeCompare(String(a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
+    const latestGrade=reports.slice().sort((a,b)=>String(b.visit_date||b.finalized_at||b.created_at||"").localeCompare(String(a.visit_date||a.finalized_at||a.created_at||"")))[0]?.cafe_grade_snapshot;
     profileCard.append(make("p","", "سطح کافه: "+(selected.cafe_grade_snapshot||latestGrade||"در گزارش‌های قبلی ثبت نشده")));
     const customerOrders=invoices.filter(invoice=>invoice.cafe_id===cafe.id || (invoice.customer_name_snapshot&&invoice.customer_name_snapshot===(profile.name||cafe.name)));
     const latestOrder=customerOrders.slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")))[0];
@@ -1171,7 +1193,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profileCard.append(orderAction);
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
-    reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.created_at||selected.visit_date).label));
+    reportCard.append(make("h6","","گزارش انتخاب‌شده • "+jalali(selected.visit_date||selected.created_at).label));
     const selectedArea=territoryFor(selected);
     reportCard.append(make("p","", "محدوده: "+(territoryNameFor(selected)||selectedArea?.name||area)));
     reportCard.append(make("p","", "نوع ویزیت: "+(selected.visit_type==="new"?"مشتری جدید":"مشتری قبلی")));
