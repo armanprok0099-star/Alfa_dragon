@@ -1,4 +1,4 @@
--- Full-fidelity section exports: never silently truncate a report table at 100 rows.
+-- Full-fidelity section exports: include every authorized row in a report table.
 -- This migration is part of the review branch and must not be applied to production before approval.
 
 create or replace function public.request_pdf_section_report(
