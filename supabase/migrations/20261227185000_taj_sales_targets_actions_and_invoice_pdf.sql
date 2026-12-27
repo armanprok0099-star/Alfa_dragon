@@ -65,7 +65,8 @@ create table if not exists public.taj_sales_targets (
 );
 
 alter table public.taj_sales_targets enable row level security;
-grant select,insert,update on public.taj_sales_targets to authenticated;
+revoke all on table public.taj_sales_targets from anon,authenticated;
+grant select,insert,update on table public.taj_sales_targets to authenticated;
 drop policy if exists taj_sales_targets_member_select on public.taj_sales_targets;
 create policy taj_sales_targets_member_select on public.taj_sales_targets
   for select to authenticated
