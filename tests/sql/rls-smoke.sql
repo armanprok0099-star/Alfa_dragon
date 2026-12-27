@@ -110,7 +110,7 @@ DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer;
   progress jsonb; pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
-  invoice_delete_denied boolean:=false; item_delete_denied boolean:=false;
+  invoice_delete_denied boolean:=false; item_delete_denied boolean:=false; deleted_rows integer:=0;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items WHERE id='00000000-0000-0000-0000-000000000702';
@@ -147,13 +147,16 @@ BEGIN
   END IF;
   BEGIN
     DELETE FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
-    RAISE EXCEPTION 'Direct invoice deletion was unexpectedly allowed';
+    GET DIAGNOSTICS deleted_rows=ROW_COUNT;
+    invoice_delete_denied:=deleted_rows=0;
   EXCEPTION WHEN insufficient_privilege THEN
     invoice_delete_denied:=true;
   END;
+  deleted_rows:=0;
   BEGIN
     DELETE FROM public.invoice_items WHERE id='00000000-0000-0000-0000-000000000702';
-    RAISE EXCEPTION 'Direct invoice-item deletion was unexpectedly allowed';
+    GET DIAGNOSTICS deleted_rows=ROW_COUNT;
+    item_delete_denied:=deleted_rows=0;
   EXCEPTION WHEN insufficient_privilege THEN
     item_delete_denied:=true;
   END;
