@@ -443,6 +443,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
         expect(await firstReport.locator(".crm-field").count()).toBeGreaterThan(10);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
+        await crm.locator(".crm-report-dialog-head button").click();
         await closeTopLevelAction(page);
         await expectNoHorizontalOverflow(page);
         await page.locator(".orbit-back").click();
