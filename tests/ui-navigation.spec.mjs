@@ -1201,6 +1201,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await row.locator(".jalali-calendar-trigger").click();
   await expect(row.locator(".jalali-calendar-popover")).toBeVisible();
   await row.locator('[name="followup_0"]').fill("۱۴۰۵/۱۰/۰۷");
+  await row.locator(".jalali-calendar-trigger").click();
   await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
