@@ -172,6 +172,12 @@ test("product card actions are compact and split into consistent image and data 
   await expect(actions.locator(".taj-products-card-action-group")).toHaveCount(2);
   await expect(actions.locator(".is-image button")).toHaveCount(2);
   await expect(actions.locator(".is-data button")).toHaveCount(2);
+  await expect(actions.locator("button svg")).toHaveCount(4);
+  await expect(actions.locator("button svg path, button svg rect, button svg circle").first()).toBeVisible();
+  for (const button of await actions.locator("button").all()) {
+    await expect(button).toHaveCSS("color", "rgb(8, 11, 13)");
+    await expect(button).toHaveCSS("visibility", "visible");
+  }
 });
 
 test("customer profile photo control stores a separate local image", async ({ page }) => {
