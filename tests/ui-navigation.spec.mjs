@@ -401,7 +401,7 @@ test("authenticated workspace fits a 390px mobile viewport", async ({ page }) =>
 });
 
 
-test("all 24 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
+test("all 25 enabled submodules open, expand, navigate stages, and return correctly on mobile", async ({ page }) => {
   test.setTimeout(300000);
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -418,7 +418,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
     modules.filter(module => module.parent_key === root.module_key).sort((a,b)=>a.sort_order-b.sort_order)
   ]));
   expect(roots).toHaveLength(4);
-  expect(modules.filter(module => module.parent_key)).toHaveLength(24);
+  expect(modules.filter(module => module.parent_key)).toHaveLength(25);
   const sharedOperationalPairs={taj:["taj.missions","taj.reports"],alfa:["alfa.followups","alfa.analytics"],growth:["growth.routine","growth.habits"],smart:["smart.priorities","smart.overview"]};
   for(const root of roots)expect(childrenByRoot.get(root.module_key).slice(0,2).map(item=>item.module_key)).toEqual(sharedOperationalPairs[root.module_key]);
   
@@ -436,6 +436,7 @@ test("all 24 enabled submodules open, expand, navigate stages, and return correc
          "taj.missions":".domain-operational-cockpit",
          "taj.reports":".taj-reports-workspace",
          "taj.crm":".crm-workspace",
+         "taj.actions":".taj-actions-workspace",
          "taj.sales":".domain-operational-cockpit",
          "alfa.accounts":".alfa-accounts-workspace",
          "alfa.opportunities":".alfa-opportunities-workspace",
