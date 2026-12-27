@@ -56,3 +56,18 @@ Status: implementation is on the isolated review branch and draft PR #46 only. N
 
 ## Release gate
 No production SQL, merge to `main`, or deployment until the latest migration, backend, PWA, browser, PDF, and visual QA results are reviewed and the user explicitly approves final integration and release.
+
+## Added mission and notification workflow (branch only)
+- Each CRM visit row now asks for a next-visit date with the existing Jalali calendar widget (Asia/Tehran) and a separate free-text next-visit note. The date is stored as a Tehran-local 10:00 due timestamp so it has a stable date boundary while the UI remains date-only.
+- The existing `customer_followups` insert trigger already synchronizes each follow-up to `operational_missions`; the CRM path keeps the same report ID and customer linkage, including standalone reports.
+- SMART priorities and risk workflows now include `operational_missions` and `notifications` in their authorized read contracts. The mission queue adds same-day operational missions and the notification center provides a direct handoff to the matching mission.
+- Added a floating “انجام مأموریت” report dialog. Its final action calls an atomic, manager-authorized RPC that writes the manager's report to `operation_events` and closes the matching mission in one database transaction; the UI then reads both records back before reporting success.
+- Hourly manager reminders are scheduled for each open mission due on the current Tehran date, once per local hour from 10:00 through 22:00. Duplicate prevention is enforced by a partial unique index. Message wording alternates between the two requested variants.
+- Mission lifecycle notifications are addressed to active organization owners/admins. The existing push worker dispatches each queued notification to every registered push subscription for that manager.
+- Added an explicit per-device “فعال‌سازی اعلان این دستگاه” control. It requests browser permission only after a user click, registers the Web Push subscription, and restricts subscription registration to active owner/admin accounts. The public VAPID key is returned by the API; private VAPID material remains server-side. Push clicks deep-link to the related mission.
+- The push worker endpoint is configured for its internal worker-token authentication (`verify_jwt=false`); it still validates the private worker token before dispatch.
+
+## Mission / push verification and limits
+- Read-only production inspection confirmed the VAPID secret names and push worker configuration exist, but the live `push_subscriptions` table currently has zero subscriptions. Each manager device must opt in once after the approved release; a browser cannot be subscribed silently.
+- Web Push supports active subscribed Android/desktop browsers and installed PWAs where the browser exposes Push API. The device must have internet access to receive the push; when the app is closed, the service worker can display it. A device with no network cannot receive a live notification until it reconnects.
+- No production migration or Edge Function deployment has been run. The new cron job, RPCs, workflow registry changes, API push config route, and UI are branch-only until release approval.
