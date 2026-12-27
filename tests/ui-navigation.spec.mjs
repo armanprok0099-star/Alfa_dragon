@@ -572,6 +572,10 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await expect(crmWorkspace).toBeVisible({timeout:15000});
+  const reportDate=crmWorkspace.locator(".crm-area-panel .crm-live-meta");
+  await expect(reportDate).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶");
+  await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
+  await expect(reportDate).toContainText("فقط خواندنی");
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
