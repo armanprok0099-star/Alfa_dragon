@@ -1821,7 +1821,7 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
   addField("arabica_percent","درصد عربیکا","number");
   addField("robusta_percent","درصد روبوستا","number");
   addField("grade","درجه",null,[["","بدون تعیین"],["A","A"],["B","B"],["AB","AB"]]);
-  addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]],true);
+  addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);
   addField("description","توضیحات","textarea");
   const message = make("p","message","");
   const preview = make("pre","operational-preview hidden","");
@@ -1900,7 +1900,7 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
     };
     pfield("product_id","محصول","text",products.map(x=>[x.id,x.name]),true);
     pfield("price_label","عنوان قیمت","text",null,true);
-    pfield("unit","واحد","text",[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]],true);
+    pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);
     pfield("currency","ارز","text",[["TOMAN","تومان"],["IRR","ریال"],["USD","دلار"],["EUR","یورو"]],true);
     pfield("price","قیمت","number",null,true);
     pfield("effective_from","شروع اعتبار","date",null,true);
@@ -1958,7 +1958,7 @@ function tehranInputToIso(value){return jalaliDateTimeInputToIso(value);}
 
 const OPERATIONAL_FORMS = {
   products:{title:"ویرایش مشخصات محصول",fields:[
-    ["name","نام محصول","text",true],["group_code","گروه محصول","select",true,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]]],["product_type","نوع محصول","select",true,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]]],["sku","کد محصول","text"],["species","گونه","select",false,[["arabica","عربیکا"],["robusta","روبوستا"]]],["origin_name","خاستگاه","text"],["origin_country","کشور مبدأ","text"],["arabica_percent","درصد عربیکا","number"],["robusta_percent","درصد روبوستا","number"],["grade","درجه","select",false,[["A","A"],["B","B"],["AB","AB"]]],["default_unit","واحد","select",true,[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]],["description","توضیحات","textarea"],["is_active","فعال","checkbox"]
+    ["name","نام محصول","text",true],["group_code","گروه محصول","select",true,[["coffee","قهوه"],["powder","پودر"],["tea","چای"]]],["product_type","نوع محصول","select",true,[["single_origin","تک‌خاستگاه"],["blend","ترکیبی"],["powder","پودر"],["tea","چای"]]],["sku","کد محصول","text"],["species","گونه","select",false,[["arabica","عربیکا"],["robusta","روبوستا"]]],["origin_name","خاستگاه","text"],["origin_country","کشور مبدأ","text"],["arabica_percent","درصد عربیکا","number"],["robusta_percent","درصد روبوستا","number"],["grade","درجه","select",false,[["A","A"],["B","B"],["AB","AB"]]],["default_unit","واحد","select",true,[["kg","کیلوگرم"]]],["description","توضیحات","textarea"],["is_active","فعال","checkbox"]
   ]},
   alfa_accounts: {title:"پرونده سازمان",fields:[
     ["account_name","نام سازمان","text",true],["account_type","نوع سازمان","select",true,[["organization","سازمان"],["company","شرکت"],["contractor","پیمانکار"],["individual","شخص"]]],
@@ -1988,7 +1988,7 @@ const OPERATIONAL_FORMS = {
     ["product_categories","دسته‌های محصول (با ویرگول جدا شود)","array",true],["province","استان","text"],["city","شهر","text"],["contact_name","نام مخاطب","text"],["contact_phone","تلفن","tel"],["website","وب‌سایت","url"],["capacity_notes","ظرفیت","textarea"],["verification_status","وضعیت بررسی","select",true,[["unverified","تأییدنشده"],["pending","در انتظار"],["verified","تأییدشده"],["rejected","ردشده"]]],["payment_terms","شرایط پرداخت","textarea"],["delivery_terms","شرایط تحویل","textarea"],["notes","یادداشت","textarea"]
   ]},
   alfa_supplier_quotes:{title:"ثبت استعلام تأمین",fields:[
-    ["supplier_id","تأمین‌کننده","relation",true,"alfa_suppliers","supplier_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],["product_or_service","محصول یا خدمت","text",true],["specification","مشخصات","textarea"],["unit","واحد","text",true],["unit_price","قیمت واحد","number",true],["currency","واحد پول","text"],["minimum_order_quantity","حداقل سفارش","number"],["lead_time_days","زمان تحویل (روز)","number"],["quote_valid_until","اعتبار تا","date"],["shipping_cost","هزینه حمل","number"],["payment_terms","شرایط پرداخت","textarea"],["source_reference","مرجع استعلام","text"],["quote_status","وضعیت","select",true,[["received","دریافت‌شده"],["reviewing","در بررسی"],["accepted","پذیرفته‌شده"],["rejected","ردشده"],["expired","منقضی"]]],["notes","یادداشت","textarea"]
+    ["supplier_id","تأمین‌کننده","relation",true,"alfa_suppliers","supplier_name"],["opportunity_id","فرصت مرتبط","relation",false,"alfa_opportunities","title"],["product_or_service","محصول یا خدمت","text",true],["specification","مشخصات","textarea"],["unit","واحد","select",true,[["kg","کیلوگرم"]]],["unit_price","قیمت واحد","number",true],["currency","واحد پول","text"],["minimum_order_quantity","حداقل سفارش","number"],["lead_time_days","زمان تحویل (روز)","number"],["quote_valid_until","اعتبار تا","date"],["shipping_cost","هزینه حمل","number"],["payment_terms","شرایط پرداخت","textarea"],["source_reference","مرجع استعلام","text"],["quote_status","وضعیت","select",true,[["received","دریافت‌شده"],["reviewing","در بررسی"],["accepted","پذیرفته‌شده"],["rejected","ردشده"],["expired","منقضی"]]],["notes","یادداشت","textarea"]
   ]},
   alfa_requirements:{title:"ثبت نیازمندی",fields:[
     ["opportunity_id","فرصت مرتبط","relation",true,"alfa_opportunities","title"],["product_category","دسته محصول","text",true],["product_specification","مشخصات محصول","textarea"],["estimated_monthly_quantity","مقدار ماهانه","number"],["unit","واحد","text",true],["estimated_unit_price","قیمت واحد تخمینی","number"],["target_unit_price","قیمت هدف","number"],["delivery_frequency","تناوب تحویل","text"],["packaging_requirements","بسته‌بندی","textarea"],["quality_or_brand_requirements","کیفیت یا برند","textarea"],["certainty","قطعیت","select",true,[["estimated","تخمینی"],["confirmed","تأییدشده"],["unknown","نامشخص"]]],["notes","یادداشت","textarea"]
