@@ -24,6 +24,36 @@ $constraints$;
 alter table public.invoice_items validate constraint invoice_items_price_version_id_fkey;
 alter table public.invoice_items alter column price_version_id set not null;
 
+-- Prevent generic table writes from bypassing the atomic invoice RPC.
+alter table public.invoices enable row level security;
+alter table public.invoice_items enable row level security;
+
+drop policy if exists invoices_atomic_insert_guard on public.invoices;
+create policy invoices_atomic_insert_guard on public.invoices as restrictive
+  for insert to authenticated
+  with check (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id));
+drop policy if exists invoices_atomic_update_guard on public.invoices;
+create policy invoices_atomic_update_guard on public.invoices as restrictive
+  for update to authenticated
+  using (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id))
+  with check (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id));
+drop policy if exists invoices_no_delete_guard on public.invoices;
+create policy invoices_no_delete_guard on public.invoices as restrictive
+  for delete to authenticated using (false);
+
+drop policy if exists invoice_items_atomic_insert_guard on public.invoice_items;
+create policy invoice_items_atomic_insert_guard on public.invoice_items as restrictive
+  for insert to authenticated
+  with check (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id));
+drop policy if exists invoice_items_atomic_update_guard on public.invoice_items;
+create policy invoice_items_atomic_update_guard on public.invoice_items as restrictive
+  for update to authenticated
+  using (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id))
+  with check (coalesce(current_setting('app.taj_sales_write',true),'')='on' and private.can_write_org(organization_id));
+drop policy if exists invoice_items_no_delete_guard on public.invoice_items;
+create policy invoice_items_no_delete_guard on public.invoice_items as restrictive
+  for delete to authenticated using (false);
+
 create or replace function public.alfa_dragon_commit_invoice(
   p_organization_id uuid,
   p_operation_id uuid,
@@ -65,6 +95,7 @@ begin
   if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
   if p_confirm is distinct from true then raise exception 'FINAL_CONFIRMATION_REQUIRED' using errcode='22023'; end if;
   if v_org is null or not private.can_write_org(v_org) then raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501'; end if;
+  perform set_config('app.taj_sales_write','on',true);
   if p_operation_id is null then raise exception 'OPERATION_ID_REQUIRED' using errcode='22023'; end if;
   if p_cafe_id is null then raise exception 'INVOICE_CUSTOMER_REQUIRED' using errcode='22023'; end if;
   if p_issue_date is null or p_delivery_date is null or p_delivery_date < p_issue_date then
