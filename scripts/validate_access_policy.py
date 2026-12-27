@@ -190,6 +190,9 @@ for required in (
     "FINAL_INVOICE_NOT_FOUND",
     "generated_documents_invoice_pdf_insert",
     "notifications_dedupe_key_uidx",
+    "alfa_dragon_normalize_cafe_identity",
+    "'ئ','ی'",
+    "'ؤ','و'",
     "taj.actions",
     "write_policy='read_only'",
 ):
