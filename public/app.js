@@ -4983,7 +4983,7 @@ if ("serviceWorker" in navigator) {
     const target=event.target instanceof Element?event.target.closest(selector):null;
     if(!target||!(target===touch.target||touch.target.contains(target)))return;
     const rect=target.getBoundingClientRect();
-    const marginX=rect.width*.12,marginY=rect.height*.12;
+    const marginX=rect.width*.07,marginY=rect.height*.07;
     const outside=event.clientX<rect.left+marginX||event.clientX>rect.right-marginX||
       event.clientY<rect.top+marginY||event.clientY>rect.bottom-marginY;
     if(touch.moved||outside){
