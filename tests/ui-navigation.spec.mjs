@@ -730,6 +730,8 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
   const sales=page.locator(".taj-sales-workspace");
   await expect(sales).toBeVisible({timeout:15000});
+  await expect(sales.locator('.operational-workspace[data-entry-table="invoices"]')).toHaveCount(0);
+  await expect(sales.locator('.operational-workspace[data-entry-table="invoice_items"]')).toHaveCount(0);
   const form=sales.locator(".taj-sales-form");
   await form.locator('[name="sales_cafe_id"]').selectOption("test-cafe");
   const line=form.locator(".taj-sales-line").first();
@@ -753,7 +755,7 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   expect(commit.confirm_final_write).toBe(true);
   expect(commit.items).toHaveLength(1);
   expect(commit.items[0]).toMatchObject({product_id:"test-product",price_version_id:"test-price",quantity:2});
-  expect(commit.issue_date).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(commit.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(page.locator('.data-table-card[data-table-name="invoices"]')).toBeVisible({timeout:15000});
 });
 
