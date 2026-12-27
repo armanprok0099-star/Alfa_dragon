@@ -384,7 +384,7 @@ Deno.serve(async (req: Request) => {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_FINALIZE_NOT_ALLOWED" });
     if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
-    if (body.cafe_id == null && body.create_profile === true) {
+    if (body.cafe_id == null) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
       p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
@@ -416,7 +416,7 @@ Deno.serve(async (req: Request) => {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_COMMIT_NOT_ALLOWED" });
     if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
-    if (body.cafe_id == null) {
+    if (body.cafe_id == null && body.create_profile === true) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
       p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
