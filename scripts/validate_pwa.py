@@ -147,7 +147,7 @@ for asset in (
     "./design-system.css?v=alfa-dragon-workspace-20261227-27",
     "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
     "./luminous-refresh.css?v=20261225-12",
-    "./app.js?v=alfa-dragon-workspace-20261227-52",
+    "./app.js?v=alfa-dragon-workspace-20261227-53",
     "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
