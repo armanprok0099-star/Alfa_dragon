@@ -1489,14 +1489,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       noCooperationDelay.classList.toggle("hidden",!inactive);
       if(inactive&&!noCooperationDelay.value) noCooperationDelay.value="30";
       if(inactive&&!followupDate.value){
-        followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
+        followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
       }
     });
     noCooperationDelay.addEventListener("change",()=>{
       if(cooperation.value!=="unsuccessful")return;
-      followupDate.value=tehranDateTimeAfterDays(Number(noCooperationDelay.value||30));
+      followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
     });
-    const followupDate = addField(reportBox, "تاریخ و ساعت پیگیری", "followup_" + i, "datetime-local");
+    const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
     rowBody.append(reportBox);
     const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, cafe:null, temporaryId:null, contact:null };
@@ -1584,10 +1584,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
         cafe_grade:r.cafeGrade.value||null,
         no_cooperation_followup_days:r.cooperation.value==="unsuccessful" ? Number(r.noCooperationDelay.value||30) : null,
-        follow_up_at:r.followupDate.value ? tehranInputToIso(r.followupDate.value) : null
+        follow_up_at:r.followupDate.value ? new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString() : null
       },
       followup:r.followupDate.value ? {
-        due_at:tehranInputToIso(r.followupDate.value),
+        due_at:new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString(),
         title:"پیگیری " + r.name.value.trim(),
         details:r.followupDetails.value.trim()
       } : null
@@ -1595,7 +1595,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const boundaryText = "شمال: " + north.value + " | جنوب: " + south.value + " | شرق: " + east.value + " | غرب: " + west.value;
     previewText.textContent = "سازمان: " + (org?.name || orgId) + "\nمحدوده: " + area + "\n" + boundaryText +
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
-      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
+      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text+(p.followup?"\nمراجعه بعدی: "+jalali(p.followup.due_at).label+"\nتوضیحات مراجعه بعدی: "+(p.followup.details||"—"):"")).join("\n\n");
     preview.classList.remove("hidden");
     confirm.disabled = !orgId || !historySchemaReady || !readiness.ready || !visitDateReady;
     formMessage.textContent = !orgId
