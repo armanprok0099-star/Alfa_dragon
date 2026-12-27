@@ -1213,17 +1213,19 @@ async function renderHomeTajSalesTarget(grid){
     const money=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.round(value))+" تومان";
     card.replaceChildren(make("div","dashboard-sales-target-head", "عملکرد فروش TAJ • "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(new Date())));
     const values=make("div","dashboard-sales-target-values");
-    values.append(make("strong","",target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"تارگت ثبت نشده"),
-      make("span","", "فروش قطعی ماه: "+money(sold)),make("span","", "فروش امروز: "+money(todaySold)),
+    values.append(make("span","", "فروش قطعی ماه: "+money(sold)),make("span","", "فروش امروز: "+money(todaySold)),
       make("span","",target>0?"باقی‌مانده: "+money(remaining)+" از "+money(target):"برای شروع، تارگت ماه را در CRM ثبت کن."));
-    const track=make("div","dashboard-sales-target-track");const fill=make("span","");fill.style.width=percent+"%";track.append(fill);
+    const ring=make("div","dashboard-sales-target-ring");
+    ring.style.setProperty("--target-progress",percent+"%");
+    ring.append(make("strong","",target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"—"),
+      make("small","",month.daysRemaining+" روز تا پایان ماه"));
     const button=make("button","ghost","مدیریت تارگت در CRM");button.type="button";
     button.addEventListener("click",async()=>{
       const crm=state.modules.find(entry=>entry.module_key==="taj.crm"&&entry.is_enabled);
       if(!crm)return;await openModule(crm);
       document.querySelector(".crm-sales-target")?.scrollIntoView({behavior:"smooth",block:"center"});
     });
-    card.append(values,track,button);
+    card.append(ring,values,button);
   }catch(error){
     card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","محاسبه تارگت در این نشست ممکن نشد؛ وضعیت اتصال و دسترسی جدول تارگت را بررسی کن."));
   }
@@ -1300,6 +1302,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   customerProfileDialog.hidden=true;customerProfileDialog.setAttribute("role","dialog");customerProfileDialog.setAttribute("aria-modal","true");
   const closeCustomerProfile=()=>{customerProfileDialog.hidden=true;customerProfileDialog.replaceChildren();};
   const openCustomerProfile=cafe=>{
+    currentProfileCafe=cafe;
     const contact=primaryContactFor(cafe);
     const visits=customerVisitsFor(cafe).slice().sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
     const orders=customerInvoicesFor(cafe).slice().sort((a,b)=>String(b.issue_date||"").localeCompare(String(a.issue_date||"")));
@@ -1314,12 +1317,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     identity.append(make("small","data-meta","شناسه یکتای مشتری: "+cafe.id));
     identity.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • "+(contact?.role_title||contact?.contact_role||"سمت ثبت نشده")));
     identity.append(make("p","", "شماره تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
-    identity.append(make("p","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
-    identity.append(make("p","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
+     identity.append(make("p","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
     identity.append(make("p","", "آدرس: "+(cafe.address||"ثبت نشده")));
     identity.append(make("p","", "آخرین تعامل: "+lastInteractionFor(cafe)));
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
+    const profileActions=make("div","crm-customer-profile-actions");
+    const ordersButton=make("button","primary","سفارشات مشتری");ordersButton.type="button";
+    const reportsButton=make("button","ghost","مشاهده سوابق گزارشات");reportsButton.type="button";
+    const profileContent=make("div","crm-customer-profile-content");
+    profileActions.append(ordersButton,reportsButton);panel.append(profileActions,profileContent);
     const visitBlock=make("section","crm-customer-profile-block");
     visitBlock.append(make("h5","","سوابق ویزیت • "+visits.length));
     if(visits.length){
@@ -1330,7 +1337,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         visitBlock.append(row);
       });
     }else visitBlock.append(make("p","empty-state","گزارش ویزیت ثبت‌شده‌ای برای این مشتری پیدا نشد."));
-    panel.append(visitBlock);
     const invoiceBlock=make("section","crm-customer-profile-block");
     invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها"+(canManageTarget?" • "+orders.length:"")));
     if(!canManageTarget)invoiceBlock.append(make("p","muted","سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است."));
@@ -1392,7 +1398,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         invoiceBlock.append(monthSection);
       });
     }else invoiceBlock.append(make("p","empty-state","سفارشی برای این مشتری در فاکتورهای قابل‌دسترسی ثبت نشده است."));
-    panel.append(invoiceBlock);
+    profileContent.append(invoiceBlock,visitBlock);
+    const showProfileSection=which=>{
+      const showOrders=which==="orders";
+      invoiceBlock.hidden=!showOrders;visitBlock.hidden=showOrders;
+      ordersButton.classList.toggle("primary",showOrders);ordersButton.classList.toggle("ghost",!showOrders);
+      reportsButton.classList.toggle("primary",!showOrders);reportsButton.classList.toggle("ghost",showOrders);
+    };
+    ordersButton.addEventListener("click",()=>showProfileSection("orders"));
+    reportsButton.addEventListener("click",()=>showProfileSection("reports"));
+    showProfileSection("orders");
     customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
   };
   const renderCustomerDirectory=()=>{
@@ -1414,14 +1429,58 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const meta=make("div","crm-customer-card-meta");
       meta.append(make("span","", "مدیر: "+(contact?.full_name||"ثبت نشده")));
       meta.append(make("span","", "تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
-      meta.append(make("span","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
       meta.append(make("span","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
       meta.append(make("span","", "آدرس: "+(cafe.address||"ثبت نشده")));
-      meta.append(make("span","", "آخرین تعامل: "+lastInteractionFor(cafe)));
       main.append(title,meta);
       const footer=make("div","crm-customer-card-footer");
-      const open=make("button","crm-customer-open","اطلاعات کارت پروفایل مشتری");open.type="button";open.addEventListener("click",()=>openCustomerProfile(cafe));
-      footer.append(open);card.append(avatar,main,footer);customerGrid.append(card);
+      const edit=make("button","ghost crm-customer-edit","✎");edit.type="button";edit.title="ویرایش اطلاعات هویتی مشتری";edit.setAttribute("aria-label","ویرایش "+(cafe.name||"مشتری"));
+      edit.addEventListener("click",event=>{
+        event.preventDefault();event.stopPropagation();
+        const panel=make("section","crm-customer-profile-panel");
+        const head=make("header","crm-customer-profile-head");head.append(make("h4","","ویرایش اطلاعات هویتی مشتری"));
+        const close=make("button","crm-customer-profile-close","×");close.type="button";close.addEventListener("click",closeCustomerProfile);head.append(close);
+        panel.append(head,make("p","muted","اطلاعات ابتدا پیش‌نمایش می‌شود؛ هیچ تغییری تا تأیید نهایی ذخیره نخواهد شد."));
+        const form=make("form","crm-customer-edit-form"),fields={};
+        const editField=(key,label,value,type="text")=>{
+          const wrap=make("label","form-field");wrap.append(make("span","",label));
+          const input=make(type==="textarea"?"textarea":"input","");
+          if(type!=="textarea")input.type=type;
+          input.name=key;input.value=String(value??"");wrap.append(input);form.append(wrap);fields[key]=input;
+        };
+        editField("name","نام کافه",cafe.name);
+        editField("neighborhood","محدوده",cafe.neighborhood);
+        editField("address","آدرس",cafe.address,"textarea");
+        editField("phone","شماره تماس",cafe.phone,"tel");
+        editField("needs_summary","نیازها و لاین مصرفی",cafe.needs_summary,"textarea");
+        const contactRecord=primaryContactFor(cafe);
+        if(contactRecord)form.append(make("p","muted","مدیر ثبت‌شده: "+(contactRecord.full_name||"ثبت نشده")+" • ویرایش نام مدیر از بخش اطلاعات تماس انجام می‌شود."));
+        const message=make("p","message","");
+        const preview=make("pre","operational-preview hidden","");
+        const review=make("button","ghost","پیش‌نمایش تغییرات");review.type="submit";
+        const confirm=make("button","primary","تأیید نهایی و ذخیره");confirm.type="button";confirm.disabled=true;
+        form.append(review,message,preview,confirm);let pending=null;
+        form.addEventListener("submit",event=>{
+          event.preventDefault();
+          pending=Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()||null]));
+          if(!pending.name){message.textContent="نام کافه الزامی است.";confirm.disabled=true;return;}
+          preview.textContent=JSON.stringify({مشتری:cafe.name,تغییرات:pending},null,2);
+          preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است.";
+        });
+        confirm.addEventListener("click",async()=>{
+          if(!pending||confirm.disabled)return;
+          confirm.disabled=true;review.disabled=true;message.textContent="در حال ذخیره با نشست کاربر و RLS…";
+          try{
+            await api({action:"write",module_key:module.module_key,table:"cafes",operation:"update",filters:{id:cafe.id},record:{organization_id:orgId,...pending},confirm_final_write:true});
+            const check=await api({action:"read",module_key:module.module_key,table:"cafes",filters:{id:cafe.id},limit:1});
+            if(!check.rows?.length)throw new Error("بازخوانی پرونده مشتری پس از ویرایش ناموفق بود.");
+            message.textContent="اطلاعات مشتری ذخیره و بازخوانی شد.";await openModule(module);
+          }catch(error){message.textContent="ویرایش مشتری ناموفق بود: "+(error.message||"خطای نامشخص");confirm.disabled=false;review.disabled=false;}
+        });
+        panel.append(form);customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
+      });
+      footer.append(edit);card.append(avatar,main,footer);
+      card.addEventListener("click",event=>{if(!event.target.closest("button"))openCustomerProfile(cafe);});
+      customerGrid.append(card);
     });
   };
   customerSearch.addEventListener("input",renderCustomerDirectory);customerStatusFilter.addEventListener("change",renderCustomerDirectory);
@@ -1450,12 +1509,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const gaugeWrap=make("div","crm-sales-gauge-wrap");
   const gauge=make("div","crm-sales-gauge");
   const gaugeSvg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-  gaugeSvg.setAttribute("viewBox","0 0 240 150");gaugeSvg.setAttribute("role","img");gaugeSvg.setAttribute("aria-label","درجه‌نمای تکمیل تارگت فروش");
+  gaugeSvg.setAttribute("viewBox","0 0 240 240");gaugeSvg.setAttribute("role","img");gaugeSvg.setAttribute("aria-label","درجه‌نمای دایره‌ای تکمیل تارگت فروش");
   const svgEl=(tag,attrs)=>{const el=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.entries(attrs||{}).forEach(([key,value])=>el.setAttribute(key,String(value)));return el;};
   const arc=(from,to,color)=>{
-    const angle=value=>Math.PI-(Math.PI*value/100),r=91,cx=120,cy=120;
-    const a=angle(from),b=angle(to),x1=cx+r*Math.cos(a),y1=cy-r*Math.sin(a),x2=cx+r*Math.cos(b),y2=cy-r*Math.sin(b);
-    gaugeSvg.append(svgEl("path",{d:"M "+x1+" "+y1+" A "+r+" "+r+" 0 0 1 "+x2+" "+y2,fill:"none",stroke:color,"stroke-width":13,"stroke-linecap":"round"}));
+    const angle=value=>(-90+value*3.6)*Math.PI/180,r=91,cx=120,cy=120;
+    const a=angle(from),b=angle(to),x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+r*Math.cos(b),y2=cy+r*Math.sin(b);
+    const largeArc=(to-from)>50?1:0;
+    gaugeSvg.append(svgEl("path",{d:"M "+x1+" "+y1+" A "+r+" "+r+" 0 "+largeArc+" 1 "+x2+" "+y2,fill:"none",stroke:color,"stroke-width":13,"stroke-linecap":"round"}));
   };
   arc(0,30,"#d84a4a");arc(30,70,"#e7b934");arc(70,90,"#2f9c68");arc(90,100,"#d5a12b");
   const needle=svgEl("line",{x1:120,y1:120,x2:120,y2:43,stroke:"#173846","stroke-width":4,"stroke-linecap":"round"});
@@ -1481,10 +1541,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const targetMonthLabel=make("p","muted","ماه جاری: "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long"}).format(new Date()));
   const targetInput=make("input","crm-target-amount");targetInput.type="text";targetInput.inputMode="numeric";targetInput.autocomplete="off";targetInput.placeholder="مثلاً ۵۰۰٬۰۰۰٬۰۰۰";
   const targetPreview=make("pre","crm-target-preview hidden","");
+  const targetDraftButton=make("button","ghost crm-target-draft","ذخیره پیشنویس روی این دستگاه");targetDraftButton.type="button";
   const targetPreviewButton=make("button","ghost","پیش‌نمایش تارگت");targetPreviewButton.type="button";
   const targetConfirm=make("button","primary","تأیید نهایی و ثبت تارگت");targetConfirm.type="button";targetConfirm.disabled=true;
   const targetDialogMessage=make("p","message","");
-  targetPanel.append(targetDialogHead,targetMonthLabel,make("label","form-field","مبلغ تارگت به تومان"),targetInput,targetPreviewButton,targetPreview,targetConfirm,targetDialogMessage);
+  targetPanel.append(targetDialogHead,targetMonthLabel,make("label","form-field","مبلغ تارگت به تومان"),targetInput,targetDraftButton,targetPreviewButton,targetPreview,targetConfirm,targetDialogMessage);
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   salesTargetSection.append(targetDialog);
@@ -1495,9 +1556,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const month=currentJalaliMonth();
     const target=Number(targetSetting?.target_amount_toman||0);
     const percent=target>0?Math.max(0,Math.min(100,monthlyActual/target*100)):0;
-    const needleAngle=180-percent*1.8;
+    const needleAngle=-90+percent*3.6;
     needle.setAttribute("x2",120+77*Math.cos(needleAngle*Math.PI/180));
-    needle.setAttribute("y2",120-77*Math.sin(needleAngle*Math.PI/180));
+    needle.setAttribute("y2",120+77*Math.sin(needleAngle*Math.PI/180));
     needle.setAttribute("stroke",percent<30?"#d84a4a":percent<70?"#c5961e":percent<90?"#258b5d":"#b98512");
     gaugePercent.textContent=target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"—";
     gaugeDays.textContent=target>0?(month.daysRemaining+" روز تا پایان ماه"):"ابتدا مبلغ تارگت را ثبت کن";
@@ -1538,9 +1599,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   targetButton.addEventListener("click",()=>{
     if(!canManageTarget)return;
-    targetInput.value=targetSetting?.target_amount_toman||"";
+    const month=currentJalaliMonth();
+    const draftKey="taj-target-draft:"+orgId+":"+month.year+":"+month.month;
+    let localDraft="";try{localDraft=localStorage.getItem(draftKey)||"";}catch(_){}
+    targetInput.value=targetSetting?.target_amount_toman||localDraft||"";
     targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
     targetDialog.hidden=false;targetInput.focus();
+  });
+  targetDraftButton.addEventListener("click",()=>{
+    const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
+    if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="مبلغ پیشنویس باید بیشتر از صفر باشد.";return;}
+    try{localStorage.setItem("taj-target-draft:"+orgId+":"+month.year+":"+month.month,String(amount));targetDialogMessage.textContent="پیشنویس تارگت روی همین دستگاه ذخیره شد؛ هنوز در دیتابیس ثبت نشده است.";}
+    catch(error){targetDialogMessage.textContent="ذخیره پیشنویس ناموفق بود: "+(error.message||"فضای ذخیره‌سازی در دسترس نیست.");}
   });
   targetPreviewButton.addEventListener("click",()=>{
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
@@ -1553,13 +1623,24 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(targetConfirm.disabled||!Number.isFinite(amount)||amount<=0)return;
     targetConfirm.disabled=true;targetPreviewButton.disabled=true;targetDialogMessage.textContent="در حال ذخیره با نشست کاربر و RLS…";
-    const {data,error}=await supabase.from("taj_sales_targets").upsert({
-      organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
-      month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
-    },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
-    targetPreviewButton.disabled=false;
-    if(error||!data){targetDialogMessage.textContent="ذخیره تارگت انجام نشد: "+(error?.message||"رکورد تأیید نشد.");targetConfirm.disabled=false;return;}
-    targetSetting=data;targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+    try{
+      const {data,error}=await supabase.from("taj_sales_targets").upsert({
+        organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
+        month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
+      },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
+      targetPreviewButton.disabled=false;
+      if(error||!data){
+        const code=String(error?.code||"");
+        targetDialogMessage.textContent="ثبت نهایی تارگت ناموفق بود: "+(error?.message||"رکورد تأیید نشد.")+
+          (code==="42P01"||code==="PGRST205"?" • مهاجرت جدول تارگت هنوز روی دیتابیس Production اعمال نشده است.":"");
+        targetConfirm.disabled=false;return;
+      }
+      try{localStorage.removeItem("taj-target-draft:"+orgId+":"+month.year+":"+month.month);}catch(_){}
+      targetSetting=data;targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+    }catch(error){
+      targetPreviewButton.disabled=false;targetConfirm.disabled=false;
+      targetDialogMessage.textContent="ارتباط با سرویس ثبت تارگت ناموفق بود: "+(error.message||"خطای نامشخص");
+    }
   });
   pushButton.addEventListener("click",async()=>{
     if(!canManageTarget)return;
@@ -1958,13 +2039,26 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
   });
   
-  // Keep the area, boundaries and visit-report form in one continuous screen.
-  // Separating these into different navigation cards made the required area
-  // value easy to miss and hid the actual report fields from first-time users.
+  // One explicit entry point opens the complete area + visit form in its own overlay.
   const newReportPanel = make("section", "crm-new-report-panel");
-  newReportPanel.append(make("h4", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
-  newReportPanel.append(make("p", "crm-row-summary", "ابتدا محدوده و مرزها را تکمیل کن؛ سپس اطلاعات مشتری و گزارش ویزیت را در همین صفحه وارد کن."));
-  newReportPanel.append(areaPanel);
+  newReportPanel.append(make("h4", "", "ثبت گزارش جدید"));
+  newReportPanel.append(make("p", "crm-row-summary", "برای ثبت گزارش، محدوده و فرم کامل ویزیت را در پنجره اختصاصی باز کن."));
+  const reportLaunch = make("button", "primary crm-new-report-launch", "＋ ثبت گزارش جدید");
+  reportLaunch.type = "button";
+  const reportWindow = make("section", "crm-new-report-window");
+  reportWindow.hidden = true;
+  reportWindow.setAttribute("role", "dialog");
+  reportWindow.setAttribute("aria-modal", "true");
+  const reportWindowHead = make("header", "crm-new-report-window-head");
+  reportWindowHead.append(make("h3", "", "ثبت گزارش جدید • محدوده و فرم ویزیت"));
+  const reportWindowClose = make("button", "ghost crm-new-report-window-close", "×");
+  reportWindowClose.type = "button";
+  reportWindowClose.setAttribute("aria-label", "بستن پنجره ثبت گزارش");
+  reportWindowClose.addEventListener("click", () => { reportWindow.hidden = true; });
+  reportWindowHead.append(reportWindowClose);
+  reportWindow.append(reportWindowHead, areaPanel);
+  reportLaunch.addEventListener("click", () => { reportWindow.hidden = false; reportWindow.scrollTop = 0; });
+  newReportPanel.append(reportLaunch, reportWindow);
 
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
@@ -2279,7 +2373,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
-  newReportPanel.append(listPanel);
+  reportWindow.append(listPanel);
   section.append(newReportPanel);
   const rowSummary = make("p","crm-row-summary","۲۰ ردیف آماده‌اند؛ برای مشاهده جزئیات هر ردیف، دکمه همان ردیف را باز کن. در هر لحظه فقط یک ردیف باز می‌ماند.");
   listPanel.append(rowSummary,form);
@@ -4478,6 +4572,17 @@ function organizeModuleWorkspace(content,module,workflow) {
   content.dataset.workspaceNavigation="single-surface-v2";
 }
 function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+  // A single back action closes the deepest open surface before leaving its module.
+  const reportWindow=document.querySelector(".crm-new-report-window:not([hidden])");
+  if(reportWindow){reportWindow.hidden=true;return;}
+  const profileDialog=document.querySelector(".crm-customer-profile-dialog:not([hidden])");
+  if(profileDialog){profileDialog.querySelector(".crm-customer-profile-close")?.click();return;}
+  const targetDialog=document.querySelector(".crm-target-dialog:not([hidden])");
+  if(targetDialog){targetDialog.hidden=true;return;}
+  const visualDialog=document.querySelector(".ad-visual-editor-modal:not([hidden])");
+  if(visualDialog){visualDialog.querySelector(".ad-visual-editor-head button")?.click();return;}
+  const activeStage=document.querySelector(".workspace-action-stage:not(.hidden)");
+  if(activeStage){activeStage.querySelector(".workspace-inline-back")?.click();return;}
   state.requestId++;
   const current = state.modules.find(item => item.module_key === moduleKey);
   const parent = current ? state.modules.find(item => item.module_key === current.parent_key) : null;
