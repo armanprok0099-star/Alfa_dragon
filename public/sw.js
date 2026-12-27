@@ -1,18 +1,18 @@
-const CACHE = "alfa-dragon-shell-v150-taj-customer-target-20261227";
+const CACHE = "alfa-dragon-shell-v151-taj-customer-cards-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261227-taj-customer-target-1",
+  "./quality-overrides.css?v=20261227-taj-customer-target-2",
   "./visual-customization.css?v=20261227-1",
-  "./visual-customization.js?v=20261227-7",
+  "./visual-customization.js?v=20261227-8",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261227-27",
   "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
   "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
   "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-72",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261227-29",
+  "./app.js?v=alfa-dragon-workspace-20261227-73",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/taj.svg",
