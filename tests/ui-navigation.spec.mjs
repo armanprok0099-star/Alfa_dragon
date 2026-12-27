@@ -264,6 +264,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
+  await expect(page.locator(".dashboard-push-setup")).toContainText("فعال‌سازی اعلان این دستگاه");
   const photoAssets = [
     "photos/products.jpg",
     "photos/reports.jpg",
@@ -1127,6 +1128,8 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await expect(row.locator('[name="followup_0"]')).toHaveAttribute("data-date-kind","date");
   await expect(row.locator(".jalali-calendar-trigger")).toBeVisible();
+  await row.locator(".jalali-calendar-trigger").click();
+  await expect(row.locator(".jalali-calendar-popover")).toBeVisible();
   await row.locator('[name="followup_0"]').fill("۱۴۰۵/۱۰/۰۷");
   await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
   await workspace.locator(".crm-form button[type=submit]").click();
