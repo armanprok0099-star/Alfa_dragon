@@ -871,8 +871,25 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(tabletLayout.cards.every(card=>card.width>0&&card.left>=tabletLayout.gridLeft-1&&card.right<=tabletLayout.gridRight+1)).toBe(true);
   await catalogGrid.evaluate(el=>[...el.querySelectorAll(".taj-products-card")].slice(1).forEach(card=>card.remove()));
   await page.setViewportSize({width:390,height:844});
-  const phoneColumns=await catalogGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
-  expect(phoneColumns).toBe(1);
+  const phoneLayout=await catalogGrid.evaluate(el=>{
+    const first=el.firstElementChild;
+    for(let i=0;i<3;i++)el.append(first.cloneNode(true));
+    const grid=el.getBoundingClientRect();
+    const cards=[...el.querySelectorAll(".taj-products-card")].map(card=>{
+      const r=card.getBoundingClientRect();
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};
+    });
+    let overlaps=0;
+    for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){
+      const a=cards[i],b=cards[j];
+      if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlaps++;
+    }
+    return {columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,overlaps,gridLeft:grid.left,gridRight:grid.right,cards};
+  });
+  expect(phoneLayout.columns).toBe(2);
+  expect(phoneLayout.overlaps).toBe(0);
+  expect(phoneLayout.cards.every(card=>card.width>0&&card.left>=phoneLayout.gridLeft-1&&card.right<=phoneLayout.gridRight+1)).toBe(true);
+  await catalogGrid.evaluate(el=>[...el.querySelectorAll(".taj-products-card")].slice(1).forEach(card=>card.remove()));
 
   const cardLayout=await productCard.evaluate(card=>{
     const open=card.querySelector(".taj-products-card-open");
