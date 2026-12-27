@@ -2801,6 +2801,7 @@ function createOperationalWorkspace(content,module,workflow,results,readiness={r
       if(!check.rows?.length)throw new Error("بازخوانی رکورد ثبت‌شده تأیید نشد.");
       message.textContent="ثبت و بازخوانی رکورد با موفقیت تأیید شد.";
       showMessage("ثبت در "+table+" موفق بود.");
+      workspaceRestoreSuppressedFor=module.module_key;
       await openModule(module);
     }catch(err){message.textContent="ثبت یا تأیید بازخوانی ناموفق بود: "+err.message;confirm.disabled=false;review.disabled=false;}
   });
