@@ -68,6 +68,12 @@ Deno.serve(async (req: Request) => {
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  if (action === "push_public_config") {
+    const { data, error } = await registryDb.rpc("get_push_vapid_config");
+    if (error || typeof data?.public_key !== "string" || !data.public_key) return json(req, 503, { error: "PUSH_PUBLIC_CONFIG_UNAVAILABLE" });
+    return json(req, 200, { public_key: data.public_key, platform: "web_push" });
+  }
+
   if (action === "set_owner_password") {
     if (authData.user.id !== "f7f5936a-f15f-4e5f-99f5-19666009081e") return json(req, 403, { error: "OWNER_ONLY" });
     const newPassword = typeof body.new_password === "string" ? body.new_password : "";
@@ -337,11 +343,15 @@ Deno.serve(async (req: Request) => {
     const isFcm = typeof (sub as any).fcmToken === "string";
     const isApns = typeof (sub as any).apnsToken === "string";
     if (!isWeb && !isFcm && !isApns) return json(req, 400, { error: "UNSUPPORTED_PUSH_SUBSCRIPTION" });
+    const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("role,status").eq("organization_id", orgId).eq("user_id", authData.user.id).maybeSingle();
+    if (membershipError || membership?.status !== "active" || !["owner","admin","manager"].includes(String(membership?.role || ""))) return json(req, 403, { error: "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" });
     const platform = typeof (sub as any).platform === "string" ? (sub as any).platform : isWeb ? "web" : "native";
     const { data, error } = await userDb.from("push_subscriptions").upsert({
       organization_id: orgId, user_id: authData.user.id, identity, platform, subscription: sub, updated_at: new Date().toISOString()
     }, { onConflict: "organization_id,user_id,identity" }).select("id,platform").single();
     if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "PUSH_SUBSCRIPTION_SAVE_FAILED", code: error.code });
+    const { error: deviceError } = await userDb.from("user_devices").update({ push_enabled: true, notification_permission: "granted", updated_at: new Date().toISOString() }).eq("organization_id", orgId).eq("user_id", authData.user.id).eq("identity", identity);
+    if (deviceError) return json(req, 400, { error: "PUSH_DEVICE_STATUS_UPDATE_FAILED", code: deviceError.code });
     return json(req, 200, { saved: true, subscription: data });
   }
 
