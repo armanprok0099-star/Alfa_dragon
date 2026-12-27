@@ -50,7 +50,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
                 if (action === "crm_commit") {
                   qaCrmCommits.push(options.body);
-                  return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.create_profile ? "test-new-cafe" : null, visit_report_id: "test-new-report", followup_id: options.body?.followup ? "test-followup" : null } }, error: null };
+                  return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.cafe_id || (options.body?.create_profile ? "test-new-cafe" : null), visit_report_id: "test-new-report", followup_id: options.body?.followup ? "test-followup" : null } }, error: null };
                 }
                 if (action === "write") {
                   qaWrites.push(options.body);
@@ -59,7 +59,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
-                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.cafe_id || (qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                     : table === "visit_reports" && seedVisitReports.length
                       ? seedVisitReports
                     : table === "customer_followups"
@@ -1290,4 +1290,13 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("متصل به پرونده موجود");
+  const reviewConfirm=workspace.locator(".crm-review button.primary");
+  await expect(reviewConfirm).toBeEnabled();
+  await reviewConfirm.click();
+  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
+  const commit=await page.evaluate(() => window.__qaCrmCommits[0]);
+  expect(commit.cafe_id).toBe("test-cafe");
+  expect(commit.create_profile).toBe(false);
+  expect(commit.update_profile).toBe(false);
+  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
