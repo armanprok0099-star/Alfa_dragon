@@ -112,7 +112,8 @@ test("negative appearance setting increases image clarity and removes shadow sty
     };
   }));
   expect(saved).toBeTruthy();
-  expect(saved.appearance).toBe(-60);
+  expect(saved.appearance).toBe(60);
+  expect(saved.appearanceAxis).toBe("enhance-positive-v2");
   expect(saved.blur).toBe(0);
 });
 
