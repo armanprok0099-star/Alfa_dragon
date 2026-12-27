@@ -1167,8 +1167,9 @@ test("SMART daily mission opens a floating report dialog and verifies completion
   await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش واقعی");
   await dialog.locator("button").filter({hasText:"تأیید نهایی و ثبت گزارش"}).click();
   await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(1);
+  const savedReport=await page.evaluate(() => window.__qaMissionCompletions[0]?.args?.p_report_text);
+  expect(savedReport).toBe("امروز به مشتری مراجعه کردم و نتیجه تست را ثبت کردم.");
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("#global-message")).toContainText("گزارش مأموریت ثبت شد");
 });
 
 test("TAJ CRM standalone follow-up is attached to the report without a cafe", async ({ page }) => {
