@@ -1190,10 +1190,11 @@ async function renderHomeTajSalesTarget(grid){
   grid.append(card);
   try{
     const month=getTehranJalaliMonthInfo();
-    const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id").eq("user_id",state.session.user.id).eq("status","active").limit(2);
+    const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",state.session.user.id).eq("status","active").limit(2);
     if(memberError)throw memberError;
     const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
     if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
+    if(!["owner","admin","manager"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
     const orgId=orgIds[0];
     const [targetResult,salesResult]=await Promise.all([
       supabase.from("taj_sales_targets").select("target_amount_toman,is_enabled").eq("organization_id",orgId).eq("user_id",state.session.user.id).eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
@@ -1459,7 +1460,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   salesTargetSection.append(targetDialog);
-  let targetSetting=null,monthInvoices=[],monthlyActual=0;
+  let targetSetting=null,monthInvoices=[],monthlyActual=0,canManageTarget=false;
   const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
   const updateGauge=()=>{
@@ -1479,6 +1480,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const loadSalesTarget=async()=>{
     try{
+      const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
+      if(memberResult.error)throw memberResult.error;
+      canManageTarget=["owner","admin","manager"].includes(String(memberResult.data?.role||""));
+      targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
+      if(!canManageTarget){
+        targetSetting=null;monthlyActual=0;updateGauge();
+        targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
+        return;
+      }
       const month=currentJalaliMonth();
       const [targetResult,salesResult]=await Promise.all([
         supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
@@ -1498,6 +1508,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
   };
   targetButton.addEventListener("click",()=>{
+    if(!canManageTarget)return;
     targetInput.value=targetSetting?.target_amount_toman||"";
     targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
     targetDialog.hidden=false;targetInput.focus();
@@ -1522,6 +1533,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetSetting=data;targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
   });
   pushButton.addEventListener("click",async()=>{
+    if(!canManageTarget)return;
     try{const result=await enablePushForCurrentDevice(pushButton);targetMessage.textContent="اعلان Push برای این دستگاه فعال شد. یادآورهای سروری پس از راه‌اندازی زمان‌بند ارسال می‌شوند.";}
     catch(error){targetMessage.textContent=error.message||"فعال‌سازی اعلان ناموفق بود.";}
   });
