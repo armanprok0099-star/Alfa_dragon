@@ -1,18 +1,18 @@
-const CACHE = "alfa-dragon-shell-v149-product-grid-fix-20261227";
+const CACHE = "alfa-dragon-shell-v150-taj-customer-target-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
-  "./quality-overrides.css?v=20261227-product-grid-fix-2",
+  "./quality-overrides.css?v=20261227-taj-customer-target-1",
   "./visual-customization.css?v=20261227-1",
-  "./visual-customization.js?v=20261227-6",
+  "./visual-customization.js?v=20261227-7",
   "./index.html",
   "./styles.css?v=alfa-dragon-workspace-20261227-27",
   "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
   "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
   "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-61",
-  "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
+  "./app.js?v=alfa-dragon-workspace-20261227-62",
+  "./products-mobile.js?v=alfa-dragon-workspace-20261227-29",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/taj.svg",
