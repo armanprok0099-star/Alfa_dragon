@@ -4554,6 +4554,35 @@ function organizeModuleWorkspace(content,module,workflow) {
   content.dataset.workspaceNavigation="single-surface-v2";
 }
 function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
+  // Unwind the deepest visible workspace first. The global back control must
+  // never skip an open dialog or nested action stage and jump two levels.
+  const isVisible = node => !!node && !node.hidden && !node.classList.contains("hidden") &&
+    getComputedStyle(node).display !== "none" && getComputedStyle(node).visibility !== "hidden";
+  const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).filter(isVisible);
+  const activeDialog = dialogs[dialogs.length - 1];
+  if (activeDialog) {
+    const close = activeDialog.querySelector(
+      'button[aria-label^="بستن"],button[aria-label^="Close"],.crm-new-report-window-close,.crm-customer-profile-close,.ad-visual-editor-close,.modal-close'
+    );
+    if (close) close.click();
+    else activeDialog.hidden = true;
+    return;
+  }
+
+  const stages = Array.from(document.querySelectorAll(
+    ".workspace-action-stage:not(.hidden),.taj-products-active-view:not(.hidden)"
+  )).filter(isVisible);
+  const activeStage = stages[stages.length - 1];
+  if (activeStage) {
+    const back = activeStage.querySelector(".workspace-inline-back,.taj-products-back");
+    if (back) { back.click(); return; }
+  }
+
+  const historyBack = Array.from(document.querySelectorAll(
+    ".crm-history-panel.is-open .orbit-back,.crm-history-panel.is-open button"
+  )).filter(node => isVisible(node) && (node.classList.contains("orbit-back") || /بازگشت/.test(node.textContent || "")));
+  if (historyBack.length) { historyBack[historyBack.length - 1].click(); return; }
+
   state.requestId++;
   const current = state.modules.find(item => item.module_key === moduleKey);
   const parent = current ? state.modules.find(item => item.module_key === current.parent_key) : null;
