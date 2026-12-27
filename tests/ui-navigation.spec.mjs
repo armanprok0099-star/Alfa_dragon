@@ -1134,8 +1134,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
-  await closeInnerAction(stage);
-  const historyStage=await openInnerAction(stage,"سابقه گزارش");
+  const historyStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const historyWorkspace=historyStage.locator(".crm-workspace");
   await historyWorkspace.locator(".crm-history-toggle").click();
   await historyWorkspace.locator(".history-choice").filter({hasText:"ماه دی"}).click();
@@ -1150,7 +1149,8 @@ test("SMART future mission stays scheduled until its Tehran due day", async ({ p
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
   await page.locator('.dashboard-child-card[data-module-key="smart.priorities"]').click();
-  const missionCard=page.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آینده آزمایشی"}).first();
+  const prioritiesStage=await openTopLevelAction(page,"صف اقدام‌های اولویت‌دار");
+  const missionCard=prioritiesStage.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آینده آزمایشی"}).first();
   await expect(missionCard).toBeVisible();
   await expect(missionCard).toContainText("موعد آینده");
   await expect(missionCard).toContainText("مراجعه بعدی و پیگیری مشتری");
