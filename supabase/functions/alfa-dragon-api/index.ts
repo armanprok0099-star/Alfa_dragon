@@ -59,7 +59,11 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
   const cafeInput = body.cafe && typeof body.cafe === "object" && !Array.isArray(body.cafe) ? body.cafe as Record<string, unknown> : {};
   if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED" });
-  if (action === "server_time") return json(req, 200, { server_now: new Date().toISOString(), time_zone: "Asia/Tehran" });
+  if (action === "server_time") {
+    const { data, error } = await userDb.rpc("alfa_dragon_server_time");
+    if (error || !data?.server_now) return json(req, 503, { error: "DATABASE_TIME_UNAVAILABLE" });
+    return json(req, 200, data);
+  }
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceRoleKey) return json(req, 503, { error: "SERVER_REGISTRY_ACCESS_UNAVAILABLE" });
   const registryDb = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -380,7 +384,7 @@ Deno.serve(async (req: Request) => {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_FINALIZE_NOT_ALLOWED" });
     if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
-    if (body.cafe_id == null) {
+    if (body.cafe_id == null && body.create_profile === true) {
     const lookup = await userDb.rpc("alfa_dragon_find_cafe_candidates", {
       p_organization_id: body.organization_id,
       p_name: typeof cafeInput.name === "string" ? cafeInput.name : null,
@@ -433,7 +437,7 @@ Deno.serve(async (req: Request) => {
       p_contact_id: body.contact_id ?? null,
       p_contact: body.contact ?? null,
       p_update_profile: body.update_profile === true,
-      p_visit: body.visit ?? {},
+      p_visit: { ...(body.visit ?? {}), create_profile: body.create_profile === true },
       p_followup: body.followup ?? null,
       p_events: Array.isArray(body.events) ? body.events : []
     };
