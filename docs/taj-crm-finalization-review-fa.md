@@ -20,7 +20,13 @@ Status: review branch only. No live database migration, production deployment, m
 - The current RPC requires a territory and resolves visit snapshots from cafe/contact rows; independent report support needs a deliberate snapshot-only branch.
 - The current API is authenticated and routes CRM commits through alfa_dragon_commit_crm_visit; preserve SECURITY INVOKER, RLS, organization scoping, confirmation gate, and audit events.
 
-## Implementation design (not applied)
+## Branch implementation status (not deployed)
+- Added authenticated read-only `server_time` API action returning the Edge Function server timestamp.
+- CRM area panel now displays the Jalali Tehran date derived from that server timestamp, labels it read-only, and blocks preview/commit if the authoritative clock cannot be loaded.
+- PWA shell and app asset cache versions were bumped for the branch.
+- These code changes exist only on this review branch; the Edge Function has not been deployed and the branch has not been merged.
+
+## Remaining implementation design (not applied)
 1. Add visit_reports.visit_date DATE with a database-owned default derived from transaction time in Asia/Tehran. Backfill existing rows using (finalized_at or created_at) AT TIME ZONE 'Asia/Tehran'. Keep created_at/finalized_at unchanged.
 2. Return an authoritative server timestamp from an authenticated read-only API action. Render it in the area panel using fa-IR-u-ca-persian + Asia/Tehran. Never accept a client-supplied date as authoritative. Keep the date non-editable. On API failure, show an unavailable state and block final commit rather than silently trusting the device clock.
 3. Refactor the CRM commit RPC with two explicit modes:
