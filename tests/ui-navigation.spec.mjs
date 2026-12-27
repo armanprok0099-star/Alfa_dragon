@@ -181,6 +181,20 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
   );
 }
 
+async function freezeTehranClock(page) {
+  await page.addInitScript(() => {
+    const NativeDate = Date;
+    const fixedNow = NativeDate.parse("2026-12-27T08:30:00.000Z");
+    class FixedDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+      static now() { return fixedNow; }
+      static parse(value) { return NativeDate.parse(value); }
+      static UTC(...args) { return NativeDate.UTC(...args); }
+    }
+    Object.defineProperty(window, "Date", { value: FixedDate });
+  });
+}
+
 async function revealAncestors(locator) {
   await locator.evaluate(el => {
     const ancestors = [];
@@ -774,6 +788,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
 
 test("TAJ Sales creates a complete kg invoice from an active customer and current price", async ({ page }) => {
   await installSupabaseMock(page,true,null,true,true);
+  await freezeTehranClock(page);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -987,7 +1002,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await page.locator(".taj-products-action-card").filter({hasText:"کاتالوگ محصولات"}).click();
   const refreshedCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
   await expect(refreshedCard).toBeVisible();
-  await refreshedCard.locator('button[aria-label*="غیرفعال"]').click();
+  await refreshedCard.locator(".taj-products-disable").click();
   const disableForm=page.locator(".taj-products-active-view .operational-editor form");
   await expect(disableForm).toBeVisible();
   const activeCheckbox=disableForm.locator('input[name="is_active"]');
@@ -1288,6 +1303,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
   await installSupabaseMock(page, true);
+  await freezeTehranClock(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
@@ -1478,7 +1494,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
   await expect(profile).toContainText("آخرین تعامل:");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
-  const firstInvoice=profile.locator(".crm-customer-invoice-row").first();
+  const firstInvoice=profile.locator(".crm-customer-invoice-row").filter({hasText:"14051"}).first();
   await firstInvoice.locator("button").click();
   const detail=profile.locator(".crm-customer-invoice-detail").first();
   await expect(detail).toBeVisible();
@@ -1518,7 +1534,7 @@ test("TAJ actions submodule lists overdue real-source fixtures and opens a dismi
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.actions"]').click();
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  const workspace=page.locator(".taj-actions-workspace");
+  const workspace=await findWorkspaceElement(page,".taj-actions-workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.locator(".crm-overdue-item").first()).toBeVisible();
   await workspace.locator(".crm-overdue-item").first().click();
@@ -1547,21 +1563,27 @@ test("module navigation ignores edge taps and scroll-like touch movement", async
   const card=page.locator('.dashboard-root-card[data-module-key="taj"]');
   const rect=await card.boundingBox();
   expect(rect).toBeTruthy();
+  const dispatchTouch = async (type, point) => card.evaluate((element, payload) => {
+    const event = payload.type === "click"
+      ? new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: payload.x, clientY: payload.y })
+      : new PointerEvent(payload.type, { bubbles: true, cancelable: true, pointerType: "touch", pointerId: 17, isPrimary: true, button: 0, clientX: payload.x, clientY: payload.y });
+    element.dispatchEvent(event);
+  }, { type, x: point.x, y: point.y });
   const edge={x:rect.x+1,y:rect.y+rect.height/2};
-  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:edge.x,clientY:edge.y});
-  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:edge.x,clientY:edge.y});
-  await card.dispatchEvent("click",{clientX:edge.x,clientY:edge.y,detail:1,bubbles:true});
+  await dispatchTouch("pointerdown",edge);
+  await dispatchTouch("pointerup",edge);
+  await dispatchTouch("click",edge);
   await expect(page.locator("#module-panel")).toBeHidden();
 
   const center={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
-  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
-  await card.dispatchEvent("pointermove",{pointerType:"touch",button:0,clientX:center.x+18,clientY:center.y+18});
-  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:center.x+18,clientY:center.y+18});
-  await card.dispatchEvent("click",{clientX:center.x+18,clientY:center.y+18,detail:1,bubbles:true});
+  await dispatchTouch("pointerdown",center);
+  await dispatchTouch("pointermove",{x:center.x+18,y:center.y+18});
+  await dispatchTouch("pointerup",{x:center.x+18,y:center.y+18});
+  await dispatchTouch("click",{x:center.x+18,y:center.y+18});
   await expect(page.locator("#module-panel")).toBeHidden();
 
-  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
-  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
-  await card.dispatchEvent("click",{clientX:center.x,clientY:center.y,detail:1,bubbles:true});
+  await dispatchTouch("pointerdown",center);
+  await dispatchTouch("pointerup",center);
+  await dispatchTouch("click",center);
   await expect(page.locator("#module-panel")).toBeVisible();
 });
