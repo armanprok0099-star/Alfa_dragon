@@ -2,7 +2,7 @@ name: ALFA DRAGON UI browser validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/image-editor-typography-customization]
     paths:
       - "public/**"
       - "tests/**"
@@ -10,7 +10,7 @@ on:
       - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/image-editor-typography-customization]
     paths:
       - "public/**"
       - "tests/**"
@@ -18,7 +18,7 @@ on:
       - ".github/workflows/ui-browser-validation.yml"
 
 concurrency:
-  group: alfa-dragon-ui-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: alfa-dragon-ui-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -45,3 +45,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run desktop, mobile, and navigation journeys
         run: npx playwright test
+
+# Feature branch QA includes the visual customization editor and its Playwright coverage.
