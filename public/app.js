@@ -633,7 +633,6 @@ function renderModules(module) {
     return;
   }
   state.requestId++;
-  if(module.module_key==="taj.sales")console.error("TAJ_SALES_RENDER_MODULES",state.requestId);
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
   if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
@@ -3958,6 +3957,7 @@ function organizeModuleWorkspace(content,module,workflow) {
   });
   content.replaceChildren();
   if(back)content.append(back);
+  if(salesWorkspace)content.append(salesWorkspace);
   if(relatedNav.childElementCount)content.append(relatedNav);
   content.append(grid,stage);
   content.dataset.workspaceModule=module.module_key;
@@ -4015,11 +4015,9 @@ async function openModule(module) {
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
-  if(module.module_key==="taj.sales")console.error("TAJ_SALES_WORKFLOW",sourceTables,workflow.write_policy,state.workflows.length);
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
-    if(module.module_key==="taj.sales")console.error("TAJ_SALES_EMPTY_SOURCES");
     loading.remove();
     content.append(make("p", "empty-state", "برای این Workflow جدول منبع ثبت نشده است؛ راهنمای تخصصی بالا در دسترس است."));
     organizeModuleWorkspace(content,module,workflow);
@@ -4038,8 +4036,7 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if(module.module_key==="taj.sales")console.error("TAJ_SALES_READ_DONE",requestId,state.requestId,$("module-panel").dataset.moduleKey,$("module-panel").classList.contains("hidden"));
-  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) { console.error("MODULE_REQUEST_RACE",module.module_key,requestId,state.requestId,$("module-panel").dataset.moduleKey,$("module-panel").classList.contains("hidden")); return; }
+  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
@@ -4073,7 +4070,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.sales") { console.error("TAJ_SALES_RENDER_START",results.map(item=>item.table)); createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
