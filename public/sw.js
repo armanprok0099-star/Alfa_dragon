@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v156-mobile-invoice-fit-20261227";
+const CACHE = "alfa-dragon-shell-v157-taj-crm-release-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
