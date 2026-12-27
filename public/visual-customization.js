@@ -156,13 +156,21 @@
       if (!chosen) return;
       if (!chosen.type.startsWith("image/")) { alert("فقط فایل تصویری انتخاب کن."); file.value = ""; return; }
       if (chosen.size > 12 * 1024 * 1024) { alert("حجم تصویر باید کمتر از ۱۲ مگابایت باشد."); file.value = ""; return; }
+      const saveButton = modal.querySelector(".ad-visual-editor-actions .primary");
+      if (saveButton) saveButton.disabled = true;
       try {
         sourceImage = await createImageBitmap(chosen);
         currentBlob = chosen;
         previewImage.src = URL.createObjectURL(chosen);
         preview.hidden = false;
         updatePreview();
-      } catch (_) { alert("خواندن تصویر ممکن نشد. یک فایل تصویری دیگر انتخاب کن."); }
+      } catch (_) {
+        currentBlob = null;
+        sourceImage = null;
+        alert("خواندن تصویر ممکن نشد. یک فایل تصویری دیگر انتخاب کن.");
+      } finally {
+        if (saveButton) saveButton.disabled = false;
+      }
     });
     document.body.append(modal);
     return modal;
