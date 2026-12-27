@@ -2155,6 +2155,172 @@ function renderAlfaAccountsWorkspace(content,module,workflow,results){
   content.append(section);renderCards();
 }
 
+function createTajSalesWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
+  const tables=Object.fromEntries(results.map(item=>[item.table,item.result.rows||[]]));
+  const cafes=(tables.cafes||[]).filter(row=>!row.archived_at);
+  const products=(tables.products||[]).filter(row=>row.is_active!==false);
+  const prices=tables.product_price_versions||[];
+  const organizations=tables.organizations||[];
+  const orgIds=[...new Set([...cafes,...products,...prices].map(row=>row.organization_id).filter(Boolean))];
+  const orgId=orgIds.length===1?orgIds[0]:(organizations.length===1?organizations[0].id:null);
+  const section=make("section","taj-sales-workspace");
+  section.dataset.entryTable="invoices";
+  const hero=make("header","taj-sales-hero");
+  hero.append(make("span","taj-sales-kicker","TAJ / SALES WORKSPACE"),make("h3","","ثبت سفارش و فاکتور"),make("p","muted","مشتری تأییدشده ← محصول و قیمت معتبر ← اقلام برحسب کیلوگرم ← پیش‌نمایش جمع ← ثبت اتمیک و بازخوانی"));
+  section.append(hero);
+  if(!readiness.ready) section.append(make("p","workflow-read-warning","منابع لازم برای فروش کامل در دسترس نیستند؛ ثبت تا رفع خطا قفل است: "+(readiness.failures||[]).join("، ")));
+  if(!orgId) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS مشخص نشد؛ فاکتور قابل ثبت نیست."));
+  if(!cafes.length) section.append(make("p","workflow-read-warning","برای ثبت فروش، ابتدا باید مشتری واقعی در CRM وجود داشته باشد."));
+  if(!products.length||!prices.length) section.append(make("p","workflow-read-warning","محصول یا نسخه قیمت معتبر در دسترس نیست؛ قیمت حدسی وارد نمی‌شود."));
+  section.append(make("p","taj-sales-policy","قیمت هر ردیف از نسخه جاری معتبر در تاریخ صدور خوانده می‌شود. قیمت دستی، واحد غیرکیلوگرمی و ویرایش فاکتور نهایی مجاز نیست."));
+  const form=make("form","taj-sales-form");
+  const customer=addField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
+  const issueDate=addField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
+  const deliveryDate=addField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
+  issueDate.value=tehranDateValue();
+  deliveryDate.value=tehranDateValue();
+  const linesPanel=make("section","taj-sales-lines");
+  const linesHead=make("div","taj-sales-lines-head");
+  linesHead.append(make("strong","","اقلام سفارش"),make("span","","واحد ثابت: کیلوگرم (kg)"));
+  const lines=make("div","taj-sales-line-list");
+  const addLineButton=make("button","ghost taj-sales-add-line","＋ افزودن قلم محصول");addLineButton.type="button";
+  linesPanel.append(linesHead,lines,addLineButton);form.append(linesPanel);
+  const adjustments=make("div","taj-sales-adjustments");
+  const discount=addField(adjustments,"تخفیف (مبلغ)","sales_discount","number");
+  const tax=addField(adjustments,"مالیات / هزینه (مبلغ)","sales_tax","number");
+  discount.value="0";tax.value="0";
+  const notes=addField(form,"توضیحات فاکتور","sales_notes","textarea");
+  form.append(adjustments);
+  const totals=make("section","taj-sales-totals");
+  const currencyText=make("span","taj-sales-currency","ارز: پس از انتخاب قیمت مشخص می‌شود");
+  const subtotalText=make("span","","جمع اقلام: —");
+  const totalText=make("strong","","مبلغ نهایی: —");
+  totals.append(currencyText,subtotalText,totalText);form.append(totals);
+  const message=make("p","message",""),preview=make("pre","operational-preview hidden","");
+  const review=make("button","ghost","پیش‌نمایش کامل فاکتور");review.type="submit";
+  const confirm=make("button","primary","تأیید نهایی و ثبت فاکتور");confirm.type="button";confirm.disabled=true;
+  form.append(review,message,preview,confirm);section.append(form);content.append(section);
+  const lineStates=[];
+  let pending=null,operationId=null;
+  const priceById=new Map(prices.map(price=>[String(price.id),price]));
+  const productById=new Map(products.map(product=>[String(product.id),product]));
+  const currencyLabel=value=>value==="IRT"?"تومان":value==="IRR"?"ریال":value||"—";
+  const dateValid=(price,date)=>price&&price.unit==="kg"&&price.is_current===true&&String(price.effective_from||"")<=date&&(!price.effective_to||String(price.effective_to)>=date);
+  const getIssueIso=()=>parseJalaliDateInput(issueDate,"date");
+  const refreshLine=(state)=>{
+    const productId=state.product.value;
+    const issueIso=getIssueIso();
+    const available=prices.filter(price=>String(price.product_id)===String(productId)&&dateValid(price,issueIso));
+    const selectedBefore=state.price.value;
+    state.price.replaceChildren(new Option("انتخاب قیمت معتبر…",""));
+    available.sort((a,b)=>String(b.effective_from||"").localeCompare(String(a.effective_from||"")));
+    available.forEach(price=>state.price.append(new Option(Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" / kg • از "+formatPersianDate(price.effective_from,false),String(price.id))));
+    if(available.some(price=>String(price.id)===selectedBefore))state.price.value=selectedBefore;
+    else if(available.length===1)state.price.value=String(available[0].id);
+    const price=priceById.get(String(state.price.value));
+    state.priceMeta.textContent=price?"قیمت معتبر: "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" به‌ازای هر کیلو":"برای این محصول در تاریخ صدور قیمت جاری معتبر پیدا نشد.";
+    updateTotals();
+  };
+  const updateTotals=()=>{
+    let subtotal=0;const currencies=new Set();
+    for(const state of lineStates){
+      const price=priceById.get(String(state.price.value));
+      const quantity=Number(state.quantity.value);
+      if(price&&Number.isFinite(quantity)&&quantity>0){subtotal+=quantity*Number(price.price);currencies.add(price.currency);}
+      const lineTotal=price&&Number.isFinite(quantity)&&quantity>0?quantity*Number(price.price):null;
+      state.total.textContent=lineTotal===null?"جمع: —":"جمع: "+lineTotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(price.currency);
+    }
+    const currency=currencies.size===1?[...currencies][0]:null;
+    const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
+    currencyText.textContent=currencies.size>1?"خطا: ارز اقلام یکسان نیست":"ارز: "+currencyLabel(currency);
+    subtotalText.textContent="جمع اقلام: "+subtotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
+    totalText.textContent="مبلغ نهایی: "+(subtotal-discountValue+taxValue).toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
+  };
+  const invalidate=()=>{pending=null;operationId=null;confirm.disabled=true;preview.classList.add("hidden");};
+  const addLine=()=>{
+    const row=make("article","taj-sales-line");
+    const productWrap=make("label","form-field");productWrap.append(make("span","","محصول"));
+    const product=make("select","");product.append(new Option("انتخاب محصول…",""));
+    products.forEach(item=>product.append(new Option(item.name,String(item.id))));
+    productWrap.append(product);
+    const priceWrap=make("label","form-field");priceWrap.append(make("span","","نسخه قیمت معتبر"));
+    const price=make("select","");price.append(new Option("ابتدا محصول را انتخاب کن",""));priceWrap.append(price);
+    const quantityWrap=make("label","form-field");quantityWrap.append(make("span","","مقدار (کیلوگرم)"));
+    const quantity=make("input","");quantity.type="number";quantity.min="0.001";quantity.step="0.001";quantity.value="1";quantity.required=true;quantityWrap.append(quantity);
+    const priceMeta=make("small","taj-sales-price-meta","قیمت برحسب kg");
+    const total=make("strong","taj-sales-line-total","جمع: —");
+    const remove=make("button","ghost taj-sales-remove-line","حذف قلم");remove.type="button";
+    row.append(productWrap,priceWrap,quantityWrap,priceMeta,total,remove);lines.append(row);
+    const state={row,product,price,quantity,priceMeta,total};
+    lineStates.push(state);
+    product.addEventListener("change",()=>{refreshLine(state);invalidate();});
+    price.addEventListener("change",()=>{refreshLine(state);invalidate();});
+    quantity.addEventListener("input",()=>{updateTotals();invalidate();});
+    remove.addEventListener("click",()=>{if(lineStates.length<=1){message.textContent="فاکتور باید حداقل یک قلم داشته باشد.";return;}lineStates.splice(lineStates.indexOf(state),1);row.remove();updateTotals();invalidate();});
+    refreshLine(state);
+  };
+  addLineButton.addEventListener("click",()=>{addLine();invalidate();});
+  issueDate.addEventListener("change",()=>{lineStates.forEach(refreshLine);invalidate();});
+  for(const field of [customer,deliveryDate,discount,tax,notes])field.addEventListener("input",()=>{updateTotals();invalidate();});
+  for(const field of [customer,deliveryDate,discount,tax,notes])field.addEventListener("change",()=>{updateTotals();invalidate();});
+  addLine();
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const cafeId=customer.value,issueIso=getIssueIso(),deliveryIso=parseJalaliDateInput(deliveryDate,"date");
+    if(!orgId||!readiness.ready){message.textContent="تا دسترسی کامل به سازمان و منابع لازم، ثبت فاکتور قفل است.";return;}
+    if(!cafes.some(cafe=>String(cafe.id)===String(cafeId))){message.textContent="یک مشتری واقعی از CRM انتخاب کن.";return;}
+    if(!issueIso||!deliveryIso||deliveryIso<issueIso){message.textContent="تاریخ صدور و تحویل نامعتبر است؛ تاریخ تحویل نباید قبل از صدور باشد.";return;}
+    if(!lineStates.length){message.textContent="حداقل یک قلم محصول لازم است.";return;}
+    const items=[];const currencies=new Set();
+    for(const state of lineStates){
+      const price=priceById.get(String(state.price.value)),product=productById.get(String(state.product.value)),quantity=Number(state.quantity.value);
+      if(!product||!price||!dateValid(price,issueIso)||String(price.product_id)!==String(product.id)||!Number.isFinite(quantity)||quantity<=0){message.textContent="برای هر ردیف، محصول، قیمت معتبر در تاریخ صدور و مقدار مثبت برحسب kg لازم است.";return;}
+      currencies.add(price.currency);
+      items.push({product_id:product.id,price_version_id:price.id,quantity});
+    }
+    if(currencies.size!==1){message.textContent="همه اقلام فاکتور باید یک ارز یکسان داشته باشند.";return;}
+    const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
+    const subtotal=items.reduce((sum,item)=>sum+item.quantity*Number(priceById.get(String(item.price_version_id)).price),0);
+    if(!Number.isFinite(discountValue)||!Number.isFinite(taxValue)||discountValue<0||taxValue<0||discountValue>subtotal){message.textContent="تخفیف و مالیات باید معتبر باشند و تخفیف از جمع اقلام بیشتر نباشد.";return;}
+    pending={organization_id:orgId,cafe_id:cafeId,issue_date:issueIso,delivery_date:deliveryIso,discount:discountValue,tax:taxValue,notes:notes.value.trim()||null,items};
+    operationId=crypto.randomUUID();
+    const currency=[...currencies][0];
+    const linesPreview=items.map((item,index)=>{const price=priceById.get(String(item.price_version_id));const product=productById.get(String(item.product_id));return (index+1)+". "+product.name+" • "+item.quantity+" kg × "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(currency)+" = "+(item.quantity*Number(price.price)).toLocaleString("fa-IR");});
+    preview.textContent=[
+      "مشتری: "+cafes.find(cafe=>String(cafe.id)===String(cafeId)).name,
+      "تاریخ صدور: "+formatPersianDate(issueIso,false),
+      "تاریخ تحویل: "+formatPersianDate(deliveryIso,false),
+      "اقلام:",...linesPreview,
+      "جمع اقلام: "+subtotal.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "تخفیف: "+discountValue.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "مالیات / هزینه: "+taxValue.toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "مبلغ نهایی: "+(subtotal-discountValue+taxValue).toLocaleString("fa-IR")+" "+currencyLabel(currency),
+      "شماره فاکتور: تخصیص خودکار و یکتا توسط سرور",
+      "قیمت‌ها از نسخه معتبر تاریخ صدور گرفته شده‌اند؛ واحد تمام اقلام kg است."
+    ].join("\n");
+    preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است؛ هنوز فاکتور یا قلمی ذخیره نشده است.";
+  });
+  confirm.addEventListener("click",async()=>{
+    if(!pending||!operationId||confirm.disabled)return;
+    confirm.disabled=true;review.disabled=true;message.textContent="در حال ثبت اتمیک فاکتور و اقلام با نشست کاربر و RLS…";
+    try{
+      const saved=await api({action:"sales_commit_invoice",module_key:"taj.sales",confirm_final_write:true,...pending,operation_id:operationId});
+      const invoice=saved.data?.invoice;
+      if(!invoice?.id||invoice.status!=="final")throw new Error("شناسه یا وضعیت نهایی فاکتور از سرور تأیید نشد.");
+      const [invoiceCheck,itemCheck]=await Promise.all([
+        api({action:"read",module_key:"taj.sales",table:"invoices",filters:{id:invoice.id},limit:1}),
+        api({action:"read",module_key:"taj.sales",table:"invoice_items",filters:{invoice_id:invoice.id},limit:100})
+      ]);
+      const verifiedInvoice=invoiceCheck.rows?.[0],verifiedItems=itemCheck.rows||[];
+      if(!verifiedInvoice||verifiedInvoice.status!=="final"||verifiedItems.length!==pending.items.length)throw new Error("بازخوانی فاکتور نهایی یا تعداد اقلام با پیش‌نمایش مطابقت ندارد.");
+      if(verifiedItems.some(item=>item.unit!=="kg"||!item.price_version_id)||Math.abs(Number(verifiedInvoice.total)-Number(saved.data.invoice.total))>0.01)throw new Error("واحد، نسخه قیمت یا جمع نهایی فاکتور در بازخوانی مغایرت دارد.");
+      message.textContent="فاکتور شماره "+verifiedInvoice.invoice_number+" با "+verifiedItems.length+" قلم ثبت و بازخوانی شد. PDF پس از نهایی‌سازی در صف تولید قرار گرفت.";
+      showMessage("ثبت فاکتور "+verifiedInvoice.invoice_number+" و بازخوانی اقلام موفق بود.");
+      confirm.disabled=true;review.disabled=false;pending=null;operationId=null;
+      await openModule(module);
+    }catch(error){message.textContent="ثبت یا بازخوانی فاکتور کامل نشد: "+error.message+"؛ با همان پیش‌نمایش می‌توانی دوباره تلاش کنی.";confirm.disabled=false;review.disabled=false;}
+  });
+}
 function createOperationalWorkspace(content,module,workflow,results,readiness={ready:true,failures:[]}){
   const contract=workflow.workflow?.operational_contract||{};
   const table=contract.entry_table;
