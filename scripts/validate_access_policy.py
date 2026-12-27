@@ -107,6 +107,7 @@ for required in (
     assert required in mission_migration, f"Mission workflow migration is missing: {required}"
 
 assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
+assert '["owner","admin","manager"].includes(String(membership?.role || ""))' in api, "Active managers must be allowed to register their own push subscription"
 assert 'action === "push_public_config"' in api
 assert 'action === "push_register"' in api
 assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]
