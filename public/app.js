@@ -1276,7 +1276,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const customerDirectory=make("section","crm-customer-directory");
   const directoryHead=make("div","crm-customer-directory-head");
-  directoryHead.append(make("h4","","کارت‌های پروفایل مشتریان"));
+  const directoryToggle=make("button","crm-customer-directory-toggle","مشتریان");directoryToggle.type="button";directoryToggle.setAttribute("aria-expanded","true");directoryToggle.title="نمایش یا بستن فهرست مشتریان";
+  directoryToggle.addEventListener("click",()=>{
+    const expanded=directoryToggle.getAttribute("aria-expanded")==="true";
+    directoryToggle.setAttribute("aria-expanded",String(!expanded));
+    directoryTools.hidden=expanded;customerGrid.hidden=expanded;
+  });
+  directoryHead.append(directoryToggle,make("h4","","کارت‌های پروفایل مشتریان"));
   directoryHead.append(make("small","muted",cafes.length+" پرونده مشتری از دیتابیس"));
   const directoryTools=make("div","crm-customer-directory-tools");
   const customerSearch=make("input","crm-customer-search");customerSearch.type="search";customerSearch.placeholder="جست‌وجو بر اساس نام کافه، مدیر، محله یا شماره تماس…";
