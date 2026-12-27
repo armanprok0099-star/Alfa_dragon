@@ -52,20 +52,14 @@ begin
 
   for v_row in
     select m.id,m.organization_id,m.source_module,m.source_submodule,m.title,m.description,m.deadline_at,
-      (
-        select om.user_id
-        from public.organization_members om
-        where om.organization_id=m.organization_id
-          and om.status='active'
-          and om.role in ('owner','admin')
-        order by case om.role when 'owner' then 0 when 'admin' then 1 else 2 end,om.created_at
-        limit 1
-      ) as manager_id
+      om.user_id as manager_id
     from public.operational_missions m
+    join public.organization_members om
+      on om.organization_id=m.organization_id and om.status='active' and om.role in ('owner','admin')
     where m.deadline_at is not null
       and (m.deadline_at at time zone 'Asia/Tehran')::date = v_local::date
       and m.status not in ('completed','cancelled','closed')
-    order by m.deadline_at,m.created_at
+    order by m.deadline_at,m.created_at,om.created_at
   loop
     if v_row.manager_id is null then continue; end if;
     v_module_label := case split_part(coalesce(v_row.source_module,'smart'),'.',1)
@@ -181,15 +175,6 @@ declare
   v_body text;
   v_type text;
 begin
-  select om.user_id into v_manager_id
-  from public.organization_members om
-  where om.organization_id=new.organization_id
-    and om.status='active'
-    and om.role in ('owner','admin')
-  order by case om.role when 'owner' then 0 else 1 end,om.created_at
-  limit 1;
-  if v_manager_id is null then return new; end if;
-
   if tg_op='INSERT' then
     v_title:='مأموریت جدید: '||new.title;
     v_body:=coalesce(new.description,'مأموریت جدید ثبت شد.');
@@ -214,14 +199,20 @@ begin
     return new;
   end if;
 
-  insert into public.notifications(
-    source_module,record_type,record_id,title,body,notification_type,scheduled_at,
-    organization_id,created_by,recipient_id,delivery_status
-  ) values (
-    new.source_module,'operational_mission',new.id,v_title,v_body,v_type,
-    case when v_type='reminder' then new.follow_up_at else null end,
-    new.organization_id,auth.uid(),v_manager_id,'queued'
-  );
+  for v_manager_id in
+    select om.user_id from public.organization_members om
+    where om.organization_id=new.organization_id and om.status='active' and om.role in ('owner','admin')
+    order by case om.role when 'owner' then 0 else 1 end,om.created_at
+  loop
+    insert into public.notifications(
+      source_module,record_type,record_id,title,body,notification_type,scheduled_at,
+      organization_id,created_by,recipient_id,delivery_status
+    ) values (
+      new.source_module,'operational_mission',new.id,v_title,v_body,v_type,
+      case when v_type='reminder' then new.follow_up_at else null end,
+      new.organization_id,auth.uid(),v_manager_id,'queued'
+    );
+  end loop;
   return new;
 end;
 $function$;
