@@ -25,10 +25,12 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaPdfRequests = [];
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
+          const qaSalesCommits = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaCrmCommits = qaCrmCommits;
           window.__qaMissionCompletions = qaMissionCompletions;
+          window.__qaSalesCommits = qaSalesCommits;
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
@@ -52,11 +54,18 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaCrmCommits.push(options.body);
                   return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.cafe_id || (options.body?.create_profile ? "test-new-cafe" : null), visit_report_id: "test-new-report", followup_id: options.body?.followup ? "test-followup" : null } }, error: null };
                 }
+                if (action === "sales_commit_invoice") {
+                  qaSalesCommits.push(options.body);
+                  const subtotal = (options.body?.items || []).reduce((sum,item)=>sum + Number(item.quantity||0) * 1250000,0);
+                  const total = subtotal - Number(options.body?.discount||0) + Number(options.body?.tax||0);
+                  return { data: { saved: true, data: { saved: true, idempotent_replay: false, invoice: { id:"test-invoice", invoice_number:1, organization_id:"test-org", cafe_id:"test-cafe", status:"final", currency:"TOMAN", subtotal, discount:Number(options.body?.discount||0), tax:Number(options.body?.tax||0), total }, items:(options.body?.items||[]).map((item,index)=>({id:"test-invoice-item-"+(index+1),invoice_id:"test-invoice",product_id:item.product_id,price_version_id:item.price_version_id,product_name_snapshot:"قهوه ترکیبی تست",quantity:item.quantity,unit:"kg",unit_price:1250000,line_total:Number(item.quantity)*1250000,sort_order:index+1})) } }, error: null };
+                }
+
                 if (action === "write") {
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "invoices" && filterId === "test-invoice" && qaSalesCommits.length\n                    ? [{ id:"test-invoice", invoice_number:1, organization_id:"test-org", cafe_id:"test-cafe", customer_name_snapshot:"کافه آزمایشی", issue_date:"2026-12-27", delivery_date:"2026-12-27", status:"final", currency:"TOMAN", subtotal:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0), discount:Number(qaSalesCommits.at(-1).discount||0), tax:Number(qaSalesCommits.at(-1).tax||0), total:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0)-Number(qaSalesCommits.at(-1).discount||0)+Number(qaSalesCommits.at(-1).tax||0) }]\n                    : table === "invoice_items" && options.body?.filters?.invoice_id === "test-invoice" && qaSalesCommits.length\n                      ? qaSalesCommits.at(-1).items.map((item,index)=>({id:"test-invoice-item-"+(index+1),invoice_id:"test-invoice",product_id:item.product_id,price_version_id:item.price_version_id,product_name_snapshot:"قهوه ترکیبی تست",quantity:item.quantity,unit:"kg",unit_price:1250000,line_total:Number(item.quantity)*1250000,sort_order:index+1}))\n                    : table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.cafe_id || (qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
@@ -711,6 +720,41 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href","http://127.0.0.1:4173/qa-report.pdf");
   await dialog.locator("[data-pdf-cancel]").first().click();
   await expect(dialog).not.toBeVisible();
+});
+
+test("TAJ Sales creates a complete kg invoice from an active customer and current price", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
+  const sales=page.locator(".taj-sales-workspace");
+  await expect(sales).toBeVisible({timeout:15000});
+  const form=sales.locator(".taj-sales-form");
+  await form.locator('[name="sales_cafe_id"]').selectOption("test-cafe");
+  const line=form.locator(".taj-sales-line").first();
+  await line.locator("select").nth(0).selectOption("test-product");
+  await expect(line.locator("select").nth(1)).toHaveValue("test-price");
+  await line.locator('input[type="number"]').fill("2");
+  await form.locator('[name="sales_discount"]').fill("0");
+  await form.locator('[name="sales_tax"]').fill("0");
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator(".operational-preview")).toContainText("2 kg");
+  await expect(form.locator(".operational-preview")).toContainText("2,500,000");
+  await expect(form.locator(".operational-preview")).toContainText("تخصیص خودکار و یکتا");
+  expect(await page.evaluate(()=>window.__qaSalesCommits.length)).toBe(0);
+  expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
+  const confirm=form.locator('button[type="button"]').filter({hasText:"تأیید نهایی و ثبت فاکتور"});
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaSalesCommits.length),{timeout:10000}).toBe(1);
+  const commit=await page.evaluate(()=>window.__qaSalesCommits[0]);
+  expect(commit.action).toBe("sales_commit_invoice");
+  expect(commit.confirm_final_write).toBe(true);
+  expect(commit.items).toHaveLength(1);
+  expect(commit.items[0]).toMatchObject({product_id:"test-product",price_version_id:"test-price",quantity:2});
+  expect(commit.issue_date).toMatch(/^2026-12-27$/);
+  await expect(page.locator('.data-table-card[data-table-name="invoices"]')).toBeVisible({timeout:15000});
 });
 
 test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
