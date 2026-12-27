@@ -218,6 +218,10 @@
     modal.hidden = false;
   };
   const saveSettings = async () => {
+    const saveButton = modal?.querySelector(".ad-visual-editor-actions .primary");
+    if (saveButton?.disabled) return;
+    if (saveButton) saveButton.disabled = true;
+    modal?.setAttribute("aria-busy", "true");
     try {
       if (currentBlob) {
         const blob = sourceImage ? await makeCroppedBlob() : currentBlob;
@@ -233,6 +237,9 @@
     } catch (error) {
       console.error("ALFA visual editor save failed", error);
       announce("ذخیره انجام نشد؛ فضای ذخیره‌سازی دستگاه یا دسترسی مرورگر را بررسی کن.");
+    } finally {
+      if (saveButton) saveButton.disabled = false;
+      modal?.removeAttribute("aria-busy");
     }
   };
   const resetImage = async () => {
