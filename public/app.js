@@ -1346,7 +1346,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         const monthSection=make("div","crm-customer-profile-block");monthSection.append(make("h5","",month));
         group.forEach(invoice=>{
           const row=make("article","crm-customer-invoice-row");
-          const title=make("div","");title.append(make("b","", "فاکتور "+(invoice.invoice_number??"—")+" • "+formatPersianDate(invoice.issue_date,false)),make("small","",String(invoice.status||"وضعیت نامشخص")+" • "+formatFieldForUi("total",invoice.total)));
+          const title=make("div","");
+          const invoiceStatusLabel=invoice.status==="final"?"نهایی":invoice.status==="void"?"ابطال‌شده":invoice.status==="draft"?"پیش‌نویس":String(invoice.status||"وضعیت نامشخص");
+          title.append(make("b","", "فاکتور "+(invoice.invoice_number??"—")+" • "+formatPersianDate(invoice.issue_date,false)),make("small","",invoiceStatusLabel+" • "+formatFieldForUi("total",invoice.total)));
           const open=make("button","","نمایش فاکتور");open.type="button";
           const detail=make("div","crm-customer-invoice-detail");detail.hidden=true;
           const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
