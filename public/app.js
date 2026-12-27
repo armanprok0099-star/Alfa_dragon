@@ -23,6 +23,56 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 const $ = (id) => document.getElementById(id);
 const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null };
 
+const CRM_DRAFT_DB_NAME = "alfa-dragon-local-workspace";
+const CRM_DRAFT_STORE = "taj-crm-report-drafts";
+let crmDraftDbPromise;
+function openCrmDraftDb() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
+  if (crmDraftDbPromise) return crmDraftDbPromise;
+  crmDraftDbPromise = new Promise((resolve,reject) => {
+    const request = indexedDB.open(CRM_DRAFT_DB_NAME,1);
+    request.onupgradeneeded = () => {
+      const db=request.result;
+      if(!db.objectStoreNames.contains(CRM_DRAFT_STORE)) db.createObjectStore(CRM_DRAFT_STORE,{keyPath:"id"});
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error("INDEXEDDB_OPEN_FAILED"));
+    request.onblocked=()=>reject(new Error("INDEXEDDB_BLOCKED"));
+  });
+  return crmDraftDbPromise;
+}
+async function saveLocalCrmDraft(draft) {
+  const db=await openCrmDraftDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
+    tx.objectStore(CRM_DRAFT_STORE).put(draft);
+    tx.oncomplete=()=>resolve(draft);
+    tx.onerror=()=>reject(tx.error||new Error("CRM_DRAFT_SAVE_FAILED"));
+    tx.onabort=()=>reject(tx.error||new Error("CRM_DRAFT_SAVE_ABORTED"));
+  });
+}
+async function listLocalCrmDrafts(organizationId) {
+  const db=await openCrmDraftDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
+    const request=tx.objectStore(CRM_DRAFT_STORE).getAll();
+    request.onsuccess=()=>resolve((request.result||[])
+      .filter(item=>!organizationId||!item.organization_id||item.organization_id===organizationId)
+      .sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||""))));
+    request.onerror=()=>reject(request.error||new Error("CRM_DRAFT_READ_FAILED"));
+  });
+}
+async function deleteLocalCrmDraft(id) {
+  if(!id)return;
+  const db=await openCrmDraftDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
+    tx.objectStore(CRM_DRAFT_STORE).delete(id);
+    tx.oncomplete=()=>resolve(true);
+    tx.onerror=()=>reject(tx.error||new Error("CRM_DRAFT_DELETE_FAILED"));
+  });
+}
+
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
   $("connection").querySelector("i").style.background = ok ? "#65b88b" : "#b58b52";
