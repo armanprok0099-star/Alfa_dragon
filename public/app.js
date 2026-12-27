@@ -486,9 +486,7 @@ function moduleArt(module) {
     smart:"linear-gradient(145deg,#ffffff 0%,#eff7fb 58%,#d6e5f1 100%)",
     default:"linear-gradient(145deg,#ffffff 0%,#eef9fa 58%,#d4ebee 100%)"
   };
-  if(module.module_key==="taj.sales")window.__qaSalesDebug={moduleKey:module.module_key,workflowKeys:state.workflows.map(item=>({key:item.module_key,sources:item.source_tables,enabled:item.is_enabled})),requestId:state.requestId};
   const workflow = state.workflows.find(item=>item.module_key===module.module_key);
-  if(module.module_key==="taj.sales"&&window.__qaSalesDebug)window.__qaSalesDebug.workflowFound=!!workflow;
   const requestedPhoto = (workflow?.workflow?.ui_presentation || workflow?.ui_presentation)?.background_image;
   const isBundled = value => typeof value === "string" && (/^\.\/assets\/photos\//.test(value) || /^\/assets\/photos\//.test(value));
   const uploadedPhotoKeys = new Set(["taj","alfa","growth","smart","products","reports","health","fitness"]);
@@ -3786,7 +3784,8 @@ function organizeModuleWorkspace(content,module,workflow) {
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
   const salesWorkspace=children.find(node=>node.matches?.(".taj-sales-workspace"));
-  const nodes=children.filter(node=>node!==back&&node!==salesWorkspace);
+  const invoiceHistory=children.filter(node=>node.matches?.('.data-table-card[data-table-name="invoices"]'));
+  const nodes=children.filter(node=>node!==back&&node!==salesWorkspace&&!invoiceHistory.includes(node));
   if(salesWorkspace){
     if(back&&back.parentNode===content)content.insertBefore(salesWorkspace,back.nextSibling);
     else content.insertBefore(salesWorkspace,content.firstChild);
@@ -3957,13 +3956,12 @@ function organizeModuleWorkspace(content,module,workflow) {
     stage.classList.add("hidden");
     grid.classList.remove("hidden");
   });
-  if(module.module_key==="taj.sales"&&window.__qaSalesDebug)window.__qaSalesDebug.organizer={found:!!salesWorkspace,children:children.map(node=>node.className)};
   content.replaceChildren();
   if(back)content.append(back);
   if(salesWorkspace)content.append(salesWorkspace);
+  invoiceHistory.forEach(node=>content.append(node));
   if(relatedNav.childElementCount)content.append(relatedNav);
   content.append(grid,stage);
-  if(module.module_key==="taj.sales"&&window.__qaSalesDebug)window.__qaSalesDebug.afterOrganizer=!!content.querySelector(".taj-sales-workspace");
   content.dataset.workspaceModule=module.module_key;
   content.dataset.workspacePolicy=workflow.write_policy||"read_only";
   content.dataset.workspaceNavigation="single-surface-v2";
@@ -4019,7 +4017,6 @@ async function openModule(module) {
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
-  if(module.module_key==="taj.sales"&&window.__qaSalesDebug)window.__qaSalesDebug.sourceTables=sourceTables;
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
@@ -4041,7 +4038,6 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if(module.module_key==="taj.sales"&&window.__qaSalesDebug)window.__qaSalesDebug.afterRead={requestId,current:state.requestId,panelKey:$("module-panel").dataset.moduleKey,hidden:$("module-panel").classList.contains("hidden")};
   if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
@@ -4076,7 +4072,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.sales") { if(window.__qaSalesDebug)window.__qaSalesDebug.renderBranch=true; createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
