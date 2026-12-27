@@ -223,25 +223,35 @@
   const openEditor = async (key, target, kind) => {
     activeKey = key; activeTarget = target; activeKind = kind || "background";
     ensureModal();
-    modal.hidden = true;
-    const existing = await dbGet("image:" + key);
-    sourceImage = existing?.blob ? await decodeImage(existing.blob) : null;
-    currentBlob = existing?.blob || null;
-    const preview = modal.querySelector(".ad-visual-editor-preview img");
-    if (existing?.blob) preview.src = urlFor("editor-preview", existing.blob);
-    else preview.removeAttribute("src");
-    const settings = await getTextStyle(key);
-    control("font").value = settings?.font || "vazirmatn";
-    control("size").value = settings?.size || 15;
-    control("color").value = settings?.color || "#202a31";
-    control("outline").value = settings?.outline || "#ffffff";
-    control("outlineWidth").value = settings?.outlineWidth || 0;
-    control("blur").value = existing?.blur || 0;
-    control("zoom").value = existing?.zoom || 100;
-    control("x").value = existing?.x ?? 50;
-    control("y").value = existing?.y ?? 50;
-    updatePreview();
+    const fileInput = modal.querySelector(".ad-visual-editor-file input[type=file]");
+    if (fileInput) fileInput.disabled = true;
     modal.hidden = false;
+    modal.setAttribute("aria-busy", "true");
+    try {
+      const existing = await dbGet("image:" + key);
+      sourceImage = existing?.blob ? await decodeImage(existing.blob) : null;
+      currentBlob = existing?.blob || null;
+      const preview = modal.querySelector(".ad-visual-editor-preview img");
+      if (existing?.blob) preview.src = urlFor("editor-preview", existing.blob);
+      else preview.removeAttribute("src");
+      const settings = await getTextStyle(key);
+      control("font").value = settings?.font || "vazirmatn";
+      control("size").value = settings?.size || 15;
+      control("color").value = settings?.color || "#202a31";
+      control("outline").value = settings?.outline || "#ffffff";
+      control("outlineWidth").value = settings?.outlineWidth || 0;
+      control("blur").value = existing?.blur || 0;
+      control("zoom").value = existing?.zoom || 100;
+      control("x").value = existing?.x ?? 50;
+      control("y").value = existing?.y ?? 50;
+      updatePreview();
+    } catch (error) {
+      console.error("ALFA visual editor load failed", error);
+      announce("بارگذاری تنظیمات تصویر انجام نشد؛ دوباره تلاش کن.");
+    } finally {
+      if (fileInput) fileInput.disabled = false;
+      modal.removeAttribute("aria-busy");
+    }
   };
   const saveSettings = async () => {
     const saveButton = modal?.querySelector(".ad-visual-editor-actions .primary");
