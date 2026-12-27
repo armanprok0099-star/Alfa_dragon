@@ -180,7 +180,8 @@
   };
   const makeCroppedBlob = async () => {
     if (!sourceImage) return currentBlob;
-    const width = 1400, height = 900;
+    const width = activeKind === "profile" ? 1100 : 1600;
+    const height = activeKind === "profile" ? 1100 : 900;
     const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext("2d");
     const baseScale = Math.max(width / sourceImage.width, height / sourceImage.height);
@@ -334,6 +335,14 @@
       try { await dbPut({ key: "image:product-draft", blob: file, type: file.type, productName: name, sku, updatedAt: new Date().toISOString() }); announce("تصویر پیش‌نویس محصول روی همین دستگاه ذخیره شد؛ پس از ثبت محصول از کنترل تصویر کارت آن را به پروفایل نهایی متصل کن."); }
       catch (_) { announce("ذخیره تصویر پیش‌نویس انجام نشد."); }
     });
+    const syncDraftIdentity = async () => {
+      const draft = await dbGet("image:product-draft");
+      if (!draft) return;
+      draft.productName = form.querySelector('[name="name"]')?.value || draft.productName || "";
+      draft.sku = form.querySelector('[name="sku"]')?.value || draft.sku || "";
+      await dbPut(draft);
+    };
+    form.querySelectorAll('[name="name"],[name="sku"]').forEach(field => field.addEventListener("input", syncDraftIdentity));
     picker.append(input); box.append(picker, preview);
     form.prepend(box);
   };
