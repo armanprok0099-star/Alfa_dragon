@@ -1471,7 +1471,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
     .sort((a,b) => String(b.visit_date || b.finalized_at || b.created_at || "").localeCompare(String(a.visit_date || a.finalized_at || a.created_at || "")))[0];
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
-  const normalizePhone = value => String(value||"").replace(/\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
+  const normalizePhone = value => String(value||"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
