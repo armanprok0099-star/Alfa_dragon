@@ -1505,3 +1505,30 @@ test("home dashboard displays live monthly and daily TAJ sales against the Jalal
   await expect(summary).toContainText("۱۳۰٬۰۰۰٬۰۰۰ تومان");
   await expect(summary).toContainText("۵۰۰٬۰۰۰٬۰۰۰ تومان");
 });
+
+
+test("module navigation ignores edge taps and scroll-like touch movement", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const card=page.locator('.dashboard-root-card[data-module-key="taj"]');
+  const rect=await card.boundingBox();
+  expect(rect).toBeTruthy();
+  const edge={x:rect.x+1,y:rect.y+rect.height/2};
+  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:edge.x,clientY:edge.y});
+  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:edge.x,clientY:edge.y});
+  await card.dispatchEvent("click",{clientX:edge.x,clientY:edge.y,detail:1,bubbles:true});
+  await expect(page.locator("#module-panel")).toBeHidden();
+
+  const center={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
+  await card.dispatchEvent("pointermove",{pointerType:"touch",button:0,clientX:center.x+18,clientY:center.y+18});
+  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:center.x+18,clientY:center.y+18});
+  await card.dispatchEvent("click",{clientX:center.x+18,clientY:center.y+18,detail:1,bubbles:true});
+  await expect(page.locator("#module-panel")).toBeHidden();
+
+  await card.dispatchEvent("pointerdown",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
+  await card.dispatchEvent("pointerup",{pointerType:"touch",button:0,clientX:center.x,clientY:center.y});
+  await card.dispatchEvent("click",{clientX:center.x,clientY:center.y,detail:1,bubbles:true});
+  await expect(page.locator("#module-panel")).toBeVisible();
+});
