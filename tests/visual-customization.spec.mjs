@@ -46,7 +46,7 @@ test("global typography settings persist on this device", async ({ page }) => {
   await expect(page.locator(".ad-visual-editor-modal")).toBeVisible();
   await page.locator('[data-control="font"]').selectOption("estedad");
   await page.locator('[data-control="size"]').fill("18");
-  await page.locator('[data-control="color"]').fill("#123456");
+  await page.locator('[data-control="color"]').evaluate(el => { el.value = "#123456"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   expect(await page.locator("body").evaluate(node => getComputedStyle(node).getPropertyValue("--ad-user-font"))).toContain("Estedad");
   const saved = await page.evaluate(() => new Promise(resolve => {
@@ -67,8 +67,8 @@ test("module background supports image selection, crop and blur", async ({ page 
   const picker = page.locator(".ad-visual-editor-file input[type=file]");
   await picker.setInputFiles(file("module.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/);
-  await page.locator('[data-control="blur"]').fill("6");
-  await page.locator('[data-control="zoom"]').fill("130");
+  await page.locator('[data-control="blur"]').evaluate(el => { el.value = "6"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator('[data-control="zoom"]').evaluate(el => { el.value = "130"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".dashboard-module-card")).toHaveClass(/ad-has-user-image/);
   const saved = await page.evaluate(() => new Promise(resolve => {
