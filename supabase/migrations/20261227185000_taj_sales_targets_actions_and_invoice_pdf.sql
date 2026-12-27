@@ -66,57 +66,9 @@ create unique index if not exists notifications_dedupe_key_uidx
   on public.notifications(dedupe_key);
 
 
-create or replace function public.get_taj_sales_target_progress(
-  p_organization_id uuid,p_start_date date,p_next_date date,p_today date
-)
-returns jsonb
-language plpgsql
-security invoker
-set search_path='pg_catalog','public','auth','private','pg_temp'
-as $function$
-declare
-  v_month_total numeric(18,2);
-  v_today_total numeric(18,2);
-  v_unsupported_count bigint;
-begin
-  if auth.uid() is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
-  if p_organization_id is null or not private.is_org_member(p_organization_id) then
-    raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
-  end if;
-  if p_start_date is null or p_next_date is null or p_today is null
-     or p_next_date<=p_start_date or p_today<p_start_date or p_today>=p_next_date then
-    raise exception 'INVALID_TEHRAN_MONTH_RANGE' using errcode='22023';
-  end if;
+-- Secure aggregate RPC is defined once below.
 
-  select
-    coalesce(sum(case
-      when upper(coalesce(currency,'TOMAN'))='IRR' then total/10
-      when upper(coalesce(currency,'TOMAN')) in ('TOMAN','IRT') then total
-      else 0
-    end),0),
-    coalesce(sum(case when issue_date=p_today then case
-      when upper(coalesce(currency,'TOMAN'))='IRR' then total/10
-      when upper(coalesce(currency,'TOMAN')) in ('TOMAN','IRT') then total
-      else 0
-    end else 0 end),0),
-    count(*) filter(where upper(coalesce(currency,'TOMAN')) not in ('IRR','TOMAN','IRT'))
-  into v_month_total,v_today_total,v_unsupported_count
-  from public.invoices
-  where organization_id=p_organization_id
-    and cafe_id is not null
-    and status='final'
-    and issue_date>=p_start_date
-    and issue_date<p_next_date;
 
-  return jsonb_build_object(
-    'month_total_toman',v_month_total,
-    'today_total_toman',v_today_total,
-    'unsupported_currency_count',v_unsupported_count
-  );
-end;
-$function$;
-revoke all on function public.get_taj_sales_target_progress(uuid,date,date,date) from public,anon;
-grant execute on function public.get_taj_sales_target_progress(uuid,date,date,date) to authenticated;
 
 -- Server-side aggregation avoids client row limits and counts only finalized invoices tied to a real customer.
 create or replace function public.get_taj_sales_target_progress(
@@ -236,7 +188,7 @@ begin
   end if;
 
   v_id:=gen_random_uuid();
-  v_file_name:='taj-invoice-'||v_invoice.invoice_number||'-'||to_char(v_invoice.issue_date,'YYYYMMDD')||'.pdf';
+  v_file_name:='taj-invoice-'||v_invoice.invoice_number::text||'-'||to_char(v_invoice.issue_date,'YYYYMMDD')||'.pdf';
   insert into public.generated_documents(
     id,record_type,record_id,organization_id,file_name,status,created_by
   ) values (
