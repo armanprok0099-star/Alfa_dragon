@@ -263,6 +263,12 @@ begin
       'cooperation_status',v_existing_report.cooperation_status,'saved',true,'idempotent_replay',true
     );
   end if;
+  if nullif(p_visit->>'expected_visit_date','') is not null then
+    if (p_visit->>'expected_visit_date') !~ '^\\d{4}-\\d{2}-\\d{2}$'
+       or (p_visit->>'expected_visit_date')::date <> (clock_timestamp() at time zone 'Asia/Tehran')::date then
+      raise exception 'VISIT_DATE_CHANGED_REFRESH_REQUIRED' using errcode='22023';
+    end if;
+  end if;
   if p_cafe is null or jsonb_typeof(p_cafe) <> 'object' then raise exception 'CAFE_REQUIRED' using errcode='22023'; end if;
 
   v_cafe_name := nullif(btrim(p_cafe->>'name'),'');
