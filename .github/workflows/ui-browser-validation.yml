@@ -19,7 +19,7 @@ on:
 
 concurrency:
   group: alfa-dragon-ui-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
