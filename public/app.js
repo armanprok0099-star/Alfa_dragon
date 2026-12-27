@@ -4813,3 +4813,34 @@ if ("serviceWorker" in navigator) {
     syncToggle();
   });
 })();
+
+/* Intentional-touch guard for module navigation; scrolling never selects a nearby card. */
+(() => {
+  const selector=".module-orbit-circle,.dashboard-module-card,.root-card,.module-card,.workflow-stage-chip";
+  let touch=null;
+  document.addEventListener("pointerdown",event=>{
+    if(!["touch","pen"].includes(event.pointerType))return;
+    const target=event.target instanceof Element?event.target.closest(selector):null;
+    if(!target)return;
+    touch={target,x:event.clientX,y:event.clientY,moved:false,at:performance.now()};
+  },{capture:true,passive:true});
+  document.addEventListener("pointermove",event=>{
+    if(!touch||!["touch","pen"].includes(event.pointerType))return;
+    if(Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>10)touch.moved=true;
+  },{capture:true,passive:true});
+  document.addEventListener("pointercancel",()=>{touch=null;},{capture:true,passive:true});
+  document.addEventListener("click",event=>{
+    if(!touch||event.detail===0||performance.now()-touch.at>900)return;
+    const target=event.target instanceof Element?event.target.closest(selector):null;
+    if(!target||!(target===touch.target||touch.target.contains(target)))return;
+    const rect=target.getBoundingClientRect();
+    const marginX=rect.width*.12,marginY=rect.height*.12;
+    const outside=event.clientX<rect.left+marginX||event.clientX>rect.right-marginX||
+      event.clientY<rect.top+marginY||event.clientY>rect.bottom-marginY;
+    if(touch.moved||outside){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+    touch=null;
+  },true);
+  document.addEventListener("pointerup",()=>{if(touch)setTimeout(()=>{touch=null;},950);},{capture:true,passive:true});
+})();
