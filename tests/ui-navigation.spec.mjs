@@ -618,6 +618,7 @@ test("TAJ CRM stores partial drafts locally and restores them after an app reloa
 
   const first=restored.locator(".crm-row-body:not(.hidden)").first();
   await first.locator('[name="cafe_name_0"]').fill("کافه تک‌ردیفی آزمایشی");
+  await expect(first.locator("xpath=..").locator(".crm-add-row-button")).toBeVisible();
   await first.locator('[name="report_0"]').fill("گزارش تکمیل‌شده با یک ردیف");
   await first.locator('[name="cooperation_0"]').selectOption("negotiation");
   await restored.locator(".crm-form button[type=submit]").click();
