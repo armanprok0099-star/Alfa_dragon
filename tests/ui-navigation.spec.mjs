@@ -861,11 +861,11 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
       const a=cards[i],b=cards[j];
       if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlaps++;
     }
-    return {gridWidth:grid.width,columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,cards,overlaps};
+    return {gridLeft:grid.left,gridRight:grid.right,columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,cards,overlaps};
   });
   expect(layout.columns).toBe(2);
   expect(layout.overlaps).toBe(0);
-  expect(layout.cards.every(card=>card.width>0&&card.left>=0&&card.right<=layout.gridWidth+5)).toBe(true);
+  expect(layout.cards.every(card=>card.width>0&&card.left>=layout.gridLeft-1&&card.right<=layout.gridRight+1)).toBe(true);
   await page.locator(".taj-products-back").click();
 
   await actions.nth(3).click();
