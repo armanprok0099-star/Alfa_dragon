@@ -1515,7 +1515,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const linkProfile = document.createElement("input");
     linkProfile.type = "checkbox";
     linkProfile.checked = false;
-    const linkProfileText = make("span", "", "ایجاد پرونده / اتصال گزارش به پرونده مشتری");
+    const linkProfileText = make("span", "", "اتصال به پرونده موجود / ایجاد فقط در صورت نبود مشتری");
     linkProfileWrap.append(linkProfile, linkProfileText);
     rowBody.append(linkProfileWrap);
     const reportBox = make("div", "crm-report-entry");
