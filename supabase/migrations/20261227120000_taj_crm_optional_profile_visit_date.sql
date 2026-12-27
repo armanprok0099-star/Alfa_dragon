@@ -133,8 +133,8 @@ begin
       into v_name_match_count, v_name_match_id
       from public.cafes c
      where c.organization_id=v_org and c.archived_at is null
-       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'\\s+',' ','g')
-           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'\\s+',' ','g');
+       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'[[:space:]]+',' ','g')
+           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'[[:space:]]+',' ','g');
     if v_name_match_count > 1 then
       raise exception 'CAFE_MATCH_AMBIGUOUS_SELECT_EXISTING_PROFILE' using errcode='22023';
     elsif v_name_match_count = 1 then
@@ -376,8 +376,8 @@ begin
       into v_name_match_count, v_name_match_id
       from public.cafes c
      where c.organization_id=v_org and c.archived_at is null
-       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'\\s+',' ','g')
-           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'\\s+',' ','g');
+       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'[[:space:]]+',' ','g')
+           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'[[:space:]]+',' ','g');
     if v_name_match_count > 1 then
       raise exception 'CAFE_MATCH_AMBIGUOUS_SELECT_EXISTING_PROFILE' using errcode='22023';
     elsif v_name_match_count = 1 then
