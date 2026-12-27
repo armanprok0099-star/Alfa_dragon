@@ -595,6 +595,7 @@ test("TAJ CRM stores partial drafts locally and restores them after an app reloa
   await workspace.locator('[name="south_boundary"]').fill("خیابان جنوبی");
   await workspace.locator('[name="east_boundary"]').fill("خیابان شرقی");
   await workspace.locator('[name="west_boundary"]').fill("خیابان غربی");
+  await expect(workspace.locator(".crm-resume-draft")).toContainText("یوسف‌آباد",{timeout:3000});
   await workspace.locator(".crm-save-draft-button").click();
   await expect(workspace.locator(".crm-draft-status")).toContainText("پیش‌نویس ذخیره شد");
   await expect(workspace.locator(".crm-resume-draft")).toContainText("یوسف‌آباد");
