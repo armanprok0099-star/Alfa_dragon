@@ -23,8 +23,8 @@ async function mountEditor(page) {
       <div id="global-message" role="status"></div>
     </main>
   \`);
-  await page.addStyleTag({ url: "/visual-customization.css" });
-  await page.addScriptTag({ url: "/visual-customization.js" });
+  await page.addStyleTag({ url: "http://127.0.0.1:4173/visual-customization.css" });
+  await page.addScriptTag({ url: "http://127.0.0.1:4173/visual-customization.js" });
   await expect(page.locator(".ad-global-typography")).toBeVisible();
   await expect(page.locator(".ad-visual-quick-control")).toBeVisible();
   await expect(page.locator(".ad-visual-profile-control")).toBeVisible();
@@ -38,7 +38,7 @@ test("global typography settings persist on this device", async ({ page }) => {
   await page.locator('[data-control="size"]').fill("18");
   await page.locator('[data-control="color"]').fill("#123456");
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
-  await expect(page.locator("body")).toHaveCSS("--ad-user-font", /Estedad/);
+  expect(await page.locator("body").evaluate(node => getComputedStyle(node).getPropertyValue("--ad-user-font"))).toContain("Estedad");
   const saved = await page.evaluate(() => new Promise(resolve => {
     const req = indexedDB.open("alfa-dragon-visual-customization");
     req.onsuccess = () => {
