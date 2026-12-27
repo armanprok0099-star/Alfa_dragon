@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v152-taj-touch-20261227";
+const CACHE = "alfa-dragon-shell-v153-taj-actions-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -11,7 +11,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
   "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-85",
+  "./app.js?v=alfa-dragon-workspace-20261227-86",
   "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
   "./manifest.webmanifest",
   "./icon.svg",
