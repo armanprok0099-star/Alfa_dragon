@@ -1069,5 +1069,29 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   expect(commit.cafe_id).toBeNull();
   expect(commit.create_profile).toBe(false);
   expect(commit.visit.create_profile).toBe(false);
-  await expect.poll(() => workspace.locator(".message").filter({hasText:"ثبت پس از"}).count()).toBe(0);
+  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+});
+
+
+test("TAJ CRM profile linkage is explicit for matched customers and can be switched off", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
+  const row = workspace.locator(".crm-row-body:not(.hidden)").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
+  await row.locator(".crm-suggestion").filter({hasText:"کافه آزمایشی"}).click();
+  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
+  await expect(linkProfile).toBeChecked();
+  await linkProfile.uncheck();
+  await expect(linkProfile).not.toBeChecked();
+  await linkProfile.check();
+  await expect(linkProfile).toBeChecked();
+  await row.locator('[name="report_0"]').fill("گزارش مشتری متصل");
+  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await workspace.locator(".crm-form button[type=submit]").click();
+  await expect(workspace.locator(".crm-review")).toContainText("متصل به پرونده موجود");
 });
