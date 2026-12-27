@@ -335,6 +335,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
   await expect(crmWorkspace.locator(".crm-history-toggle")).toBeVisible();
+  await crmWorkspace.locator(".crm-report-dialog-head button").click();
   await closeTopLevelAction(page);
 
   await page.locator(".orbit-back").click();
@@ -594,7 +595,6 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
   await expect(reportDate).toContainText("فقط خواندنی");
   await crmWorkspace.locator(".crm-report-dialog-head button").click();
-  await crmWorkspace.locator(".crm-report-dialog-head button").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -653,6 +653,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-report-dialog-head button").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
