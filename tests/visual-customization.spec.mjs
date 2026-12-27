@@ -1,10 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-const png = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGO8o6HBwMDAxMDAwMDAAAAO7gEwnDTINgAAAABJRU5ErkJggg==",
-  "base64"
-);
-const file = name => ({ name, mimeType: "image/png", buffer: png });
+const png = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#26a6c8"/></svg>');
+const file = name => ({ name, mimeType: "image/svg+xml", buffer: png });
 
 async function mountEditor(page) {
   await page.route("**/app.js*", route => route.abort());
