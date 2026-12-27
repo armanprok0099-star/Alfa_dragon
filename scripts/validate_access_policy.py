@@ -189,6 +189,9 @@ for required in (
     "private.can_manage_org(p_organization_id)",
     "security invoker",
     "request_taj_invoice_pdf",
+    "alfa_dragon_void_invoice",
+    "void_reason text",
+    "INVOICE_VOID_REASON_REQUIRED",
     "FINAL_INVOICE_NOT_FOUND",
     "generated_documents_invoice_pdf_insert",
     "generated_documents_invoice_manager_select_scope",
@@ -210,6 +213,8 @@ assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.action
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
 assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
+assert "ابطال کنترل‌شده فاکتور" in app and "alfa_dragon_void_invoice" in app
+assert "Direct invoice deletion was unexpectedly allowed" not in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
 assert "enqueueTajSalesTargetReminders" in push_worker
 assert "currentTehranJalaliMonth" in push_worker and "dedupe_key" in push_worker
 assert "appearanceAxis" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
