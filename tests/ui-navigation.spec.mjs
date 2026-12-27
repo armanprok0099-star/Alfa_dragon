@@ -1241,7 +1241,7 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   const workspace = stage.locator(".crm-workspace");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
-  await row.locator(".crm-suggestion").filter({hasText:"کافه آزمایشی"}).click();
+  // Exact unique name matches auto-link to the existing organization profile.
   const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
   await expect(linkProfile).toBeChecked();
   await linkProfile.uncheck();
