@@ -1535,6 +1535,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   areaPanel.append(make("h4", "", "۲. محدوده ویزیت جدید"));
   let today = "در حال دریافت تاریخ رسمی تهران…";
   let todayIso = "";
+  let serverTodayIso = "";
+  let serverTodayLabel = "";
+  let restoredVisitDateIso = null;
   let visitDateReady = false;
   const dateLine = make("div", "crm-live-meta");
   const dateValue = make("span", "", "تاریخ گزارش: " + today);
@@ -1544,8 +1547,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   api({action:"server_time",module_key:"taj.crm"}).then(clock => {
     if (!clock?.server_now) throw new Error("SERVER_TIME_UNAVAILABLE");
     const databaseInstant = new Date(clock.server_now);
-    today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
-    todayIso = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    serverTodayLabel = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    serverTodayIso = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    if(!restoredVisitDateIso){today=serverTodayLabel;todayIso=serverTodayIso;}
     visitDateReady = true;
     dateValue.textContent = "تاریخ گزارش: " + today;
   }).catch(error => {
@@ -1917,7 +1921,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const resetCurrentDraftForm=()=>{
     restoringDraft=true;
-    draftId=null;draftCreatedAt=null;pendingRows=[];
+    draftId=null;draftCreatedAt=null;pendingRows=[];restoredVisitDateIso=null;
+    if(serverTodayIso){todayIso=serverTodayIso;today=serverTodayLabel;dateValue.textContent="تاریخ گزارش: "+today;}
     areaName.value="";areaSuggestions.replaceChildren();
     for(const field of [north,south,east,west])field.value="";
     rowStates.forEach((row,index)=>{
@@ -1941,6 +1946,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     resetCurrentDraftForm();
     restoringDraft=true;
     draftId=item.id;draftCreatedAt=item.created_at||item.updated_at||null;
+    if(payload.visit_date){restoredVisitDateIso=payload.visit_date;todayIso=payload.visit_date;today=payload.visit_date_label||today;dateValue.textContent="تاریخ گزارش: "+today;}
     areaName.value=payload.area||"";
     north.value=payload.boundaries?.north||"";south.value=payload.boundaries?.south||"";
     east.value=payload.boundaries?.east||"";west.value=payload.boundaries?.west||"";
