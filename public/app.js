@@ -1624,6 +1624,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.cooperation.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، گزارش و وضعیت همکاری را تکمیل کن."; return; }
+    const invalidFollowups = active.filter(r => r.followupDate.value && !parseJalaliDateInput(r.followupDate,"date"));
+    if (invalidFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + invalidFollowups.map(r=>r.index+1).join("، ") + " معتبر نیست؛ از تقویم شمسی انتخاب کن."; return; }
     const pastFollowups = active.filter(r => r.followupDate.value && parseJalaliDateInput(r.followupDate,"date") < todayIso);
     if (pastFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + pastFollowups.map(r=>r.index+1).join("، ") + " نمی‌تواند قبل از تاریخ امروز تهران باشد."; return; }
     pendingRows = active.map(r => ({
