@@ -1355,12 +1355,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           detail.append(make("p","", "نام مشتری: "+(invoice.customer_name_snapshot||cafe.name)+" • تاریخ صدور: "+formatPersianDate(invoice.issue_date,false)));
           detail.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||contact?.full_name||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||contact?.phone||cafe.phone||"ثبت نشده")));
           if(invoice.status==="void")detail.append(make("p","muted","علت ابطال: "+(invoice.void_reason||"ثبت نشده")+" • تاریخ ابطال: "+formatPersianDate(invoice.voided_at||invoice.updated_at,false)));
+          const invoiceCurrency=invoice.currency==="TOMAN"||invoice.currency==="IRT"?" تومان":invoice.currency==="IRR"?" ریال":invoice.currency?" "+invoice.currency:"";
+          const formatInvoiceAmount=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Number(value)||0)+invoiceCurrency;
           items.forEach(item=>{
             const line=make("div","crm-customer-invoice-line");
-            line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatFieldForUi("total",item.unit_price)),make("span","", "جمع: "+formatFieldForUi("total",item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
+            line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatInvoiceAmount(item.unit_price)),make("span","", "جمع: "+formatInvoiceAmount(item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
             detail.append(line);
           });
-          detail.append(make("b","", "جمع نهایی: "+formatFieldForUi("total",invoice.total)));
+          detail.append(make("b","", "جمع نهایی: "+formatInvoiceAmount(invoice.total)));
           if(invoice.status==="final"){
             const pdf=make("button","ghost","ساخت PDF و دانلود همین فاکتور");pdf.type="button";
             const pdfMessage=make("small","data-meta","");
