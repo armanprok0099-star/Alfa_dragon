@@ -1503,7 +1503,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect.poll(()=>page.evaluate(()=>window.__qaInvoiceVoids.length)).toBe(1);
   const voidRequest=await page.evaluate(()=>window.__qaInvoiceVoids[0]);
   expect(voidRequest.name).toBe("alfa_dragon_void_invoice");
-  expect(voidRequest.args).toMatchObject({p_invoice_id:"taste-invoice-2",p_reason:"اصلاح با فاکتور جایگزین",p_confirm:true});
+  expect(voidRequest.args).toMatchObject({p_invoice_id:"taste-invoice-1",p_reason:"اصلاح با فاکتور جایگزین",p_confirm:true});
   await expect(profile).toContainText("علت ابطال: اصلاح با فاکتور جایگزین");
   await expect(profile).not.toContainText("ساخت PDF و دانلود همین فاکتور");
   await expectNoHorizontalOverflow(page);
