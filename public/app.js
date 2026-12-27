@@ -1756,6 +1756,169 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   form.append(previewButton, formMessage, preview);
   dialogFooter.append(saveDraftButton,confirm);
   let pendingRows = [];
+  let draftId=null;
+  let draftCreatedAt=null;
+  let restoringDraft=false;
+  let autosaveTimer=null;
+  const rowHasData=row=>[row.name,row.address,row.phone,row.consumption,row.supplier,row.needs,row.contactName,row.contactPhone,row.report,row.cafeGrade,row.cooperation,row.noCooperationDelay,row.followupDate,row.followupDetails].some(field=>String(field?.value||"").trim()!=="");
+  const rowDraftValue=row=>({
+    name:row.name.value,address:row.address.value,phone:row.phone.value,consumption:row.consumption.value,
+    supplier:row.supplier.value,needs:row.needs.value,contactName:row.contactName.value,contactPhone:row.contactPhone.value,
+    report:row.report.value,cafeGrade:row.cafeGrade.value,cooperation:row.cooperation.value,
+    noCooperationDelay:row.noCooperationDelay.value,followupDate:row.followupDate.value,followupDetails:row.followupDetails.value,
+    cafeId:row.cafe?.id||null,linkProfile:row.linkProfile.checked,knownWithoutProfile:row.knownWithoutProfile,
+    temporaryId:row.temporaryId,operationId:row.operationId,finalized:row.finalized
+  });
+  const rowCount=()=>rowStates.filter(row=>rowHasData(row)&&!row.finalized).length;
+  const updateAddRowButtons=()=>{
+    rowStates.forEach((row,index)=>{
+      row.addNextButton.hidden=index===rowStates.length-1||!rowHasData(row)||row.finalized;
+    });
+  };
+  const draftTitle=payload=>payload.area||payload.rows.find(row=>row.name)?.name||"گزارش جدید بدون نام مشتری";
+  const renderDraftList=async()=>{
+    draftList.replaceChildren();
+    try{
+      const drafts=await listLocalCrmDrafts(orgId);
+      if(!drafts.length){draftList.append(make("p","empty-state","پیش‌نویس ذخیره‌شده‌ای وجود ندارد. هر گزارش نیمه‌کاره اینجا باقی می‌ماند."));return;}
+      draftList.append(make("h5","","پیش‌نویس‌های ذخیره‌شده • "+drafts.length));
+      drafts.forEach(item=>{
+        const card=make("article","crm-saved-draft-card");
+        const open=make("button","crm-resume-draft","ادامه پیش‌نویس: "+(item.title||"گزارش جدید"));
+        open.type="button";
+        open.addEventListener("click",()=>restoreDraft(item));
+        const meta=make("small","",formatPersianDate(item.updated_at||item.created_at,false)+" • "+(item.pending_rows??0)+" ردیف ناتمام");
+        card.append(open,meta);
+        draftList.append(card);
+      });
+    }catch(error){
+      draftList.append(make("p","workflow-read-warning","خواندن پیش‌نویس‌های محلی ناموفق بود: "+(error.message||"خطای ذخیره‌سازی")));
+    }
+  };
+  const saveDraftSnapshot=async({silent=false}={})=>{
+    if(restoringDraft)return false;
+    const payload={
+      area:areaName.value.trim(),
+      boundaries:{north:north.value,south:south.value,east:east.value,west:west.value},
+      visit_date:todayIso||null,visit_date_label:today,
+      rows:rowStates.map(rowDraftValue),
+      open_row:rowStates.findIndex(row=>!row.body.classList.contains("hidden")),
+      preview_visible:!preview.classList.contains("hidden")
+    };
+    const hasContent=Boolean(payload.area||Object.values(payload.boundaries).some(value=>String(value||"").trim())||payload.rows.some(row=>Object.values(row).some(value=>value!==null&&value!==false&&value!==""&&value!==undefined)));
+    if(!hasContent){if(!silent)draftStatus.textContent="برای ذخیره، ابتدا محدوده یا بخشی از اطلاعات گزارش را وارد کن.";return false;}
+    const now=new Date().toISOString();
+    draftId=draftId||crypto.randomUUID();
+    const record={id:draftId,organization_id:orgId||null,title:draftTitle(payload),created_at:draftCreatedAt||now,updated_at:now,pending_rows:payload.rows.filter(row=>row.name||row.report||row.phone||row.address||row.needs).filter(row=>!row.finalized).length,payload};
+    try{
+      await saveLocalCrmDraft(record);
+      draftCreatedAt=record.created_at;
+      if(!silent)draftStatus.textContent="پیش‌نویس ذخیره شد؛ با خروج موقت یا بستن برنامه باقی می‌ماند.";
+      else draftStatus.textContent="ذخیره خودکار پیش‌نویس انجام شد.";
+      await renderDraftList();
+      return true;
+    }catch(error){
+      try{
+        const key="alfa-dragon-crm-drafts-fallback";
+        const existing=JSON.parse(localStorage.getItem(key)||"[]").filter(item=>item.id!==record.id);
+        localStorage.setItem(key,JSON.stringify([...existing,record]));
+        if(!silent)draftStatus.textContent="پیش‌نویس در حافظه محلی جایگزین ذخیره شد.";
+        return true;
+      }catch(_){
+        draftStatus.textContent="ذخیره پیش‌نویس ناموفق بود؛ فضای ذخیره‌سازی دستگاه را بررسی کن.";
+        console.error("TAJ CRM local draft save failed",error);
+        return false;
+      }
+    }
+  };
+  const resetCurrentDraftForm=()=>{
+    restoringDraft=true;
+    draftId=null;draftCreatedAt=null;pendingRows=[];
+    areaName.value="";areaSuggestions.replaceChildren();
+    for(const field of [north,south,east,west])field.value="";
+    rowStates.forEach((row,index)=>{
+      row.cafe=null;row.contact=null;row.temporaryId=null;row.knownWithoutProfile=false;row.operationId=null;row.finalized=false;
+      row.name.value="";row.address.value="";row.phone.value="";row.consumption.value="";row.supplier.value="";row.needs.value="";
+      row.contactName.value="";row.contactPhone.value="";row.report.value="";row.cafeGrade.value="";row.cooperation.value="";
+      row.noCooperationDelay.value="";row.noCooperationDelay.disabled=true;row.noCooperationDelay.classList.add("hidden");
+      row.followupDate.value="";row.followupDetails.value="";row.linkProfile.checked=false;row.linkProfile.disabled=false;
+      for(const field of [row.address,row.phone,row.consumption,row.supplier,row.needs,row.contactName,row.contactPhone])field.readOnly=false;
+      row.profileMeta.textContent="هنوز مشتری انتخاب نشده است.";row.keyInsight.textContent="نکته کلیدی از سوابق: —";row.suggestions.replaceChildren();
+      row.body.classList.toggle("hidden",index!==0);row.toggle.setAttribute("aria-expanded",String(index===0));row.toggle.textContent="ردیف "+String(index+1).padStart(2,"0")+(index===0?"  ▴":"  ▾");
+    });
+    preview.classList.add("hidden");previewText.textContent="";confirm.disabled=true;formMessage.textContent="";
+    draftStatus.textContent="گزارش جدید آماده است؛ ذخیره خودکار فعال است.";
+    updateAddRowButtons();
+    restoringDraft=false;
+  };
+  const restoreDraft=async item=>{
+    const payload=item?.payload||{};
+    restoringDraft=true;
+    resetCurrentDraftForm();
+    restoringDraft=true;
+    draftId=item.id;draftCreatedAt=item.created_at||item.updated_at||null;
+    areaName.value=payload.area||"";
+    north.value=payload.boundaries?.north||"";south.value=payload.boundaries?.south||"";
+    east.value=payload.boundaries?.east||"";west.value=payload.boundaries?.west||"";
+    (payload.rows||[]).forEach((saved,index)=>{
+      const row=rowStates[index];if(!row)return;
+      row.name.value=saved.name||"";
+      if(saved.cafeId){
+        const cafe=cafes.find(entry=>entry.id===saved.cafeId);
+        if(cafe)row.selectExistingCafe(cafe);
+      }else if(row.name.value){
+        row.name.dispatchEvent(new Event("input",{bubbles:true}));
+      }
+      row.address.value=saved.address||row.address.value;
+      row.phone.value=saved.phone||row.phone.value;
+      row.consumption.value=saved.consumption||row.consumption.value;
+      row.supplier.value=saved.supplier||row.supplier.value;
+      row.needs.value=saved.needs||row.needs.value;
+      row.contactName.value=saved.contactName||row.contactName.value;
+      row.contactPhone.value=saved.contactPhone||row.contactPhone.value;
+      row.report.value=saved.report||"";
+      row.cafeGrade.value=saved.cafeGrade||"";
+      row.cooperation.value=saved.cooperation||"";
+      row.noCooperationDelay.value=saved.noCooperationDelay||"";
+      row.followupDate.value=saved.followupDate||"";
+      row.followupDetails.value=saved.followupDetails||"";
+      row.linkProfile.checked=Boolean(saved.linkProfile);
+      row.knownWithoutProfile=Boolean(saved.knownWithoutProfile);
+      row.temporaryId=saved.temporaryId||null;
+      row.operationId=saved.operationId||null;
+      row.finalized=Boolean(saved.finalized);
+    });
+    const activeIndex=Number.isInteger(payload.open_row)&&payload.open_row>=0?payload.open_row:(rowStates.findIndex(row=>rowHasData(row))||0);
+    rowStates.forEach((row,index)=>{
+      const open=index===activeIndex;
+      row.body.classList.toggle("hidden",!open);row.toggle.setAttribute("aria-expanded",String(open));
+      row.toggle.textContent="ردیف "+String(index+1).padStart(2,"0")+(open?"  ▴":"  ▾");
+    });
+    if(payload.preview_visible&&rowStates.some(row=>rowHasData(row)))form.requestSubmit();
+    updateAddRowButtons();
+    restoringDraft=false;
+    reportDialog.showModal();
+    draftStatus.textContent="پیش‌نویس قبلی بازیابی شد؛ ادامه بده.";
+  };
+  const scheduleDraftAutosave=()=>{
+    if(restoringDraft)return;
+    updateAddRowButtons();
+    if(autosaveTimer)clearTimeout(autosaveTimer);
+    autosaveTimer=setTimeout(()=>{void saveDraftSnapshot({silent:true});},350);
+  };
+  form.addEventListener("input",scheduleDraftAutosave);
+  form.addEventListener("change",scheduleDraftAutosave);
+  areaPanel.addEventListener("input",scheduleDraftAutosave);
+  areaPanel.addEventListener("change",scheduleDraftAutosave);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&form.isConnected)void saveDraftSnapshot({silent:true});});
+  window.addEventListener("pagehide",()=>{if(form.isConnected)void saveDraftSnapshot({silent:true});});
+  saveDraftButton.addEventListener("click",()=>{void saveDraftSnapshot({silent:false});});
+  launchButton.addEventListener("click",()=>{
+    if(reportDialog.open)return;
+    if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim())resetCurrentDraftForm();
+    reportDialog.showModal();
+  });
+  void renderDraftList();
   form.addEventListener("submit", event => {
     event.preventDefault();
     const area = areaName.value.trim();
