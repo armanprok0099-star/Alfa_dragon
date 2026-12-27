@@ -55,6 +55,12 @@ declare
   v_org uuid := p_organization_id;
   v_report public.visit_reports%rowtype;
   v_territory_id uuid := p_territory_id;
+  v_territory public.territories%rowtype;
+  v_territory_name_snapshot text;
+  v_north_boundary_snapshot text;
+  v_south_boundary_snapshot text;
+  v_east_boundary_snapshot text;
+  v_west_boundary_snapshot text;
   v_cafe_id uuid;
   v_contact_id uuid;
   v_followup_id uuid;
@@ -108,6 +114,15 @@ begin
     perform 1 from public.territories where id=v_territory_id and organization_id=v_org;
     if not found then raise exception 'TERRITORY_NOT_FOUND' using errcode='P0002'; end if;
   end if;
+
+  select * into v_territory from public.territories
+   where id=v_territory_id and organization_id=v_org;
+  if not found then raise exception 'TERRITORY_NOT_FOUND' using errcode='P0002'; end if;
+  v_territory_name_snapshot := coalesce(nullif(btrim(p_territory->>'name'),''),v_territory.name);
+  v_north_boundary_snapshot := case when p_territory ? 'north_boundary' then nullif(btrim(p_territory->>'north_boundary'),'') else v_report.north_boundary_snapshot end;
+  v_south_boundary_snapshot := case when p_territory ? 'south_boundary' then nullif(btrim(p_territory->>'south_boundary'),'') else v_report.south_boundary_snapshot end;
+  v_east_boundary_snapshot := case when p_territory ? 'east_boundary' then nullif(btrim(p_territory->>'east_boundary'),'') else v_report.east_boundary_snapshot end;
+  v_west_boundary_snapshot := case when p_territory ? 'west_boundary' then nullif(btrim(p_territory->>'west_boundary'),'') else v_report.west_boundary_snapshot end;
 
   v_cafe_id := v_report.cafe_id;
   if v_cafe_id is null and v_create_profile then
@@ -185,11 +200,11 @@ begin
     address_snapshot=v_address_snapshot,
     needs_snapshot=v_needs_snapshot,
     territory_id=v_territory_id,
-    territory_name_snapshot=(select name from public.territories where id=v_territory_id and organization_id=v_org),
-    north_boundary_snapshot=(select north_boundary from public.territories where id=v_territory_id and organization_id=v_org),
-    south_boundary_snapshot=(select south_boundary from public.territories where id=v_territory_id and organization_id=v_org),
-    east_boundary_snapshot=(select east_boundary from public.territories where id=v_territory_id and organization_id=v_org),
-    west_boundary_snapshot=(select west_boundary from public.territories where id=v_territory_id and organization_id=v_org),
+    territory_name_snapshot=v_territory_name_snapshot,
+    north_boundary_snapshot=v_north_boundary_snapshot,
+    south_boundary_snapshot=v_south_boundary_snapshot,
+    east_boundary_snapshot=v_east_boundary_snapshot,
+    west_boundary_snapshot=v_west_boundary_snapshot,
     status='final',
     finalized_at=now(),
     updated_at=now(),
@@ -244,6 +259,11 @@ declare
   v_phone_snapshot text;
   v_address_snapshot text;
   v_needs_snapshot text;
+  v_territory_name_snapshot text;
+  v_north_boundary_snapshot text;
+  v_south_boundary_snapshot text;
+  v_east_boundary_snapshot text;
+  v_west_boundary_snapshot text;
 begin
   if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
   perform set_config('app.taj_crm_write','on',true);
@@ -326,6 +346,12 @@ begin
     from public.territories
    where id=v_territory_id and organization_id=v_org;
   if not found then raise exception 'TERRITORY_NOT_FOUND' using errcode='P0002'; end if;
+  v_territory_name_snapshot := coalesce(nullif(btrim(p_territory->>'name'),''),v_territory.name);
+  v_north_boundary_snapshot := case when p_territory ? 'clear_north_boundary' and p_territory->>'clear_north_boundary'='true' then null when p_territory ? 'north_boundary' then nullif(btrim(p_territory->>'north_boundary'),'') else v_territory.north_boundary end;
+  v_south_boundary_snapshot := case when p_territory ? 'clear_south_boundary' and p_territory->>'clear_south_boundary'='true' then null when p_territory ? 'south_boundary' then nullif(btrim(p_territory->>'south_boundary'),'') else v_territory.south_boundary end;
+  v_east_boundary_snapshot := case when p_territory ? 'clear_east_boundary' and p_territory->>'clear_east_boundary'='true' then null when p_territory ? 'east_boundary' then nullif(btrim(p_territory->>'east_boundary'),'') else v_territory.east_boundary end;
+  v_west_boundary_snapshot := case when p_territory ? 'clear_west_boundary' and p_territory->>'clear_west_boundary'='true' then null when p_territory ? 'west_boundary' then nullif(btrim(p_territory->>'west_boundary'),'') else v_territory.west_boundary end;
+
 
   if v_cafe_id is null and v_create_profile then
     insert into public.cafes(
@@ -424,8 +450,8 @@ begin
     nullif(p_visit->>'report_text',''),nullif(p_visit->>'follow_up_at','')::timestamptz,
     'final',now(),v_org,v_cooperation_status,
     coalesce(nullif(p_visit->>'cooperation_status_note',''),case when v_cafe_id is not null then v_cafe.cooperation_status_note else null end),
-    v_actor,nullif(p_visit->>'cafe_grade',''),v_territory_id,v_territory.name,v_territory.north_boundary,
-    v_territory.south_boundary,v_territory.east_boundary,v_territory.west_boundary,
+    v_actor,nullif(p_visit->>'cafe_grade',''),v_territory_id,v_territory_name_snapshot,v_north_boundary_snapshot,
+    v_south_boundary_snapshot,v_east_boundary_snapshot,v_west_boundary_snapshot,
     nullif(p_visit->>'no_cooperation_followup_days','')::smallint
   )
   returning id into v_visit_id;
