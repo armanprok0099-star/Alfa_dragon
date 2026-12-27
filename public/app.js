@@ -3768,6 +3768,11 @@ function organizeModuleWorkspace(content,module,workflow) {
     content.dataset.workspacePolicy=workflow.write_policy||"read_only";
     return;
   }
+  if(module.module_key==="taj.sales"){
+    content.dataset.workspaceModule=module.module_key;
+    content.dataset.workspacePolicy=workflow.write_policy||"read_only";
+    return;
+  }
   const children=Array.from(content.children);
   const back=children.find(node=>node.classList?.contains("orbit-back"));
   const nodes=children.filter(node=>node!==back);
