@@ -55,7 +55,7 @@ begin
       om.user_id as manager_id
     from public.operational_missions m
     join public.organization_members om
-      on om.organization_id=m.organization_id and om.status='active' and om.role in ('owner','admin','manager')
+      on om.organization_id=m.organization_id and om.status='active' and om.role in ('owner','admin')
     where m.deadline_at is not null
       and (m.deadline_at at time zone 'Asia/Tehran')::date = v_local::date
       and m.status not in ('completed','cancelled','closed')
@@ -115,7 +115,7 @@ begin
     select 1 from public.organization_members om
     where om.organization_id=v_mission.organization_id
       and om.user_id=v_actor and om.status='active'
-      and om.role in ('owner','admin','manager')
+      and om.role in ('owner','admin')
   ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
   if v_mission.status in ('completed','cancelled','closed') then raise exception 'MISSION_ALREADY_FINAL' using errcode='22023'; end if;
 
@@ -206,7 +206,7 @@ begin
 
   for v_manager_id in
     select om.user_id from public.organization_members om
-    where om.organization_id=new.organization_id and om.status='active' and om.role in ('owner','admin','manager')
+    where om.organization_id=new.organization_id and om.status='active' and om.role in ('owner','admin')
     order by case om.role when 'owner' then 0 else 1 end,om.created_at
   loop
     insert into public.notifications(
