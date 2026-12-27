@@ -20,6 +20,22 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const session = ${JSON.stringify(session)};
           const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
+          const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active"},
+            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect"}
+          ] : [])};
+          const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
+            {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true}
+          ] : [])};
+          const seedInvoiceRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-invoice-1",invoice_number:14051,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-04",status:"final",currency:"TOMAN",subtotal:2500000,discount:0,tax:0,total:2500000},
+            {id:"taste-invoice-2",invoice_number:14052,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-11",status:"final",currency:"TOMAN",subtotal:1250000,discount:0,tax:0,total:1250000}
+          ] : [])};
+          const seedInvoiceItemRows = ${JSON.stringify(seedKnownCustomer ? [
+            {id:"taste-item-1",invoice_id:"taste-invoice-1",product_name_snapshot:"قهوه ۵۰/۵۰",quantity:2,unit:"kg",unit_price:1250000,line_total:2500000,sort_order:1},
+            {id:"taste-item-2",invoice_id:"taste-invoice-2",product_name_snapshot:"قهوه عربیکا",quantity:1,unit:"kg",unit_price:1250000,line_total:1250000,sort_order:1}
+          ] : [])};
           const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",cafe_grade_snapshot:null,territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
@@ -85,7 +101,15 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                           ? qaCrmCommits.length
                             ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                             : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
-                          : table === "cafes"
+                          : table === "cafes" && seedCafeRows.length
+                            ? seedCafeRows
+                            : table === "customer_contacts" && seedContactRows.length
+                              ? seedContactRows
+                              : table === "invoices" && seedInvoiceRows.length
+                                ? seedInvoiceRows
+                                : table === "invoice_items" && seedInvoiceItemRows.length
+                                  ? seedInvoiceItemRows
+                    : table === "cafes"
                             ? filterId === "test-new-cafe"
                               ? [{ id: "test-new-cafe", organization_id: "test-org", name: "کافه تازه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
                               : [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", phone: "09123456789", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
@@ -1396,4 +1420,53 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   expect(commit.create_profile).toBe(false);
   expect(commit.update_profile).toBe(false);
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+});
+
+
+test("TAJ customer directory searches normalized Persian names and opens Taste invoice details", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const directory=stage.locator(".crm-customer-directory");
+  await expect(directory).toContainText("Taste");
+  const search=directory.locator(".crm-customer-search");
+  await search.fill("کافه یاس");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  await expect(directory.locator(".crm-customer-card")).toContainText("کافه ياس");
+  await search.fill("tASTE");
+  await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
+  const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
+  await expect(taste).toContainText("آقای مدیر تست");
+  await taste.locator(".crm-customer-open").click();
+  const profile=directory.locator(".crm-customer-profile-panel");
+  await expect(profile).toContainText("محدوده نارمک");
+  await expect(profile).toContainText("شماره تماس: 09120000000");
+  await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
+  await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
+  const firstInvoice=profile.locator(".crm-customer-invoice-row").first();
+  await firstInvoice.locator("button").click();
+  const detail=profile.locator(".crm-customer-invoice-detail").first();
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText("قهوه ۵۰/۵۰");
+  await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
+  await expect(detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"})).toBeVisible();
+});
+
+test("TAJ actions submodule lists overdue real-source fixtures and opens a dismissible detail panel", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.actions"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const workspace=page.locator(".taj-actions-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".crm-overdue-item").first()).toBeVisible();
+  await workspace.locator(".crm-overdue-item").first().click();
+  await expect(workspace.locator(".crm-overdue-panel")).toBeVisible();
+  await workspace.locator(".crm-overdue-panel .crm-customer-profile-close").click();
+  await expect(workspace.locator(".crm-overdue-dialog")).toBeHidden();
 });
