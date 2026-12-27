@@ -1054,6 +1054,10 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   const workspace = stage.locator(".crm-workspace");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await workspace.locator('[name="north_boundary"]').fill("شمال آزمایشی");
+  await workspace.locator('[name="south_boundary"]').fill("جنوب آزمایشی");
+  await workspace.locator('[name="east_boundary"]').fill("شرق آزمایشی");
+  await workspace.locator('[name="west_boundary"]').fill("غرب آزمایشی");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
   await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
@@ -1070,6 +1074,10 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   expect(commit.create_profile).toBe(false);
   expect(commit.visit.create_profile).toBe(false);
   expect(commit.visit.expected_visit_date).toBe("2026-12-27");
+  expect(commit.territory.north_boundary).toBe("شمال آزمایشی");
+  expect(commit.territory.south_boundary).toBe("جنوب آزمایشی");
+  expect(commit.territory.east_boundary).toBe("شرق آزمایشی");
+  expect(commit.territory.west_boundary).toBe("غرب آزمایشی");
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
