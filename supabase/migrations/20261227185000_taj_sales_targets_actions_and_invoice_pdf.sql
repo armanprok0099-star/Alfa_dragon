@@ -165,6 +165,11 @@ create policy invoice_items_manager_select_scope on public.invoice_items
     where i.id=invoice_items.invoice_id and private.can_manage_org(i.organization_id)
   ));
 
+drop policy if exists generated_documents_invoice_manager_select_scope on public.generated_documents;
+create policy generated_documents_invoice_manager_select_scope on public.generated_documents
+  as restrictive for select to authenticated
+  using (record_type<>'invoice' or private.can_manage_org(organization_id));
+
 drop policy if exists generated_documents_invoice_pdf_insert on public.generated_documents;
 create policy generated_documents_invoice_pdf_insert on public.generated_documents
   for insert to authenticated
