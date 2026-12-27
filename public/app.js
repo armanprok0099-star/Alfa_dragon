@@ -849,6 +849,7 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
 
 async function generateInvoicePdf(module,invoice,button,message){
   if(!invoice?.id||invoice.status!=="final")throw new Error("فقط فاکتور نهایی و تأییدشده امکان دریافت PDF دارد.");
+  if(!button.dataset.documentId&&!window.confirm("PDF فقط برای همین فاکتور نهایی ساخته می‌شود. نام مشتری، تاریخ، اقلام و مبالغ ثبت‌شده در سند قرار می‌گیرند. درخواست ساخت PDF را تأیید می‌کنی؟"))return;
   button.disabled=true;
   const previous=button.textContent;
   try{
