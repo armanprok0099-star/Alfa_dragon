@@ -49,6 +49,7 @@ test("global typography settings persist on this device", async ({ page }) => {
   await page.locator('[data-control="size"]').fill("18");
   await page.locator('[data-control="color"]').evaluate(el => { el.value = "#123456"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.locator(".ad-visual-editor-modal")).toBeHidden();
   expect(await page.locator("body").evaluate(node => getComputedStyle(node).getPropertyValue("--ad-user-font"))).toContain("Estedad");
   const saved = await page.evaluate(() => new Promise(resolve => {
     const req = indexedDB.open("alfa-dragon-visual-customization");
@@ -93,6 +94,7 @@ test("product profile photo and card background are independently editable", asy
   await page.locator(".ad-visual-background-edit").click();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("card-bg.png"));
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  await expect(page.locator(".ad-visual-editor-modal")).toBeHidden();
   const profileAndBackground = await page.evaluate(() => new Promise(resolve => {
     const req = indexedDB.open("alfa-dragon-visual-customization");
     req.onsuccess = () => {
