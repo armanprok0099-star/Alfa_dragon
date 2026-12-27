@@ -1260,11 +1260,23 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
   areaPanel.append(make("h4", "", "۲. محدوده ویزیت جدید"));
-  const today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  let today = "در حال دریافت تاریخ رسمی تهران…";
+  let visitDateReady = false;
   const dateLine = make("div", "crm-live-meta");
-  dateLine.append(make("span", "", "تاریخ امروز: " + today));
-  dateLine.append(make("span", "", "منطقه زمانی: تهران"));
+  const dateValue = make("span", "", "تاریخ گزارش: " + today);
+  dateLine.append(dateValue);
+  dateLine.append(make("span", "", "منطقه زمانی: تهران • فقط خواندنی"));
   areaPanel.append(dateLine);
+  api({action:"server_time",module_key:"taj.crm"}).then(clock => {
+    if (!clock?.server_now) throw new Error("SERVER_TIME_UNAVAILABLE");
+    today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date(clock.server_now));
+    visitDateReady = true;
+    dateValue.textContent = "تاریخ گزارش: " + today;
+  }).catch(error => {
+    dateValue.textContent = "تاریخ گزارش: دریافت نشد؛ اتصال به سرور را بررسی کن.";
+    dateValue.classList.add("workflow-read-warning");
+    console.error("TAJ CRM authoritative Tehran date unavailable:", error);
+  });
   const areaName = addField(areaPanel, "نام محدوده / محله", "crm_area_name", "text", true);
   areaName.placeholder = "نام محله را تایپ کن؛ پیشنهادها با هر حرف فیلتر می‌شوند";
   const areaSuggestions = make("div", "crm-suggestions");
@@ -1446,6 +1458,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   form.addEventListener("submit", event => {
     event.preventDefault();
     const area = areaName.value.trim();
+    if (!visitDateReady) { formMessage.textContent = "تا دریافت تاریخ رسمی سرور تهران، ثبت گزارش مجاز نیست."; return; }
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
     const active = rowStates.filter(r => r.name.value.trim() || r.report.value.trim());
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
@@ -1484,7 +1497,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "مشتری قبلی — "+p.cafe_id : "مشتری جدید — شناسه موقت "+p.row.temporaryId)+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text).join("\n\n");
     preview.classList.remove("hidden");
-    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready;
+    confirm.disabled = !orgId || !historySchemaReady || !readiness.ready || !visitDateReady;
     formMessage.textContent = !orgId
       ? "پیش‌نمایش آماده است؛ ثبت نهایی تا دریافت سازمان مجاز قفل می‌ماند."
       : !readiness.ready
@@ -1494,7 +1507,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
-    if (!pendingRows.length || confirm.disabled) return;
+    if (!pendingRows.length || confirm.disabled || !visitDateReady) return;
     confirm.disabled = true; previewButton.disabled = true;
     formMessage.textContent = "ثبت ردیف‌ها به‌ترتیب با نشست کاربر و RLS آغاز شد؛ با اولین خطا متوقف می‌شود.";
     let territoryId = territories.find(t => t.name === areaName.value.trim() && t.organization_id === orgId)?.id || null;
