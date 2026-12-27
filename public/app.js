@@ -2799,6 +2799,9 @@ function renderNotificationCenter(content,module,results){
     rows.slice(0,30).forEach(row=>{
       const card=make("article","notification-card");
       const stateLabel=row.is_read?"خوانده‌شده":row.is_dismissed?"بسته‌شده":row.delivery_status==="queued"?"در صف ارسال":row.delivery_status==="sent"?"ارسال‌شده":row.delivery_status==="in_app"?"اعلان داخل برنامه":"باز";
+      const sourceKey=String(row.source_module||"").split(".")[0];
+      const moduleLabel=({taj:"TAJ",alfa:"ALFA",growth:"GROWTH",smart:"SMART"})[sourceKey]||sourceKey.toUpperCase()||"SMART";
+      card.append(make("small","notification-card-module",moduleLabel));
       card.append(make("div","notification-card-head",row.title||"اعلان عملیاتی"),make("span","notification-card-state",stateLabel));
       if(row.body)card.append(make("p","",row.body));
       const when=row.scheduled_at||row.created_at;
