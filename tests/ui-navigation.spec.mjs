@@ -1015,7 +1015,7 @@ test("TAJ operator sees only TAJ and cannot enter other root modules", async ({ 
 
   await expect(page.locator("#module-panel")).toBeHidden();
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await expect(page.locator(".dashboard-child-card")).toHaveCount(5);
+  await expect(page.locator(".dashboard-child-card")).toHaveCount(6);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
