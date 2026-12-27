@@ -1134,7 +1134,7 @@ function renderTajActionsWorkspace(content,module,results){
     const cafe=cafeById.get(sourceRecord?.cafe_id);
     items.push({kind:"مأموریت عملیاتی",title:row.title||"مأموریت بدون عنوان",date:row.deadline_at,area:cafe?.neighborhood||"مأموریت TAJ",cafe:cafe?.name||"—",details:row.description||row.remaining_items||"گزارش تکمیل ثبت نشده",source:row,cafeId:cafe?.id||null});
   });
-  (tables.daily_missions||[]).filter(row=>row.mission_date&&row.mission_date<dateInfo.today&&!["completed","cancelled"].includes(String(row.status||"planned").toLowerCase())).forEach(row=>{
+  (tables.daily_missions||[]).filter(row=>row.mission_date&&row.mission_date<dateInfo.today).forEach(row=>{
     (tables.mission_stops||[]).filter(stop=>stop.mission_id===row.id&&stop.status==="pending").forEach(stop=>{
       const cafe=cafeById.get(stop.cafe_id);
       items.push({kind:"توقف انجام‌نشده مأموریت",title:"توقف "+(stop.stop_number||"")+" • "+(cafe?.name||"مشتری ثبت‌نشده"),date:row.mission_date,area:row.territory_name_snapshot||cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:stop.notes||row.route_notes||"توقف هنوز به‌عنوان ویزیت‌شده ثبت نشده است",source:row,cafeId:cafe?.id||stop.cafe_id||null});
