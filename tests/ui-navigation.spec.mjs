@@ -679,6 +679,33 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(history).toContainText("کافه آزمایشی");
 });
 
+test("TAJ new-visit dialog exposes a PDF export action for visit reports", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.route("http://127.0.0.1:4173/qa-report.pdf",route=>route.fulfill({
+    status:200,contentType:"application/pdf",
+    body:"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+  }));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace);
+  const exportButton=workspace.locator(".crm-report-dialog-footer .crm-export-report-button");
+  await expect(exportButton).toBeVisible();
+  await expect(exportButton).toBeEnabled();
+  await exportButton.click();
+  const pdfDialog=page.locator("#ad-pdf-dialog");
+  await expect(pdfDialog).toBeVisible({timeout:15000});
+  const request=await page.evaluate(()=>window.__qaPdfRequests[0]);
+  expect(request.name).toBe("request_pdf_section_report");
+  expect(request.args.p_table_name).toBe("visit_reports");
+  expect(request.args.p_confirm).toBe(true);
+  await pdfDialog.locator("[data-pdf-cancel]").first().click();
+  await workspace.locator(".crm-report-dialog-head button").click();
+});
+
 test("TAJ CRM PDF export opens a signed preview and downloads on request", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.addInitScript(() => {
