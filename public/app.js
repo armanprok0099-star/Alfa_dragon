@@ -112,6 +112,71 @@ function createJalaliDateInput(type, initialValue="") {
   });
   return input;
 }
+function attachJalaliCalendarPicker(input,wrap){
+  const button=make("button","jalali-calendar-trigger","تقویم شمسی");
+  button.type="button";button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-expanded","false");
+  const pop=make("div","jalali-calendar-popover hidden");pop.setAttribute("role","dialog");pop.setAttribute("aria-label","انتخاب تاریخ شمسی");
+  const persianParts=date=>{
+    const p=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{timeZone:"UTC",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date).map(x=>[x.type,x.value]));
+    return {year:Number(p.year),month:Number(p.month),day:Number(p.day)};
+  };
+  const monthStartFor=date=>{
+    const cursor=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),12));
+    for(let i=0;i<32;i++){if(persianParts(cursor).day===1)return cursor;cursor.setUTCDate(cursor.getUTCDate()-1);}
+    return cursor;
+  };
+  const todayParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const todayIso=todayParts.year+"-"+todayParts.month+"-"+todayParts.day;
+  const initialIso=jalaliInputToIso(input.value)||todayIso;
+  let monthStart=monthStartFor(new Date(initialIso+"T12:00:00Z"));
+  const faNumber=value=>String(value).replace(/\\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  const render=()=>{
+    pop.replaceChildren();
+    const monthParts=persianParts(monthStart);
+    const heading=make("div","jalali-calendar-heading");
+    const previous=make("button","ghost jalali-calendar-nav","ماه قبل");previous.type="button";
+    const next=make("button","ghost jalali-calendar-nav","ماه بعد");next.type="button";
+    const monthLabel=make("strong","",new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"UTC",year:"numeric",month:"long"}).format(monthStart));
+    previous.addEventListener("click",()=>{const probe=new Date(monthStart);probe.setUTCDate(probe.getUTCDate()-5);monthStart=monthStartFor(probe);render();});
+    next.addEventListener("click",()=>{const probe=new Date(monthStart);probe.setUTCDate(probe.getUTCDate()+35);monthStart=monthStartFor(probe);render();});
+    heading.append(previous,monthLabel,next);pop.append(heading);
+    const week=make("div","jalali-calendar-weekdays");
+    ["ش","ی","د","س","چ","پ","ج"].forEach(day=>week.append(make("span","",day)));
+    pop.append(week);
+    const grid=make("div","jalali-calendar-grid");
+    const offset=(monthStart.getUTCDay()+1)%7;
+    const selected=jalaliInputToIso(input.value);
+    for(let i=0;i<42;i++){
+      const day=new Date(monthStart);day.setUTCDate(monthStart.getUTCDate()+i-offset);
+      const iso=day.toISOString().slice(0,10),parts=persianParts(day);
+      const cell=make("button","jalali-calendar-day"+(parts.month===monthParts.month&&parts.year===monthParts.year?"":" is-outside")+(iso===selected?" is-selected":"")+(iso===todayIso?" is-today":""),faNumber(parts.day));
+      cell.type="button";cell.disabled=parts.month!==monthParts.month||parts.year!==monthParts.year;
+      cell.setAttribute("aria-label",new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"UTC",dateStyle:"full"}).format(day));
+      cell.addEventListener("click",()=>{
+        input.value=isoToJalaliInput(iso);input.setCustomValidity("");input.dispatchEvent(new Event("change",{bubbles:true}));
+        pop.classList.add("hidden");button.setAttribute("aria-expanded","false");
+      });
+      grid.append(cell);
+    }
+    pop.append(grid);
+    const footer=make("div","jalali-calendar-footer");
+    const today=make("button","ghost","امروز");today.type="button";
+    today.addEventListener("click",()=>{input.value=isoToJalaliInput(todayIso);input.setCustomValidity("");input.dispatchEvent(new Event("change",{bubbles:true}));pop.classList.add("hidden");button.setAttribute("aria-expanded","false");});
+    footer.append(today,make("small","muted","تقویم بر اساس ساعت رسمی تهران"));
+    pop.append(footer);
+  };
+  const toggle=()=>{const opening=pop.classList.contains("hidden");if(opening)render();pop.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));};
+  button.addEventListener("click",toggle);
+  input.addEventListener("click",()=>{if(pop.classList.contains("hidden"))toggle();});
+  input.addEventListener("change",()=>{const iso=jalaliInputToIso(input.value);if(iso)monthStart=monthStartFor(new Date(iso+"T12:00:00Z"));});
+  wrap.append(button,pop);
+}
+function tehranDateAfterDays(days){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const date=new Date(parts.year+"-"+parts.month+"-"+parts.day+"T12:00:00Z");
+  date.setUTCDate(date.getUTCDate()+Number(days||0));
+  return isoToJalaliInput(date.toISOString().slice(0,10));
+}
 function formatRecordPreview(record,fields) {
   const view={...record};
   for(const [key,meta] of Object.entries(fields||{})){
@@ -910,6 +975,7 @@ function addField(parent, labelText, name, type = "text", required = false, opti
   input.name = name;
   input.required = required;
   wrap.append(input);
+  if(type==="date")attachJalaliCalendarPicker(input,wrap);
   parent.append(wrap);
   return input;
 }
