@@ -1139,7 +1139,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
 });
 
-test("SMART daily mission opens a floating report dialog and verifies completion", async ({ page }) => {
+test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
