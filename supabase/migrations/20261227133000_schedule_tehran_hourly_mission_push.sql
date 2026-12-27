@@ -27,7 +27,7 @@ BEGIN
 
   -- One reminder per mission per Tehran clock-hour, 10:00 through 22:59.
   -- Each active owner/admin/manager receives their own in-app + push queue item.
-  IF pg_catalog.extract(hour FROM v_local_now)::integer BETWEEN 10 AND 22 THEN
+  IF pg_catalog.date_part('hour', v_local_now)::integer BETWEEN 10 AND 22 THEN
     FOR v_row IN
       SELECT m.id, m.organization_id, m.source_module, m.title, m.deadline_at,
              m.hourly_reminder_last_sent_at
@@ -46,7 +46,7 @@ BEGIN
         WHEN 'smart' THEN 'SMART'
         ELSE pg_catalog.upper(v_row.source_module)
       END;
-      IF pg_catalog.extract(hour FROM v_local_now)::integer % 2 = 0 THEN
+      IF pg_catalog.date_part('hour', v_local_now)::integer % 2 = 0 THEN
         v_prompt := 'ماموریت «' || v_row.title || '» ماژول ' || v_module_label || ' رو انجام دادی؟';
       ELSE
         v_prompt := 'ماموریت «' || v_row.title || '» ماژول ' || v_module_label || ' اگه تکمیلش کردی بیا ثبتش بزن.';
@@ -96,10 +96,10 @@ BEGIN
         OR (m.deadline_at IS NOT NULL AND m.deadline_at <= pg_catalog.now() - interval '6 hours' AND m.escalated_alerted_at IS NULL)
         OR (m.planned_start_at IS NOT NULL AND m.planned_start_at <= pg_catalog.now() + interval '30 minutes' AND m.start_reminder_sent_at IS NULL)
       )
-    ORDER BY pg_catalog.coalesce(m.planned_start_at,m.deadline_at)
+    ORDER BY coalesce(m.planned_start_at,m.deadline_at)
     FOR UPDATE OF m SKIP LOCKED
   LOOP
-    v_recipient := pg_catalog.coalesce(v_row.assigned_to,v_row.manager_id);
+    v_recipient := coalesce(v_row.assigned_to,v_row.manager_id);
     IF v_row.planned_start_at IS NOT NULL
        AND v_row.planned_start_at <= pg_catalog.now() + interval '30 minutes'
        AND v_row.start_reminder_sent_at IS NULL THEN
@@ -130,7 +130,7 @@ BEGIN
       ) VALUES (
         v_row.source_module,'operational_mission_overdue',v_row.id,
         'مهلت مأموریت به پایان رسید: ' || v_row.title,
-        pg_catalog.coalesce(v_row.description,'برای این مأموریت هنوز نتیجه نهایی ثبت نشده است.'),
+        coalesce(v_row.description,'برای این مأموریت هنوز نتیجه نهایی ثبت نشده است.'),
         'warning',v_row.deadline_at,false,false,v_row.organization_id,NULL,v_recipient,'queued'
       );
       UPDATE public.operational_missions
@@ -149,7 +149,7 @@ BEGIN
         'هشدار مدیریتی: مأموریت بیش از ۶ ساعت معوق است — ' || v_row.title,
         'برای این مأموریت نتیجه نهایی ثبت نشده است. لطفاً وضعیت و اقدام بعدی را بررسی کنید.',
         'warning',v_row.deadline_at,false,false,v_row.organization_id,NULL,
-        pg_catalog.coalesce(v_row.manager_id,v_row.assigned_to),'queued'
+        coalesce(v_row.manager_id,v_row.assigned_to),'queued'
       );
       UPDATE public.operational_missions
       SET escalated_alerted_at = pg_catalog.now()
