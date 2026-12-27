@@ -11,6 +11,7 @@ async function mountEditor(page) {
   await page.route("**/products-mobile.js*", route => route.abort());
   await page.route("**/visual-customization.js*", route => route.abort());
   await page.goto("http://127.0.0.1:4173/");
+  await page.unroute("**/visual-customization.js*");
   await page.setContent(`
     <header><div class="top-actions"></div></header>
     <main>
