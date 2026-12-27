@@ -347,7 +347,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-invoice-row button{min-height:30px;padding:5px 9px;border:1px solid #183542;border-radius:8px;background:#fff;color:#183542;font-size:10px}
 #module-panel .crm-customer-invoice-detail{display:grid;gap:6px;padding:10px;border:1px solid #a9c5ce;border-radius:10px;background:#f7fbfc}
 #module-panel .crm-customer-invoice-detail[hidden]{display:none!important}
-#module-panel .crm-customer-invoice-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:6px 0;border-bottom:1px solid #dce8eb;font-size:10px}
+#module-panel .crm-customer-invoice-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:7px;padding:6px 0;border-bottom:1px solid #dce8eb;font-size:10px}
 @media(max-width:560px){
   #module-panel .crm-customer-directory{padding:10px}
   #module-panel .crm-customer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -474,3 +474,11 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .taj-actions-workspace>.muted{margin:0;color:#607985;font-size:11px;line-height:1.8}
 #module-panel .taj-actions-summary{justify-self:start;padding:5px 9px;border:1px solid #c7dce2;border-radius:20px;background:#fff;color:#1b5264;font-size:11px;font-weight:800}
 #module-panel .taj-actions-workspace .crm-overdue-list{width:100%;min-width:0}
+
+#module-panel .crm-customer-avatar .ad-visual-customer-profile-control{
+  position:absolute!important;z-index:5;inset:auto 0 0 auto!important;
+  display:grid!important;place-items:center!important;width:21px!important;height:21px!important;min-height:21px!important;
+  padding:0!important;border:1.5px solid #111!important;border-radius:50%!important;
+  background:#fff!important;color:#080b0d!important;-webkit-text-fill-color:#080b0d!important;
+  font-size:13px!important;font-weight:950!important;line-height:1!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important;
+}
