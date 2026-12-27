@@ -1160,6 +1160,7 @@ test("SMART daily mission opens a floating report dialog and verifies completion
   const missionCard=page.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آزمایشی"}).first();
   await expect(missionCard).toBeVisible();
   await expect(missionCard).toContainText("موعد آینده");
+  await expect(missionCard).toContainText("مراجعه بعدی و پیگیری مشتری");
   await missionCard.locator("button").filter({hasText:"انجام مأموریت"}).click();
   const dialog=page.locator("#ad-mission-completion-dialog");
   await expect(dialog).toBeVisible();
