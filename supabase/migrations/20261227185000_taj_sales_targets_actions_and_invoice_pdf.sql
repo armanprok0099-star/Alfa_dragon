@@ -1,3 +1,26 @@
+-- Normalize Persian and Arabic variants consistently for CRM search and duplicate prevention.
+create or replace function public.alfa_dragon_normalize_cafe_identity(p_value text)
+returns text
+language sql
+immutable
+parallel safe
+set search_path to 'pg_catalog'
+as $function$
+  select nullif(
+    regexp_replace(
+      translate(
+        replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(
+          lower(coalesce(p_value,'')),
+          'ي','ی'),'ى','ی'),'ك','ک'),'ئ','ی'),'ؤ','و'),
+          'أ','ا'),'إ','ا'),'آ','ا'),'ٱ','ا'),'ة','ه'),'ۀ','ه'),
+        'ًٌٍَُِّْٰ‌ـ‎‏',''
+      ),
+      '[[:space:][:punct:]]+','','g'
+    ),
+    ''
+  );
+$function$;
+
 -- Expose the operational sources required by the CRM profile and overdue action panel.
 UPDATE public.dashboard_workflows w
 SET source_tables=ARRAY(
