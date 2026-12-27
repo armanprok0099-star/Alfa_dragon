@@ -3665,7 +3665,7 @@ function organizeModuleWorkspace(content,module,workflow) {
       node.dataset.workspaceNavigation="crm-direct-access";
       return;
     }
-    if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.dataset?.entryTable==="operational_missions"){
+    if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.matches?.(".smart-insights-workspace")||node.dataset?.entryTable==="operational_missions"){
       node.dataset.workspaceSectionsReady="true";
       node.dataset.workspaceNavigation="direct-operational-form";
       return;
