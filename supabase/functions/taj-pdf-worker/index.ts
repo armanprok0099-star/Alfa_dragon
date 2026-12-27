@@ -177,6 +177,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
       customer_contacts:"مخاطبان مشتریان",
       customer_followups:"پیگیری‌های مرتبط",
       territories:"محدوده‌ها و مرزهای ثبت‌شده",
+      territory_neighborhoods:"محله‌های متصل به محدوده‌ها",
       daily_missions:"مأموریت‌های مرتبط",
       mission_stops:"توقف‌های مأموریت",
       operation_events:"رویدادها و سوابق اجرایی"
