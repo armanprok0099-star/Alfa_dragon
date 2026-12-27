@@ -1295,6 +1295,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   [["all","همه وضعیت‌ها"],["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([value,label])=>customerStatusFilter.append(new Option(label,value)));
   directoryTools.append(customerSearch,customerStatusFilter);
   const customerGrid=make("div","crm-customer-grid");
+  let canManageTarget=false,currentProfileCafe=null;
   const customerProfileDialog=make("section","crm-customer-profile-dialog");
   customerProfileDialog.hidden=true;customerProfileDialog.setAttribute("role","dialog");customerProfileDialog.setAttribute("aria-modal","true");
   const closeCustomerProfile=()=>{customerProfileDialog.hidden=true;customerProfileDialog.replaceChildren();};
@@ -1331,8 +1332,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }else visitBlock.append(make("p","empty-state","گزارش ویزیت ثبت‌شده‌ای برای این مشتری پیدا نشد."));
     panel.append(visitBlock);
     const invoiceBlock=make("section","crm-customer-profile-block");
-    invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها • "+orders.length));
-    if(orders.length){
+    invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها"+(canManageTarget?" • "+orders.length:"")));
+    if(!canManageTarget)invoiceBlock.append(make("p","muted","سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است."));
+    else if(orders.length){
       const monthGroups=new Map();
       orders.forEach(invoice=>{
         const d=invoice.issue_date?new Date(invoice.issue_date+"T12:00:00+03:30"):null;
@@ -1464,7 +1466,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   salesTargetSection.append(targetDialog);
-  let targetSetting=null,monthInvoices=[],monthlyActual=0,canManageTarget=false;
+  let targetSetting=null,monthInvoices=[],monthlyActual=0;
   const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
   const updateGauge=()=>{
@@ -1488,6 +1490,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(memberResult.error)throw memberResult.error;
       canManageTarget=["owner","admin"].includes(String(memberResult.data?.role||""));
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
+      if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
         targetSetting=null;monthlyActual=0;updateGauge();
         targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
