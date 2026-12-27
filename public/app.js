@@ -3669,9 +3669,12 @@ function openMissionCompletionDialog(mission,module){
     if(saved?.text){report.value=saved.text;restoredMissionDraft=true;}
   }catch(_){}
   let missionDraftTimer=null;
+  let missionDraftFinalized=false;
+  const missionDraftEvents=new AbortController();
   const writeMissionDraft=()=>{
     if(missionDraftTimer)clearTimeout(missionDraftTimer);
     try{
+      if(missionDraftFinalized){localStorage.removeItem(missionDraftKey);return;}
       if(report.value.trim())localStorage.setItem(missionDraftKey,JSON.stringify({text:report.value,updated_at:new Date().toISOString()}));
       else localStorage.removeItem(missionDraftKey);
     }catch(error){console.warn("Mission report draft could not be saved",error);}
@@ -3680,9 +3683,10 @@ function openMissionCompletionDialog(mission,module){
     if(missionDraftTimer)clearTimeout(missionDraftTimer);
     missionDraftTimer=setTimeout(writeMissionDraft,200);
   };
-  report.addEventListener("input",persistMissionDraft);
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")writeMissionDraft();});
-  window.addEventListener("pagehide",writeMissionDraft);
+  report.addEventListener("input",persistMissionDraft,{signal:missionDraftEvents.signal});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")writeMissionDraft();},{signal:missionDraftEvents.signal});
+  window.addEventListener("pagehide",writeMissionDraft,{signal:missionDraftEvents.signal});
+  dialog.addEventListener("close",()=>{writeMissionDraft();missionDraftEvents.abort();},{once:true});
   const preview=make("pre","mission-completion-preview hidden","");
   const message=make("p","message",restoredMissionDraft?"پیش‌نویس گزارش مأموریت بازیابی شد؛ با ادامه نوشتن خودکار ذخیره می‌شود.":"گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
   const actions=make("div","mission-completion-actions");
@@ -3708,7 +3712,7 @@ function openMissionCompletionDialog(mission,module){
       if(missionCheck.rows?.[0]?.status!=="completed"||!eventCheck.rows?.[0])throw new Error("بازخوانی گزارش یا وضعیت تکمیل مأموریت تأیید نشد.");
       message.textContent="گزارش از طرف حساب مدیر ثبت و تکمیل مأموریت از پایگاه داده تأیید شد.";
       showMessage("گزارش مأموریت ثبت شد و وضعیت آن تکمیل‌شده است.");
-      localStorage.removeItem(missionDraftKey);workspaceRestoreSuppressedFor=module.module_key;dialog.close();dialog.remove();await openModule(module);
+      missionDraftFinalized=true;localStorage.removeItem(missionDraftKey);workspaceRestoreSuppressedFor=module.module_key;dialog.close();dialog.remove();await openModule(module);
     }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;previewButton.disabled=false;}
   });
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
