@@ -1125,11 +1125,15 @@ function renderTajActionsWorkspace(content,module,results){
   const dialog=make("section","crm-overdue-dialog");dialog.hidden=true;dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
   const close=()=>{dialog.hidden=true;dialog.replaceChildren();};
   const items=[];
-  (tables.customer_followups||[]).filter(row=>row.due_at&&new Date(row.due_at)<now&&!["done","completed","cancelled","closed"].includes(String(row.status||"open").toLowerCase())).forEach(row=>{
+  const completedSourceKeys=new Set((tables.operational_missions||[]).filter(row=>
+    ["completed","awaiting_review","cancelled","closed"].includes(String(row.status||"").toLowerCase())||
+    Boolean(String(row.result_text||row.completion_outcome||"").trim())
+  ).filter(row=>row.source_record_type&&row.source_record_id).map(row=>row.source_record_type+":"+row.source_record_id));
+  (tables.customer_followups||[]).filter(row=>row.due_at&&new Date(row.due_at)<now&&!["done","completed","cancelled","closed"].includes(String(row.status||"open").toLowerCase())&&!completedSourceKeys.has("customer_followups:"+row.id)).forEach(row=>{
     const cafe=cafeById.get(row.cafe_id);
     items.push({kind:"پیگیری مشتری",title:row.title||"پیگیری بدون عنوان",date:row.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:row.details||"جزئیات ثبت نشده",source:row,cafeId:cafe?.id||row.cafe_id||null});
   });
-  (tables.operational_missions||[]).filter(row=>row.deadline_at&&new Date(row.deadline_at)<now&&!["completed","cancelled","closed","failed"].includes(String(row.status||"planned").toLowerCase())&&String(row.source_module||"taj").startsWith("taj")&&!["customer_followups","daily_missions"].includes(row.source_record_type)).forEach(row=>{
+  (tables.operational_missions||[]).filter(row=>row.deadline_at&&new Date(row.deadline_at)<now&&!["completed","awaiting_review","cancelled","closed","failed"].includes(String(row.status||"planned").toLowerCase())&&!String(row.result_text||row.completion_outcome||"").trim()&&String(row.source_module||"taj").startsWith("taj")&&!["customer_followups","daily_missions"].includes(row.source_record_type)).forEach(row=>{
     const sourceRecord=(tables[row.source_record_type]||[]).find(record=>record.id===row.source_record_id);
     const cafe=cafeById.get(sourceRecord?.cafe_id);
     items.push({kind:"مأموریت عملیاتی",title:row.title||"مأموریت بدون عنوان",date:row.deadline_at,area:cafe?.neighborhood||"مأموریت TAJ",cafe:cafe?.name||"—",details:row.description||row.remaining_items||"گزارش تکمیل ثبت نشده",source:row,cafeId:cafe?.id||null});
