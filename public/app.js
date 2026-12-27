@@ -1258,7 +1258,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
     .replace(/[أإآٱ]/g,"ا").replace(/[ةۀ]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"")
     .replace(/[\u200c\u200f\u200eـ]/g,"").replace(/\s+/g," ").trim();
-  const customerVisitsFor=cafe=>finalReports.filter(report=>report.cafe_id===cafe.id);
+  const customerVisitsFor=cafe=>finalReports.filter(report=>report.cafe_id===cafe.id||
+    (!report.cafe_id&&normalizeCustomerSearch(report.cafe_name_snapshot)===normalizeCustomerSearch(cafe.name)));
   const customerInvoicesFor=cafe=>invoices.filter(invoice=>invoice.cafe_id===cafe.id);
   const primaryContactFor=cafe=>contacts.find(contact=>contact.cafe_id===cafe.id&&contact.is_primary)||
     contacts.find(contact=>contact.cafe_id===cafe.id&&contact.contact_role==="manager")||
