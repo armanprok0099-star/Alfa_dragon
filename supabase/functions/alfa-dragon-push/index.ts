@@ -11,18 +11,18 @@ function currentTehranJalaliMonth(now=new Date()){
  const base=Date.UTC(Number(greg.year),Number(greg.month)-1,Number(greg.day),12);
  const current=dateParts(tehranJalaliFormatter,now);
  const key=String(current.year)+"-"+String(current.month);
- let first=0,last=0;
+ let first:number|null=null,last:number|null=null;
  for(let offset=-35;offset<=35;offset++){
   const parts=dateParts(tehranJalaliFormatter,new Date(base+offset*86400000));
-  if(String(parts.year)+"-"+String(parts.month)===key){if(first===0)first=offset;last=offset;}
+  if(String(parts.year)+"-"+String(parts.month)===key){if(first===null)first=offset;last=offset;}
  }
  const isoAt=(offset:number)=>{
   const p=dateParts(tehranGregorianFormatter,new Date(base+offset*86400000));
   return p.year+"-"+p.month+"-"+p.day;
  };
- return {year:Number(current.year),month:Number(current.month),day:Number(current.day),daysInMonth:last-first+1,daysRemaining:Math.max(0,last),start:isoAt(first),next:isoAt(last+1)};
+ return {year:Number(current.year),month:Number(current.month),day:Number(current.day),daysInMonth:(last??0)-(first??0)+1,daysRemaining:Math.max(0,last??0),start:isoAt(first??0),next:isoAt((last??0)+1)};
 }
-async function enqueueTajSalesTargetReminders(admin:ReturnType<typeof createClient>){
+async function enqueueTajSalesTargetReminders(admin:any){
  const month=currentTehranJalaliMonth();
  const isMonthDayTwenty=month.day===20;
  const isLastFiveDays=month.day>=month.daysInMonth-4;
