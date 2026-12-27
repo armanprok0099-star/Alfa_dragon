@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
    let delivered=0,lastError="";
    const missionUrl=String(notice.record_type||"").includes("operational_mission")&&notice.record_id?"./?mission="+encodeURIComponent(notice.record_id):"./";
    const payload=JSON.stringify({title:notice.title||"ALFA DRAGON",body:notice.body||"اعلان جدید در سامانه ثبت شده است.",tag:"alfa-"+notice.id,url:missionUrl,data:{notification_id:notice.id,record_type:notice.record_type,record_id:notice.record_id,url:missionUrl}});
-   for(const sub of subscriptions){try{await webpush.sendNotification(sub.subscription,payload,{TTL:86400});delivered++;}catch(error){const code=Number(error?.statusCode||0);lastError=code===404||code===410?"Push endpoint expired":"Push delivery failed";}}
+   for(const sub of subscriptions){try{await webpush.sendNotification(sub.subscription,payload,{TTL:86400});delivered++;}catch(error){const code=Number((error as {statusCode?:number})?.statusCode||0);lastError=code===404||code===410?"Push endpoint expired":"Push delivery failed";}}
    await admin.from("notifications").update({delivery_status:delivered?"delivered":"in_app",delivered_at:delivered?new Date().toISOString():null,delivery_error:delivered?null:(lastError||"No push delivery succeeded")}).eq("id",notice.id);
    if(delivered)sent++;else keptInApp++;processed++;
   }
