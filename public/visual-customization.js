@@ -124,7 +124,7 @@
       input.addEventListener("input", () => { valueText.value = input.value; updatePreview(); });
       wrap.append(title, input, valueText); controls.append(wrap); return input;
     };
-    makeRange("blur", "میزان محو شدن", 0, 20, 0, 1);
+    makeRange("blur", "درصد محوشدگی", 0, 100, 0, 1);
     makeRange("zoom", "بزرگ‌نمایی / کادر برش", 100, 220, 100, 1);
     makeRange("x", "جابه‌جایی افقی کادر", 0, 100, 50, 1);
     makeRange("y", "جابه‌جایی عمودی کادر", 0, 100, 50, 1);
@@ -176,7 +176,7 @@
     const frame = modal.querySelector(".ad-visual-editor-preview img");
     frame.style.objectPosition = (x * 100) + "% " + (y * 100) + "%";
     frame.style.transform = "scale(" + zoom + ")";
-    frame.style.filter = "blur(" + control("blur").value + "px)";
+    frame.style.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
   };
   const makeCroppedBlob = async () => {
     if (!sourceImage) return currentBlob;
@@ -189,7 +189,7 @@
     const sw = width / scale, sh = height / scale;
     const sx = Math.max(0, Math.min(sourceImage.width - sw, (sourceImage.width - sw) * Number(control("x").value) / 100));
     const sy = Math.max(0, Math.min(sourceImage.height - sh, (sourceImage.height - sh) * Number(control("y").value) / 100));
-    ctx.filter = "blur(" + control("blur").value + "px)";
+    ctx.filter = "blur(" + (Number(control("blur").value) / 5) + "px)";
     ctx.drawImage(sourceImage, sx, sy, sw, sh, 0, 0, width, height);
     return new Promise(resolve => canvas.toBlob(resolve, "image/webp", .86));
   };
