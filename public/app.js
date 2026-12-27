@@ -52,15 +52,22 @@ async function saveLocalCrmDraft(draft) {
   });
 }
 async function listLocalCrmDrafts(organizationId) {
-  const db=await openCrmDraftDb();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
-    const request=tx.objectStore(CRM_DRAFT_STORE).getAll();
-    request.onsuccess=()=>resolve((request.result||[])
-      .filter(item=>item.kind!=="workspace"&&(!organizationId||!item.organization_id||item.organization_id===organizationId))
-      .sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||""))));
-    request.onerror=()=>reject(request.error||new Error("CRM_DRAFT_READ_FAILED"));
-  });
+  let records=[];
+  try{
+    const db=await openCrmDraftDb();
+    records=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
+      const request=tx.objectStore(CRM_DRAFT_STORE).getAll();
+      request.onsuccess=()=>resolve(request.result||[]);
+      request.onerror=()=>reject(request.error||new Error("CRM_DRAFT_READ_FAILED"));
+    });
+  }catch(error){console.warn("IndexedDB unavailable; checking local fallback",error);}
+  try{
+    const fallback=JSON.parse(localStorage.getItem("alfa-dragon-crm-drafts-fallback")||"[]");
+    records=[...records,...fallback.filter(item=>!records.some(existing=>existing.id===item.id))];
+  }catch(_){}
+  return records.filter(item=>item.kind!=="workspace"&&(!organizationId||!item.organization_id||item.organization_id===organizationId))
+    .sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));
 }
 async function deleteLocalCrmDraft(id) {
   if(!id)return;
@@ -1943,7 +1950,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.operationId=saved.operationId||null;
       row.finalized=Boolean(saved.finalized);
     });
-    const activeIndex=Number.isInteger(payload.open_row)&&payload.open_row>=0?payload.open_row:(rowStates.findIndex(row=>rowHasData(row))||0);
+    const activeIndex=Number.isInteger(payload.open_row)&&payload.open_row>=0?payload.open_row:Math.max(0,rowStates.findIndex(row=>rowHasData(row)));
     rowStates.forEach((row,index)=>{
       const open=index===activeIndex;
       row.body.classList.toggle("hidden",!open);row.toggle.setAttribute("aria-expanded",String(open));
