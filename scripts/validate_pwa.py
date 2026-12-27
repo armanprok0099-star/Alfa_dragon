@@ -96,7 +96,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert "./luminous-refresh.css?v=20261225-12" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+assert "./luminous-refresh.css?v=20261228-ui-fix-3" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
@@ -141,16 +141,16 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=alfa-dragon-workspace-20261227-27",
-    "./products-mobile.css?v=alfa-dragon-workspace-20261227-27",
-    "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
-    "./design-system.css?v=alfa-dragon-workspace-20261227-27",
-    "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-    "./luminous-refresh.css?v=20261225-12",
-    "./quality-overrides.css?v=20261227-taj-customer-target-5",
-    "./visual-customization.js?v=20261227-9",
-    "./app.js?v=alfa-dragon-workspace-20261227-102",
-    "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
+    "./styles.css?v=20261228-ui-fix-3",
+    "./products-mobile.css?v=20261228-ui-fix-3",
+    "./visual-system.css?v=20261228-ui-fix-3",
+    "./design-system.css?v=20261228-ui-fix-3",
+    "./professional-layout.css?v=20261228-ui-fix-3",
+    "./luminous-refresh.css?v=20261228-ui-fix-3",
+    "./quality-overrides.css?v=20261228-ui-fix-3",
+    "./visual-customization.js?v=20261228-ui-fix-3",
+    "./app.js?v=20261228-ui-fix-3",
+    "./products-mobile.js?v=20261228-ui-fix-3",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -204,7 +204,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=alfa-dragon-workspace-20261227-27" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=20261228-ui-fix-3" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
