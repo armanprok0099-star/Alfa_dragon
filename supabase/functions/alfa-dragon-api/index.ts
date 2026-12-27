@@ -344,7 +344,7 @@ Deno.serve(async (req: Request) => {
     const isApns = typeof (sub as any).apnsToken === "string";
     if (!isWeb && !isFcm && !isApns) return json(req, 400, { error: "UNSUPPORTED_PUSH_SUBSCRIPTION" });
     const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("role,status").eq("organization_id", orgId).eq("user_id", authData.user.id).maybeSingle();
-    if (membershipError || membership?.status !== "active" || !["owner","admin"].includes(String(membership?.role || ""))) return json(req, 403, { error: "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" });
+    if (membershipError || membership?.status !== "active" || !["owner","admin","manager"].includes(String(membership?.role || ""))) return json(req, 403, { error: "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" });
     const platform = typeof (sub as any).platform === "string" ? (sub as any).platform : isWeb ? "web" : "native";
     const { data, error } = await userDb.from("push_subscriptions").upsert({
       organization_id: orgId, user_id: authData.user.id, identity, platform, subscription: sub, updated_at: new Date().toISOString()
