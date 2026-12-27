@@ -116,8 +116,8 @@ begin
      or p_today<p_start_date or p_today>=p_next_date then
     raise exception 'INVALID_JALALI_MONTH_RANGE' using errcode='22023';
   end if;
-  if not private.is_org_member(p_organization_id) then
-    raise exception 'ORGANIZATION_ACCESS_DENIED' using errcode='42501';
+  if not private.can_write_org(p_organization_id) then
+    raise exception 'TARGET_MANAGER_PERMISSION_REQUIRED' using errcode='42501';
   end if;
 
   select
