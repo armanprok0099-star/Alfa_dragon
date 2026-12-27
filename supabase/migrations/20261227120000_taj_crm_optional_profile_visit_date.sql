@@ -1,5 +1,5 @@
--- TAJ CRM: optional profile linkage, authoritative Tehran visit date, and idempotent commit.
--- Branch-only migration. Do not apply to production before reviewed approval.
+-- TAJ CRM optional profile linkage, authoritative Tehran visit date, and idempotent commit.
+-- Branch-only migration; do not apply to production before reviewed approval.
 
 alter table public.visit_reports
   add column if not exists visit_date date,
@@ -10,7 +10,7 @@ update public.visit_reports
  where visit_date is null;
 
 alter table public.visit_reports
-  alter column visit_date set default (((clock_timestamp() at time zone 'Asia/Tehran')::date)),
+  alter column visit_date set default ((clock_timestamp() at time zone 'Asia/Tehran')::date),
   alter column visit_date set not null;
 
 create unique index if not exists visit_reports_org_operation_id_uidx
@@ -18,8 +18,7 @@ create unique index if not exists visit_reports_org_operation_id_uidx
   where operation_id is not null;
 
 create or replace function private.enforce_visit_report_tehran_date()
-returns trigger
-language plpgsql
+returns trigger language plpgsql
 set search_path = pg_catalog, public, private
 as $trigger$
 begin
@@ -38,10 +37,7 @@ before insert or update of visit_date on public.visit_reports
 for each row execute function private.enforce_visit_report_tehran_date();
 
 create or replace function public.alfa_dragon_server_time()
-returns jsonb
-language sql
-volatile
-security invoker
+returns jsonb language sql volatile security invoker
 set search_path = pg_catalog, public
 as $time$
   select jsonb_build_object('server_now', clock_timestamp(), 'time_zone', 'Asia/Tehran');
@@ -67,6 +63,8 @@ declare
   v_event jsonb;
   v_cooperation_status text;
   v_requested_status text := nullif(p_visit->>'cooperation_status','');
+  v_create_profile boolean := coalesce(nullif(p_visit->>'create_profile','')::boolean,false);
+  v_created_cafe boolean := false;
   v_cafe public.cafes%rowtype;
   v_contact public.customer_contacts%rowtype;
   v_existing_report public.visit_reports%rowtype;
@@ -84,19 +82,13 @@ begin
     from public.visit_reports
    where organization_id=v_org and operation_id=p_operation_id;
   if found then
-    select id into v_followup_id
-      from public.customer_followups
+    select id into v_followup_id from public.customer_followups
      where visit_report_id=v_existing_report.id and organization_id=v_org
      order by created_at desc limit 1;
     return jsonb_build_object(
-      'territory_id',v_existing_report.territory_id,
-      'cafe_id',v_existing_report.cafe_id,
-      'contact_id',null,
-      'visit_report_id',v_existing_report.id,
-      'followup_id',v_followup_id,
-      'cooperation_status',v_existing_report.cooperation_status,
-      'saved',true,
-      'idempotent_replay',true
+      'territory_id',v_existing_report.territory_id,'cafe_id',v_existing_report.cafe_id,
+      'contact_id',null,'visit_report_id',v_existing_report.id,'followup_id',v_followup_id,
+      'cooperation_status',v_existing_report.cooperation_status,'saved',true,'idempotent_replay',true
     );
   end if;
   if p_cafe is null or jsonb_typeof(p_cafe) <> 'object' then raise exception 'CAFE_REQUIRED' using errcode='22023'; end if;
@@ -157,6 +149,22 @@ begin
    where id=v_territory_id and organization_id=v_org;
   if not found then raise exception 'TERRITORY_NOT_FOUND' using errcode='P0002'; end if;
 
+  if v_cafe_id is null and v_create_profile then
+    insert into public.cafes(
+      name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,
+      current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note
+    )
+    values (
+      v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),
+      coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),
+      nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,
+      nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,
+      v_cooperation_status,now(),nullif(p_visit->>'cooperation_status_note','')
+    )
+    returning id into v_cafe_id;
+    v_created_cafe := true;
+  end if;
+
   if v_cafe_id is not null then
     if p_update_profile then
       update public.cafes set
@@ -178,9 +186,7 @@ begin
       where id=v_cafe_id and organization_id=v_org;
       if not found then raise exception 'CAFE_NOT_FOUND' using errcode='P0002'; end if;
     end if;
-
-    select * into v_cafe
-      from public.cafes
+    select * into v_cafe from public.cafes
      where id=v_cafe_id and organization_id=v_org and archived_at is null;
     if not found then raise exception 'CAFE_NOT_FOUND' using errcode='P0002'; end if;
     v_cafe_name := v_cafe.name;
@@ -198,11 +204,10 @@ begin
         where id=v_contact_id and cafe_id=v_cafe_id and organization_id=v_org;
         if not found then raise exception 'CONTACT_NOT_FOUND' using errcode='P0002'; end if;
       end if;
-      select * into v_contact
-        from public.customer_contacts
+      select * into v_contact from public.customer_contacts
        where id=v_contact_id and cafe_id=v_cafe_id and organization_id=v_org;
       if not found then raise exception 'CONTACT_NOT_FOUND' using errcode='P0002'; end if;
-    elsif p_update_profile and p_contact is not null and nullif(btrim(p_contact->>'full_name'),'') is not null then
+    elsif (p_update_profile or v_created_cafe) and p_contact is not null and nullif(btrim(p_contact->>'full_name'),'') is not null then
       insert into public.customer_contacts(
         cafe_id,full_name,role_title,phone,contact_role,is_primary,is_decision_maker,notes,organization_id,created_by,updated_by
       )
@@ -212,9 +217,9 @@ begin
         true,coalesce((p_contact->>'is_decision_maker')::boolean,false),nullif(p_contact->>'notes',''),v_org,v_actor,v_actor
       )
       returning id into v_contact_id;
-      select * into v_contact from public.customer_contacts where id=v_contact_id and cafe_id=v_cafe_id and organization_id=v_org;
+      select * into v_contact from public.customer_contacts
+       where id=v_contact_id and cafe_id=v_cafe_id and organization_id=v_org;
     end if;
-
     v_manager_name := coalesce(v_contact.full_name,nullif(p_contact->>'full_name',''));
     v_phone_snapshot := coalesce(v_contact.phone,nullif(p_contact->>'phone',''),v_cafe.phone);
     v_address_snapshot := v_cafe.address;
@@ -236,15 +241,12 @@ begin
     east_boundary_snapshot,west_boundary_snapshot,no_cooperation_followup_days
   )
   values (
-    p_operation_id,v_cafe_id,
-    case when p_visit->>'visit_type'='new' then 'new' else 'existing' end,
+    p_operation_id,v_cafe_id,case when p_visit->>'visit_type'='new' then 'new' else 'existing' end,
     v_cafe_name,v_manager_name,v_phone_snapshot,v_address_snapshot,v_needs_snapshot,
-    nullif(p_visit->>'report_text',''),
-    nullif(p_visit->>'follow_up_at','')::timestamptz,
+    nullif(p_visit->>'report_text',''),nullif(p_visit->>'follow_up_at','')::timestamptz,
     'final',now(),v_org,v_cooperation_status,
     coalesce(nullif(p_visit->>'cooperation_status_note',''),case when v_cafe_id is not null then v_cafe.cooperation_status_note else null end),
-    v_actor,
-    nullif(p_visit->>'cafe_grade',''),v_territory_id,v_territory.name,v_territory.north_boundary,
+    v_actor,nullif(p_visit->>'cafe_grade',''),v_territory_id,v_territory.name,v_territory.north_boundary,
     v_territory.south_boundary,v_territory.east_boundary,v_territory.west_boundary,
     nullif(p_visit->>'no_cooperation_followup_days','')::smallint
   )
