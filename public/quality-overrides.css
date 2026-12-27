@@ -632,3 +632,6 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel .crm-customer-card-title strong{font-size:13px!important}
   #module-panel .crm-customer-card-meta span{font-size:10px!important}
 }
+
+@media(max-width:520px){.crm-customer-card{min-height:400px!important;aspect-ratio:3/5!important}}
+@media(max-width:360px){.crm-customer-card{min-height:430px!important}}

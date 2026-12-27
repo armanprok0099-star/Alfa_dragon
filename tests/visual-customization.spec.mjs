@@ -34,8 +34,16 @@ async function mountEditor(page) {
         </div>
       </section>
       <section class="crm-customer-directory">
-        <article class="crm-customer-card" data-customer-id="qa-customer"><div class="crm-customer-avatar">ک<img hidden alt="تصویر مشتری"></div><strong>کافه تست</strong></article>
-        <article class="crm-customer-card" data-customer-id="qa-customer-2"><div class="crm-customer-avatar">د<img hidden alt="تصویر مشتری دوم"></div><strong>کافه تست دوم</strong></article>
+        <article class="crm-customer-card" data-customer-id="qa-customer">
+          <div class="crm-customer-avatar"><span>ک</span><img hidden alt="تصویر مشتری"></div>
+          <div class="crm-customer-card-main"><div class="crm-customer-card-title"><strong>کافه تست</strong><span class="crm-customer-status">فعال</span></div><div class="crm-customer-card-meta"><span>مدیر: تست</span><span>تماس: 09120000000</span><span>نیازها: اسپرسو</span><span>آدرس: تهران</span></div></div>
+          <div class="crm-customer-card-footer"><button class="crm-customer-edit" type="button">✎</button></div>
+        </article>
+        <article class="crm-customer-card" data-customer-id="qa-customer-2">
+          <div class="crm-customer-avatar"><span>د</span><img hidden alt="تصویر مشتری دوم"></div>
+          <div class="crm-customer-card-main"><div class="crm-customer-card-title"><strong>کافه تست دوم</strong><span class="crm-customer-status">فعال</span></div><div class="crm-customer-card-meta"><span>مدیر: تست دوم</span><span>تماس: 09120000001</span><span>نیازها: قهوه</span><span>آدرس: تهران</span></div></div>
+          <div class="crm-customer-card-footer"><button class="crm-customer-edit" type="button">✎</button></div>
+        </article>
       </section>
       <form class="operational-workspace" data-entry-table="products">
         <input name="name" value="قهوه جدید">
@@ -111,6 +119,7 @@ test("module background supports neutral zero and negative fade appearance contr
 test("positive appearance setting increases image clarity and removes shadow styling", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".ad-visual-quick-control").first().click();
+  await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("vivid.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   const appearance = page.locator('[data-control="appearance"]');
@@ -220,6 +229,7 @@ test("customer profile cards match the product catalog card geometry", async ({ 
 test("customer profile photo control stores a separate local image", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".crm-customer-directory .ad-card-visual-action").filter({hasText:"تصویر پروفایل مشتریان"}).click();
+  await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
   await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("customer.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await expect(page.locator(".ad-visual-target-check")).toHaveCount(2);
@@ -227,7 +237,8 @@ test("customer profile photo control stores a separate local image", async ({ pa
   await expect(page.locator(".crm-customer-avatar img").nth(0)).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await expect(page.locator(".crm-customer-avatar img").nth(1)).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.locator(".crm-customer-directory .ad-card-visual-action").filter({hasText:"پس‌زمینه کارت‌های مشتری"}).click();
-  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("customer-bg.png"));
+  await expect(page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]")).toBeEnabled();
+  await page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]").setInputFiles(file("background.png"));
   await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src", /^blob:/, { timeout: 15000 });
   await page.getByRole("button", { name: "ذخیره تنظیمات" }).click();
   await expect(page.locator(".crm-customer-card").nth(0)).toHaveClass(/ad-has-user-image/);
