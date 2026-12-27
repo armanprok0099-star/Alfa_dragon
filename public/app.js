@@ -1561,6 +1561,23 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) { f.value = ""; f.readOnly = false; }
       keyInsight.textContent = "نکته کلیدی از سوابق: سابقه‌ای در پایگاه داده برای این مشتری انتخاب نشده است.";
     };
+    const selectExistingCafe = c => {
+      row.cafe = c;
+      row.contact = primaryContact(c.id);
+      linkProfile.checked = true;
+      row.temporaryId = null;
+      name.value = c.name || "";
+      suggestions.replaceChildren();
+      profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
+      rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
+      address.value = c.address || ""; phone.value = c.phone || "";
+      consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
+      needs.value = c.needs_summary || "";
+      contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
+      for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
+      const last = latestReport(c.id);
+      keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
+    };
     name.addEventListener("input", () => {
       row.cafe = null; row.contact = null; row.temporaryId = null; linkProfile.checked = false;
       const q = name.value.trim().toLocaleLowerCase("fa");
@@ -1571,27 +1588,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       for (const c of matches) {
         const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
         b.type = "button";
-        b.addEventListener("click", () => {
-          row.cafe = c;
-          row.contact = primaryContact(c.id);
-          linkProfile.checked = true;
-          row.temporaryId = null;
-          name.value = c.name || "";
-          suggestions.replaceChildren();
-          profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
-          rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
-          address.value = c.address || ""; phone.value = c.phone || "";
-          consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
-          needs.value = c.needs_summary || "";
-          contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
-          for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
-          const last = latestReport(c.id);
-          keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
-        });
+        b.addEventListener("click", () => selectExistingCafe(c));
         suggestions.append(b);
       }
-      if (matches.length) suggestions.append(make("small", "muted", "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
-      else { setNew(); suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود.")); }
+      const exactMatches = cafes.filter(c => normalizeCommand(c.name) === normalizeCommand(name.value));
+      if (exactMatches.length === 1) {
+        selectExistingCafe(exactMatches[0]);
+      } else if (matches.length) {
+        suggestions.append(make("small", "muted", exactMatches.length > 1 ? "چند پرونده با نام یکسان پیدا شد؛ پرونده درست را انتخاب کن." : "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
+      } else {
+        setNew();
+        suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود."));
+      }
     });
     rowBody.append(make("div", "crm-row-footnote", "پرونده موجود فقط خواندنی است؛ با فعال‌کردن گزینه اتصال، گزارش به همان پرونده وصل می‌شود. برای مشتری جدید، ایجاد پرونده اختیاری است."));
     form.append(card);
