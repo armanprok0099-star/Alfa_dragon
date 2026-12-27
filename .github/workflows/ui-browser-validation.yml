@@ -2,7 +2,7 @@ name: ALFA DRAGON UI browser validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/image-editor-typography-customization]
     paths:
       - "public/**"
       - "tests/**"
@@ -10,7 +10,7 @@ on:
       - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/image-editor-typography-customization]
     paths:
       - "public/**"
       - "tests/**"
