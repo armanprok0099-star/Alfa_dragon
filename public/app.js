@@ -2226,8 +2226,8 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     for(const state of lineStates){
       const price=priceById.get(String(state.price.value));
       const quantity=Number(state.quantity.value);
-      if(price&&Number.isFinite(quantity)&&quantity>0){subtotal+=quantity*Number(price.price);currencies.add(price.currency);}
-      const lineTotal=price&&Number.isFinite(quantity)&&quantity>0?quantity*Number(price.price):null;
+      if(price&&Number.isFinite(quantity)&&quantity>0){subtotal+=Math.round(quantity*Number(price.price)*100)/100;currencies.add(price.currency);}
+      const lineTotal=price&&Number.isFinite(quantity)&&quantity>0?Math.round(quantity*Number(price.price)*100)/100:null;
       state.total.textContent=lineTotal===null?"جمع: —":"جمع: "+lineTotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(price.currency);
     }
     const currency=currencies.size===1?[...currencies][0]:null;
@@ -2280,12 +2280,12 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     }
     if(currencies.size!==1){message.textContent="همه اقلام فاکتور باید یک ارز یکسان داشته باشند.";return;}
     const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
-    const subtotal=items.reduce((sum,item)=>sum+item.quantity*Number(priceById.get(String(item.price_version_id)).price),0);
+    const subtotal=items.reduce((sum,item)=>sum+Math.round(item.quantity*Number(priceById.get(String(item.price_version_id)).price)*100)/100,0);
     if(!Number.isFinite(discountValue)||!Number.isFinite(taxValue)||discountValue<0||taxValue<0||discountValue>subtotal){message.textContent="تخفیف و مالیات باید معتبر باشند و تخفیف از جمع اقلام بیشتر نباشد.";return;}
     pending={organization_id:orgId,cafe_id:cafeId,issue_date:issueIso,delivery_date:deliveryIso,discount:discountValue,tax:taxValue,notes:notes.value.trim()||null,items};
     operationId=crypto.randomUUID();
     const currency=[...currencies][0];
-    const linesPreview=items.map((item,index)=>{const price=priceById.get(String(item.price_version_id));const product=productById.get(String(item.product_id));return (index+1)+". "+product.name+" • "+item.quantity+" kg × "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(currency)+" = "+(item.quantity*Number(price.price)).toLocaleString("fa-IR");});
+    const linesPreview=items.map((item,index)=>{const price=priceById.get(String(item.price_version_id));const product=productById.get(String(item.product_id));return (index+1)+". "+product.name+" • "+item.quantity+" kg × "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(currency)+" = "+(Math.round(item.quantity*Number(price.price)*100)/100).toLocaleString("fa-IR");});
     preview.textContent=[
       "مشتری: "+cafes.find(cafe=>String(cafe.id)===String(cafeId)).name,
       "تاریخ صدور: "+formatPersianDate(issueIso,false),
