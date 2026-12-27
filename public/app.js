@@ -3772,10 +3772,11 @@ function organizeModuleWorkspace(content,module,workflow) {
   const back=children.find(node=>node.classList?.contains("orbit-back"));
   const nodes=children.filter(node=>node!==back);
   if(!nodes.length)return;
-  const priority=node=>node.matches?.(".crm-workspace")?0:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
+  const priority=node=>node.matches?.(".crm-workspace")?0:node.matches?.(".taj-sales-workspace")?0.5:node.dataset?.entryTable==="operational_missions"?1:node.matches?.(".operation-event-workspace")?2:node.matches?.(".module-notification-center")?3:node.matches?.(".operational-workspace")?4:node.matches?.(".domain-operational-cockpit")?5:node.matches?.(".specialized-flow")?6:7;
   nodes.sort((a,b)=>priority(a)-priority(b));
   const titleFor=(node,fallback)=>{
     if(node.matches?.(".crm-workspace"))return "مشتریان و گزارش‌های ویزیت";
+    if(node.matches?.(".taj-sales-workspace"))return "ثبت سفارش و فاکتور";
     if(node.matches?.(".operation-event-workspace"))return "ثبت گزارش اجرا و پیگیری";
     if(node.matches?.(".module-notification-center"))return "یادآورها و اعلان‌های عملیاتی";
     if(node.dataset?.entryTable==="operational_missions")return "برنامه‌ریزی و مأموریت‌های اجرایی";
@@ -3827,9 +3828,9 @@ function organizeModuleWorkspace(content,module,workflow) {
     if(node.dataset.workspaceSectionsReady==="true")return;
     // CRM is intentionally kept as one visible work surface: its two primary
     // actions (history and new report) must never be buried behind nested cards.
-    if(node.matches?.(".crm-workspace")){
+    if(node.matches?.(".crm-workspace")||node.matches?.(".taj-sales-workspace")){
       node.dataset.workspaceSectionsReady="true";
-      node.dataset.workspaceNavigation="crm-direct-access";
+      node.dataset.workspaceNavigation=node.matches?.(".crm-workspace")?"crm-direct-access":"sales-direct-access";
       return;
     }
     if(node.matches?.(".operation-event-workspace")||node.matches?.(".module-notification-center")||node.matches?.(".smart-insights-workspace")||node.dataset?.entryTable==="operational_missions"){
