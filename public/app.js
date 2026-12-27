@@ -3120,6 +3120,13 @@ function renderGrowthDomainWorkspace(content,module,results){
 }
 
 function openMissionCompletionDialog(mission,module){
+  if(mission.deadline_at){
+    const tehranKey=value=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
+    if(tehranKey(mission.deadline_at)>tehranKey(new Date())){
+      showMessage("این مأموریت برای روز دیگری برنامه‌ریزی شده است و در تاریخ مقرر فعال می‌شود.");
+      return;
+    }
+  }
   document.getElementById("ad-mission-completion-dialog")?.remove();
   const dialog=make("dialog","mission-completion-dialog");dialog.id="ad-mission-completion-dialog";dialog.dir="rtl";
   const shell=make("section","mission-completion-shell");
