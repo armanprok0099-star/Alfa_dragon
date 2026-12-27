@@ -2059,3 +2059,45 @@ h1 em{color:var(--champagne)}
  .taj-sales-adjustments{grid-template-columns:1fr}
  .taj-sales-totals strong{font-size:16px}
 }
+
+
+/* Product catalog cards: isolate each product card into its own row to prevent
+   narrow content, long SKUs, or RTL metadata from painting into the next column. */
+.record-profile-grid-products{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-flow:row!important;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  gap:12px;
+}
+.record-profile-grid-products>.record-profile-card{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr);
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+  contain:layout paint;
+}
+.record-profile-grid-products .record-profile-main,
+.record-profile-grid-products .record-profile-head,
+.record-profile-grid-products .record-profile-meta,
+.record-profile-grid-products .record-profile-details,
+.record-profile-grid-products .record-profile-fields,
+.record-profile-grid-products .record-profile-field{min-width:0;max-width:100%}
+.record-profile-grid-products .record-profile-name,
+.record-profile-grid-products .record-profile-field span,
+.record-profile-grid-products .record-profile-chip b{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+@media(max-width:680px){
+  .record-profile-grid-products>.record-profile-card{
+    grid-template-columns:34px minmax(0,1fr);
+    padding:10px;
+  }
+}
