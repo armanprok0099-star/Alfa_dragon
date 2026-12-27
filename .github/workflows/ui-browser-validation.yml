@@ -45,3 +45,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run desktop, mobile, and navigation journeys
         run: npx playwright test
+
+# Feature branch QA includes the visual customization editor and its Playwright coverage.
