@@ -1699,7 +1699,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     addNextButton.type="button";
     addNextButton.hidden=true;
     card.append(addNextButton);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false, selectExistingCafe };
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false };
     addNextButton.addEventListener("click",()=>{
       const next=rowStates[i+1];
       if(!next)return;
@@ -1733,6 +1733,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const last = latestReport(c.id);
       keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
     };
+    row.selectExistingCafe=selectExistingCafe;
     const markKnownWithoutProfile = message => {
       row.knownWithoutProfile = true; row.cafe = null; row.contact = null;
       linkProfile.checked = false; linkProfile.disabled = true;
