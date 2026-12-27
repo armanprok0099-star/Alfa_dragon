@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v154-customer-directory-toggle-20261227";
+const CACHE = "alfa-dragon-shell-v155-overdue-stop-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -11,7 +11,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261227-27",
   "./design-system.css?v=alfa-dragon-workspace-20261227-27",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261227-96",
+  "./app.js?v=alfa-dragon-workspace-20261227-97",
   "./products-mobile.js?v=alfa-dragon-workspace-20261227-30",
   "./manifest.webmanifest",
   "./icon.svg",
