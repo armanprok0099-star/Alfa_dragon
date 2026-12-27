@@ -1129,8 +1129,9 @@ function renderTajActionsWorkspace(content,module,results){
     const cafe=cafeById.get(row.cafe_id);
     items.push({kind:"پیگیری مشتری",title:row.title||"پیگیری بدون عنوان",date:row.due_at,area:cafe?.neighborhood||"محدوده ثبت‌نشده",cafe:cafe?.name||"مشتری نامشخص",details:row.details||"جزئیات ثبت نشده",source:row,cafeId:cafe?.id||row.cafe_id||null});
   });
-  (tables.operational_missions||[]).filter(row=>row.deadline_at&&new Date(row.deadline_at)<now&&!["completed","cancelled","closed","failed"].includes(String(row.status||"planned").toLowerCase())&&String(row.source_module||"taj").startsWith("taj")).forEach(row=>{
-    const cafe=cafeById.get(row.source_record_id);
+  (tables.operational_missions||[]).filter(row=>row.deadline_at&&new Date(row.deadline_at)<now&&!["completed","cancelled","closed","failed"].includes(String(row.status||"planned").toLowerCase())&&String(row.source_module||"taj").startsWith("taj")&&!["customer_followups","daily_missions"].includes(row.source_record_type)).forEach(row=>{
+    const sourceRecord=(tables[row.source_record_type]||[]).find(record=>record.id===row.source_record_id);
+    const cafe=cafeById.get(sourceRecord?.cafe_id);
     items.push({kind:"مأموریت عملیاتی",title:row.title||"مأموریت بدون عنوان",date:row.deadline_at,area:cafe?.neighborhood||"مأموریت TAJ",cafe:cafe?.name||"—",details:row.description||row.remaining_items||"گزارش تکمیل ثبت نشده",source:row,cafeId:cafe?.id||null});
   });
   (tables.daily_missions||[]).filter(row=>row.mission_date&&row.mission_date<dateInfo.today&&!["completed","cancelled"].includes(String(row.status||"planned").toLowerCase())).forEach(row=>{
