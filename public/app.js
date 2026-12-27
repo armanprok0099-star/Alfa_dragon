@@ -1302,8 +1302,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     identity.append(make("small","data-meta","شناسه یکتای مشتری: "+cafe.id));
     identity.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • "+(contact?.role_title||contact?.contact_role||"سمت ثبت نشده")));
     identity.append(make("p","", "شماره تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
+    identity.append(make("p","", "ایمیل: "+(contact?.email||cafe.email||"ثبت نشده")));
     identity.append(make("p","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
     identity.append(make("p","", "آدرس: "+(cafe.address||"ثبت نشده")));
+    identity.append(make("p","", "آخرین تعامل: "+lastInteractionFor(cafe)));
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
     const visitBlock=make("section","crm-customer-profile-block");
@@ -1336,6 +1338,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           const detail=make("div","crm-customer-invoice-detail");detail.hidden=true;
           const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
           detail.append(make("p","", "نام مشتری: "+(invoice.customer_name_snapshot||cafe.name)+" • تاریخ صدور: "+formatPersianDate(invoice.issue_date,false)));
+          detail.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||contact?.full_name||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||contact?.phone||cafe.phone||"ثبت نشده")));
           items.forEach(item=>{
             const line=make("div","crm-customer-invoice-line");
             line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatFieldForUi("total",item.unit_price)),make("span","", "جمع: "+formatFieldForUi("total",item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
@@ -1388,7 +1391,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   customerSearch.addEventListener("input",renderCustomerDirectory);customerStatusFilter.addEventListener("change",renderCustomerDirectory);
   customerProfileDialog.addEventListener("click",event=>{if(event.target===customerProfileDialog)closeCustomerProfile();});
-  directoryHead.append(customerStatusFilter);
   customerDirectory.append(directoryHead,directoryTools,customerGrid,customerProfileDialog);
   renderCustomerDirectory();
   section.append(customerDirectory);
