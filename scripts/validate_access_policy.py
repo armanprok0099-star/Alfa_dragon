@@ -3,6 +3,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+playwright_config = (ROOT / "playwright.config.mjs").read_text(encoding="utf-8")
+navigation_tests = (ROOT / "tests/ui-navigation.spec.mjs").read_text(encoding="utf-8")
+assert "forbidOnly: Boolean(process.env.CI)" in playwright_config, "CI must reject focused Playwright tests"
+assert "test.only(" not in navigation_tests, "Focused Playwright tests must not be committed"
 api = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
 app = (ROOT / "public/app.js").read_text(encoding="utf-8")
 pdf_worker = (ROOT / "supabase/functions/taj-pdf-worker/index.ts").read_text(encoding="utf-8")
