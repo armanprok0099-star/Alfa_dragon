@@ -249,6 +249,13 @@ function detectDeviceRegistration(){
 async function registerCurrentDeviceForActiveOrganizations(overrides={}){
   if(!state.session?.user?.id)return {registered:false,reason:"no_session"};
   const device={...detectDeviceRegistration(),...overrides};
+  if(overrides.push_enabled===undefined&&"serviceWorker" in navigator&&"PushManager" in window){
+    try{
+      const registration=await navigator.serviceWorker.ready;
+      device.push_enabled=!!(await registration.pushManager.getSubscription());
+      device.notification_permission=("Notification" in window)?Notification.permission:"unsupported";
+    }catch(_){}
+  }
   const result=await api({...device,action:"device_register",module_key:"taj.crm"});
   if(result.registered)console.info("ALFA DRAGON device registration completed:",result.count);
   return result;
