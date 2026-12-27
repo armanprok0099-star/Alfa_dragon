@@ -1367,7 +1367,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetConfirm.disabled=true;targetPreviewButton.disabled=true;targetDialogMessage.textContent="در حال ذخیره با نشست کاربر و RLS…";
     const {data,error}=await supabase.from("taj_sales_targets").upsert({
       organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
-      target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
+      month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
     },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
     targetPreviewButton.disabled=false;
     if(error||!data){targetDialogMessage.textContent="ذخیره تارگت انجام نشد: "+(error?.message||"رکورد تأیید نشد.");targetConfirm.disabled=false;return;}
