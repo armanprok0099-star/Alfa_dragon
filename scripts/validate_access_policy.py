@@ -99,7 +99,7 @@ for required in (
     "Asia/Tehran",
     "cron.schedule",
     "mission_hub_complete_with_report",
-    "private.can_manage_org(v_mission.organization_id)",
+    "not private.can_manage_org(v_mission.organization_id)",
     "mission_completion_report",
     "for v_manager_id in",
 ):
