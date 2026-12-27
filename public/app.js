@@ -1471,7 +1471,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const latestReport = cafeId => allReports.filter(r => r.cafe_id === cafeId && r.status === "final")
     .sort((a,b) => String(b.visit_date || b.finalized_at || b.created_at || "").localeCompare(String(a.visit_date || a.finalized_at || a.created_at || "")))[0];
   const primaryContact = cafeId => contacts.find(c => c.cafe_id === cafeId && c.is_primary) || contacts.find(c => c.cafe_id === cafeId);
-  const normalizePhone = value => String(value||"").replace(/\\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
+  const normalizePhone = value => String(value||"").replace(/\D/g,"").replace(/^0098/,"0").replace(/^98/,"0");
   for (let i=0;i<20;i++) {
     const card = make("section", "crm-row-card");
     const rowToggle = make("button", "crm-row-heading", "ردیف " + String(i+1).padStart(2,"0") + "  ▾");
@@ -1637,6 +1637,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const matches=cafes.filter(cafe=>normalizePhone(cafe.phone)===phoneKey);
       if(matches.length===1){selectExistingCafe(matches[0]);return;}
       if(matches.length>1){
+        row.knownWithoutProfile=true;linkProfile.checked=false;linkProfile.disabled=true;
+        row.profileMeta.textContent="چند پروفایل با این شماره پیدا شد؛ برای جلوگیری از ساخت شناسه تکراری، ابتدا پرونده درست را انتخاب کن.";
         suggestions.replaceChildren();
         for(const cafe of matches){const button=make("button","crm-suggestion",cafe.name+" • "+(cafe.cafe_code||cafe.id));button.type="button";button.addEventListener("click",()=>selectExistingCafe(cafe));suggestions.append(button);}
         suggestions.append(make("small","muted","چند پروفایل با این شماره پیدا شد؛ یکی را انتخاب کن."));
