@@ -133,4 +133,21 @@ assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("m
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in mission_migration.upper(), f"Destructive SQL is not allowed in mission migration: {forbidden}"
 
+# Sales prices and invoice quantities are kg-only, enforced in UI and database.
+sales_kg_migration = (ROOT / "supabase/migrations/20261227160000_taj_sales_kg_unit_guard.sql").read_text(encoding="utf-8")
+for required in (
+    "products_default_unit_kg_chk",
+    "product_price_versions_unit_kg_chk",
+    "invoice_items_unit_kg_chk",
+    "validate constraint products_default_unit_kg_chk",
+    "validate constraint product_price_versions_unit_kg_chk",
+    "validate constraint invoice_items_unit_kg_chk",
+):
+    assert required in sales_kg_migration.lower(), f"kg unit migration is missing: {required}"
+assert 'pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);' in app
+assert '["unit","واحد","select",true,[["kg","کیلوگرم"]]]' in app
+assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);' in app
+assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
+assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
+
 print("PASS: Jalali CRM follow-ups, future mission queue, manager-only hourly push, and atomic completion are present.")
