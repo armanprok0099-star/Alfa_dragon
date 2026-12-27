@@ -844,6 +844,61 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
     button.textContent=previous;delete button.dataset.documentId;
   } finally {button.disabled=false;}
 }
+
+async function generateInvoicePdf(module,invoice,button,message){
+  if(!invoice?.id||invoice.status!=="final")throw new Error("فقط فاکتور نهایی و تأییدشده امکان دریافت PDF دارد.");
+  button.disabled=true;
+  const previous=button.textContent;
+  try{
+    message.textContent="در حال درخواست PDF اختصاصی همین فاکتور…";
+    const {data,error}=await supabase.rpc("request_taj_invoice_pdf",{p_invoice_id:invoice.id});
+    if(error)throw error;
+    const documentId=data?.document_id||data?.id;
+    if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+    let doc=null;
+    for(let attempt=0;attempt<24;attempt++){
+      const {data:found,error:readError}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
+      if(readError)throw readError;
+      doc=found;
+      if(doc?.status==="ready")break;
+      if(doc?.status==="failed")throw new Error(doc.error_message||"تولید PDF ناموفق بود.");
+      message.textContent="فاکتور در حال آماده‌سازی PDF است…";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!doc||doc.status!=="ready"){message.textContent="PDF هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.";button.textContent="بررسی وضعیت PDF";return;}
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:documentId}});
+    if(signedError)throw signedError;
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن PDF دریافت نشد.");
+    const dialog=ensurePdfDialog(),frame=dialog.querySelector("#ad-pdf-preview"),save=dialog.querySelector("#ad-pdf-save"),status=dialog.querySelector("#ad-pdf-status"),open=dialog.querySelector("#ad-pdf-open");
+    const filename=doc.file_name||("invoice-"+invoice.invoice_number+".pdf");
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • فاکتور نهایی";
+    frame.src=signed.signed_url;open.href=signed.signed_url;open.textContent="بازکردن PDF (ذخیره دستی)";open.hidden=false;
+    status.textContent="فقط همین فاکتور در PDF قرار دارد. برای ذخیره، دانلود را بزن.";
+    save.onclick=async()=>{
+      save.disabled=true;
+      try{
+        if(typeof window.showSaveFilePicker!=="function"){
+          const viewer=window.open(signed.signed_url,"_blank");
+          if(viewer){viewer.opener=null;status.textContent="نمایشگر PDF باز شد؛ از گزینه دانلود آن استفاده کن.";}
+          else status.textContent="لینک بازکردن PDF را بزن و از نمایشگر، دانلود را انتخاب کن.";
+          return;
+        }
+        const handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+        const response=await fetch(signed.signed_url,{cache:"no-store",credentials:"omit"});
+        if(!response.ok)throw new Error("دریافت PDF ناموفق بود.");
+        const blob=await response.blob(),signature=new TextDecoder().decode(await blob.slice(0,5).arrayBuffer());
+        if(signature!=="%PDF-")throw new Error("فایل دریافتی PDF معتبر نیست.");
+        const writable=await handle.createWritable();await writable.write(blob);await writable.close();
+        status.textContent="PDF فاکتور در دستگاه ذخیره شد.";
+      }catch(error){status.textContent=error.name==="AbortError"?"ذخیره‌سازی لغو شد.":"ذخیره مستقیم انجام نشد؛ از لینک بازکردن PDF استفاده کن.";}
+      finally{save.disabled=false;}
+    };
+    if(!dialog.open)dialog.showModal();
+    message.textContent="PDF اختصاصی فاکتور آماده شد.";
+  }catch(error){message.textContent="ساخت PDF انجام نشد: "+(error.message||"خطای نامشخص");}
+  finally{button.disabled=false;if(button.textContent===previous)button.textContent=previous;}
+}
+
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
   const section=make("section","record-profile-grid");
   section.setAttribute("aria-label","کارت‌های پروفایل "+tableName);
