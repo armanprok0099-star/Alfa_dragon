@@ -117,6 +117,11 @@ begin
       and om.user_id=v_actor and om.status='active'
       and om.role in ('owner','admin','manager')
   ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
+  if v_mission.deadline_at is not null
+     and (v_mission.deadline_at at time zone 'Asia/Tehran')::date >
+         (pg_catalog.now() at time zone 'Asia/Tehran')::date then
+    raise exception 'MISSION_NOT_DUE_YET' using errcode='22023';
+  end if;
   if v_mission.status in ('completed','cancelled','closed') then raise exception 'MISSION_ALREADY_FINAL' using errcode='22023'; end if;
 
   v_module_key := coalesce(nullif(v_mission.source_submodule,''),nullif(v_mission.source_module,''),'smart');
