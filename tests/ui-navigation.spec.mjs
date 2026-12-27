@@ -56,7 +56,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
-                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
                       : table === "products" && seedProductRows.length
@@ -70,7 +70,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                             ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                             : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
                           : table === "cafes"
-                            ? [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
+                            ? filterId === "test-new-cafe"
+                              ? [{ id: "test-new-cafe", organization_id: "test-org", name: "کافه تازه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
+                              : [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
                             : table === "territories"
                               ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
                               : table === "customer_contacts"
@@ -1105,6 +1107,33 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await workspace.locator(".history-day-choice").filter({hasText:"روز ۶"}).click();
   await workspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
   await expect(workspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+});
+
+test("TAJ CRM creates a customer profile only after explicit selection", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
+  const row = workspace.locator(".crm-row-body:not(.hidden)").first();
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
+  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
+  await expect(linkProfile).not.toBeChecked();
+  await linkProfile.check();
+  await row.locator('[name="report_0"]').fill("گزارش با ساخت اختیاری پرونده مشتری");
+  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await workspace.locator(".crm-form button[type=submit]").click();
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
+  await workspace.locator(".crm-review button.primary").click();
+  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
+  const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
+  expect(commit.create_profile).toBe(true);
+  expect(commit.visit.create_profile).toBe(true);
+  expect(commit.cafe_id).toBeNull();
+  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
 test("TAJ CRM profile linkage is explicit for matched customers and can be switched off", async ({ page }) => {
