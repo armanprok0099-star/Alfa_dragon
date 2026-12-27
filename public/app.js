@@ -1261,6 +1261,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const areaPanel = make("section", "crm-area-panel");
   areaPanel.append(make("h4", "", "۲. محدوده ویزیت جدید"));
   let today = "در حال دریافت تاریخ رسمی تهران…";
+  let todayIso = "";
   let visitDateReady = false;
   const dateLine = make("div", "crm-live-meta");
   const dateValue = make("span", "", "تاریخ گزارش: " + today);
@@ -1269,7 +1270,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   areaPanel.append(dateLine);
   api({action:"server_time",module_key:"taj.crm"}).then(clock => {
     if (!clock?.server_now) throw new Error("SERVER_TIME_UNAVAILABLE");
-    today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date(clock.server_now));
+    const databaseInstant = new Date(clock.server_now);
+    today = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
+    todayIso = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
     visitDateReady = true;
     dateValue.textContent = "تاریخ گزارش: " + today;
   }).catch(error => {
@@ -1533,7 +1536,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
             east_boundary:east.value.trim(), west_boundary:west.value.trim()
           },
           cafe_id:p.cafe_id, create_profile:p.create_profile, cafe:p.cafe, contact_id:p.contact_id, contact:p.contact,
-          update_profile:false, visit:p.visit, followup:p.followup,
+          update_profile:false, visit:{...p.visit, expected_visit_date:todayIso}, followup:p.followup,
           events:[{stage_key:"confirm",event_type:"crm_visit_committed",result_status:"succeeded",payload:{source:"crm_three_section_workspace",row:p.row.index+1}}]
         };
         const result = await api(payload);
