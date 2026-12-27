@@ -3,6 +3,10 @@
   const root=document.getElementById("module-content");
   if(!root)return;
   const norm=s=>String(s??"").trim();
+  const normalizeSearch=value=>String(value??"").normalize("NFKC").toLocaleLowerCase("fa")
+    .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
+    .replace(/[أإآٱ]/g,"ا").replace(/[ةۀ]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"")
+    .replace(/[\u200c\u200f\u200eـ]/g,"").replace(/\s+/g," ").trim();
   const jalaliDate=value=>{if(!value)return "تاریخ نامشخص";const raw=String(value);const date=new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw)?raw+"T12:00:00+03:30":raw);return Number.isNaN(date.getTime())?raw:new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Tehran"}).format(date);};
   const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
   const add=(parent,tag,cls,txt)=>{const el=make(tag,cls,txt);parent.append(el);return el;};
@@ -118,9 +122,9 @@
     const list=add(catalog,"div","taj-products-grid");
     const renderCatalog=()=>{
       list.replaceChildren();
-      const q=search.value.trim().toLocaleLowerCase("fa");
+      const q=normalizeSearch(search.value);
       const filtered=products.filter(p=>{
-        const text=Object.values(p).join(" ").toLocaleLowerCase("fa");
+        const text=normalizeSearch(Object.values(p).join(" "));
         return (!q||text.includes(q))&&(!group.value||p.group_code===group.value)&&(!kind.value||p.product_type===kind.value);
       });
       if(!filtered.length){add(list,"div","taj-products-empty","محصولی با این فیلتر پیدا نشد.");return;}
@@ -186,8 +190,8 @@
     const editList=add(edit,"div","taj-products-edit-list");
     const renderEditList=()=>{
       editList.replaceChildren();
-      const q=editSearch.value.trim().toLocaleLowerCase("fa");
-      const matches=products.filter(p=>Object.values(p).join(" ").toLocaleLowerCase("fa").includes(q));
+      const q=normalizeSearch(editSearch.value);
+      const matches=products.filter(p=>normalizeSearch(Object.values(p).join(" ")).includes(q));
       if(!matches.length){add(editList,"p","taj-products-empty","محصولی برای ویرایش پیدا نشد.");return;}
       matches.forEach(p=>{
         const item=add(editList,"article","taj-products-edit-item");
