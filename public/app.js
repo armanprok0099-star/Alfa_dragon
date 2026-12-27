@@ -633,6 +633,7 @@ function renderModules(module) {
     return;
   }
   state.requestId++;
+  if(module.module_key==="taj.sales")console.error("TAJ_SALES_RENDER_MODULES",state.requestId);
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
   if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
@@ -4035,7 +4036,7 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
+  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) { console.error("MODULE_REQUEST_RACE",module.module_key,requestId,state.requestId,$("module-panel").dataset.moduleKey,$("module-panel").classList.contains("hidden")); return; }
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
