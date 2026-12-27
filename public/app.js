@@ -3663,25 +3663,28 @@ function openMissionCompletionDialog(mission,module){
   const reportWrap=make("label","mission-completion-field");reportWrap.append(make("span","","گزارش: شرح کاری که شخصاً انجام دادی، نتیجه و شواهد"));
   const report=make("textarea","");report.name="mission_completion_report";report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
   const missionDraftKey="alfa-dragon-mission-completion-draft:"+module.module_key+":"+mission.id;
+  let restoredMissionDraft=false;
   try{
     const saved=JSON.parse(localStorage.getItem(missionDraftKey)||"null");
-    if(saved?.text){report.value=saved.text;message.textContent="پیش‌نویس گزارش مأموریت بازیابی شد؛ با ادامه نوشتن خودکار ذخیره می‌شود.";}
+    if(saved?.text){report.value=saved.text;restoredMissionDraft=true;}
   }catch(_){}
   let missionDraftTimer=null;
+  const writeMissionDraft=()=>{
+    if(missionDraftTimer)clearTimeout(missionDraftTimer);
+    try{
+      if(report.value.trim())localStorage.setItem(missionDraftKey,JSON.stringify({text:report.value,updated_at:new Date().toISOString()}));
+      else localStorage.removeItem(missionDraftKey);
+    }catch(error){console.warn("Mission report draft could not be saved",error);}
+  };
   const persistMissionDraft=()=>{
     if(missionDraftTimer)clearTimeout(missionDraftTimer);
-    missionDraftTimer=setTimeout(()=>{
-      try{
-        if(report.value.trim())localStorage.setItem(missionDraftKey,JSON.stringify({text:report.value,updated_at:new Date().toISOString()}));
-        else localStorage.removeItem(missionDraftKey);
-      }catch(error){console.warn("Mission report draft could not be saved",error);}
-    },200);
+    missionDraftTimer=setTimeout(writeMissionDraft,200);
   };
   report.addEventListener("input",persistMissionDraft);
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistMissionDraft();});
-  window.addEventListener("pagehide",persistMissionDraft);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")writeMissionDraft();});
+  window.addEventListener("pagehide",writeMissionDraft);
   const preview=make("pre","mission-completion-preview hidden","");
-  const message=make("p","message","گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
+  const message=make("p","message",restoredMissionDraft?"پیش‌نویس گزارش مأموریت بازیابی شد؛ با ادامه نوشتن خودکار ذخیره می‌شود.":"گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
   const actions=make("div","mission-completion-actions");
   const previewButton=make("button","ghost","پیش‌نمایش گزارش");previewButton.type="button";
   const confirm=make("button","primary","تأیید نهایی و ثبت گزارش");confirm.type="button";confirm.disabled=true;
