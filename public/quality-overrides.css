@@ -482,3 +482,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   background:#fff!important;color:#080b0d!important;-webkit-text-fill-color:#080b0d!important;
   font-size:13px!important;font-weight:950!important;line-height:1!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important;
 }
+
+@media(min-width:601px) and (max-width:900px){
+  #module-panel .taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
