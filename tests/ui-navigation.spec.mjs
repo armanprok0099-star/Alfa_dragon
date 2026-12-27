@@ -238,6 +238,9 @@ async function openTopLevelAction(page, text) {
 
 async function waitForCrmClock(workspace) {
   await expect(workspace.locator(".crm-area-panel .crm-live-meta")).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶", { timeout: 15000 });
+  await expect(workspace.locator(".crm-new-report-launch")).toBeVisible();
+  await workspace.locator(".crm-new-report-launch").click();
+  await expect(workspace.locator(".crm-new-report-window")).toBeVisible();
 }
 
 async function openInnerAction(container, text) {
@@ -655,6 +658,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(reportDate).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶");
   await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
   await expect(reportDate).toContainText("فقط خواندنی");
+  await crmWorkspace.locator(".crm-new-report-window-close").click();
   const historyToggle=crmWorkspace.locator(".crm-history-toggle");
   await expect(historyToggle).toBeVisible();
   await historyToggle.click();
@@ -770,6 +774,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
+  await crmWorkspace.locator(".crm-new-report-window-close").click();
   await crmWorkspace.locator(".crm-history-toggle").click();
   const exports=crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
@@ -1487,14 +1492,18 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
   await expect(taste).toContainText("آقای مدیر تست");
-  await taste.locator(".crm-customer-open").click();
+  await taste.click();
   const profile=directory.locator(".crm-customer-profile-panel");
   await expect(profile).toContainText("محدوده نارمک");
   await expect(profile).toContainText("شماره تماس: 09120000000");
-  await expect(profile).toContainText("ایمیل: taste@example.invalid");
+  await expect(profile).not.toContainText("taste@example.invalid");
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
-  await expect(profile).toContainText("آخرین تعامل:");
+  await expect(profile).toContainText("سفارشات مشتری");
+  await expect(profile).toContainText("مشاهده سوابق گزارشات");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
+  await profile.getByRole("button",{name:"مشاهده سوابق گزارشات"}).click();
+  await expect(profile.locator(".crm-customer-visit-row").first()).toBeVisible();
+  await profile.getByRole("button",{name:"سفارشات مشتری"}).click();
   const firstInvoice=profile.locator(".crm-customer-invoice-row").filter({hasText:"14051"}).first();
   await firstInvoice.locator("button").click();
   const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");

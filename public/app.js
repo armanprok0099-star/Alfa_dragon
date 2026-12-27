@@ -1691,6 +1691,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   historyToggle.addEventListener("click",() => {
     const opening = historyBody.classList.contains("hidden");
     historyBody.classList.toggle("hidden",!opening);
+    history.classList.toggle("is-open",opening);
     historyToggle.setAttribute("aria-expanded",String(opening));
     historyToggle.lastChild.textContent = opening ? "بستن آرشیو  ▴" : "باز کردن آرشیو و فیلترهای تخصصی  ▾";
     if(opening) showHistoryMonths();

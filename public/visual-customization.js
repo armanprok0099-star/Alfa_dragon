@@ -361,6 +361,7 @@
   const saveSettings = async () => {
     const saveButton = modal?.querySelector(".ad-visual-editor-actions .primary");
     if(!selectedTargets().length){announce("حداقل یک کارت مقصد انتخاب کن.");return;}
+    if(activeKind!=="typography"&&!currentBlob){announce("ابتدا تصویر موردنظر را انتخاب کن.");return;}
     if (saveButton?.disabled) return;
     if (saveButton) saveButton.disabled = true;
     modal?.setAttribute("aria-busy", "true");
@@ -375,10 +376,12 @@
           await applySaved(target,key,activeKind);
         }
       }
-      const typography = { font: control("font").value, size: Number(control("size").value), color: control("color").value, outline: control("outline").value, outlineWidth: Number(control("outlineWidth").value) };
-      for(const target of selectedTargets()){
-        await dbPut({ key: "text:" + stableKey(target), ...typography, updatedAt: new Date().toISOString() });
-        applyTextStyle(target,typography);
+      if(activeKind==="typography"){
+        const typography = { font: control("font").value, size: Number(control("size").value), color: control("color").value, outline: control("outline").value, outlineWidth: Number(control("outlineWidth").value) };
+        for(const target of selectedTargets()){
+          await dbPut({ key: "text:" + stableKey(target), ...typography, updatedAt: new Date().toISOString() });
+          applyTextStyle(target,typography);
+        }
       }
       closeModal();
       announce("تنظیمات این بخش روی همین دستگاه ذخیره شد.");
