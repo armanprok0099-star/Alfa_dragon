@@ -1065,17 +1065,27 @@ test("mission notification opens the exact completion report dialog", async ({ p
   await expect(dialog).toContainText("مأموریت آزمایشی");
   await expect(dialog).toContainText("ثبت‌کننده:");
   const report=dialog.locator("textarea").first();
-  await report.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
-  await dialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
-  await expect(dialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
-  const confirm=dialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" });
+  await report.fill("پیش‌نویس نیمه‌کاره گزارش مأموریت");
+  await page.reload();
+  await page.locator(".dashboard-quick-actions").getByRole("button", { name: /مرکز اعلان‌ها/ }).click();
+  const resumedAlerts=await openTopLevelAction(page,"یادآورها و اعلان‌های عملیاتی");
+  const resumedNotice=resumedAlerts.locator(".module-notification-center");
+  await resumedNotice.locator(".notification-card-action").click();
+  const resumedDialog=page.locator("#ad-mission-completion-dialog");
+  await expect(resumedDialog).toBeVisible();
+  const resumedReport=resumedDialog.locator('textarea[name="mission_completion_report"]');
+  await expect(resumedReport).toHaveValue("پیش‌نویس نیمه‌کاره گزارش مأموریت");
+  await resumedReport.fill("مأموریت را شخصاً انجام دادم و نتیجه را ثبت کردم.");
+  await resumedDialog.getByRole("button", { name: "پیش‌نمایش گزارش" }).click();
+  await expect(resumedDialog.locator(".mission-completion-preview")).toContainText("گزارش: مأموریت را شخصاً انجام دادم");
+  const confirm=resumedDialog.getByRole("button", { name: "تأیید نهایی و ثبت گزارش" });
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(1);
   const saved=await page.evaluate(() => window.__qaMissionCompletions[0]);
   expect(saved.args.p_mission_id).toBe("00000000-0000-4000-8000-000000000001");
   expect(saved.args.p_report_text).toContain("مأموریت را شخصاً انجام دادم");
-  await expect(dialog).toHaveCount(0);
+  await expect(resumedDialog).toHaveCount(0);
 
 });
 
