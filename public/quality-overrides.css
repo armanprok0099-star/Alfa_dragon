@@ -461,8 +461,8 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 
 /* Customer image upload stays as a small corner marker, not a second large button. */
 #module-panel .crm-customer-avatar .ad-visual-customer-profile-control{
-  top:auto!important;bottom:-2px!important;inset-inline-end:-3px!important;
-  width:19px!important;height:19px!important;min-height:19px!important;
+  top:auto!important;bottom:0!important;inset-inline-end:0!important;
+  width:18px!important;height:18px!important;min-height:18px!important;
   border:1.5px solid #111!important;border-radius:50%!important;
   background:#fff!important;color:#080b0d!important;
   box-shadow:0 1px 3px rgba(0,0,0,.2)!important;font-size:12px!important;
