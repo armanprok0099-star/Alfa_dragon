@@ -4002,7 +4002,6 @@ async function openModule(module) {
   content.append(backButton);
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow || workflow.module_key !== module.module_key) {
-    console.error("WORKFLOW_NOT_FOUND",module.module_key,state.workflows.map(item=>item.module_key));
     loading.remove();
     content.append(make("p", "message", "Workflow دقیق این زیرماژول پیدا نشد؛ برای جلوگیری از نمایش دادهٔ بخش دیگر، بارگذاری متوقف شد."));
     showMessage("تطبیق کلید زیرماژول و Workflow ناموفق بود؛ هیچ عملیات نوشتنی اجرا نشد.");
@@ -4036,7 +4035,7 @@ async function openModule(module) {
     }));
     results.push(...batch);
   }
-  if (requestId !== state.requestId) return;
+  if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
   const summary = make("div", "read-summary");
