@@ -984,7 +984,7 @@ function renderReadTable(tableName, result, module=null, workflow=null, allResul
   wrap.append(table);
   archive.append(wrap);
   card.append(archive);
-  if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && tableName!=="visit_reports" && OPERATIONAL_FORMS[tableName]){
+  if(module && workflow?.write_policy==="confirm" && workflow.workflow?.operational_contract?.write_tables?.includes(tableName) && !["visit_reports","invoices","invoice_items"].includes(tableName) && OPERATIONAL_FORMS[tableName]){
     rows.slice(0,20).forEach((row,index)=>{
       const edit=make("button","ghost","ویرایش ردیف "+(index+1));edit.type="button";
       edit.addEventListener("click",()=>createOperationalEditor(card,module,tableName,row,allResults));
@@ -2204,7 +2204,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   let pending=null,operationId=null;
   const priceById=new Map(prices.map(price=>[String(price.id),price]));
   const productById=new Map(products.map(product=>[String(product.id),product]));
-  const currencyLabel=value=>value==="IRT"?"تومان":value==="IRR"?"ریال":value||"—";
+  const currencyLabel=value=>(value==="IRT"||value==="TOMAN")?"تومان":value==="IRR"?"ریال":value||"—";
   const dateValid=(price,date)=>price&&price.unit==="kg"&&price.is_current===true&&String(price.effective_from||"")<=date&&(!price.effective_to||String(price.effective_to)>=date);
   const getIssueIso=()=>parseJalaliDateInput(issueDate,"date");
   const refreshLine=(state)=>{
@@ -4050,6 +4050,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
