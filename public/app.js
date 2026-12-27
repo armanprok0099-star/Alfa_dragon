@@ -1159,6 +1159,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const identity=make("div","crm-customer-profile-block");
     identity.append(make("h5","","مشتریان · محدوده "+(cafe.neighborhood||"ثبت‌نشده")));
     identity.append(make("b","",cafe.name||"کافه بدون نام"));
+    identity.append(make("small","data-meta","شناسه یکتای مشتری: "+cafe.id));
     identity.append(make("p","", "مدیر: "+(contact?.full_name||"ثبت نشده")+" • "+(contact?.role_title||contact?.contact_role||"سمت ثبت نشده")));
     identity.append(make("p","", "شماره تماس: "+(contact?.phone||cafe.phone||"ثبت نشده")));
     identity.append(make("p","", "نیازها: "+(cafe.needs_summary||"ثبت نشده")));
@@ -1197,7 +1198,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           detail.append(make("p","", "نام مشتری: "+(invoice.customer_name_snapshot||cafe.name)+" • تاریخ صدور: "+formatPersianDate(invoice.issue_date,false)));
           items.forEach(item=>{
             const line=make("div","crm-customer-invoice-line");
-            line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","",formatFieldForUi("total",item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
+            line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatFieldForUi("total",item.unit_price)),make("span","", "جمع: "+formatFieldForUi("total",item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
             detail.append(line);
           });
           detail.append(make("b","", "جمع نهایی: "+formatFieldForUi("total",invoice.total)));
