@@ -62,6 +62,8 @@ declare
   v_east_boundary_snapshot text;
   v_west_boundary_snapshot text;
   v_cafe_id uuid;
+  v_name_match_count integer := 0;
+  v_name_match_id uuid;
   v_contact_id uuid;
   v_followup_id uuid;
   v_status text;
@@ -126,10 +128,23 @@ begin
 
   v_cafe_id := v_report.cafe_id;
   if v_cafe_id is null and v_create_profile then
-    insert into public.cafes(name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note)
-    values(v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,v_status,now(),v_report.cooperation_status_note)
-    returning id into v_cafe_id;
-    v_created_cafe := true;
+    -- Reuse a single exact existing profile rather than creating a duplicate.
+    select count(*), (array_agg(c.id order by c.created_at,c.id))[1]
+      into v_name_match_count, v_name_match_id
+      from public.cafes c
+     where c.organization_id=v_org and c.archived_at is null
+       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'\\s+',' ','g')
+           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'\\s+',' ','g');
+    if v_name_match_count > 1 then
+      raise exception 'CAFE_MATCH_AMBIGUOUS_SELECT_EXISTING_PROFILE' using errcode='22023';
+    elsif v_name_match_count = 1 then
+      v_cafe_id := v_name_match_id;
+    else
+      insert into public.cafes(name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note)
+      values(v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,v_status,now(),v_report.cooperation_status_note)
+      returning id into v_cafe_id;
+      v_created_cafe := true;
+    end if;
   end if;
 
   if v_cafe_id is not null then
@@ -242,6 +257,8 @@ declare
   v_territory_id uuid := p_territory_id;
   v_territory public.territories%rowtype;
   v_cafe_id uuid := p_cafe_id;
+  v_name_match_count integer := 0;
+  v_name_match_id uuid;
   v_contact_id uuid := p_contact_id;
   v_visit_id uuid;
   v_followup_id uuid;
@@ -354,19 +371,32 @@ begin
 
 
   if v_cafe_id is null and v_create_profile then
-    insert into public.cafes(
-      name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,
-      current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note
-    )
-    values (
-      v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),
-      coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),
-      nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,
-      nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,
-      v_cooperation_status,now(),nullif(p_visit->>'cooperation_status_note','')
-    )
-    returning id into v_cafe_id;
-    v_created_cafe := true;
+    -- The explicit "create/link" choice may only create when no exact profile exists.
+    select count(*), (array_agg(c.id order by c.created_at,c.id))[1]
+      into v_name_match_count, v_name_match_id
+      from public.cafes c
+     where c.organization_id=v_org and c.archived_at is null
+       and regexp_replace(replace(replace(lower(btrim(c.name)),'ي','ی'),'ك','ک'),'\\s+',' ','g')
+           = regexp_replace(replace(replace(lower(btrim(v_cafe_name)),'ي','ی'),'ك','ک'),'\\s+',' ','g');
+    if v_name_match_count > 1 then
+      raise exception 'CAFE_MATCH_AMBIGUOUS_SELECT_EXISTING_PROFILE' using errcode='22023';
+    elsif v_name_match_count = 1 then
+      v_cafe_id := v_name_match_id;
+    else
+      insert into public.cafes(
+        name,territory_id,address,neighborhood,city,phone,needs_summary,monthly_consumption_kg,
+        current_supplier,notes,organization_id,cooperation_status,cooperation_status_updated_at,cooperation_status_note
+      )
+      values (
+        v_cafe_name,v_territory_id,nullif(p_cafe->>'address',''),nullif(p_cafe->>'neighborhood',''),
+        coalesce(nullif(p_cafe->>'city',''),'تهران'),nullif(p_cafe->>'phone',''),
+        nullif(p_cafe->>'needs_summary',''),nullif(p_cafe->>'monthly_consumption_kg','')::numeric,
+        nullif(p_cafe->>'current_supplier',''),nullif(p_cafe->>'notes',''),v_org,
+        v_cooperation_status,now(),nullif(p_visit->>'cooperation_status_note','')
+      )
+      returning id into v_cafe_id;
+      v_created_cafe := true;
+    end if;
   end if;
 
   if v_cafe_id is not null then
