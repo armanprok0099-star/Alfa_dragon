@@ -1575,7 +1575,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     for (const n of matches) {
       const b = make("button", "crm-suggestion", n.canonical_name + " • منطقه " + (n.municipality_district ?? "نامشخص") + " • " + (n.validation_status || "وضعیت نامشخص"));
       b.type = "button";
-      b.addEventListener("click", () => { areaName.value = n.canonical_name; areaSuggestions.replaceChildren(); });
+      b.addEventListener("click", () => { areaName.value = n.canonical_name; areaSuggestions.replaceChildren(); scheduleDraftAutosave(); });
       areaSuggestions.append(b);
     }
     if (!matches.length) areaSuggestions.append(make("small", "muted", "در داده‌های بارگذاری‌شده نتیجه‌ای نیست؛ می‌توانی نام محدوده را دستی وارد کنی."));
@@ -1653,6 +1653,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         rowToggle.setAttribute("aria-expanded", "true");
         rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▴";
       }
+      scheduleDraftAutosave();
     });
     card.append(rowToggle, rowBody);
     const name = addField(rowBody, "نام کافه", "cafe_name_" + i, "text", false);
@@ -1725,6 +1726,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       rowStates.forEach(other=>{other.body.classList.add("hidden");other.toggle.setAttribute("aria-expanded","false");other.toggle.textContent="ردیف "+String(other.index+1).padStart(2,"0")+"  ▾";});
       next.body.classList.remove("hidden");next.toggle.setAttribute("aria-expanded","true");next.toggle.textContent="ردیف "+String(next.index+1).padStart(2,"0")+"  ▴";
       next.name.focus();
+      scheduleDraftAutosave();
     });
     rowStates.push(row);
     const setNew = () => {
@@ -1751,6 +1753,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
       const last = latestReport(c.id);
       keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
+      scheduleDraftAutosave();
     };
     row.selectExistingCafe=selectExistingCafe;
     const markKnownWithoutProfile = message => {
@@ -2050,6 +2053,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
       pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text+(p.followup?"\nمراجعه بعدی: "+jalali(p.followup.due_at).label+"\nتوضیحات مراجعه بعدی: "+(p.followup.details||"—"):"")).join("\n\n");
     preview.classList.remove("hidden");
+    void saveDraftSnapshot({silent:true});
     confirm.disabled = !orgId || !historySchemaReady || !readiness.ready || !visitDateReady;
     formMessage.textContent = !orgId
       ? "پیش‌نمایش آماده است؛ ثبت نهایی تا دریافت سازمان مجاز قفل می‌ماند."
