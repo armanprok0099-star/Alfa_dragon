@@ -56,7 +56,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                   qaWrites.push(options.body);
                   return { data: { data: { id: "test-write-id" } }, error: null };
                 }
-                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: moduleKey.split(".")[0], source_submodule: moduleKey, title: "مأموریت آزمایشی", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
+                if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
@@ -1099,6 +1099,7 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toBeVisible();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
@@ -1130,6 +1131,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
+  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
   await workspace.locator(".crm-history-toggle").click();
@@ -1146,7 +1148,7 @@ test("SMART future mission stays scheduled until its Tehran due day", async ({ p
   await page.locator('.dashboard-root-card[data-module-key="smart"]').click();
   await page.locator('.dashboard-child-card[data-module-key="smart.priorities"]').click();
   const prioritiesStage=await openTopLevelAction(page,"مأموریت‌های اولویت‌دار");
-  const missionCard=prioritiesStage.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آزمایشی"}).first();
+  const missionCard=prioritiesStage.locator(".smart-insights-priority-card").filter({hasText:"مأموریت آینده آزمایشی"}).first();
   await expect(missionCard).toBeVisible();
   await expect(missionCard).toContainText("موعد آینده");
   await expect(missionCard).toContainText("مراجعه بعدی و پیگیری مشتری");
@@ -1180,6 +1182,7 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
@@ -1208,6 +1211,7 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
@@ -1233,6 +1237,7 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
+  await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
