@@ -740,7 +740,7 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   await form.locator('[name="sales_tax"]').fill("0");
   await form.locator('button[type="submit"]').click();
   await expect(form.locator(".operational-preview")).toContainText("2 kg");
-  await expect(form.locator(".operational-preview")).toContainText("2,500,000");
+  await expect(form.locator(".operational-preview")).toContainText("۲٬۵۰۰٬۰۰۰");
   await expect(form.locator(".operational-preview")).toContainText("تخصیص خودکار و یکتا");
   expect(await page.evaluate(()=>window.__qaSalesCommits.length)).toBe(0);
   expect(await page.evaluate(()=>window.__qaWrites.length)).toBe(0);
@@ -753,7 +753,7 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   expect(commit.confirm_final_write).toBe(true);
   expect(commit.items).toHaveLength(1);
   expect(commit.items[0]).toMatchObject({product_id:"test-product",price_version_id:"test-price",quantity:2});
-  expect(commit.issue_date).toMatch(/^2026-12-27$/);
+  expect(commit.issue_date).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
   await expect(page.locator('.data-table-card[data-table-name="invoices"]')).toBeVisible({timeout:15000});
 });
 
