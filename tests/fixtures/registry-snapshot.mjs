@@ -2892,9 +2892,9 @@ export const workflows = [
         "contract_version":"taj-actions-v1",
         "validation_rules":["فقط موارد باز با موعد گذشته نمایش داده شوند","منبع و مشتری واقعی حفظ شود","هیچ موردی بدون ثبت نتیجه بسته نشود"],
         "execution_sequence":["خواندن پیگیری‌ها و مأموریت‌های واقعی","گروه‌بندی بر اساس محدوده و مشتری","نمایش جزئیات در پنجره شناور","ارجاع تکمیل مأموریت به گردش‌کار اصلی"],
-        "required_source_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops"]
+        "required_source_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports"]
       },
-      "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","notifications","organizations"],"write_tables":[]}
+      "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],"write_tables":[]}
     }
   }
 ];
