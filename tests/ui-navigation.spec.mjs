@@ -722,14 +722,19 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await expect(dialog).not.toBeVisible();
 });
 
-test("TAJ Sales creates a complete kg invoice from an active customer and current price", async ({ page }) => {
+test.only("TAJ Sales creates a complete kg invoice from an active customer and current price", async ({ page }) => {
+  const pageErrors=[];page.on("pageerror",error=>pageErrors.push(error.stack||error.message));page.on("console",message=>{if(message.type()==="error")pageErrors.push(message.text());});
   await installSupabaseMock(page,true,null,true,true);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
   const sales=page.locator(".taj-sales-workspace");
-  await expect(sales).toBeVisible({timeout:15000});
+  await expect(sales).toBeVisible({timeout:15000}).catch(async error=>{
+    const title=await page.locator("#module-title").innerText().catch(()=>"(no module title)");
+    const body=await page.locator("#module-content").innerText().catch(()=>"(no module content)");
+    throw new Error("TAJ Sales workspace missing. title="+title+"; errors="+pageErrors.join(" || ")+"; content="+body.slice(0,4000)+"; original="+error.message);
+  });
   await expect(sales.locator('.operational-workspace[data-entry-table="invoices"]')).toHaveCount(0);
   await expect(sales.locator('.operational-workspace[data-entry-table="invoice_items"]')).toHaveCount(0);
   const form=sales.locator(".taj-sales-form");
