@@ -245,6 +245,10 @@ BEGIN
   FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'FINAL_INVOICE_NOT_FOUND'; END IF;
   IF NOT private.is_org_member(v_invoice.organization_id) THEN RAISE EXCEPTION 'ORGANIZATION_ACCESS_DENIED'; END IF;
+  IF v_invoice.cafe_id IS NULL OR NOT EXISTS(
+    SELECT 1 FROM public.cafes c
+    WHERE c.id=v_invoice.cafe_id AND c.organization_id=v_invoice.organization_id
+  ) THEN RAISE EXCEPTION 'INVOICE_CUSTOMER_REQUIRED'; END IF;
   IF NOT EXISTS(
     SELECT 1 FROM public.dashboard_workflows w
     WHERE w.is_enabled AND w.module_key IN ('taj.crm','taj.sales')
