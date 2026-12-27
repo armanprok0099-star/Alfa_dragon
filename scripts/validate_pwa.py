@@ -270,7 +270,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "alfa-dragon-workspace-20261227-27" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "20261228-ui-fix-3" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
