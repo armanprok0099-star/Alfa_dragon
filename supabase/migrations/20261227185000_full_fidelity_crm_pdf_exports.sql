@@ -64,6 +64,9 @@ begin
       'territories',coalesce((select jsonb_agg(to_jsonb(t)) from public.territories t
         where t.organization_id=p_organization_id and t.id in
           (select distinct vr.territory_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.territory_id is not null)),'[]'::jsonb),
+      'territory_neighborhoods',coalesce((select jsonb_agg(to_jsonb(tn)) from public.territory_neighborhoods tn
+        where tn.organization_id=p_organization_id and tn.territory_id in
+          (select distinct vr.territory_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.territory_id is not null)),'[]'::jsonb),
       'daily_missions',coalesce((select jsonb_agg(to_jsonb(dm)) from public.daily_missions dm
         where dm.organization_id=p_organization_id and dm.id in
           (select distinct vr.mission_id from public.visit_reports vr where vr.organization_id=p_organization_id and vr.mission_id is not null)),'[]'::jsonb),
