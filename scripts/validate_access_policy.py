@@ -174,4 +174,37 @@ assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلو
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
 
-print("PASS: Jalali CRM follow-ups, future mission queue, manager-only hourly push, and atomic completion are present.")
+
+# TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
+taj_target_migration_path=ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql"
+assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
+taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
+for required in (
+    "create table if not exists public.taj_sales_targets",
+    "month_start date not null",
+    "next_month_start date not null",
+    "unique (organization_id,user_id,jalali_year,jalali_month)",
+    "get_taj_sales_target_progress",
+    "security invoker",
+    "request_taj_invoice_pdf",
+    "FINAL_INVOICE_NOT_FOUND",
+    "generated_documents_invoice_pdf_insert",
+    "notifications_dedupe_key_uidx",
+    "taj.actions",
+    "write_policy='read_only'",
+):
+    assert required.lower() in taj_target_migration.lower(), f"TAJ target/action migration missing: {required}"
+assert "drop table" not in taj_target_migration.lower() and "delete from" not in taj_target_migration.lower()
+assert "get_taj_sales_target_progress" in app
+assert "dashboard-sales-target-card" in app
+assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
+assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
+assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
+assert "enqueueTajSalesTargetReminders" in push_worker
+assert "currentTehranJalaliMonth" in push_worker and "dedupe_key" in push_worker
+assert "appearanceAxis" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
+assert "کم‌رنگی و محوشدگی (−)" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
+assert "taj-products-card-action-group" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
+assert "margin-inline:12%" in app or "12%" in app, "Touch activation guard must retain reduced edge sensitivity"
+
+print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
