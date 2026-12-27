@@ -162,18 +162,18 @@ begin
         v_phone_snapshot := nullif(p_contact->>'phone','');
       end if;
     end if;
-    v_manager_name := coalesce(v_contact.full_name,v_manager_name,nullif(p_contact->>'full_name',''));
-    v_phone_snapshot := coalesce(v_contact.phone,v_phone_snapshot,nullif(p_contact->>'phone',''),v_cafe.phone);
-    v_address_snapshot := v_cafe.address;
-    v_needs_snapshot := v_cafe.needs_summary;
+    v_manager_name := coalesce(v_contact.full_name,v_manager_name,nullif(p_contact->>'full_name',''),v_report.manager_name_snapshot);
+    v_phone_snapshot := coalesce(v_contact.phone,v_phone_snapshot,nullif(p_contact->>'phone',''),v_cafe.phone,v_report.phone_snapshot);
+    v_address_snapshot := coalesce(v_cafe.address,v_report.address_snapshot);
+    v_needs_snapshot := coalesce(v_cafe.needs_summary,v_report.needs_snapshot);
   else
     if p_update_profile then raise exception 'PROFILE_UPDATE_REQUIRES_LINKED_CAFE' using errcode='22023'; end if;
     if p_contact is not null and nullif(p_contact->>'id','') is not null then raise exception 'CONTACT_REQUIRES_LINKED_CAFE' using errcode='22023'; end if;
     v_contact_id := null;
-    v_manager_name := nullif(btrim(p_contact->>'full_name'),'');
-    v_phone_snapshot := coalesce(nullif(p_contact->>'phone',''),nullif(p_cafe->>'phone',''));
-    v_address_snapshot := nullif(p_cafe->>'address','');
-    v_needs_snapshot := nullif(p_cafe->>'needs_summary','');
+    v_manager_name := coalesce(nullif(btrim(p_contact->>'full_name'),''),v_report.manager_name_snapshot);
+    v_phone_snapshot := coalesce(nullif(p_contact->>'phone',''),nullif(p_cafe->>'phone',''),v_report.phone_snapshot);
+    v_address_snapshot := coalesce(nullif(p_cafe->>'address',''),v_report.address_snapshot);
+    v_needs_snapshot := coalesce(nullif(p_cafe->>'needs_summary',''),v_report.needs_snapshot);
   end if;
 
   update public.visit_reports set
