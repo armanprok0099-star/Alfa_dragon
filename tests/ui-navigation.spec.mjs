@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import ort { modules, workflows } from "./fixtures/registry-snapshot.mjs";
+import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
 async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false) {
   const session = authenticated ? {
