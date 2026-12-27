@@ -733,6 +733,8 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   await expect(sales.locator('.operational-workspace[data-entry-table="invoices"]')).toHaveCount(0);
   await expect(sales.locator('.operational-workspace[data-entry-table="invoice_items"]')).toHaveCount(0);
   const form=sales.locator(".taj-sales-form");
+  await expect(form.locator('[name="sales_issue_date"]')).toHaveValue("۱۴۰۵/۱۰/۰۶");
+  await expect(form.locator('[name="sales_delivery_date"]')).toHaveValue("۱۴۰۵/۱۰/۰۶");
   await form.locator('[name="sales_cafe_id"]').selectOption("test-cafe");
   const line=form.locator(".taj-sales-line").first();
   await line.locator("select").nth(0).selectOption("test-product");
