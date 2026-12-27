@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v113-specialist-workspaces-20261226-2";
+const CACHE = "alfa-dragon-shell-v114-taj-authoritative-date-20261227";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261225-12",
@@ -9,7 +9,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=alfa-dragon-workspace-20261225-24",
   "./design-system.css?v=alfa-dragon-workspace-20261225-24",
   "./professional-layout.css?v=alfa-dragon-executive-20261225-6",
-  "./app.js?v=alfa-dragon-workspace-20261226-33",
+  "./app.js?v=alfa-dragon-workspace-20261227-34",
   "./products-mobile.js?v=alfa-dragon-workspace-20261225-28",
   "./manifest.webmanifest",
   "./icon.svg",
