@@ -1352,6 +1352,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
           detail.append(make("p","", "نام مشتری: "+(invoice.customer_name_snapshot||cafe.name)+" • تاریخ صدور: "+formatPersianDate(invoice.issue_date,false)));
           detail.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||contact?.full_name||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||contact?.phone||cafe.phone||"ثبت نشده")));
+          if(invoice.status==="void")detail.append(make("p","muted","علت ابطال: "+(invoice.void_reason||"ثبت نشده")+" • تاریخ ابطال: "+formatPersianDate(invoice.voided_at||invoice.updated_at,false)));
           items.forEach(item=>{
             const line=make("div","crm-customer-invoice-line");
             line.append(make("b","",item.product_name_snapshot||"محصول"),make("span","",String(item.quantity??"—")+" "+(item.unit||"")),make("span","", "واحد: "+formatFieldForUi("total",item.unit_price)),make("span","", "جمع: "+formatFieldForUi("total",item.line_total??(Number(item.quantity||0)*Number(item.unit_price||0)))));
@@ -1363,6 +1364,23 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
             const pdfMessage=make("small","data-meta","");
             pdf.addEventListener("click",()=>generateInvoicePdf(module,invoice,pdf,pdfMessage));
             detail.append(pdf,pdfMessage);
+            if(canManageTarget){
+              const voidButton=make("button","danger","ابطال کنترل‌شده فاکتور");voidButton.type="button";
+              const voidMessage=make("small","data-meta","");
+              voidButton.addEventListener("click",async()=>{
+                const reason=window.prompt("علت ابطال فاکتور را وارد کن (حداقل ۵ نویسه):");
+                if(!reason||reason.trim().length<5)return;
+                if(!window.confirm("فاکتور حذف نمی‌شود؛ وضعیت آن به «ابطال‌شده» تغییر می‌کند و سابقه اقلام حفظ می‌شود. تأیید نهایی می‌کنی؟"))return;
+                voidButton.disabled=true;
+                try{
+                  const {data,error}=await supabase.rpc("alfa_dragon_void_invoice",{p_invoice_id:invoice.id,p_reason:reason.trim(),p_confirm:true});
+                  if(error)throw error;
+                  invoice.status="void";invoice.void_reason=reason.trim();invoice.voided_at=data?.voided_at||new Date().toISOString();
+                  await loadSalesTarget();openCustomerProfile(cafe);
+                }catch(error){voidMessage.textContent="ابطال انجام نشد: "+(error.message||"خطای نامشخص");voidButton.disabled=false;}
+              });
+              detail.append(voidButton,voidMessage,make("small","muted","برای اصلاح، فاکتور جایگزین صادر کن و سپس فاکتور قبلی را با علت اصلاح ابطال کن."));
+            }
           }else detail.append(make("small","muted","فاکتور پیش‌نویس یا ابطال‌شده است؛ خروجی رسمی PDF برای آن فعال نیست."));
           open.addEventListener("click",()=>{detail.hidden=!detail.hidden;open.textContent=detail.hidden?"نمایش فاکتور":"بستن جزئیات";});
           row.append(title,open);monthSection.append(row,detail);
