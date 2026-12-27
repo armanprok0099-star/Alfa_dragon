@@ -3248,7 +3248,8 @@ function renderSmartInsightsWorkspace(content,module,results){
       const card=make("article","smart-insights-priority-card");
       card.append(make("span","smart-insights-priority-score","فوریت "+item.priority),make("b","",item.title),make("small","",item.source+" • "+item.reason+" • "+formatPersianDate(item.date,true)));
       if(item.detail)card.append(make("p","smart-insights-priority-detail",item.detail));
-      const button=make("button",item.mission?"primary smart-insights-open":"ghost smart-insights-open",item.mission?"انجام مأموریت":"ارجاع به ماژول مالک");button.type="button";button.addEventListener("click",()=>{if(item.mission){openMissionCompletionDialog(item.mission,module);return;}const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
+      const missionDue=!item.mission||!item.mission.deadline_at||dayKey(item.mission.deadline_at)<=dayKey(now);
+      const button=make("button",item.mission?"primary smart-insights-open":"ghost smart-insights-open",item.mission?(missionDue?"انجام مأموریت":"برنامه‌ریزی‌شده"):"ارجاع به ماژول مالک");button.type="button";button.disabled=!!item.mission&&!missionDue;button.addEventListener("click",()=>{if(item.mission){if(!missionDue)return;openMissionCompletionDialog(item.mission,module);return;}const target=state.modules.find(x=>x.module_key===item.owner);if(target)openModule(target);});
       card.append(button);list.append(card);
     });
     if(!items.length)list.append(make("p","empty-state","اقدام موعددار فوری برای صف اولویت‌ها وجود ندارد."));
