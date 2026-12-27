@@ -1022,7 +1022,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const territoryNameFor = r => r.territory_name_snapshot || territoryFor(r)?.name || r.neighborhood_snapshot || cafes.find(c=>c.id===r.cafe_id)?.neighborhood || "محدوده ثبت‌نشده";
   const boundaryFor = (r,side) => r[side+"_boundary_snapshot"] || territoryFor(r)?.[side+"_boundary"] || null;
   const reportDateKey = r => {
-    const d=new Date(r.finalized_at||r.created_at||r.visit_date||0);
+    const d=new Date(r.visit_date||r.finalized_at||r.created_at||0);
     return Number.isNaN(d.getTime()) ? "unknown" : new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
   };
   const primaryForHistory = id => contacts.find(c=>c.cafe_id===id&&c.is_primary)||contacts.find(c=>c.cafe_id===id);
@@ -1060,7 +1060,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     if (!groups.size) historyBody.append(make("p","empty-state","برای فیلترهای انتخاب‌شده سابقه‌ای پیدا نشد."));
     const grid=make("div","history-choice-grid");
-    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.created_at||0).getTime()))).forEach(([key,g])=>{
+    [...groups.entries()].sort((a,b)=>Math.max(...b[1].reports.map(r=>new Date(r.visit_date||r.finalized_at||r.created_at||0).getTime()))-Math.max(...a[1].reports.map(r=>new Date(r.visit_date||r.created_at||0).getTime()))).forEach(([key,g])=>{
       const btn=make("button","history-choice");
       btn.type="button";
       btn.append(make("b","","ماه "+g.month),make("small","",g.year+" • "+g.reports.length+" گزارش"));
@@ -1245,7 +1245,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
     olderNewer.append(make("h6","","سوابق دیگر همین کافه"));
-    const timeline=reports.filter(r=>r.id!==selected.id).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    const timeline=reports.filter(r=>r.id!==selected.id).sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
     if(!timeline.length) olderNewer.append(make("p","empty-state","گزارش دیگری برای این کافه ثبت نشده است."));
     timeline.forEach(r=>{
       const item=make("article","history-timeline-item");
@@ -1316,7 +1316,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   // Section 3 — twenty independent profile + visit-report rows.
   const listPanel = make("section", "crm-rows-panel");
   listPanel.append(make("h4", "", "فرم گزارش ویزیت — ۲۰ ردیف"));
-  listPanel.append(make("p", "muted", "هر ردیف یک پروفایل مشتری و گزارش همان ویزیت دارد. نام مشتری با داده‌های بازیابی‌شده تطبیق داده می‌شود؛ انتخاب مشتری موجود الزامی است تا شناسه اشتباه متصل نشود."));
+  listPanel.append(make("p", "muted", "هر ردیف اطلاعات مشتری و گزارش همان ویزیت را نگه می‌دارد. می‌توانی گزارش را مستقل ثبت کنی، به پرونده موجود وصل کنی یا هم‌زمان پرونده جدید بسازی."));
   const form = document.createElement("form");
   form.className = "crm-form crm-twenty-form";
   const rowStates = [];
@@ -1449,7 +1449,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if (matches.length) suggestions.append(make("small", "muted", "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
       else { setNew(); suggestions.append(make("small", "muted", "مشتری جدید؛ اطلاعات هویتی خالی است و باید دستی تکمیل شود.")); }
     });
-    rowBody.append(make("div", "crm-row-footnote", "پروفایل موجود فقط خواندنی است؛ برای مشتری جدید فیلدهای هویتی را خودت تکمیل کن."));
+    rowBody.append(make("div", "crm-row-footnote", "پرونده موجود فقط خواندنی است؛ با فعال‌کردن گزینه اتصال، گزارش به همان پرونده وصل می‌شود. برای مشتری جدید، ایجاد پرونده اختیاری است."));
     form.append(card);
   }
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
