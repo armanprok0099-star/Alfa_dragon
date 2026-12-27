@@ -98,6 +98,19 @@ async function saveWorkspaceFormSnapshot(moduleKey,root) {
   const record={id:"workspace:"+moduleKey,kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),expires_at:Date.now()+25*60*1000,fields};
   try{await saveLocalCrmDraft(record);return true;}catch(error){console.warn("Workspace draft persistence failed",error);return false;}
 }
+async function deleteWorkspaceFormSnapshot(moduleKey) {
+  if(!moduleKey)return;
+  try{
+    const db=await openCrmDraftDb();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(CRM_DRAFT_STORE,"readwrite");
+      tx.objectStore(CRM_DRAFT_STORE).delete("workspace:"+moduleKey);
+      tx.oncomplete=()=>resolve(true);
+      tx.onerror=()=>reject(tx.error||new Error("WORKSPACE_DRAFT_DELETE_FAILED"));
+    });
+  }catch(error){console.warn("Workspace draft cleanup failed",error);}
+}
+let workspaceRestoreSuppressedFor=null;
 async function loadWorkspaceFormSnapshot(moduleKey,root) {
   if(!moduleKey||moduleKey==="taj.crm"||!root?.querySelectorAll)return false;
   try{
@@ -3414,14 +3427,14 @@ function renderExecutionReportWorkspace(content,module,results){
   if(source?.result?.error)section.append(make("p","workflow-read-warning","منبع سوابق رویداد در دسترس نیست؛ فرم فقط برای مشاهده ساختار نمایش داده می‌شود."));
   const missionControls=make("section","mission-lifecycle-controls");
   missionControls.append(make("h4","","کنترل چرخه مأموریت"));
-  const lifecycleSelect=make("select","");lifecycleSelect.append(new Option("انتخاب مأموریت…",""));
+  const lifecycleSelect=make("select","");lifecycleSelect.name="mission_lifecycle_select";lifecycleSelect.append(new Option("انتخاب مأموریت…",""));
   missions.forEach(row=>lifecycleSelect.append(new Option((row.title||"مأموریت")+" — "+(row.status||"نامشخص"),row.id)));
   missionControls.append(make("label","form-field","مأموریت فعال"),lifecycleSelect);
   const lifecyclePreview=make("pre","operational-preview hidden","");
   const startPreview=make("button","ghost","پیش‌نمایش شروع مأموریت");startPreview.type="button";
   const startConfirm=make("button","primary","تأیید شروع و فعال‌سازی زمان‌سنج");startConfirm.type="button";startConfirm.disabled=true;
-  const outcome=make("select","");outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق و بستن","success"),new Option("ناموفق؛ نیازمند پیگیری","failure_followup"),new Option("ناموفق؛ بستن نهایی","failure_closed"));
-  const explanation=make("textarea","");explanation.rows=3;explanation.placeholder="نتیجه واقعی، علت عدم موفقیت یا شرح تعیین تکلیف را بنویس…";
+  const outcome=make("select","");outcome.name="mission_outcome";outcome.append(new Option("نتیجه نهایی…",""),new Option("تکمیل موفق و بستن","success"),new Option("ناموفق؛ نیازمند پیگیری","failure_followup"),new Option("ناموفق؛ بستن نهایی","failure_closed"));
+  const explanation=make("textarea","");explanation.name="mission_completion_explanation";explanation.rows=3;explanation.placeholder="نتیجه واقعی، علت عدم موفقیت یا شرح تعیین تکلیف را بنویس…";
   const completionPreview=make("button","ghost","پیش‌نمایش تعیین تکلیف نهایی");completionPreview.type="button";
   const completionConfirm=make("button","primary","تأیید نهایی و بستن چرخه مأموریت");completionConfirm.type="button";completionConfirm.disabled=true;
   const lifecycleMessage=make("p","message","");
@@ -3441,7 +3454,7 @@ function renderExecutionReportWorkspace(content,module,results){
       await api({action:"write",module_key:module.module_key,table:"operational_missions",operation:"update",filters:{id:startDraft.id},record:{status:"in_progress",started_at:startDraft.started_at},confirm_final_write:true});
       const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:startDraft.id},limit:1});
       if(check.rows?.[0]?.status!=="in_progress")throw new Error("وضعیت شروع از پایگاه داده بازخوانی نشد.");
-      lifecycleMessage.textContent="مأموریت شروع شد و وضعیت آن بازخوانی شد.";await openModule(module);
+      lifecycleMessage.textContent="مأموریت شروع شد و وضعیت آن بازخوانی شد.";workspaceRestoreSuppressedFor=module.module_key;await openModule(module);
     }catch(error){lifecycleMessage.textContent="شروع مأموریت ناموفق بود: "+error.message;startConfirm.disabled=false;startPreview.disabled=false;}
   });
   completionPreview.addEventListener("click",()=>{
@@ -3465,7 +3478,7 @@ function renderExecutionReportWorkspace(content,module,results){
       const expected=completionDraft.outcome==="failure_followup"?"needs_followup":"completed";
       const check=await api({action:"read",module_key:module.module_key,table:"operational_missions",filters:{id:completionDraft.id},limit:1});
       if(check.rows?.[0]?.status!==expected)throw new Error("وضعیت نهایی مأموریت بازخوانی و تأیید نشد.");
-      lifecycleMessage.textContent="تعیین تکلیف نهایی ثبت شد و وضعیت از پایگاه داده بازخوانی شد.";await openModule(module);
+      lifecycleMessage.textContent="تعیین تکلیف نهایی ثبت شد و وضعیت از پایگاه داده بازخوانی شد.";workspaceRestoreSuppressedFor=module.module_key;await openModule(module);
     }catch(error){lifecycleMessage.textContent="تعیین تکلیف ناموفق بود: "+error.message;completionConfirm.disabled=false;completionPreview.disabled=false;}
   });
   section.append(missionControls);
@@ -3648,7 +3661,25 @@ function openMissionCompletionDialog(mission,module){
   shell.append(make("p","mission-completion-meta","ماژول "+moduleName+" • موعد: "+(mission.deadline_at?formatPersianDate(mission.deadline_at,false):"ثبت نشده")+" • ثبت‌کننده: "+(state.session?.user?.email||"مدیر")));
   if(mission.description)shell.append(make("p","mission-completion-description",mission.description));
   const reportWrap=make("label","mission-completion-field");reportWrap.append(make("span","","گزارش: شرح کاری که شخصاً انجام دادی، نتیجه و شواهد"));
-  const report=make("textarea","");report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
+  const report=make("textarea","");report.name="mission_completion_report";report.rows=6;report.required=true;report.placeholder="گزارش واقعی اجرای مأموریت را بنویس…";reportWrap.append(report);shell.append(reportWrap);
+  const missionDraftKey="alfa-dragon-mission-completion-draft:"+module.module_key+":"+mission.id;
+  try{
+    const saved=JSON.parse(localStorage.getItem(missionDraftKey)||"null");
+    if(saved?.text){report.value=saved.text;message.textContent="پیش‌نویس گزارش مأموریت بازیابی شد؛ با ادامه نوشتن خودکار ذخیره می‌شود.";}
+  }catch(_){}
+  let missionDraftTimer=null;
+  const persistMissionDraft=()=>{
+    if(missionDraftTimer)clearTimeout(missionDraftTimer);
+    missionDraftTimer=setTimeout(()=>{
+      try{
+        if(report.value.trim())localStorage.setItem(missionDraftKey,JSON.stringify({text:report.value,updated_at:new Date().toISOString()}));
+        else localStorage.removeItem(missionDraftKey);
+      }catch(error){console.warn("Mission report draft could not be saved",error);}
+    },200);
+  };
+  report.addEventListener("input",persistMissionDraft);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistMissionDraft();});
+  window.addEventListener("pagehide",persistMissionDraft);
   const preview=make("pre","mission-completion-preview hidden","");
   const message=make("p","message","گزارش فقط پس از پیش‌نمایش و تأیید نهایی ثبت می‌شود.");
   const actions=make("div","mission-completion-actions");
@@ -3674,7 +3705,7 @@ function openMissionCompletionDialog(mission,module){
       if(missionCheck.rows?.[0]?.status!=="completed"||!eventCheck.rows?.[0])throw new Error("بازخوانی گزارش یا وضعیت تکمیل مأموریت تأیید نشد.");
       message.textContent="گزارش از طرف حساب مدیر ثبت و تکمیل مأموریت از پایگاه داده تأیید شد.";
       showMessage("گزارش مأموریت ثبت شد و وضعیت آن تکمیل‌شده است.");
-      dialog.close();dialog.remove();await openModule(module);
+      localStorage.removeItem(missionDraftKey);workspaceRestoreSuppressedFor=module.module_key;dialog.close();dialog.remove();await openModule(module);
     }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;previewButton.disabled=false;}
   });
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
@@ -4452,7 +4483,8 @@ async function openModule(module) {
   renderNotificationCenter(content,module,results);
   // TAJ Products keeps its full eight-action workspace in products-mobile.js.
   organizeModuleWorkspace(content,module,workflow);
-  await loadWorkspaceFormSnapshot(module.module_key,content);
+  if(workspaceRestoreSuppressedFor===module.module_key){await deleteWorkspaceFormSnapshot(module.module_key);workspaceRestoreSuppressedFor=null;}
+  else await loadWorkspaceFormSnapshot(module.module_key,content);
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
