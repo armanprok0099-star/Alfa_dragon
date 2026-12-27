@@ -22,6 +22,41 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
+  const setProductActionIcon = (button, kind) => {
+    if (!button) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    const add = (tag, attrs) => {
+      const element = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, String(value)));
+      svg.append(element);
+    };
+    if (kind === "profile") {
+      add("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 });
+      add("circle", { cx: 8.5, cy: 8.5, r: 1.5 });
+      add("path", { d: "M21 15l-5-5L5 21" });
+    } else if (kind === "background") {
+      add("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 });
+      add("path", { d: "M3 16l5-5 4 4 3-3 6 6M3 19h18" });
+    } else if (kind === "status") {
+      add("circle", { cx: 12, cy: 12, r: 9 });
+      add("path", { d: "M12 3v18M12 3a9 9 0 0 0 0 18" });
+    } else {
+      add("path", { d: "M12 20h9" });
+      add("path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" });
+    }
+    button.replaceChildren(svg);
+  };
   const slug = value => String(value || "").normalize("NFKC").toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 90) || "section";
   const dbOpen = () => new Promise((resolve, reject) => {
@@ -394,18 +429,20 @@
     if (kind === "product") {
       const actions = card.querySelector(".taj-products-card-actions");
       if (actions) {
-        const profileEdit = $("button", "ghost taj-products-icon-button ad-visual-image-edit", "▧");
+        const profileEdit = $("button", "ghost taj-products-icon-button ad-visual-image-edit");
         profileEdit.type = "button"; profileEdit.title = "ویرایش تصویر پروفایل محصول";
         profileEdit.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key, card, "profile"); });
-        const backgroundEdit = $("button", "ghost taj-products-icon-button ad-visual-background-edit", "▤");
+        const backgroundEdit = $("button", "ghost taj-products-icon-button ad-visual-background-edit");
         backgroundEdit.type = "button"; backgroundEdit.title = "ویرایش پس‌زمینه کارت";
         backgroundEdit.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openEditor(key + ":card", card, "background"); });
-        profileEdit.textContent = "◉";
-        backgroundEdit.textContent = "▧";
         profileEdit.setAttribute("aria-label", "ویرایش تصویر پروفایل محصول");
         backgroundEdit.setAttribute("aria-label", "ویرایش پس‌زمینه کارت محصول");
         const disable = actions.querySelector(".taj-products-disable");
         const details = [...actions.querySelectorAll("button")].find(button => button !== disable && button !== profileEdit && button !== backgroundEdit);
+        setProductActionIcon(profileEdit, "profile");
+        setProductActionIcon(backgroundEdit, "background");
+        setProductActionIcon(disable, "status");
+        setProductActionIcon(details, "edit");
         const imageGroup = $("div", "taj-products-card-action-group is-image");
         const dataGroup = $("div", "taj-products-card-action-group is-data");
         imageGroup.append(profileEdit, backgroundEdit);
