@@ -22,11 +22,13 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
           const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active"},
-            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect"}
+            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect"},
+            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active"}
           ] : [])};
           const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
-            {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true}
+            {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true},
+            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",is_primary:true}
           ] : [])};
           const seedInvoiceRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-invoice-1",invoice_number:14051,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-04",status:"final",currency:"TOMAN",subtotal:2500000,discount:0,tax:0,total:2500000},
@@ -131,11 +133,22 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
               const query = {
                 select() { return this; },
                 eq() { return this; },
-                limit: async () => ({ data: [], error: null }),
+                gte() { return this; },
+                lt() { return this; },
+                limit: async () => ({
+                  data: table === "organization_members"
+                    ? [{organization_id:"test-org"}]
+                    : table === "invoices"
+                      ? [{id:"home-invoice",total:130000000,currency:"TOMAN",issue_date:"2026-12-27"}]
+                      : [],
+                  error: null
+                }),
                 maybeSingle: async () => ({
                   data: table === "generated_documents"
                     ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
-                    : null,
+                    : table === "taj_sales_targets"
+                      ? { target_amount_toman: 500000000, is_enabled: true }
+                      : null,
                   error: null
                 })
               };
