@@ -171,3 +171,52 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel :where(.growth-domain-metrics,.smart-insights-metrics){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   #module-panel :where(.growth-domain-metric,.smart-insights-metric){padding:9px}
 }
+
+
+/* TAJ catalog: prevent two product-card columns from overlapping on touch widths. */
+#module-panel .taj-products-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  gap:12px!important;
+}
+#module-panel .taj-products-card{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+  align-content:start;
+}
+#module-panel .taj-products-card-open{
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+  grid-template-columns:minmax(0,1fr);
+}
+#module-panel .taj-products-card-name,
+#module-panel .taj-products-card-specs,
+#module-panel .taj-products-card-spec-line,
+#module-panel .taj-products-card-price{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+#module-panel .taj-products-card-image{min-width:0;max-width:100%}
+@media(max-width:600px){
+  #module-panel .taj-products-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  #module-panel .taj-products-card{min-height:0!important;aspect-ratio:auto!important}
+  #module-panel .taj-products-card-open{grid-template-rows:auto minmax(120px,auto) auto auto!important}
+  #module-panel .taj-products-card-image{min-height:130px;max-height:190px}
+}
+@media(min-width:601px) and (max-width:900px){
+  #module-panel .taj-products-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
