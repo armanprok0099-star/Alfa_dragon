@@ -201,6 +201,22 @@ test("product card actions are compact and split into consistent image and data 
   await expect(pencil).toHaveCSS("visibility","visible");
 });
 
+test("customer profile cards match the product catalog card geometry", async ({ page }) => {
+  await mountEditor(page);
+  const product=page.locator(".taj-products-card").first();
+  const customer=page.locator(".crm-customer-card").first();
+  await expect(product).toBeVisible();
+  await expect(customer).toBeVisible();
+  const productStyle=await product.evaluate(node=>({aspect:getComputedStyle(node).aspectRatio,minHeight:getComputedStyle(node).minHeight}));
+  const customerStyle=await customer.evaluate(node=>({aspect:getComputedStyle(node).aspectRatio,minHeight:getComputedStyle(node).minHeight}));
+  expect(customerStyle.aspect).toBe(productStyle.aspect);
+  expect(customerStyle.minHeight).toBe(productStyle.minHeight);
+  await expect(customer.locator(".crm-customer-avatar")).toBeVisible();
+  await expect(customer.locator(".crm-customer-card-title strong")).toBeVisible();
+  await expect(customer.locator(".crm-customer-card-meta span")).toHaveCount(3);
+  await expect(customer.locator(".crm-customer-card-footer button")).toHaveCount(1);
+});
+
 test("customer profile photo control stores a separate local image", async ({ page }) => {
   await mountEditor(page);
   await page.locator(".crm-customer-directory .ad-card-visual-action").filter({hasText:"تصویر پروفایل مشتریان"}).click();
