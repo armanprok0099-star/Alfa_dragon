@@ -190,6 +190,9 @@ for required in (
     "request_taj_invoice_pdf",
     "FINAL_INVOICE_NOT_FOUND",
     "generated_documents_invoice_pdf_insert",
+    "invoices_manager_select_scope",
+    "invoice_items_manager_select_scope",
+    "private.can_manage_org(organization_id)",
     "notifications_dedupe_key_uidx",
     "alfa_dragon_normalize_cafe_identity",
     "'ئ','ی'",
@@ -204,6 +207,7 @@ assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
 assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
+assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
 assert "enqueueTajSalesTargetReminders" in push_worker
 assert "currentTehranJalaliMonth" in push_worker and "dedupe_key" in push_worker
 assert "appearanceAxis" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
