@@ -2015,3 +2015,5 @@ h1 em{color:var(--champagne)}
   .mission-completion-actions{display:grid;grid-template-columns:1fr}
   .mission-completion-actions button{width:100%}
 }
+
+.notification-card-module{grid-column:1/-1;color:#178e9b;font-size:10px;font-weight:800;letter-spacing:.04em}
