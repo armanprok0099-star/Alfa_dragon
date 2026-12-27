@@ -129,7 +129,7 @@ function attachJalaliCalendarPicker(input,wrap){
   const todayIso=todayParts.year+"-"+todayParts.month+"-"+todayParts.day;
   const initialIso=jalaliInputToIso(input.value)||todayIso;
   let monthStart=monthStartFor(new Date(initialIso+"T12:00:00Z"));
-  const faNumber=value=>String(value).replace(/\\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  const faNumber=value=>String(value).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
   const render=()=>{
     pop.replaceChildren();
     const monthParts=persianParts(monthStart);
