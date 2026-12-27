@@ -85,14 +85,14 @@ assert "record_type = 'section_report'" in migration
 
 # Mission handoff, manager push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
-crm_final_migration = (ROOT / "supabase/migrations/20261227120000_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
+crm_final_migration = (ROOT / "supabase/migrations/20261227132251_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
     start = crm_final_migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
     body_start = crm_final_migration.find("AS $function$", start)
     signature = crm_final_migration[start:body_start]
     assert "SECURITY INVOKER" in signature, f"{function_name} must remain SECURITY INVOKER"
 
-mission_migration_path = ROOT / "supabase/migrations/20261227140000_mission_followup_push_completion.sql"
+mission_migration_path = ROOT / "supabase/migrations/20261227132302_mission_followup_push_completion.sql"
 assert mission_migration_path.is_file(), "Central mission workflow migration is missing"
 mission_migration = mission_migration_path.read_text(encoding="utf-8")
 push_worker = (ROOT / "supabase/functions/alfa-dragon-push/index.ts").read_text(encoding="utf-8")
@@ -135,7 +135,7 @@ for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in mission_migration.upper(), f"Destructive SQL is not allowed in mission migration: {forbidden}"
 
 # Sales prices and invoice quantities are kg-only, enforced in UI and database.
-sales_kg_migration = (ROOT / "supabase/migrations/20261227160000_taj_sales_kg_unit_guard.sql").read_text(encoding="utf-8")
+sales_kg_migration = (ROOT / "supabase/migrations/20261227132311_taj_sales_kg_unit_guard.sql").read_text(encoding="utf-8")
 for required in (
     "products_default_unit_kg_chk",
     "product_price_versions_unit_kg_chk",
@@ -148,7 +148,7 @@ for required in (
 assert 'pfield("unit","مبنای قیمت","text",[["kg","کیلوگرم"]],true);' in app
 assert '["unit","واحد","select",true,[["kg","کیلوگرم"]]]' in app
 assert '["unit","واحد","text",true]' not in app, "Invoice item unit must not be free text"
-invoice_migration = (ROOT / "supabase/migrations/20261227163000_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
+invoice_migration = (ROOT / "supabase/migrations/20261227132322_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
 for required in ("alfa_dragon_commit_invoice", "security invoker", "price_version_id", "invoice_items", "final_confirmation_required"):
     assert required in invoice_migration.lower(), f"atomic invoice migration is missing: {required}"
 assert 'if (action === "sales_commit_invoice")' in api, "Authenticated sales invoice API action is required"
