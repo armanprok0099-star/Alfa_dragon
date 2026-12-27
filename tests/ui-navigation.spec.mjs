@@ -577,6 +577,52 @@ test("operational writes require preview and explicit final confirmation", async
   await expect(page.locator("#module-content > .workspace-module-action-grid")).toBeVisible();
 });
 
+test("TAJ CRM stores partial drafts locally and restores them after an app reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const workspace=stage.locator(".crm-workspace");
+  await expect(workspace.locator(".crm-open-report-button")).toBeVisible();
+  await expect(workspace.locator(".crm-report-dialog")).not.toBeVisible();
+  await workspace.locator(".crm-open-report-button").click();
+  await expect(workspace.locator(".crm-area-panel .crm-live-meta")).toContainText("تاریخ گزارش:");
+  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await workspace.locator('[name="north_boundary"]').fill("خیابان شمالی");
+  await workspace.locator('[name="south_boundary"]').fill("خیابان جنوبی");
+  await workspace.locator('[name="east_boundary"]').fill("خیابان شرقی");
+  await workspace.locator('[name="west_boundary"]').fill("خیابان غربی");
+  await workspace.locator(".crm-save-draft-button").click();
+  await expect(workspace.locator(".crm-draft-status")).toContainText("پیش‌نویس ذخیره شد");
+  await expect(workspace.locator(".crm-resume-draft")).toContainText("یوسف‌آباد");
+  await expect(workspace.locator(".crm-report-dialog-footer button.primary")).toBeVisible();
+  await workspace.locator(".crm-report-dialog-head button").click();
+
+  await page.reload();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const reopened=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const restored=reopened.locator(".crm-workspace");
+  const resume=restored.locator(".crm-resume-draft").filter({hasText:"یوسف‌آباد"});
+  await expect(resume).toBeVisible({timeout:15000});
+  await resume.click();
+  await expect(restored.locator(".crm-report-dialog")).toBeVisible();
+  await expect(restored.locator('[name="crm_area_name"]')).toHaveValue("یوسف‌آباد");
+  await expect(restored.locator('[name="north_boundary"]')).toHaveValue("خیابان شمالی");
+  await expect(restored.locator('[name="south_boundary"]')).toHaveValue("خیابان جنوبی");
+  await expect(restored.locator(".crm-report-dialog-footer .crm-save-draft-button")).toBeVisible();
+  await expect(restored.locator(".crm-report-dialog-footer button.primary")).toBeVisible();
+
+  const first=restored.locator(".crm-row-body:not(.hidden)").first();
+  await first.locator('[name="cafe_name_0"]').fill("کافه تک‌ردیفی آزمایشی");
+  await first.locator('[name="report_0"]').fill("گزارش تکمیل‌شده با یک ردیف");
+  await first.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await restored.locator(".crm-form button[type=submit]").click();
+  await expect(restored.locator(".crm-report-dialog-footer button.primary")).toBeEnabled();
+});
+
 test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
   page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
   await installSupabaseMock(page, true);
