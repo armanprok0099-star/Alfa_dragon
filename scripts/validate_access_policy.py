@@ -153,6 +153,17 @@ for required in ("alfa_dragon_commit_invoice", "security invoker", "price_versio
     assert required in invoice_migration.lower(), f"atomic invoice migration is missing: {required}"
 assert 'if (action === "sales_commit_invoice")' in api, "Authenticated sales invoice API action is required"
 assert "createTajSalesWorkspace(content,module,workflow,results" in app, "Custom atomic sales workspace is required"
+for policy in (
+    "invoices_atomic_insert_guard",
+    "invoices_atomic_update_guard",
+    "invoices_no_delete_guard",
+    "invoice_items_atomic_insert_guard",
+    "invoice_items_atomic_update_guard",
+    "invoice_items_no_delete_guard",
+):
+    assert policy in invoice_migration, f"Sales RLS guard is missing: {policy}"
+assert "set_config('app.taj_sales_write','on',true)" in invoice_migration
+
 assert 'module.module_key === "taj.sales"' in app
 
 assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلوگرم"]],true);' in app
