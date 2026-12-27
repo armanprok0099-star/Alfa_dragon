@@ -1486,6 +1486,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await pdfButton.click();
   await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
   await expect(page.locator("#ad-pdf-dialog")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 });
 
 test("TAJ actions submodule lists overdue real-source fixtures and opens a dismissible detail panel", async ({ page }) => {
