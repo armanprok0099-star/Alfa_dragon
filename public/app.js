@@ -852,11 +852,15 @@ async function generateInvoicePdf(module,invoice,button,message){
   button.disabled=true;
   const previous=button.textContent;
   try{
-    message.textContent="در حال درخواست PDF اختصاصی همین فاکتور…";
-    const {data,error}=await supabase.rpc("request_taj_invoice_pdf",{p_invoice_id:invoice.id});
-    if(error)throw error;
-    const documentId=data?.document_id||data?.id;
-    if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+    let documentId=button.dataset.documentId||"";
+    if(!documentId){
+      message.textContent="در حال درخواست PDF اختصاصی همین فاکتور…";
+      const {data,error}=await supabase.rpc("request_taj_invoice_pdf",{p_invoice_id:invoice.id});
+      if(error)throw error;
+      documentId=data?.document_id||data?.id;
+      if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+      button.dataset.documentId=documentId;
+    }else message.textContent="در حال بررسی وضعیت همان درخواست PDF…";
     let doc=null;
     for(let attempt=0;attempt<24;attempt++){
       const {data:found,error:readError}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
@@ -896,6 +900,8 @@ async function generateInvoicePdf(module,invoice,button,message){
       finally{save.disabled=false;}
     };
     if(!dialog.open)dialog.showModal();
+    delete button.dataset.documentId;
+    button.textContent=previous;
     message.textContent="PDF اختصاصی فاکتور آماده شد.";
   }catch(error){message.textContent="ساخت PDF انجام نشد: "+(error.message||"خطای نامشخص");}
   finally{button.disabled=false;if(button.textContent===previous)button.textContent=previous;}
