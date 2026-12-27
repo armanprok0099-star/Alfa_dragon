@@ -41,6 +41,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 if (action === "bootstrap") {
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
                 }
+                if (action === "server_time") return { data: { server_now: "2026-12-27T08:30:00.000Z", time_zone: "Asia/Tehran" }, error: null };
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
                 if (action === "write") {
                   qaWrites.push(options.body);
