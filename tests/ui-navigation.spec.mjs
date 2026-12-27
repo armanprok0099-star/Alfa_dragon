@@ -76,7 +76,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                           : table === "cafes"
                             ? filterId === "test-new-cafe"
                               ? [{ id: "test-new-cafe", organization_id: "test-org", name: "کافه تازه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
-                              : [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
+                              : [{ id: "test-cafe", organization_id: "test-org", name: "کافه آزمایشی", phone: "09123456789", territory_id: "test-territory", neighborhood: "یوسف‌آباد", status: "active" }]
                             : table === "territories"
                               ? [{ id: "test-territory", organization_id: "test-org", name: "یوسف‌آباد", north_boundary: "خیابان شمالی", south_boundary: "خیابان جنوبی", east_boundary: "خیابان شرقی", west_boundary: "خیابان غربی" }]
                               : table === "customer_contacts"
@@ -1232,6 +1232,23 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   expect(commit.visit.create_profile).toBe(true);
   expect(commit.cafe_id).toBeNull();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+});
+
+
+test("TAJ CRM matches an existing customer by Persian phone digits", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-child-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const row=stage.locator(".crm-row-body:not(.hidden)").first();
+  await row.locator('[name="cafe_name_0"]').fill("مشتری با شماره موجود");
+  await row.locator('[name="phone_0"]').fill("۰۹۱۲۳۴۵۶۷۸۹");
+  const linkProfile=row.locator('.crm-profile-link-toggle input[type="checkbox"]');
+  await expect(linkProfile).toBeChecked();
+  await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
+  await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
 test("TAJ CRM profile linkage is explicit for matched customers and can be switched off", async ({ page }) => {
