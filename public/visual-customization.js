@@ -197,7 +197,7 @@
   const openEditor = async (key, target, kind) => {
     activeKey = key; activeTarget = target; activeKind = kind || "background";
     ensureModal();
-    modal.hidden = false;
+    modal.hidden = true;
     const existing = await dbGet("image:" + key);
     sourceImage = existing?.blob ? await createImageBitmap(existing.blob) : null;
     currentBlob = existing?.blob || null;
@@ -215,6 +215,7 @@
     control("x").value = existing?.x ?? 50;
     control("y").value = existing?.y ?? 50;
     updatePreview();
+    modal.hidden = false;
   };
   const saveSettings = async () => {
     try {
