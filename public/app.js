@@ -251,8 +251,8 @@ async function registerCurrentDeviceForActiveOrganizations(overrides={}){
   const device={...detectDeviceRegistration(),...overrides};
   if(overrides.push_enabled===undefined&&"serviceWorker" in navigator&&"PushManager" in window){
     try{
-      const registration=await navigator.serviceWorker.ready;
-      device.push_enabled=!!(await registration.pushManager.getSubscription());
+      const registration=await navigator.serviceWorker.getRegistration();
+      device.push_enabled=!!(registration?.pushManager&&await registration.pushManager.getSubscription());
       device.notification_permission=("Notification" in window)?Notification.permission:"unsupported";
     }catch(_){}
   }
