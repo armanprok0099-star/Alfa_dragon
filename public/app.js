@@ -4526,6 +4526,13 @@ async function openModule(module) {
   renderSpecializedFlow(content, module, workflow);
 
   const sourceTables=Array.isArray(workflow.source_tables)?[...workflow.source_tables]:[];
+  // The overdue-action center is read-only and has a fixed, explicit source contract.
+  // Keep it operational even if an older registry snapshot omits source_tables.
+  if(module.module_key==="taj.actions"){
+    for(const table of ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"]){
+      if(!sourceTables.includes(table))sourceTables.push(table);
+    }
+  }
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
   if (!sourceTables.length) {
@@ -4963,13 +4970,17 @@ if ("serviceWorker" in navigator) {
     if(!["touch","pen"].includes(event.pointerType))return;
     const target=event.target instanceof Element?event.target.closest(selector):null;
     if(!target)return;
-    touch={target,x:event.clientX,y:event.clientY,moved:false,at:performance.now()};
+    touch={target,x:event.clientX,y:event.clientY,moved:false,at:performance.now(),pointerId:event.pointerId};
   },{capture:true,passive:true});
   document.addEventListener("pointermove",event=>{
     if(!touch||!["touch","pen"].includes(event.pointerType))return;
+    if(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId)return;
     if(Math.hypot(event.clientX-touch.x,event.clientY-touch.y)>10)touch.moved=true;
   },{capture:true,passive:true});
-  document.addEventListener("pointercancel",()=>{touch=null;},{capture:true,passive:true});
+  document.addEventListener("pointercancel",event=>{
+    if(!touch||(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId))return;
+    touch=null;
+  },{capture:true,passive:true});
   document.addEventListener("click",event=>{
     if(!touch||performance.now()-touch.at>900)return;
     const target=event.target instanceof Element?event.target.closest(selector):null;
@@ -4985,5 +4996,9 @@ if ("serviceWorker" in navigator) {
     }
     touch=null;
   },true);
-  document.addEventListener("pointerup",()=>{if(touch)setTimeout(()=>{touch=null;},950);},{capture:true,passive:true});
+  document.addEventListener("pointerup",event=>{
+    if(!touch||(touch.pointerId!==undefined&&event.pointerId!==undefined&&touch.pointerId!==event.pointerId))return;
+    const completedTouch=touch;
+    setTimeout(()=>{if(touch===completedTouch)touch=null;},950);
+  },{capture:true,passive:true});
 })();
