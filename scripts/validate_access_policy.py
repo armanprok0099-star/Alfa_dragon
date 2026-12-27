@@ -53,6 +53,10 @@ assert ".filter(([key]) => !omit.includes(key))" in pdf_worker
 assert "displayRows(row,[])" in pdf_worker
 assert "limit 100" not in pdf_export_migration.lower()
 assert "jsonb_agg(to_jsonb(x))" in pdf_export_migration
+assert "'related_tables',v_related_tables" in pdf_export_migration
+for related_table in ("cafes","customer_contacts","customer_followups","territories","daily_missions","mission_stops","operation_events"):
+    assert related_table in pdf_export_migration and related_table in pdf_worker, f"Visit report PDF must include related table: {related_table}"
+assert "const relatedTables=(payload.related_tables||{})" in pdf_worker
 for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
     assert forbidden not in pdf_export_migration.upper(), f"Destructive SQL is not allowed in PDF export migration: {forbidden}"
 
