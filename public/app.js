@@ -22,7 +22,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null, navigationPath: [], pendingTargetDialog: false };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null, navigationPath: [], pendingTargetDialog: false, tajSalesFeaturesReady: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -328,6 +328,7 @@ function showLogin() {
   state.isOrgOwner = false;
   state.navigationPath = [];
   state.pendingTargetDialog = false;
+  state.tajSalesFeaturesReady = false;
   try { localStorage.removeItem(NAVIGATION_STATE_KEY); } catch (_) {}
   setConnection("در انتظار ورود");
 }
@@ -1486,12 +1487,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           detail.append(make("b","", "جمع نهایی: "+formatInvoiceAmount(invoice.total)));
           if(invoice.status==="final"){
             const pdf=make("button","ghost","ساخت PDF و دانلود همین فاکتور");pdf.type="button";
-            const pdfMessage=make("small","data-meta","");
+            const pdfMessage=make("small","data-meta",state.tajSalesFeaturesReady?"":"پس از اجرای مهاجرت امکانات فاکتور فعال می‌شود.");
+            pdf.disabled=!state.tajSalesFeaturesReady;
             pdf.addEventListener("click",()=>generateInvoicePdf(module,invoice,pdf,pdfMessage));
             detail.append(pdf,pdfMessage);
             if(canManageTarget){
               const voidButton=make("button","danger","ابطال کنترل‌شده فاکتور");voidButton.type="button";
-              const voidMessage=make("small","data-meta","");
+              voidButton.disabled=!state.tajSalesFeaturesReady;
+              const voidMessage=make("small","data-meta",state.tajSalesFeaturesReady?"":"پس از اجرای مهاجرت امکانات فاکتور فعال می‌شود.");
               voidButton.addEventListener("click",async()=>{
                 const reason=window.prompt("علت ابطال فاکتور را وارد کن (حداقل ۵ نویسه):");
                 if(!reason||reason.trim().length<5)return;
@@ -1657,6 +1660,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetInput.focus();
   };
   const loadSalesTarget=async()=>{
+    state.tajSalesFeaturesReady=false;
     try{
       const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
       if(memberResult.error)throw memberResult.error;
@@ -1664,7 +1668,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
       if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
-        targetSetting=null;monthlyActual=0;targetStorageReady=false;updateGauge();
+        targetSetting=null;monthlyActual=0;targetStorageReady=false;state.tajSalesFeaturesReady=false;updateGauge();
         targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
         return;
       }
@@ -1672,7 +1676,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const targetResult=await supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle();
       if(targetResult.error)throw targetResult.error;
       targetStorageReady=true;
+      state.tajSalesFeaturesReady=true;
       targetSetting=targetResult.data||null;
+      if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       try{
         const salesResult=await supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today});
         if(salesResult.error)throw salesResult.error;
@@ -1687,7 +1693,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       }
       if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();targetDialogMessage.textContent="ثبت نهایی تا اجرای مهاجرت جدول تارگت در دیتابیس Production قفل است.";}
     }catch(error){
-      targetStorageReady=false;salesProgressReady=false;updateGauge();
+      targetStorageReady=false;salesProgressReady=false;state.tajSalesFeaturesReady=false;updateGauge();
       targetMessage.textContent="دریافت تنظیم تارگت ممکن نشد: "+(error.message||"خطای دسترسی")+" • مهاجرت ساخت جدول تارگت در Production هنوز اجرا نشده است.";
       if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();}
     }
