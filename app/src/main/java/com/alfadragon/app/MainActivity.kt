@@ -910,8 +910,14 @@ private fun CrmNativeScreen(
         Spacer(Modifier.height(8.dp))
         Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید") }
         if (store.hasNativeDraft(userId, "visit:")) {
+            val savedCafeId = store.lastNativeDialogPayload(userId, "taj.crm").orEmpty()
+            val draftKey = if (savedCafeId.isNotBlank() && savedCafeId != "new") "visit:$savedCafeId" else "visit:new"
+            val savedCafeName = cafeList.firstOrNull { it.optString("id") == savedCafeId }?.optString("name").orEmpty()
+            val draftCustomer = store.nativeDraft(userId, "$draftKey:customer_name")?.ifBlank { null }
+                ?: savedCafeName.ifBlank { "مشتری جدید" }
+            val draftDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))
             TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
-                Text("پیش‌نویس گزارش • " + (store.nativeDraft(userId, "visit:new:customer_name")?.ifBlank { "گزارش" } ?: "گزارش") )
+                Text("پیش‌نویس گزارش • $draftCustomer • $draftDate")
             }
         }
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
