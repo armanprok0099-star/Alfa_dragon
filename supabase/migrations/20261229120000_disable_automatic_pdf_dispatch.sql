@@ -35,3 +35,8 @@ BEGIN
   END IF;
 END
 $disable_pdf_auto_dispatch$;
+
+-- Internal queue helpers must never be directly callable by browser-authenticated users.
+-- SECURITY DEFINER trigger owners retain the ability to call these functions where needed.
+REVOKE ALL ON FUNCTION public.queue_pdf_document(text, uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.enqueue_pdf_worker() FROM PUBLIC, anon, authenticated;
