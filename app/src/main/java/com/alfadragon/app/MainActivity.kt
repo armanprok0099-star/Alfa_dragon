@@ -208,8 +208,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 val tables = tablesFor(currentModule)
                 val loaded = linkedMapOf<String, JSONArray>()
                 for (table in tables) {
-                    runCatching { api.read(currentModule, table, 100) }
-                        .onSuccess { loaded[table] = it }
+                    val result = runCatching {
+                        if (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) {
+                            api.readAll(currentModule, table, 500)
+                        } else {
+                            api.read(currentModule, table, 100)
+                        }
+                    }
+                    result.onSuccess { loaded[table] = it }
                         .onFailure { if (table == tables.first()) throw it }
                 }
                 data = loaded
