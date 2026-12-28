@@ -16,12 +16,13 @@ function resolveAuthRedirectUrl() {
 }
 const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
 const REGISTRY_CACHE_KEY = "alfa-dragon-registry-2026-12-20-r1";
+const NAVIGATION_STATE_KEY = "alfa-dragon-navigation-state-v1";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null, navigationPath: [], pendingTargetDialog: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -325,10 +326,62 @@ function showLogin() {
   $("logout").classList.add("hidden");
   $("taj-operator-invite")?.classList.add("hidden");
   state.isOrgOwner = false;
+  state.navigationPath = [];
+  state.pendingTargetDialog = false;
+  try { localStorage.removeItem(NAVIGATION_STATE_KEY); } catch (_) {}
   setConnection("در انتظار ورود");
 }
 
 
+function navigationPathFor(moduleKey) {
+  const path=[];
+  let current=state.modules.find(item=>item.module_key===moduleKey);
+  const seen=new Set();
+  while(current&&!seen.has(current.module_key)){
+    seen.add(current.module_key);path.unshift(current.module_key);
+    current=current.parent_key?state.modules.find(item=>item.module_key===current.parent_key):null;
+  }
+  return path;
+}
+function persistNavigationState() {
+  if(!state.session?.user?.id)return;
+  try{
+    localStorage.setItem(NAVIGATION_STATE_KEY,JSON.stringify({
+      version:1,userId:state.session.user.id,path:state.navigationPath,
+      scrollY:Math.max(0,Math.round(window.scrollY||0)),savedAt:Date.now()
+    }));
+  }catch(error){console.warn("ذخیره مسیر بازگشت ناموفق بود:",error);}
+}
+function setNavigationPath(moduleKey) {
+  state.navigationPath=moduleKey?navigationPathFor(moduleKey):[];
+  persistNavigationState();
+}
+function restoreNavigationState() {
+  try{
+    const saved=JSON.parse(localStorage.getItem(NAVIGATION_STATE_KEY)||"null");
+    if(!saved||saved.version!==1||saved.userId!==state.session?.user?.id||
+       !Array.isArray(saved.path)||!saved.path.length||Date.now()-Number(saved.savedAt||0)>30*86400000)return false;
+    const valid=[];
+    let parentKey=null;
+    for(const key of saved.path){
+      const item=state.modules.find(entry=>entry.module_key===key&&entry.is_enabled&&
+        (parentKey===null?!entry.parent_key:entry.parent_key===parentKey));
+      if(!item)break;
+      valid.push(key);parentKey=key;
+    }
+    if(!valid.length)return false;
+    state.navigationPath=valid;
+    const destination=state.modules.find(item=>item.module_key===valid[valid.length-1]);
+    const children=state.modules.some(item=>item.parent_key===destination.module_key&&item.is_enabled);
+    if(valid.length===1&&children)renderModules(destination);
+    else openModule(destination).catch(error=>showMessage("بازیابی آخرین بخش ناموفق بود: "+error.message));
+    const scrollY=Math.max(0,Number(saved.scrollY)||0);
+    window.setTimeout(()=>window.scrollTo({top:scrollY,behavior:"instant"}),900);
+    return true;
+  }catch(error){console.warn("بازیابی مسیر قبلی ناموفق بود:",error);return false;}
+}
+window.addEventListener("pagehide",persistNavigationState);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistNavigationState();});
 function normalizeCommand(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("fa")
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک")
@@ -536,6 +589,7 @@ function restoreModulePanelPlacement() {
   grid.classList.remove("dashboard-inplace-workspace");
 }
 function showRootChoices() {
+  setNavigationPath(null);
   const grid=$("root-grid");
   restoreModulePanelPlacement();
   const roots=rootModules();
@@ -635,6 +689,7 @@ function renderModules(module) {
     return;
   }
   state.requestId++;
+  setNavigationPath(module.module_key);
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
   if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
@@ -4605,6 +4660,7 @@ async function openModule(module) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
   }
+  setNavigationPath(module.module_key);
   document.querySelector(".command-dock")?.classList.add("hidden");
   const grid=$("root-grid"), panel=$("module-panel");
   grid.replaceChildren();
@@ -4779,9 +4835,7 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const expectedVisibleRoots=state.accessProfile==="taj_operator"?["taj"]:EXPECTED_ROOTS;
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
-  renderRoots();
-  const missionDeepLink=new URLSearchParams(window.location.search).get("mission");
-  if(missionDeepLink){window.history.replaceState(null,"",window.location.pathname+window.location.hash);openMissionHub("missions",missionDeepLink);}
+undefined
   if(typeof registerCurrentDeviceForActiveOrganizations === "function") {
     registerCurrentDeviceForActiveOrganizations().catch(error => console.warn("Device registration skipped:", error));
   }
