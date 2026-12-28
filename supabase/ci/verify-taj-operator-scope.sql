@@ -126,8 +126,13 @@ begin
     null;
   end;
 
-  insert into public.notifications(source_module,record_type,title,organization_id,recipient_id)
-  values('taj','ci_test_allowed','CI allowed TAJ insert','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+  begin
+    insert into public.notifications(source_module,record_type,title,organization_id,recipient_id)
+    values('taj','ci_test_allowed','CI allowed TAJ insert','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+    raise exception 'TAJ operator inserted a notification directly';
+  exception when insufficient_privilege then
+    null;
+  end;
 
   begin
     insert into public.generated_documents(record_type,record_id,file_name,organization_id,created_by)
