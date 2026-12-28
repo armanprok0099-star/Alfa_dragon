@@ -1942,3 +1942,35 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await expect(dialog.locator('[name="cafe_name_0"]')).toHaveValue("کافه پیش‌نویس آزمایشی");
   await expect(dialog.locator('[name="report_0"]')).toHaveValue("پیش‌نویس برای آزمون بازیابی پس از خروج");
 });
+
+
+test("specialist module one-character draft persists locally without timeout and restores after reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="alfa.proposals"]').click();
+  await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
+  const field=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] [name="proposal_title"]');
+  await field.fill("X");
+  await expect(page.locator(".workspace-draft-button")).toContainText("پیش‌نویس",{timeout:10000});
+  await page.waitForTimeout(500);
+  const saved=await page.evaluate(()=>new Promise(resolve=>{
+    const req=indexedDB.open("alfa-dragon-local-workspace",2);
+    req.onsuccess=()=>{
+      const tx=req.result.transaction("taj-crm-report-drafts","readonly");
+      const get=tx.objectStore("taj-crm-report-drafts").get("workspace:"+JSON.parse(localStorage.getItem("alfa-dragon-session")||"{}").user?.id+":alfa.proposals");
+      get.onsuccess=()=>resolve(get.result||null);
+      get.onerror=()=>resolve(null);
+    };
+    req.onerror=()=>resolve(null);
+  }));
+  expect(saved).toBeTruthy();
+  expect(saved.fields.some(item=>item.value==="X")).toBe(true);
+  expect(saved.expires_at).toBeUndefined();
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText(/پیشنهاد|Proposal|ALFA/i,{timeout:15000});
+  const restored=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] [name="proposal_title"]');
+  await expect(restored).toHaveValue("X");
+  await expect(page.locator(".workspace-draft-button")).toContainText("پیش‌نویس");
+});
