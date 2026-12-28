@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { modules, workflows } from "./fixtures/registry-snapshot.mjs";
 
-async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false, seedKnownCustomer = false) {
+async function installSupabaseMock(page, authenticated = false, dashboardRole = null, seedProducts = false, seedKnownCustomer = false, missingTargetTable = false) {
   const session = authenticated ? {
     user: {
       id: "test-user",
@@ -18,6 +18,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
       body: `
         export function createClient() {
           const session = ${JSON.stringify(session)};
+          const missingTargetTable = ${JSON.stringify(missingTargetTable)};
           const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
           const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
@@ -152,16 +153,19 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                       : [],
                   error: null
                 }),
-                maybeSingle: async () => ({
-                  data: table === "generated_documents"
-                    ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
-                    : table === "taj_sales_targets"
-                      ? { target_amount_toman: 500000000, is_enabled: true }
-                      : table === "organization_members"
-                        ? { role: "owner" }
-                        : null,
-                  error: null
-                })
+                maybeSingle: async () => {
+                  if(table==="taj_sales_targets"&&missingTargetTable)return {data:null,error:{code:"PGRST205",message:"Could not find the table public.taj_sales_targets in the schema cache"}};
+                  return {
+                    data: table === "generated_documents"
+                      ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
+                      : table === "taj_sales_targets"
+                        ? { target_amount_toman: 500000000, is_enabled: true }
+                        : table === "organization_members"
+                          ? { role: "owner" }
+                          : null,
+                    error: null
+                  };
+                }
               };
               return query;
             },
@@ -1671,4 +1675,19 @@ test("TAJ customer cards do not overlap their avatar, details, and action column
   expect(geometry.avatar.bottom).toBeLessThanOrEqual(geometry.main.top+1);
   expect(geometry.main.bottom).toBeLessThanOrEqual(geometry.footer.top+1);
   expect(geometry.main.width).toBeLessThanOrEqual(geometry.card+1);
+});
+
+
+test("TAJ target creation stays blocked with an explicit reason until the database migration exists", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,false,true);
+  await page.goto("http://127.0.0.1:4173/");
+  const homeCreate=page.locator(".dashboard-sales-target-card .dashboard-target-create");
+  await expect(homeCreate).toBeVisible({timeout:15000});
+  await homeCreate.click();
+  const dialog=page.locator(".crm-target-dialog");
+  await expect(dialog).toBeVisible({timeout:15000});
+  await dialog.locator(".crm-target-amount").fill("600000000");
+  await dialog.getByRole("button",{name:"پیش‌نمایش تارگت"}).click();
+  await expect(dialog.getByRole("button",{name:"تأیید نهایی و ثبت تارگت"})).toBeDisabled();
+  await expect(dialog.locator(".message")).toContainText("مهاجرت باید پس از بازبینی و تأیید اعمال شود");
 });
