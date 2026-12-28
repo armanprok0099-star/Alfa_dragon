@@ -1598,6 +1598,52 @@ test("TAJ customer registration uses a separate preview-confirm dialog and atomi
   await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
 });
 
+test("TAJ customer card photo upload persists locally across CRM reload", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await installSupabaseMock(page,true,false,false,true);
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-list-launch").click();
+  const card=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(card).toBeVisible({timeout:15000});
+  await expect(card.locator(".crm-customer-photo-add")).toBeVisible();
+  await card.locator(".crm-customer-photo-input").setInputFiles({
+    name:"customer-profile.png",
+    mimeType:"image/png",
+    buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r4sAAAAASUVORK5CYII=","base64")
+  });
+  await expect(page.locator("#global-message")).toContainText("تصویر Taste روی همین دستگاه ذخیره شد.",{timeout:10000});
+  await expect(card.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
+  await page.reload();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await restoredStage.locator(".crm-customer-list-launch").click();
+  const restoredCard=restoredStage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(restoredCard.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
+});
+
+test("TAJ customer profile opens a prefilled new invoice for the selected customer", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-list-launch").click();
+  const customer=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(customer).toBeVisible({timeout:15000});
+  const customerId=await customer.getAttribute("data-customer-id");
+  await customer.click();
+  const profile=page.locator(".crm-customer-profile-dialog");
+  await expect(profile.getByRole("button",{name:/فاکتور جدید/})).toBeVisible({timeout:15000});
+  await profile.getByRole("button",{name:/فاکتور جدید/}).click();
+  await expect(page.locator(".taj-sales-workspace")).toBeVisible({timeout:15000});
+  await expect(page.locator('select[name="sales_cafe_id"]')).toHaveValue(customerId);
+});
+
 test("TAJ customer directory searches normalized Persian names and opens Taste invoice details", async ({ page }) => {
   await installSupabaseMock(page, true, null, false, true);
   await page.setViewportSize({ width: 390, height: 844 });
