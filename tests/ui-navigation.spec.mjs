@@ -1715,6 +1715,24 @@ test("TAJ customer card photo upload persists locally across CRM reload", async 
   await expect(restoredStage.locator(".crm-customer-card").first().locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
 });
 
+test("TAJ customer profile opens a prefilled new invoice for the selected customer", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const customer=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(customer).toBeVisible({timeout:15000});
+  const customerId=await customer.getAttribute("data-customer-id");
+  await customer.click();
+  const profile=page.locator(".crm-customer-profile-dialog");
+  await expect(profile.getByRole("button",{name:/فاکتور جدید/})).toBeVisible({timeout:15000});
+  await profile.getByRole("button",{name:/فاکتور جدید/}).click();
+  await expect(page.locator(".taj-sales-workspace")).toBeVisible({timeout:15000});
+  await expect(page.locator('select[name="sales_cafe_id"]')).toHaveValue(customerId);
+});
+
 test("TAJ target creation stays blocked with an explicit reason until the database migration exists", async ({ page }) => {
   await installSupabaseMock(page,true,null,false,false,true);
   await page.goto("http://127.0.0.1:4173/");
