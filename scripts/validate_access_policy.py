@@ -269,7 +269,7 @@ android_worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWor
 assert "android.permission.POST_NOTIFICATIONS" in android_manifest
 assert "android.permission.SYSTEM_ALERT_WINDOW" not in android_manifest
 assert "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in android_manifest
-assert "setupCompleted()" in android_activity and "backgroundConsent()" in android_activity
+assert "setupCompleted(userId: String)" in (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8") and "backgroundConsent(userId: String)" in (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
 assert "android_native" in (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
 assert "PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15" in android_worker
 assert "hasSeenNotification" in android_worker and "markSeenNotification" in android_worker
