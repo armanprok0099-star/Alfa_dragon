@@ -42,11 +42,16 @@ class BackgroundSyncWorker(
                     .put("is_read", false)
                     .put("is_dismissed", false)
             )
-            val canNotify = (Build.VERSION.SDK_INT < 33 ||
-                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
-                NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
+            val runtimeGranted = Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            val appEnabled = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
+            if (runtimeGranted && appEnabled) createChannel()
+            val channelEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+            } else true
+            val canNotify = runtimeGranted && appEnabled && channelEnabled
             if (canNotify) {
-                createChannel()
                 for (index in 0 until rows.length()) {
                     val row = rows.optJSONObject(index) ?: continue
                     val scheduledAt = row.optString("scheduled_at")
