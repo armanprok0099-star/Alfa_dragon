@@ -1527,11 +1527,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
     const profileActions=make("nav","crm-customer-profile-actions");
-    if(canManageTarget){
+    const salesModule=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled!==false);
+    if(canManageTarget&&salesModule){
       const newInvoice=make("button","primary crm-customer-new-invoice","＋ فاکتور جدید");newInvoice.type="button";
       newInvoice.addEventListener("click",async()=>{
-        const salesModule=state.modules.find(item=>item.module_key==="taj.sales");
-        if(!salesModule){showMessage("زیرماژول فروش برای این حساب در دسترس نیست.");return;}
         state.pendingSalesCafeId=String(cafe.id);
         closeCustomerProfile();
         try{await openModule(salesModule);}catch(error){state.pendingSalesCafeId=null;showMessage("باز کردن فرم فاکتور ناموفق بود: "+(error.message||"خطای نامشخص"));}
