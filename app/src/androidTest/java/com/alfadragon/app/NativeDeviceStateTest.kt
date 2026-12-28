@@ -100,7 +100,10 @@ class NativeDeviceStateTest {
         val store = SecureSessionStore(context)
 
         assertNull(store.nativeDraft(firstUser, "invoice:notes"))
+        assertFalse(store.hasNativeDraft(firstUser, "invoice:"))
         store.setNativeDraft(firstUser, "invoice:notes", "X")
+        store.setNativeDraft(firstUser, "invoice:_touched", "true")
+        assertTrue(store.hasNativeDraft(firstUser, "invoice:"))
         store.setNativeDraft(firstUser, "product:new:name", "قهوه آزمایشی")
         store.setLastNativeDialog(firstUser, "taj.sales", "invoice")
         store.setLastNativeDialogPayload(firstUser, "taj.crm", "new")
