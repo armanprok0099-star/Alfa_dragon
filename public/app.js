@@ -318,14 +318,20 @@ async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}
         if(permission!=="granted"){pdfDirectoryHandleCache=null;directory=null;}
       }
       let fileHandle=null;
-      if(directory&&permission==="granted"){
+      if(typeof window.showSaveFilePicker==="function"){
+        const dot=safeName.lastIndexOf(".");
+        const uniqueName=directory&&permission==="granted"
+          ? await uniquePdfFilename(directory,safeName)
+          : (dot>0?safeName.slice(0,dot):safeName)+"-"+Date.now()+".pdf";
+        fileHandle=await window.showSaveFilePicker({
+          suggestedName:uniqueName,
+          ...(directory&&permission==="granted"?{startIn:directory}:{}),
+          types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]
+        });
+      }else if(directory&&permission==="granted"){
         if(!window.confirm("فایل «"+safeName+"» در پوشه‌ای که قبلاً برای این دستگاه انتخاب کرده‌ای ذخیره شود؟"))return;
         const uniqueName=await uniquePdfFilename(directory,safeName);
         fileHandle=await directory.getFileHandle(uniqueName,{create:true});
-      }else if(typeof window.showSaveFilePicker==="function"){
-        const dot=safeName.lastIndexOf(".");
-        const suggestedName=(dot>0?safeName.slice(0,dot):safeName)+"-"+Date.now()+".pdf";
-        fileHandle=await window.showSaveFilePicker({suggestedName,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
       }else{
         if(!window.confirm("برای دریافت فایل PDF، نمایشگر فایل در برگه جدید باز شود؟"))return;
         const viewer=window.open(signedUrl,"_blank");
