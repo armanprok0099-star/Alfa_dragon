@@ -7,6 +7,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,18 @@ class ApiClient(private val store: SecureSessionStore) {
 
     suspend fun bootstrap(): JSONObject = function(JSONObject().put("action", "bootstrap"))
 
+    suspend fun rpc(name: String, args: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        require(name.matches(Regex("[a-z_][a-z0-9_]*"))) { "نام عملیات معتبر نیست." }
+        val session = validSession()
+        val value = postJsonValue("$BASE_URL/rest/v1/rpc/$name", args, session.accessToken)
+        when (value) {
+            is JSONObject -> value
+            is JSONArray -> JSONObject().put("rows", value)
+            null -> JSONObject()
+            else -> JSONObject().put("data", value)
+        }
+    }
+
     suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String): JSONObject {
         return function(
             JSONObject()
@@ -98,6 +111,11 @@ class ApiClient(private val store: SecureSessionStore) {
     }
 
     private fun postJson(url: String, payload: JSONObject, accessToken: String?): JSONObject {
+        return postJsonValue(url, payload, accessToken) as? JSONObject
+            ?: throw IOException("پاسخ سرور در قالب مورد انتظار نبود.")
+    }
+
+    private fun postJsonValue(url: String, payload: JSONObject, accessToken: String?): Any? {
         val request = Request.Builder()
             .url(url)
             .header("apikey", PUBLISHABLE_KEY)
@@ -114,7 +132,7 @@ class ApiClient(private val store: SecureSessionStore) {
                 }.getOrNull()
                 throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ارتباط امن با سرور ناموفق بود (${response.code}).")
             }
-            return if (text.isBlank()) JSONObject() else JSONObject(text)
+            return if (text.isBlank()) null else JSONTokener(text).nextValue()
         }
     }
 }
