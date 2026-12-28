@@ -1588,6 +1588,12 @@ private fun VisitReportDialog(
                             if (reportId.isBlank()) throw IllegalStateException("شناسه گزارش معتبر نیست.")
                             val verified = api.read("taj.crm", "visit_reports", 1, JSONObject().put("id", reportId))
                             if (verified.length() == 0) throw IllegalStateException("ثبت ارسال شد اما بازخوانی مستقل گزارش تأیید نشد؛ دوباره ثبت نکن.")
+                            val savedCafeId = resultData.optString("cafe_id")
+                            if (existingCafe != null || createProfile) {
+                                if (savedCafeId.isBlank()) throw IllegalStateException("شناسه پرونده مشتری برنگشت؛ دوباره ثبت نکن.")
+                                val cafeRows = api.read("taj.crm", "cafes", 1, JSONObject().put("id", savedCafeId))
+                                if (cafeRows.length() == 0) throw IllegalStateException("بازخوانی مستقل پرونده مشتری تأیید نشد؛ دوباره ثبت نکن.")
+                            }
                             onSaved()
                         } catch (e: Exception) {
                             error = e.message ?: "ثبت گزارش ناموفق بود."
