@@ -1679,7 +1679,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         salesProgressReady=false;monthlyActual=0;updateGauge();
         targetMessage.textContent="تنظیم تارگت خوانده شد، اما محاسبه فروش فعلاً در دسترس نیست: "+(progressError.message||"خطای محاسبه");
       }
-      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();}
+      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();targetDialogMessage.textContent="ثبت نهایی تا اجرای مهاجرت جدول تارگت در دیتابیس Production قفل است.";}
     }catch(error){
       targetStorageReady=false;salesProgressReady=false;updateGauge();
       targetMessage.textContent="دریافت تنظیم تارگت ممکن نشد: "+(error.message||"خطای دسترسی")+" • مهاجرت ساخت جدول تارگت در Production هنوز اجرا نشده است.";
@@ -1700,7 +1700,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const percentLabel=salesProgressReady?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪":"پس از فعال‌شدن منبع فروش محاسبه می‌شود";
     targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+actualLabel+"\nدرصد تکمیل فعلی: "+percentLabel+"\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
     targetPreview.classList.remove("hidden");targetConfirm.disabled=!(targetStorageReady&&!!orgId&&!!state.session?.user?.id);
-    targetDialogMessage.textContent=targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
+    targetDialogMessage.textContent=!targetStorageReady
+      ?"ثبت نهایی تا اجرای مهاجرت جدول تارگت در دیتابیس Production قفل است."
+      :targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
   });
   targetConfirm.addEventListener("click",async()=>{
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
