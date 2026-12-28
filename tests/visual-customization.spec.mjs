@@ -15,7 +15,7 @@ async function mountEditor(page) {
       <div class="root-grid">
         <article class="dashboard-module-card" data-module-key="alfa"><h2>ALFA</h2><p>ماژول اصلی</p></article>
       </div>
-      <div class="module-content">
+      <div class="module-content" data-module-key="alfa">
         <article class="module-card" data-submodule-key="crm"><h3>CRM</h3></article>
       </div>
       <section class="taj-products-panel">
@@ -250,6 +250,8 @@ test("customer card backgrounds remain separate from customer profile photos", a
   await toolbar.getByRole("button",{name:"پس‌زمینه کارت‌های مشتری"}).click();
   await modal.locator(".ad-visual-editor-file input[type=file]").setInputFiles(file("customer-background.png"));
   await page.getByRole("button",{name:"ذخیره تنظیمات"}).click();
+  await expect(modal).toBeHidden();
+  await expect(page.locator("#global-message")).toContainText("تنظیمات این بخش روی همین دستگاه ذخیره شد");
   const saved=await page.evaluate(()=>new Promise(resolve=>{
     const req=indexedDB.open("alfa-dragon-visual-customization");
     req.onsuccess=()=>{

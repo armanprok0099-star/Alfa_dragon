@@ -154,12 +154,17 @@ async function saveWorkspaceFormSnapshot(moduleKey,root) {
   const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
     .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
   if(!controls.length)return false;
-  const fields=controls.map((el,index)=>({
-    key:el.name+"#"+index,type:el.type||el.tagName.toLowerCase(),
-    value:el.type==="checkbox"||el.type==="radio"?Boolean(el.checked):el.value
-  }));
+  const occurrences=new Map();
+  const fields=controls.map(el=>{
+    const occurrence=occurrences.get(el.name)||0;
+    occurrences.set(el.name,occurrence+1);
+    return {
+      key:el.name+"#"+occurrence,type:el.type||el.tagName.toLowerCase(),
+      value:el.type==="checkbox"||el.type==="radio"?Boolean(el.checked):el.value
+    };
+  });
   const metadata=workspaceDraftMetadata(moduleKey,controls);
-  const record={id:workspaceSnapshotId(moduleKey),kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),metadata,fields};
+  const record={id:workspaceSnapshotId(moduleKey),kind:"workspace",module_key:moduleKey,field_key_version:2,updated_at:new Date().toISOString(),metadata,fields};
   try{
     await saveLocalCrmDraft(record);
     renderWorkspaceDraftControl(moduleKey,root,record);
@@ -192,13 +197,27 @@ async function loadWorkspaceFormSnapshot(moduleKey,root) {
     if(!record)return false;
     const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
       .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
-    record.fields.forEach(saved=>{
-      const match=saved.key.match(/^(.*)#(\d+)$/);if(!match)return;
-      const el=controls[Number(match[2])];
-      if(!el||el.name!==match[1])return;
-      if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
-      else el.value=saved.value??"";
-    });
+    if(record.field_key_version===2){
+      const byKey=new Map(),occurrences=new Map();
+      controls.forEach(el=>{
+        const occurrence=occurrences.get(el.name)||0;
+        occurrences.set(el.name,occurrence+1);
+        byKey.set(el.name+"#"+occurrence,el);
+      });
+      record.fields.forEach(saved=>{
+        const el=byKey.get(saved.key);if(!el)return;
+        if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
+        else el.value=saved.value??"";
+      });
+    }else{
+      record.fields.forEach(saved=>{
+        const match=saved.key.match(/^(.*)#(\d+)$/);if(!match)return;
+        const el=controls[Number(match[2])];
+        if(!el||el.name!==match[1])return;
+        if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
+        else el.value=saved.value??"";
+      });
+    }
     return true;
   }catch(error){console.warn("Workspace draft restore failed",error);return false;}
 }
@@ -3190,9 +3209,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const confirm = make("button", "primary", "تأیید نهایی و ثبت گزارش‌ها");
   confirm.type = "button";
   confirm.disabled = true;
-  preview.append(make("h4", "", "پیش‌نمایش نهایی"), previewText);
+  preview.append(make("h4", "", "پیش‌نمایش نهایی"), previewText,confirm);
   form.append(previewButton, formMessage, preview);
-  dialogFooter.append(saveDraftButton,confirm);
+  dialogFooter.append(saveDraftButton);
   let pendingRows = [];
   let draftId=null;
   let draftCreatedAt=null;
@@ -3345,6 +3364,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const scheduleDraftAutosave=()=>{
     if(restoringDraft)return;
     updateAddRowButtons();
+    if(!reportDialog.hidden)markActiveCrmReport();
     if(!preview.classList.contains("hidden")){
       preview.classList.add("hidden");
       confirm.disabled=true;

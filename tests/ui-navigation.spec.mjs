@@ -1106,7 +1106,10 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(disableForm).toBeVisible();
   const activeCheckbox=disableForm.locator('input[name="is_active"]');
   await expect(activeCheckbox).toBeChecked();
-  await activeCheckbox.uncheck();
+  const activeField=disableForm.locator(".form-field").filter({has:activeCheckbox});
+  await expect(activeField).toBeVisible();
+  await activeField.click();
+  await expect(activeCheckbox).not.toBeChecked();
   const visibleFields=await disableForm.locator(".form-field:visible").count();
   expect(visibleFields).toBeGreaterThan(1);
   const disableConfirm=disableForm.locator('button[type="button"]');
@@ -1941,8 +1944,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await dialog.locator(".crm-new-report-window-close").click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   workspace=stage.locator(".crm-workspace");
   await waitForCrmClock(workspace,true);
@@ -1988,7 +1990,7 @@ test("specialist module one-character draft persists locally without timeout and
 
 
 test("TAJ customer identity profile keeps a one-character local draft when the editor is reopened", async ({ page }) => {
-  await installSupabaseMock(page,true);
+  await installSupabaseMock(page,true,null,false,true);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -2003,7 +2005,13 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   await form.locator('[name="name"]').fill("X");
   await expect(form.locator(".crm-customer-edit-draft")).toContainText("پیش‌نویس",{timeout:10000});
   await page.reload();
-  form=page.locator(".crm-customer-list-dialog .crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await restoredStage.locator(".crm-customer-list-launch").click();
+  const restoredCard=restoredStage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(restoredCard).toBeVisible({timeout:15000});
+  await restoredCard.locator(".crm-customer-edit").click();
+  form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible({timeout:15000});
   await expect(form.locator('[name="name"]')).toHaveValue("X");
 });
@@ -2025,6 +2033,10 @@ test("TAJ CRM reopens the exact interrupted report form and restores its latest 
   await row.locator('[name="cafe_name_0"]').fill("X");
   await row.locator('[name="report_0"]').fill("یادداشت ناتمام");
   await page.waitForTimeout(600);
+  await expect.poll(()=>page.evaluate(()=>{
+    try{return Boolean(JSON.parse(localStorage.getItem("alfa-dragon-taj-crm-active-report-v1")||"null")?.draftId);}
+    catch(_){return false;}
+  }),{timeout:10000}).toBe(true);
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   const restored=page.locator(".crm-new-report-window");
