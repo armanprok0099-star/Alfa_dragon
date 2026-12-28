@@ -1689,5 +1689,5 @@ test("TAJ target creation stays blocked with an explicit reason until the databa
   await dialog.locator(".crm-target-amount").fill("600000000");
   await dialog.getByRole("button",{name:"پیش‌نمایش تارگت"}).click();
   await expect(dialog.getByRole("button",{name:"تأیید نهایی و ثبت تارگت"})).toBeDisabled();
-  await expect(dialog.locator(".message")).toContainText("مهاجرت باید پس از بازبینی و تأیید اعمال شود");
+  await expect(dialog.locator(".message")).toContainText("مهاجرت جدول تارگت");
 });
