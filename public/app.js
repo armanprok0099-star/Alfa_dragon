@@ -761,8 +761,11 @@ function ensurePdfDialog(){
   dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
   return dialog;
 }
-async function generateSectionPdf(module,tableName,organizationId,button,message) {
-  if(!button.dataset.documentId&&!window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود. درخواست ساخت و ذخیره سند خصوصی را تأیید می‌کنی؟"))return;
+async function generateSectionPdf(module,tableName,organizationId,button,message,confirmed=false) {
+  if(!button.dataset.documentId&&!confirmed){
+    openPdfScopeConfirmation("پیش‌نمایش PDF بخش",String(module)+" • "+String(tableName),()=>void generateSectionPdf(module,tableName,organizationId,button,message,true));
+    return;
+  }
   button.disabled=true;
   const previous=button.textContent;
   try {
@@ -854,9 +857,12 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
   } finally {button.disabled=false;}
 }
 
-async function generateInvoicePdf(module,invoice,button,message){
+async function generateInvoicePdf(module,invoice,button,message,confirmed=false){
   if(!invoice?.id||invoice.status!=="final")throw new Error("فقط فاکتور نهایی و تأییدشده امکان دریافت PDF دارد.");
-  if(!button.dataset.documentId&&!window.confirm("PDF فقط برای همین فاکتور نهایی ساخته می‌شود. نام مشتری، تاریخ، اقلام و مبالغ ثبت‌شده در سند قرار می‌گیرند. درخواست ساخت PDF را تأیید می‌کنی؟"))return;
+  if(!button.dataset.documentId&&!confirmed){
+    openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور", "فاکتور شماره "+String(invoice.invoice_number??"—")+" • "+String(invoice.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(invoice.issue_date,false),()=>void generateInvoicePdf(module,invoice,button,message,true));
+    return;
+  }
   button.disabled=true;
   const previous=button.textContent;
   try{
