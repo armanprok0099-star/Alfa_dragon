@@ -176,14 +176,14 @@ private fun AlfaDragonTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AlfaDragonColors, content = content)
 }
 
-private fun nativeProfileImageFile(context: Context, userId: String, kind: String, recordId: String): File {
+internal fun nativeProfileImageFile(context: Context, userId: String, kind: String, recordId: String): File {
     val digest = MessageDigest.getInstance("SHA-256")
         .digest("$userId:$kind:$recordId".toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
     return File(File(context.filesDir, "device-profile-images"), "$digest.jpg")
 }
 
-private fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri) {
+internal fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri) {
     require(userId.isNotBlank() && recordId.isNotBlank()) { "شناسه حساب یا پرونده معتبر نیست." }
     val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
         ?: throw IllegalStateException("خواندن تصویر انتخاب‌شده ممکن نشد.")
@@ -200,7 +200,7 @@ private fun saveNativeProfileImage(context: Context, userId: String, kind: Strin
     decoded.recycle()
 }
 
-private fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String): Bitmap? {
+internal fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String): Bitmap? {
     val file = nativeProfileImageFile(context, userId, kind, recordId)
     if (!file.isFile || file.length() <= 0L) return null
     return BitmapFactory.decodeFile(file.absolutePath)
