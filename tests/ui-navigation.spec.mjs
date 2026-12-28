@@ -1693,6 +1693,28 @@ test("TAJ customer cards do not overlap their avatar, details, and action column
 });
 
 
+test("TAJ customer card photo upload persists locally across CRM reload", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await installSupabaseMock(page,true,false,false,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const card=stage.locator(".crm-customer-card").first();
+  await expect(card).toBeVisible({timeout:15000});
+  await expect(card.locator(".crm-customer-photo-add")).toBeVisible();
+  await card.locator(".crm-customer-photo-input").setInputFiles({
+    name:"customer-profile.png",
+    mimeType:"image/png",
+    buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r4sAAAAASUVORK5CYII=","base64")
+  });
+  await expect(card.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await expect(restoredStage.locator(".crm-customer-card").first().locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
+});
+
 test("TAJ target creation stays blocked with an explicit reason until the database migration exists", async ({ page }) => {
   await installSupabaseMock(page,true,null,false,false,true);
   await page.goto("http://127.0.0.1:4173/");
