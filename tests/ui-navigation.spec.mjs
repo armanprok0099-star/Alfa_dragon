@@ -159,7 +159,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     data: table === "generated_documents"
                       ? { id: "qa-pdf-document", status: "ready", file_name: "qa-report.pdf" }
                       : table === "taj_sales_targets"
-                        ? { target_amount_toman: 500000000, is_enabled: true }
+                        ? { id:"test-target",target_amount_toman:qaTargetWrites.at(-1)?.target_amount_toman??500000000,is_enabled:true,jalali_year:qaTargetWrites.at(-1)?.jalali_year??1405,jalali_month:qaTargetWrites.at(-1)?.jalali_month??10 }
                         : table === "organization_members"
                           ? { role: "owner" }
                           : null,
