@@ -6,6 +6,8 @@ activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_
 worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
 store = (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
 api = (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
+edge = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
+device_migration = (ROOT / "supabase/migrations/20261228120000_android_native_device_consent.sql").read_text(encoding="utf-8")
 gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encoding="utf-8")
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
@@ -41,6 +43,11 @@ assert 'highlightedRecordId' in activity
 assert 'device_type' in api and 'android_native' in api
 assert 'background_sync_consent' in api
 assert 'permission_setup_completed' in api
+assert 'background_sync_consent' in edge
+assert 'permission_setup_completed' in edge
+assert 'android_native' in edge
+assert 'background_sync_consent_at' in device_migration
+assert 'permission_setup_completed_at' in device_migration
 
 assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
 assert 'ANDROID_KEYSTORE_BASE64' in workflow
