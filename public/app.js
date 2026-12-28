@@ -2026,18 +2026,20 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyPdfScopeMode=make("select","crm-history-pdf-scope-mode");historyPdfScopeMode.append(new Option("یک ماه شمسی","month"),new Option("بازه دلخواه","range"));
   const historyPdfScopeMonth=make("select","crm-history-pdf-scope-month");
   ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"].forEach((name,index)=>historyPdfScopeMonth.append(new Option(name+" ۱۴۰۵",String(index+1))));
-  const historyPdfScopeFrom=createJalaliDateInput("date");historyPdfScopeFrom.setAttribute("aria-label","از تاریخ");
-  const historyPdfScopeTo=createJalaliDateInput("date");historyPdfScopeTo.setAttribute("aria-label","تا تاریخ");
+  const historyPdfScopeFromWrap=make("label","form-field");historyPdfScopeFromWrap.append(make("span","","از تاریخ شمسی"));
+  const historyPdfScopeFrom=createJalaliDateInput("date");historyPdfScopeFrom.setAttribute("aria-label","از تاریخ");attachJalaliCalendarPicker(historyPdfScopeFrom,historyPdfScopeFromWrap);historyPdfScopeFromWrap.append(historyPdfScopeFrom);
+  const historyPdfScopeToWrap=make("label","form-field");historyPdfScopeToWrap.append(make("span","","تا تاریخ شمسی"));
+  const historyPdfScopeTo=createJalaliDateInput("date");historyPdfScopeTo.setAttribute("aria-label","تا تاریخ");attachJalaliCalendarPicker(historyPdfScopeTo,historyPdfScopeToWrap);historyPdfScopeToWrap.append(historyPdfScopeTo);
   const historyPdfScopePreview=make("p","crm-history-pdf-scope-preview","");
   const historyPdfScopeMessage=make("p","message","");
   const historyPdfScopePreviewButton=make("button","ghost","پیش‌نمایش محدوده");historyPdfScopePreviewButton.type="button";
   const historyPdfScopeConfirm=make("button","primary","تأیید نهایی و ساخت PDF");historyPdfScopeConfirm.type="button";historyPdfScopeConfirm.disabled=true;
   const historyPdfScopeCancel=make("button","ghost","انصراف");historyPdfScopeCancel.type="button";historyPdfScopeCancel.addEventListener("click",()=>historyPdfScopeDialog.close());
   const historyPdfScopeFields=make("div","crm-history-pdf-scope-fields");
-  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeMonth,historyPdfScopeFrom,historyPdfScopeTo);
+  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeMonth,historyPdfScopeFromWrap,historyPdfScopeToWrap);
   historyPdfScopeMode.addEventListener("change",()=>{
     const monthMode=historyPdfScopeMode.value==="month";
-    historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFrom.hidden=monthMode;historyPdfScopeTo.hidden=monthMode;
+    historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFromWrap.hidden=monthMode;historyPdfScopeToWrap.hidden=monthMode;
     historyPdfScopeConfirm.disabled=true;historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";
   });
   historyPdfScopeMode.dispatchEvent(new Event("change"));
