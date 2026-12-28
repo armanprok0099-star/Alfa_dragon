@@ -27,8 +27,8 @@ class BackgroundSyncWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val store = SecureSessionStore(applicationContext)
-        if (!store.backgroundConsent(session.userId)) return Result.success()
         val session = store.readSession() ?: return Result.success()
+        if (!store.backgroundConsent(session.userId)) return Result.success()
         return try {
             val api = ApiClient(store)
             val now = Instant.now().toString()
