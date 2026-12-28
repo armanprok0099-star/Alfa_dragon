@@ -1738,6 +1738,7 @@ test("opening the TAJ target editor closes any already-open CRM report dialog", 
   await expect(crm.locator(".crm-new-report-window")).toBeVisible();
   await crm.locator(".crm-sales-target-button").click({force:true});
   await expect(crm.locator(".crm-new-report-window")).toBeHidden();
-  await expect(crm.locator(".crm-target-dialog")).toBeVisible();
+  const targetDialog=page.locator("#module-panel > .crm-target-dialog");
+  await expect(targetDialog).toBeVisible();
   await expect(page.locator('[role="dialog"][aria-modal="true"]:visible')).toHaveCount(1);
 });
