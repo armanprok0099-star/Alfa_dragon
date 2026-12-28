@@ -314,19 +314,45 @@ Deno.serve(async (req: Request) => {
       orgIds = Array.from(new Set((memberships ?? []).map((row: any) => row.organization_id).filter((value: any) => typeof value === "string")));
     }
     if (!orgIds.length) return json(req, 200, { registered: false, reason: "NO_ACTIVE_ORGANIZATIONS", count: 0 });
-    const deviceType = ["android_pwa","android_browser","desktop_pwa","desktop_web","other"].includes(String(body.device_type)) ? String(body.device_type) : "other";
+    const deviceType = ["android_native","android_pwa","android_browser","desktop_pwa","desktop_web","other"].includes(String(body.device_type)) ? String(body.device_type) : "other";
     const permission = ["default","granted","denied","unsupported"].includes(String(body.notification_permission)) ? String(body.notification_permission) : "unsupported";
-    const records = orgIds.map((organization_id) => ({
-      organization_id, user_id: authData.user!.id, identity, device_type: deviceType,
-      device_label: typeof body.device_label === "string" ? body.device_label.slice(0,120) : null,
-      browser_name: typeof body.browser_name === "string" ? body.browser_name.slice(0,80) : null,
-      notification_permission: permission, push_enabled: body.push_enabled === true,
-      file_picker_supported: body.file_picker_supported === true,
-      directory_picker_supported: body.directory_picker_supported === true,
-      device_model: typeof body.device_model === "string" ? body.device_model.slice(0,120) : null,
-      last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }));
-    const { data, error } = await registryDb.from("user_devices").upsert(records, { onConflict: "organization_id,user_id,identity" }).select("id,organization_id,device_type,notification_permission,push_enabled,last_seen_at");
+    const backgroundStatusValues = ["not_configured","scheduled","restricted","disabled","unsupported","error"];
+    const requestedBackgroundStatus = backgroundStatusValues.includes(String(body.background_sync_status)) ? String(body.background_sync_status) : null;
+    const now = new Date().toISOString();
+    const { data: existingDevices, error: existingDeviceError } = await registryDb.from("user_devices")
+      .select("organization_id,background_sync_consent,background_sync_consent_at,background_sync_revoked_at,background_sync_status,background_sync_checked_at,permission_setup_completed,permission_setup_completed_at")
+      .eq("user_id", authData.user.id).eq("identity", identity).in("organization_id", orgIds);
+    if (existingDeviceError) return json(req, 400, { error: "DEVICE_STATE_LOOKUP_FAILED", code: existingDeviceError.code });
+    const existingByOrg = new Map((existingDevices ?? []).map((row: any) => [row.organization_id, row]));
+    const records = orgIds.map((organization_id) => {
+      const existing = existingByOrg.get(organization_id) as Record<string, any> | undefined;
+      const consentProvided = typeof body.background_sync_consent === "boolean";
+      const backgroundConsent = consentProvided ? body.background_sync_consent === true : existing?.background_sync_consent === true;
+      const consentGrantedNow = consentProvided && backgroundConsent && existing?.background_sync_consent !== true;
+      const consentRevokedNow = consentProvided && !backgroundConsent && existing?.background_sync_consent === true;
+      const setupCompleted = body.permission_setup_completed === true || existing?.permission_setup_completed === true;
+      return {
+        organization_id, user_id: authData.user!.id, identity, device_type: deviceType,
+        device_label: typeof body.device_label === "string" ? body.device_label.slice(0,120) : null,
+        browser_name: typeof body.browser_name === "string" ? body.browser_name.slice(0,80) : null,
+        notification_permission: permission, push_enabled: body.push_enabled === true,
+        file_picker_supported: body.file_picker_supported === true,
+        directory_picker_supported: body.directory_picker_supported === true,
+        device_model: typeof body.device_model === "string" ? body.device_model.slice(0,120) : null,
+        app_version: typeof body.app_version === "string" ? body.app_version.slice(0,40) : null,
+        os_version: typeof body.os_version === "string" ? body.os_version.slice(0,80) : null,
+        permission_setup_completed: setupCompleted,
+        permission_setup_completed_at: setupCompleted ? (existing?.permission_setup_completed_at || now) : null,
+        background_sync_consent: backgroundConsent,
+        background_sync_consent_at: consentGrantedNow ? now : (existing?.background_sync_consent_at || null),
+        background_sync_revoked_at: consentRevokedNow ? now : (backgroundConsent ? null : (existing?.background_sync_revoked_at || null)),
+        background_sync_status: requestedBackgroundStatus || existing?.background_sync_status || "not_configured",
+        background_sync_checked_at: requestedBackgroundStatus ? now : (existing?.background_sync_checked_at || null),
+        last_seen_at: now, updated_at: now
+      };
+    });
+    const { data, error } = await registryDb.from("user_devices").upsert(records, { onConflict: "organization_id,user_id,identity" })
+      .select("id,organization_id,device_type,notification_permission,push_enabled,permission_setup_completed,background_sync_consent,background_sync_status,background_sync_checked_at,last_seen_at");
     if (error) return json(req, 400, { error: "DEVICE_REGISTRATION_FAILED", code: error.code });
     return json(req, 200, { registered: true, count: data?.length ?? 0, devices: data ?? [] });
   }
