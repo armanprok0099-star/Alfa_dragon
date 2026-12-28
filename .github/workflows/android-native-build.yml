@@ -96,7 +96,7 @@ jobs:
         with:
           name: alfa-dragon-android-release-apk
           path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
 
       - name: Upload QA APK
@@ -105,5 +105,5 @@ jobs:
         with:
           name: alfa-dragon-native-android-qa
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
