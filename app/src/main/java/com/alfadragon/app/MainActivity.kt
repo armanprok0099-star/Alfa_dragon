@@ -1390,7 +1390,7 @@ private fun VisitReportDialog(
                         } else {
                             north = ""; south = ""; east = ""; west = ""
                         }
-                    }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth())
+                    }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth(), enabled = existingCafe == null)
                     DropdownMenu(expanded = neighborhoodMenu, onDismissRequest = { neighborhoodMenu = false }) {
                         for (index in 0 until neighborhoodResults.length()) {
                             val item = neighborhoodResults.optJSONObject(index) ?: continue
