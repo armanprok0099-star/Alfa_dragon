@@ -131,7 +131,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
         scope.launch {
             val currentUserId = session?.userId
             if (currentUserId != null) {
-                if (store.backgroundConsent(currentUserId)) BackgroundSyncWorker.schedule(context)
+                if (store.backgroundConsent(currentUserId) && notificationGranted) BackgroundSyncWorker.schedule(context)
+                else BackgroundSyncWorker.cancel(context)
                 syncDeviceState(api, store, currentUserId, notificationGranted)
             }
             error = if (granted) "" else "مجوز اعلان داده نشد؛ همگام‌سازی دوره‌ای ثبت شد اما اعلان محلی نمایش داده نمی‌شود."
@@ -281,7 +282,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("اعلان‌های این دستگاه غیرفعال‌اند.", fontWeight = FontWeight.SemiBold)
-                    Text("وضعیت مجوز در اندروید تغییر کرده است؛ همگام‌سازی ادامه دارد اما اعلان محلی نمایش داده نمی‌شود.")
+                    Text("مجوز اعلان در اندروید غیرفعال است؛ اجرای دوره‌ای این دستگاه تا فعال‌شدن دوباره مجوز متوقف شده است.")
                     TextButton(onClick = openSettings) { Text("تنظیمات اعلان‌های اندروید") }
                 }
             }
