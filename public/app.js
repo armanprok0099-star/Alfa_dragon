@@ -56,6 +56,19 @@ async function saveLocalCrmDraft(draft) {
     tx.onabort=()=>reject(tx.error||new Error("CRM_DRAFT_SAVE_ABORTED"));
   });
 }
+async function readLocalCrmDraft(id) {
+  try{
+    const db=await openCrmDraftDb();
+    const record=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
+      const request=tx.objectStore(CRM_DRAFT_STORE).get(id);
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error("CRM_DRAFT_READ_FAILED"));
+    });
+    if(record)return record;
+  }catch(error){console.warn("Local draft lookup failed",error);}
+  try{return JSON.parse(localStorage.getItem("alfa-dragon-crm-drafts-fallback")||"[]").find(item=>item.id===id)||null;}catch(_){return null;}
+}
 async function listLocalCrmDrafts(organizationId) {
   let records=[];
   try{
@@ -1837,7 +1850,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     };
     const restoreProfileDraft=async()=>{
       try{
-        const record=(await listLocalCrmDrafts(orgId)).find(item=>item.id===profileDraftId);
+        const record=await readLocalCrmDraft(profileDraftId);
         if(!record?.payload)return false;
         Object.entries(fields).forEach(([key,input])=>{if(Object.prototype.hasOwnProperty.call(record.payload,key))input.value=record.payload[key]??"";});
         const date=formatPersianDate(record.updated_at||record.created_at,false);
@@ -3176,7 +3189,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const renderDraftList=async()=>{
     draftList.replaceChildren();
     try{
-      const drafts=await listLocalCrmDrafts(orgId);
+      const drafts=(await listLocalCrmDrafts(orgId)).filter(item=>item.kind!=="customer-profile"&&item.kind!=="workspace");
       if(!drafts.length){draftList.append(make("p","empty-state","پیش‌نویس ذخیره‌شده‌ای وجود ندارد. هر گزارش نیمه‌کاره اینجا باقی می‌ماند."));return;}
       draftList.append(make("h5","","پیش‌نویس‌های ذخیره‌شده • "+drafts.length));
       drafts.forEach(item=>{
