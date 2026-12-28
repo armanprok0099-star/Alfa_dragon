@@ -122,7 +122,10 @@ self.addEventListener("notificationclick",event=>{
         return current.origin===self.location.origin&&current.pathname.startsWith(scopePath);
       }catch(_){return false;}
     });
-    if(existing)return existing.focus();
+    if(existing){
+      existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN",payload:event.notification.data?.data||{}});
+      return existing.focus();
+    }
     return self.clients.openWindow(target);
   }));
 });
