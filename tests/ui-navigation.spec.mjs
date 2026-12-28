@@ -716,10 +716,10 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
 
   await history.locator(".history-choice-grid .history-choice").filter({hasText:"آذر"}).click();
   await expect(history.locator(".history-day-choice")).toHaveCount(30);
-  await history.locator(".history-day-choice").filter({hasText:/^۱ آذر\\s/}).click();
+  await history.locator(".history-day-choice").filter({hasText:/^۱ آذر\s/}).click();
   await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
   await history.getByRole("button",{name:"بازگشت به روزها"}).click();
-  await history.locator(".history-day-choice").filter({hasText:/^۲۹ آذر\\s/}).click();
+  await history.locator(".history-day-choice").filter({hasText:/^۲۹ آذر\s/}).click();
   await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
   await history.locator(".history-cafe-choice").click();
   await expect(history.locator(".history-profile-card")).toBeVisible();
