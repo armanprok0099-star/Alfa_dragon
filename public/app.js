@@ -2758,7 +2758,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   newReportLaunch.type="button";
   const reportDialog=make("section","crm-new-report-window");reportDialog.hidden=true;reportDialog.setAttribute("role","dialog");reportDialog.setAttribute("aria-modal","true");
   const reportDialogHead=make("header","crm-new-report-window-head");reportDialogHead.append(make("h3","","ثبت گزارش جدید"));
-  const reportClose=make("button","crm-new-report-window-close","×");reportClose.type="button";reportClose.setAttribute("aria-label","بستن فرم گزارش");reportClose.addEventListener("click",()=>{reportDialog.hidden=true;});
+  const reportClose=make("button","crm-new-report-window-close","×");reportClose.type="button";reportClose.setAttribute("aria-label","بستن فرم گزارش");reportClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.hidden=true;});
   reportDialogHead.append(reportClose);
   const reportDialogBody=make("div","crm-new-report-window-body");
   const draftList=make("section","crm-saved-drafts");
