@@ -1624,7 +1624,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       photoInput.addEventListener("change",async()=>{
         const file=photoInput.files?.[0];photoInput.value="";
         if(!file)return;
-        if(!file.type.startsWith("image/")){showMessage("فقط فایل تصویری برای پروفایل مشتری انتخاب کن.");return;}
+        if(file.type&&!file.type.startsWith("image/")){showMessage("فقط فایل تصویری برای پروفایل مشتری انتخاب کن.");return;}
         if(file.size>12*1024*1024){showMessage("حجم تصویر مشتری باید کمتر از ۱۲ مگابایت باشد.");return;}
         photoButton.disabled=true;
         try{
