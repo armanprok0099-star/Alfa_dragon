@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,6 +141,11 @@ class NativeDeviceStateTest {
 
         assertNull(loadNativeProfileImage(context, userB, "customer", recordId))
         assertNull(loadNativeProfileImage(context, userA, "product", recordId))
+        saveNativeProfileImage(context, userA, "product", recordId, Uri.fromFile(source))
+        val productImage = loadNativeProfileImage(context, userA, "product", recordId)
+        assertNotNull(productImage)
+        productImage?.recycle()
+        nativeProfileImageFile(context, userA, "product", recordId).delete()
         saved.delete()
         source.delete()
     }
