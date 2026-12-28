@@ -61,7 +61,6 @@ assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, h
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
 
-
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
     start = migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
@@ -73,19 +72,16 @@ for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_
     assert "SECURITY DEFINER" not in signature
     assert migration[body_end + len("$function$"):].lstrip().startswith(";")
 
-
 # Preserve the same RLS predicates while hoisting JWT reads into initplans.
 assert "ALTER POLICY %I ON %I.%I" in migration
 assert "replace(policy_row.qual, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "replace(policy_row.with_check, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "$policy_initplan$" in migration
 
-
 # Preserve report-only member inserts while consolidating overlapping INSERT policies.
 assert "DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents" in migration
 assert "CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated" in migration
 assert "record_type = 'section_report'" in migration
-
 
 # Mission handoff, manager push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
@@ -174,9 +170,8 @@ assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلو
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
 
-
 # TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
-taj_target_migration_path=ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql"
+taj_target_migration_path=ROOT / "supabase/migrations/20261228144629_taj_sales_targets_actions_and_invoice_pdf.sql"
 assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
 taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
 for required in (
@@ -207,6 +202,21 @@ for required in (
 ):
     assert required.lower() in taj_target_migration.lower(), f"TAJ target/action migration missing: {required}"
 assert "drop table" not in taj_target_migration.lower() and "delete from" not in taj_target_migration.lower()
+pdf_dispatch_migration_path=ROOT / "supabase/migrations/20261228150000_schedule_taj_pdf_worker_dispatch.sql"
+assert pdf_dispatch_migration_path.is_file(), "TAJ PDF worker dispatch migration is missing"
+pdf_dispatch_migration=pdf_dispatch_migration_path.read_text(encoding="utf-8")
+assert "taj-pdf-worker-dispatch" in pdf_dispatch_migration
+assert "functions/v1/taj-pdf-worker" in pdf_dispatch_migration
+assert "pdf_worker_config" in pdf_dispatch_migration and "x-worker-token" in pdf_dispatch_migration
+assert """body := '{"limit":5}'::jsonb""" in pdf_dispatch_migration
+hardened_invoice_policy_path=ROOT / "supabase/migrations/20261228144705_harden_generated_documents_invoice_insert_policy.sql"
+assert hardened_invoice_policy_path.is_file(), "Invoice PDF manager-only insert policy migration is missing"
+hardened_invoice_policy=hardened_invoice_policy_path.read_text(encoding="utf-8")
+assert "drop policy if exists generated_documents_invoice_pdf_insert" in hardened_invoice_policy
+assert "create policy generated_documents_org_insert" in hardened_invoice_policy
+assert "private.can_manage_org(organization_id)" in hardened_invoice_policy
+assert 'invoice: "invoices"' in pdf_worker
+assert 'if (type === "invoice" && data.status !== "final")' in pdf_worker
 assert "get_taj_sales_target_progress" in app
 assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
@@ -224,3 +234,12 @@ assert "taj-products-card-action-group" in (ROOT / "public/visual-customization.
 assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation guard must reject accidental edge taps while preserving a generous center target"
 
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
+
+territory_workflow_migration_path=ROOT / "supabase/migrations/20261228144952_complete_taj_sales_territory_workflows.sql"
+assert territory_workflow_migration_path.is_file(), "TAJ territory workflow migration is missing"
+territory_workflow_migration=territory_workflow_migration_path.read_text(encoding="utf-8")
+assert "ARRAY['taj_sales_targets','generated_documents']" in territory_workflow_migration
+assert "alfa_dragon_sync_territory_neighborhood_from_visit" in territory_workflow_migration
+assert "territory_neighborhoods_org_insert" in territory_workflow_migration
+assert "territory_neighborhoods" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
+

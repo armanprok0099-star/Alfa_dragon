@@ -1,18 +1,18 @@
-const CACHE = "alfa-dragon-shell-v163-taj-workspace-fix-20261228";
+const CACHE = "alfa-dragon-shell-v166-taj-integration-20261228";
 const VERSIONED_SHELL = [
   "./",
-  "./luminous-refresh.css?v=20261228-ui-fix-9",
-  "./quality-overrides.css?v=20261228-ui-fix-9",
+  "./luminous-refresh.css?v=20261228-taj-operations-fix-11",
+  "./quality-overrides.css?v=20261228-taj-operations-fix-11",
   "./visual-customization.css?v=20261228-ui-fix-2",
-  "./visual-customization.js?v=20261228-ui-fix-9",
+  "./visual-customization.js?v=20261228-taj-operations-fix-11",
   "./index.html",
-  "./styles.css?v=20261228-ui-fix-9",
-  "./products-mobile.css?v=20261228-ui-fix-9",
-  "./visual-system.css?v=20261228-ui-fix-9",
-  "./design-system.css?v=20261228-ui-fix-9",
-  "./professional-layout.css?v=20261228-ui-fix-9",
-  "./app.js?v=20261228-ui-fix-9",
-  "./products-mobile.js?v=20261228-ui-fix-9",
+  "./styles.css?v=20261228-taj-operations-fix-11",
+  "./products-mobile.css?v=20261228-taj-operations-fix-11",
+  "./visual-system.css?v=20261228-taj-operations-fix-11",
+  "./design-system.css?v=20261228-taj-operations-fix-11",
+  "./professional-layout.css?v=20261228-taj-operations-fix-11",
+  "./app.js?v=20261228-taj-operations-fix-11",
+  "./products-mobile.js?v=20261228-taj-operations-fix-11",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/taj.svg",
@@ -112,9 +112,20 @@ self.addEventListener("push",event=>{
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
   const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
-  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(clients=>{
-    const existing=clients.find(client=>client.url===target);
-    if(existing)return existing.focus();
+  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{
+    // Keep the user's active workspace intact: focus an existing ALFA DRAGON
+    // window instead of navigating it back to the app root on every push tap.
+    const scopePath=new URL(self.registration.scope).pathname;
+    const existing=clients.find(client=>{
+      try{
+        const current=new URL(client.url);
+        return current.origin===self.location.origin&&current.pathname.startsWith(scopePath);
+      }catch(_){return false;}
+    });
+    if(existing){
+      existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN",payload:event.notification.data?.data||{}});
+      return existing.focus();
+    }
     return self.clients.openWindow(target);
   }));
 });
