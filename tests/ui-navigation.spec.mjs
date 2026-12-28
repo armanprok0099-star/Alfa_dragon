@@ -864,7 +864,7 @@ test("TAJ sales report requires a Jalali date range and aggregates only real fin
   await form.locator('[name="sales_report_from"]').fill("۱۴۰۵/۰۶/۰۱");
   await form.locator('[name="sales_report_to"]').fill("۱۴۰۵/۰۶/۳۰");
   await form.locator('button[type="submit"]').click();
-  await expect(dialog.locator(".taj-sales-report-results")).toContainText("۲ فاکتور");
+  await expect(dialog.locator(".taj-sales-report-results")).toContainText("تعداد فاکتور: ۲");
   await expect(dialog.locator(".taj-sales-report-results")).toContainText("Taste");
   await expect(dialog.locator(".taj-sales-report-day")).toHaveCount(2);
   await dialog.locator(".taj-sales-history-month").filter({hasText:"شهریور"}).click();
