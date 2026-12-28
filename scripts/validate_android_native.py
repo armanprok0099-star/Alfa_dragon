@@ -5,6 +5,7 @@ manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8
 activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
 worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
 store = (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
+device_state = (ROOT / "app/src/main/java/com/alfadragon/app/DeviceBackgroundState.kt").read_text(encoding="utf-8")
 api = (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
 edge = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
 device_migration = (ROOT / "supabase/migrations/20261228150100_android_native_device_consent.sql").read_text(encoding="utf-8")
@@ -48,6 +49,9 @@ assert 'if (!setupCompleted) setupDialog = true' not in activity
 assert 'تنظیمات اجرای پس‌زمینه این دستگاه' in activity
 assert 'store.deviceIdentity().take(8)' in activity
 assert 'DeviceBackgroundState.isBackgroundRestricted(context)' in activity
+assert 'ActivityManager' in device_state and 'isBackgroundRestricted' in device_state
+assert 'PowerManager' in device_state and 'isIgnoringBatteryOptimizations' in device_state
+assert 'ACTION_APPLICATION_DETAILS_SETTINGS' in activity
 assert 'batteryOptimizationExempt' in activity
 assert 'فعال‌کردن اعلان‌ها (اختیاری)' in activity
 assert 'if (consent && notificationGranted)' not in activity
