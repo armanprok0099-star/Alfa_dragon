@@ -67,6 +67,7 @@ import java.time.Instant
 import java.text.NumberFormat
 import java.util.Locale
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.UUID
 
@@ -511,7 +512,7 @@ private fun CrmNativeScreen(
                     Card(Modifier.fillMaxWidth().clickable { expandedReportId = if (expanded) null else id }) {
                         Column(Modifier.padding(12.dp)) {
                             Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
-                            Text("${report.optString("visit_date")} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                            Text("${formatJalaliDate(report.optString("visit_date"))} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
                             if (expanded) Text(report.optString("report_text", "متن گزارش ثبت نشده است."), modifier = Modifier.padding(top = 8.dp))
                         }
                     }
@@ -581,7 +582,7 @@ private fun CustomerProfileDialog(
                 customerReports.forEach { report ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Column(Modifier.padding(8.dp)) {
-                            Text(report.optString("visit_date"), style = MaterialTheme.typography.labelSmall)
+                            Text(formatJalaliDate(report.optString("visit_date")), style = MaterialTheme.typography.labelSmall)
                             Text(report.optString("report_text"))
                         }
                     }
@@ -1023,7 +1024,7 @@ private fun SalesNativeScreen(
                         Text("فاکتور شماره ${invoice.optString("invoice_number")}", fontWeight = FontWeight.SemiBold)
                         Text(invoice.optString("customer_name_snapshot", "مشتری"))
                         Text("مبلغ: ${invoice.optString("total")} • ${invoice.optString("currency")}")
-                        Text("تاریخ: ${invoice.optString("issue_date")} • وضعیت: ${invoice.optString("status")}", style = MaterialTheme.typography.bodySmall)
+                        Text("تاریخ: ${formatJalaliDate(invoice.optString("issue_date"))} • وضعیت: ${invoice.optString("status")}", style = MaterialTheme.typography.bodySmall)
                         if (invoice.optString("status") == "final" && featuresReady && canManage) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(enabled = pdfBusyId != invoice.optString("id"), onClick = {
@@ -1340,7 +1341,7 @@ private fun MissionsNativeScreen(
                     Column(Modifier.padding(14.dp)) {
                         Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.SemiBold)
                         Text(mission.optString("description", ""))
-                        Text("وضعیت: ${mission.optString("status")} • موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.bodySmall)
+                        Text("وضعیت: ${mission.optString("status")} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.bodySmall)
                         if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
                         if (canManage && mission.optString("status") !in setOf("completed","cancelled","closed")) {
                             OutlinedButton(onClick = { selectedMission = mission }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
@@ -1459,7 +1460,7 @@ private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions
                     Column(Modifier.padding(12.dp)) {
                         Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
                         Text(followup.optString("details").ifBlank { followup.optString("notes") })
-                        Text("موعد: ${followup.optString("due_at")} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                        Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -1469,7 +1470,7 @@ private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions
                     Column(Modifier.padding(12.dp)) {
                         Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.SemiBold)
                         Text(notification.optString("body", ""))
-                        Text(notification.optString("scheduled_at"), style = MaterialTheme.typography.labelSmall)
+                        Text(formatJalaliDate(notification.optString("scheduled_at")), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -1479,7 +1480,7 @@ private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions
                     Column(Modifier.padding(12.dp)) {
                         Text(mission.optString("title"), fontWeight = FontWeight.SemiBold)
                         Text(mission.optString("description"))
-                        Text("موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.labelSmall)
+                        Text("موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -1854,6 +1855,16 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
     else -> listOf("organizations")
+}
+
+private fun formatJalaliDate(value: String): String {
+    if (value.isBlank()) return "—"
+    val zone = ZoneId.of("Asia/Tehran")
+    val date = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDate() }
+        .recoverCatching { java.time.Instant.parse(value).atZone(zone).toLocalDate() }
+        .recoverCatching { LocalDate.parse(value.take(10)) }
+        .getOrNull() ?: return value
+    return JalaliCalendar.fromGregorian(date)
 }
 
 private fun normalizeArea(value: String): String =
