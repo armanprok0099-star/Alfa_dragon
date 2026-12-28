@@ -1896,6 +1896,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     reportCard.append(reportBody);
     reportCard.append(make("p","muted","وضعیت پیگیری: "+(selected.cooperation_status||"ثبت نشده")+" • "+(selected.cooperation_status_note||"")));
     if(selected.follow_up_at) reportCard.append(make("p","", "پیگیری بعدی: "+jalali(selected.follow_up_at).label));
+    if(canManageTarget){
     const edit=make("button","ghost history-edit-button","ویرایش گزارش");
     edit.type="button";
     const editPanel=make("section","history-edit-panel hidden");
@@ -1954,6 +1955,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     editPanel.append(previewEdit,editPreview,confirmEdit,editMessage);
     editPanel.prepend(editText,editStatus,...(editGrade?[editGrade]:[]),editNote);
     reportCard.append(edit,editPanel);
+    }else{
+      reportCard.append(make("p","muted","ویرایش گزارش نهایی فقط برای مدیر سازمان مجاز است."));
+    }
     historyBody.append(reportCard);
     const olderNewer=make("section","history-timeline");
     olderNewer.append(make("h6","","سوابق دیگر همین کافه"));
