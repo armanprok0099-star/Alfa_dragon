@@ -1250,6 +1250,24 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
 });
 
 
+test("TAJ CRM reveals visit rows one at a time with both row-local and independent add controls", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const workspace=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const rows=workspace.locator(".crm-row-card");
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.nth(1)).toBeHidden();
+  await workspace.locator(".crm-row-card").first().getByRole("button",{name:/افزودن ردیف بعدی/}).click();
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(2)).toBeHidden();
+  await workspace.locator(".crm-add-row-global").click();
+  await expect(rows.nth(2)).toBeVisible();
+  await expect(rows.nth(3)).toBeHidden();
+});
+
 test("TAJ CRM can commit a standalone visit without creating a customer profile", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
