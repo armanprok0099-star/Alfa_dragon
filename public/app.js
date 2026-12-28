@@ -2227,6 +2227,37 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
     form.append(card);
   }
+  const revealNextVisitRow=()=>{
+    const nextIndex=rowStates.findIndex(row=>row.card.hidden);
+    if(nextIndex<0){globalAddRowButton.disabled=true;globalAddRowButton.textContent="حداکثر ۲۰ ردیف تکمیل شده";return;}
+    const next=rowStates[nextIndex];
+    next.card.hidden=false;
+    rowStates.forEach(row=>{
+      row.addNextButton?.remove();
+    });
+    const rowAdd=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
+    rowAdd.type="button";
+    rowAdd.disabled=nextIndex===19;
+    rowAdd.addEventListener("click",revealNextVisitRow);
+    next.card.append(rowAdd);
+    next.name.focus();
+    globalAddRowButton.disabled=nextIndex===19;
+    globalAddRowButton.textContent=nextIndex===19?"حداکثر ۲۰ ردیف":"＋ افزودن ردیف جدید";
+  };
+  rowStates.forEach((row,index)=>{
+    row.card.hidden=index>0;
+    if(index===0){
+      const rowAdd=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
+      rowAdd.type="button";
+      rowAdd.addEventListener("click",revealNextVisitRow);
+      row.card.append(rowAdd);
+      row.addNextButton=rowAdd;
+    }
+  });
+  const globalAddRowButton=make("button","ghost crm-add-row-global","＋ افزودن ردیف جدید");
+  globalAddRowButton.type="button";
+  globalAddRowButton.addEventListener("click",revealNextVisitRow);
+  listPanel.append(globalAddRowButton);
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
   previewButton.type = "submit";
   const formMessage = make("p", "message", "");
