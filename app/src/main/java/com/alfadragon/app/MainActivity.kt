@@ -72,8 +72,26 @@ import java.time.ZoneId
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
+    private val notificationModule = mutableStateOf<String?>(null)
+    private val notificationRecordType = mutableStateOf<String?>(null)
+    private val notificationRecordId = mutableStateOf<String?>(null)
+
+    private fun consumeNotificationIntent(intent: Intent?) {
+        if (intent == null) return
+        notificationModule.value = intent.getStringExtra("open_module")
+        notificationRecordType.value = intent.getStringExtra("record_type")
+        notificationRecordId.value = intent.getStringExtra("record_id")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeNotificationIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consumeNotificationIntent(intent)
         val store = SecureSessionStore(applicationContext)
         val api = ApiClient(store)
         setContent {
@@ -83,6 +101,9 @@ class MainActivity : ComponentActivity() {
                         AlfaDragonApp(
                             api = api,
                             store = store,
+                            notificationModule = notificationModule.value,
+                            notificationRecordType = notificationRecordType.value,
+                            notificationRecordId = notificationRecordId.value,
                             openSettings = {
                                 startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                             }
@@ -106,7 +127,7 @@ private data class VisitDraft(
 )
 
 @Composable
-private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSettings: () -> Unit) {
+private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
