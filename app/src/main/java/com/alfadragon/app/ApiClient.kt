@@ -65,6 +65,12 @@ class ApiClient(private val store: SecureSessionStore) {
         postJson("$BASE_URL/functions/v1/alfa-dragon-api", payload, session.accessToken)
     }
 
+    suspend fun edgeFunction(name: String, payload: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        require(name.matches(Regex("[a-z0-9-]+"))) { "نام تابع معتبر نیست." }
+        val session = validSession()
+        postJson("$BASE_URL/functions/v1/$name", payload, session.accessToken)
+    }
+
     suspend fun read(moduleKey: String, table: String, limit: Int = 50, filters: JSONObject = JSONObject()): JSONArray {
         val result = function(
             JSONObject()
