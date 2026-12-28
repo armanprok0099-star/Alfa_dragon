@@ -525,15 +525,22 @@ private fun CustomerProfileDialog(
     onDismiss: () -> Unit,
     onNewVisit: () -> Unit
 ) {
-    var invoices by remember { mutableStateOf<JSONArray?>(null) }
+    var invoices by remember(cafe.optString("id")) { mutableStateOf<JSONArray?>(null) }
     var invoiceError by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-    val customerReports = reports.filter { it.optString("cafe_id") == cafe.optString("id") }.take(20)
+    var customerReports by remember(cafe.optString("id")) {
+        mutableStateOf(reports.filter { it.optString("cafe_id") == cafe.optString("id") })
+    }
     val customerContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
         .filter { it.optString("cafe_id") == cafe.optString("id") }
     LaunchedEffect(cafe.optString("id")) {
         try {
-            invoices = api.read("taj.sales", "invoices", 50, JSONObject().put("cafe_id", cafe.optString("id")))
+            customerReports = (0 until api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id"))).length())
+                .mapNotNull { api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id"))).optJSONObject(it) }
+        } catch (_: Exception) {
+            customerReports = reports.filter { it.optString("cafe_id") == cafe.optString("id") }
+        }
+        try {
+            invoices = api.readAll("taj.sales", "invoices", 500, JSONObject().put("cafe_id", cafe.optString("id")))
         } catch (e: Exception) {
             invoiceError = "تاریخچه فاکتور برای این نقش در دسترس نیست."
         }
