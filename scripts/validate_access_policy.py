@@ -258,6 +258,10 @@ assert "INSERT INTO public.visit_reports" not in customer_profile_migration, "Pr
 assert "DROP TABLE" not in customer_profile_migration.upper() and "DELETE FROM" not in customer_profile_migration.upper()
 assert "crm-customer-register-launch" in app and "crm-customer-list-launch" in app
 assert "crm-customer-register-dialog" in app and "crm-customer-list-dialog" in app
+assert "crm-customer-photo-add" in app and "alfa-dragon-visual-customization" in app
+assert "crm-customer-new-invoice" in app and "state.pendingSalesCafeId" in app
+assert "TAJ customer card photo upload persists locally across CRM reload" in navigation_tests
+assert "TAJ customer profile opens a prefilled new invoice" in navigation_tests
 assert 'supabase.rpc("alfa_dragon_create_customer_profile"' in app
 assert "customer registration uses a separate preview-confirm dialog" in navigation_tests
 
