@@ -1729,7 +1729,7 @@ test("TAJ customer profile opens a prefilled new invoice for the selected custom
   const profile=page.locator(".crm-customer-profile-dialog");
   await expect(profile.getByRole("button",{name:/فاکتور جدید/})).toBeVisible({timeout:15000});
   await profile.getByRole("button",{name:/فاکتور جدید/}).click();
-  await expect(page.locator(".taj-sales-workspace")).toBeVisible({timeout:15000});
+  await expect(page.locator(".domain-operational-cockpit")).toBeVisible({timeout:15000});
   await expect(page.locator('select[name="sales_cafe_id"]')).toHaveValue(customerId);
 });
 
