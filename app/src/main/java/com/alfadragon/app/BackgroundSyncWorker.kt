@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -41,8 +42,9 @@ class BackgroundSyncWorker(
                     .put("is_read", false)
                     .put("is_dismissed", false)
             )
-            val canNotify = Build.VERSION.SDK_INT < 33 ||
-                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            val canNotify = (Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+                NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
             if (canNotify) {
                 createChannel()
                 for (index in 0 until rows.length()) {
@@ -51,10 +53,20 @@ class BackgroundSyncWorker(
                     if (scheduledAt.isNotBlank() && runCatching { Instant.parse(scheduledAt).isAfter(now) }.getOrDefault(true)) continue
                     val id = row.optString("id")
                     if (id.isBlank() || store.hasSeenNotification(session.userId, id)) continue
+                    val recordType = row.optString("record_type")
+                    val recordId = row.optString("record_id")
+                    val openModule = when {
+                        recordType.contains("mission", ignoreCase = true) -> "taj.missions"
+                        recordType.contains("followup", ignoreCase = true) -> "taj.actions"
+                        else -> "taj.crm"
+                    }
                     showNotification(
                         id = id,
                         title = row.optString("title").ifBlank { "یادآور TAJ" },
-                        body = row.optString("body").ifBlank { "یک پیگیری برای بررسی وجود دارد." }
+                        body = row.optString("body").ifBlank { "یک پیگیری برای بررسی وجود دارد." },
+                        openModule = openModule,
+                        recordType = recordType,
+                        recordId = recordId
                     )
                     store.markSeenNotification(session.userId, id)
                 }
@@ -76,9 +88,13 @@ class BackgroundSyncWorker(
         }
     }
 
-    private fun showNotification(id: String, title: String, body: String) {
-        val intent = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)
-            ?.putExtra("open_module", "taj.crm")
+    private fun showNotification(id: String, title: String, body: String, openModule: String, recordType: String, recordId: String) {
+        val intent = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra("open_module", openModule)
+            putExtra("record_type", recordType)
+            putExtra("record_id", recordId)
+        }
         val pendingIntent = intent?.let {
             PendingIntent.getActivity(
                 applicationContext,
