@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v164-taj-operations-fix-20261228";
+const CACHE = "alfa-dragon-shell-v165-background-push-resume-20261228";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261228-taj-operations-fix-10",
@@ -112,8 +112,16 @@ self.addEventListener("push",event=>{
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
   const target=new URL(event.notification.data?.url||"./",self.registration.scope).href;
-  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(clients=>{
-    const existing=clients.find(client=>client.url===target);
+  event.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async clients=>{
+    // Keep the user's active workspace intact: focus an existing ALFA DRAGON
+    // window instead of navigating it back to the app root on every push tap.
+    const scopePath=new URL(self.registration.scope).pathname;
+    const existing=clients.find(client=>{
+      try{
+        const current=new URL(client.url);
+        return current.origin===self.location.origin&&current.pathname.startsWith(scopePath);
+      }catch(_){return false;}
+    });
     if(existing)return existing.focus();
     return self.clients.openWindow(target);
   }));
