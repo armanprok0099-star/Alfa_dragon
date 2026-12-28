@@ -1631,7 +1631,7 @@ test("TAJ CRM global PDF preview selects a Jalali month and sends an exact date 
 });
 
 test("TAJ sales range PDF includes only the selected Jalali date interval", async ({ page }) => {
-  await installSupabaseMock(page,true);
+  await installSupabaseMock(page,true,null,false,true);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -1639,8 +1639,8 @@ test("TAJ sales range PDF includes only the selected Jalali date interval", asyn
   const workspace=page.locator(".taj-sales-workspace");
   await workspace.locator(".taj-sales-open-report").click();
   await expect(workspace.locator(".taj-sales-report-range")).toBeVisible({timeout:15000});
-  await workspace.locator('[name="sales_report_from"]').fill("1405/10/01");
-  await workspace.locator('[name="sales_report_to"]').fill("1405/10/30");
+  await workspace.locator('[name="sales_report_from"]').fill("1405/06/01");
+  await workspace.locator('[name="sales_report_to"]').fill("1405/06/31");
   await workspace.locator(".taj-sales-report-range button[type=submit]").click();
   const pdfButton=workspace.locator(".taj-sales-range-pdf");
   await expect(pdfButton).toBeVisible({timeout:15000});
