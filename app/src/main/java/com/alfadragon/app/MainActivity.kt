@@ -1899,9 +1899,9 @@ private fun notificationPermissionGranted(context: android.content.Context): Boo
 }
 
 private fun notificationStatus(context: android.content.Context): String =
-    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) "denied"
+    if (!notificationPermissionGranted(context)) "denied"
     else if (Build.VERSION.SDK_INT < 33) "unsupported"
-    else if (notificationPermissionGranted(context)) "granted" else "denied"
+    else "granted"
 
 private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
