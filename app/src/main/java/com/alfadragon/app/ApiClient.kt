@@ -158,7 +158,7 @@ class ApiClient(private val store: SecureSessionStore) {
                 .put("module_key", "taj.crm")
                 .put("identity", store.deviceIdentity())
                 .put("device_type", "android_native")
-                .put("device_label", "ALFA DRAGON Android")
+                .put("device_label", "ALFA DRAGON • ${Build.MANUFACTURER} ${Build.MODEL}".take(120))
                 .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
                 .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
                 .put("app_version", "1.0.0")
@@ -185,7 +185,7 @@ class ApiClient(private val store: SecureSessionStore) {
             device.optBoolean("background_sync_consent") != consent ||
             device.optString("background_sync_status") != backgroundStatus ||
             !device.has("background_execution_allowed") ||
-            device.optBoolean("background_execution_allowed") == backgroundRestricted ||
+            device.optBoolean("background_execution_allowed") != !backgroundRestricted ||
             !device.has("background_restricted") ||
             device.optBoolean("background_restricted") != backgroundRestricted ||
             !device.has("battery_optimization_exempt") ||
