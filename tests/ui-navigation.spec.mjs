@@ -1503,6 +1503,12 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
   await expect(taste).toContainText("آقای مدیر تست");
+  const statusStrip=taste.locator(".crm-customer-status-strip");
+  await expect(statusStrip.locator(".crm-customer-status-option")).toHaveCount(3);
+  await expect(statusStrip.locator(".crm-customer-status-option.is-selected")).toHaveCount(1);
+  await expect(statusStrip).toContainText("فعال");
+  await expect(statusStrip).toContainText("نیمه‌فعال");
+  await expect(statusStrip).toContainText("غیرفعال");
   await taste.click();
   const profile=directory.locator(".crm-customer-profile-panel");
   await expect(profile).toContainText("محدوده نارمک");
