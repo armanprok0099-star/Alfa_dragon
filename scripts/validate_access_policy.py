@@ -232,7 +232,7 @@ assert "CREATE OR REPLACE FUNCTION public.alfa_dragon_create_customer_profile" i
 assert "SECURITY INVOKER" in customer_profile_migration
 assert "auth.uid()" in customer_profile_migration
 assert "private.can_write_taj_crm_org(v_org)" in customer_profile_migration
-assert "perform set_config('app.taj_crm_write','on',true);" in customer_profile_migration
+assert "perform set_config('app.taj_crm_write','on',true);" in customer_profile_migration.lower()
 assert "REVOKE ALL ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
 assert "GRANT EXECUTE ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
 assert "INSERT INTO public.visit_reports" not in customer_profile_migration, "Profile-only registration must not create a visit report"
