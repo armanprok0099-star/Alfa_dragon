@@ -397,8 +397,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-overdue-group h5{margin:0;color:#1b5264;font-size:12px}
 #module-panel .crm-overdue-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;padding:9px;border:1px solid #dce8eb;border-radius:9px;background:#f8fbfc;color:#183542;text-align:right}
 #module-panel .crm-overdue-item b{font-size:11px;overflow-wrap:anywhere}
-#module-panel .crm-overdue-item small{flex:0 0 auto;color:#8b4c32;font-size:9px}
-#module-panel .crm-overdue-dialog{position:fixed;inset:0;z-index:10025;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+#module-panel .crm-overdue-item small{flex:0 0 auto;color:#8b4c32;font-size:9px}#module-panel .crm-overdue-dialog{position:fixed;inset:0;z-index:10025;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
 #module-panel .crm-overdue-dialog[hidden]{display:none!important}
 #module-panel .crm-overdue-panel{width:min(560px,100%);max-height:86dvh;overflow:auto;display:grid;gap:10px;padding:15px;border:1px solid #a9c5ce;border-radius:16px;background:#fff;color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 @media(max-width:560px){
@@ -745,3 +744,38 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .crm-history-dialog::backdrop{background:rgba(13,36,47,.48);backdrop-filter:blur(5px)}
 .crm-history-dialog .crm-history-heading{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;padding:6px 0;background:#f8fcfd}
 .crm-history-dialog .crm-history-toggle{padding:8px 14px;border:1px solid #b5dfe4;border-radius:10px;background:#fff;color:#16434e}
+
+/* Independent customer registration and directory dialogs. */
+#module-panel .crm-customer-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#module-panel .crm-customer-action-bar>button{min-height:48px;padding:10px 12px;border:1px solid #183542;border-radius:12px;font-size:12px;font-weight:900}
+#module-panel .crm-customer-register-launch{background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b}
+#module-panel .crm-customer-list-launch{background:linear-gradient(110deg,#fff,#edf6f8);color:#183542}
+#module-panel .crm-customer-list-dialog,
+#module-panel .crm-customer-register-dialog{width:min(980px,calc(100vw - 24px));max-width:980px;max-height:88dvh;overflow:auto;margin:auto;padding:14px;border:1px solid #4bbdce;border-radius:20px;background:#f8fcfd;color:#183d48;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+#module-panel .crm-customer-list-dialog::backdrop,
+#module-panel .crm-customer-register-dialog::backdrop{background:rgba(13,36,47,.52);backdrop-filter:blur(6px)}
+#module-panel .crm-customer-list-dialog .crm-customer-directory{margin:0;max-height:none}
+#module-panel .crm-customer-list-dialog .crm-customer-directory-head{position:sticky;top:0;z-index:4;padding:6px 0;background:#f1f8fa}
+#module-panel .crm-customer-list-close{margin-inline-start:auto}
+#module-panel .crm-customer-register-panel{display:grid;gap:12px;width:100%;max-width:760px;margin:0 auto}
+#module-panel .crm-customer-register-panel>h4{margin:0}
+#module-panel .crm-customer-register-subtitle{margin:5px 0 0;padding-top:10px;border-top:1px solid #d5e5e9;color:#1b5264}
+#module-panel .crm-customer-register-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-customer-register-form>.form-field{display:grid;gap:5px;min-width:0}
+#module-panel .crm-customer-register-form>.form-field:has(textarea){grid-column:1/-1}
+#module-panel .crm-customer-register-form input,
+#module-panel .crm-customer-register-form textarea,
+#module-panel .crm-customer-register-form select{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
+#module-panel .crm-customer-register-form textarea{min-height:66px;resize:vertical}
+#module-panel .crm-customer-register-form>.crm-customer-register-subtitle,
+#module-panel .crm-customer-register-form>.crm-customer-register-preview,
+#module-panel .crm-customer-register-form>.message,
+#module-panel .crm-customer-register-form>button{grid-column:1/-1}
+#module-panel .crm-customer-register-preview{max-height:240px;overflow:auto;white-space:pre-wrap;padding:10px;border:1px solid #d3e4e9;border-radius:10px;background:#f7fbfc;color:#284b59;font:11px/1.9 Tahoma}
+#module-panel .crm-customer-register-preview.hidden{display:none!important}
+@media(max-width:560px){
+ #module-panel .crm-customer-action-bar{grid-template-columns:1fr}
+ #module-panel .crm-customer-register-form{grid-template-columns:1fr}
+ #module-panel .crm-customer-register-form>.form-field{grid-column:1/-1}
+ #module-panel .crm-customer-list-dialog,#module-panel .crm-customer-register-dialog{width:calc(100vw - 14px);max-height:92dvh;padding:9px;border-radius:15px}
+}
