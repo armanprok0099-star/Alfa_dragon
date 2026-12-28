@@ -26,7 +26,7 @@ UPDATE public.dashboard_workflows w
 SET source_tables=ARRAY(
       SELECT DISTINCT t FROM unnest(COALESCE(w.source_tables,ARRAY[]::text[])||
         ARRAY['cafes','customer_contacts','customer_followups','visit_reports','invoices','invoice_items',
-              'operational_missions','daily_missions','mission_stops','territories','notifications']::text[]) AS t
+              'operational_missions','daily_missions','mission_stops','territories','territory_neighborhoods','taj_neighborhood_catalog','notifications']::text[]) AS t
       ORDER BY t
     ),
     workflow=jsonb_set(
@@ -37,7 +37,7 @@ SET source_tables=ARRAY(
         FROM unnest(
           COALESCE(ARRAY(SELECT jsonb_array_elements_text(COALESCE(w.workflow#>'{operational_contract,read_tables}','[]'::jsonb))),ARRAY[]::text[])||
           ARRAY['cafes','customer_contacts','customer_followups','visit_reports','invoices','invoice_items',
-                'operational_missions','daily_missions','mission_stops','territories','notifications']::text[]
+                'operational_missions','daily_missions','mission_stops','territories','territory_neighborhoods','taj_neighborhood_catalog','notifications']::text[]
         ) AS t
       ),true
     ),
