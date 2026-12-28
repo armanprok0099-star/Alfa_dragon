@@ -1,5 +1,9 @@
 package com.alfadragon.app
 
+import android.graphics.Bitmap
+import android.net.Uri
+import java.io.FileOutputStream
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
@@ -111,6 +115,33 @@ class NativeDeviceStateTest {
         restored.clearNativeDrafts(firstUser, "invoice:")
         assertNull(SecureSessionStore(context).nativeDraft(firstUser, "invoice:notes"))
         assertEquals("قهوه آزمایشی", SecureSessionStore(context).nativeDraft(firstUser, "product:new:name"))
+    }
+
+    @Test
+    fun customerAndProductGalleryImagesPersistLocallyPerDeviceAndUser() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "image-user-a-$suffix"
+        val userB = "image-user-b-$suffix"
+        val recordId = "record-$suffix"
+        val source = java.io.File(context.cacheDir, "gallery-source-$suffix.jpg")
+        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        FileOutputStream(source).use { output ->
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+        }
+        bitmap.recycle()
+
+        saveNativeProfileImage(context, userA, "customer", recordId, Uri.fromFile(source))
+        val saved = nativeProfileImageFile(context, userA, "customer", recordId)
+        assertTrue(saved.isFile)
+        assertTrue(saved.length() > 0L)
+        val restored = loadNativeProfileImage(context, userA, "customer", recordId)
+        assertTrue(restored != null && restored.width > 0 && restored.height > 0)
+        restored?.recycle()
+
+        assertNull(loadNativeProfileImage(context, userB, "customer", recordId))
+        assertNull(loadNativeProfileImage(context, userA, "product", recordId))
+        saved.delete()
+        source.delete()
     }
 
 }
