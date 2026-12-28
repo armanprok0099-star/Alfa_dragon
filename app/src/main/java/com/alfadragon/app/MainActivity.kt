@@ -186,7 +186,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 val device = api.registerDevice(
                     consent = consent,
                     setupCompleted = setupCompleted,
-                    backgroundStatus = if (consent) "scheduled" else "not_configured",
+                    backgroundStatus = when { !consent -> "not_configured"; notificationGranted -> "scheduled"; else -> "restricted" },
                     notificationPermission = notificationStatus(context)
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
