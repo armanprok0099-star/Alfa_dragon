@@ -1900,3 +1900,45 @@ test("TAJ active CRM workspace is restored after a full page reload", async ({ p
   await expect(page.locator("#module-panel")).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
 });
+
+
+test("TAJ CRM local draft survives closing and a full page reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  let stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  let workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace,true);
+  await workspace.locator(".crm-new-report-launch").click();
+  let dialog=workspace.locator(".crm-new-report-window");
+  await expect(dialog).toBeVisible();
+  const row=dialog.locator(".crm-row-body:not(.hidden)").first();
+  await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  await row.locator('[name="cafe_name_0"]').fill("کافه پیش‌نویس آزمایشی");
+  await row.locator('[name="report_0"]').fill("پیش‌نویس برای آزمون بازیابی پس از خروج");
+  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await dialog.locator(".crm-save-draft-button").click();
+  await expect(dialog.locator(".crm-draft-status")).toContainText("پیش‌نویس ذخیره شد");
+  const count=await page.evaluate(()=>new Promise(resolve=>{
+    const req=indexedDB.open("alfa-dragon-local-workspace",2);
+    req.onsuccess=()=>{const db=req.result;const tx=db.transaction("taj-crm-report-drafts","readonly");const q=tx.objectStore("taj-crm-report-drafts").getAll();q.onsuccess=()=>resolve(q.result.length);q.onerror=()=>resolve(-1);};
+    req.onerror=()=>resolve(-1);
+  }));
+  expect(count).toBe(1);
+  await dialog.locator(".crm-new-report-window-close").click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace,true);
+  await workspace.locator(".crm-new-report-launch").click();
+  dialog=workspace.locator(".crm-new-report-window");
+  await expect(dialog.locator(".crm-saved-drafts")).toContainText("کافه پیش‌نویس آزمایشی");
+  await dialog.locator(".crm-resume-draft").click();
+  await expect(dialog.locator('[name="cafe_name_0"]')).toHaveValue("کافه پیش‌نویس آزمایشی");
+  await expect(dialog.locator('[name="report_0"]')).toHaveValue("پیش‌نویس برای آزمون بازیابی پس از خروج");
+});
