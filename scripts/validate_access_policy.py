@@ -217,7 +217,7 @@ assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
 assert "taj-sales-invoice-pdf" in app and "generateInvoicePdf(module,invoice,pdfButton,pdfMessage)" in app
-on_demand_pdf_migration_path=ROOT / "supabase/migrations/20261228225000_taj_pdf_on_demand_claim.sql"
+on_demand_pdf_migration_path=ROOT / "supabase/migrations/20261228211836_taj_pdf_on_demand_claim.sql"
 assert on_demand_pdf_migration_path.is_file(), "On-demand PDF claim migration is missing"
 on_demand_pdf_migration=on_demand_pdf_migration_path.read_text(encoding="utf-8")
 assert "processing_token" in on_demand_pdf_migration and "processing_started_at" in on_demand_pdf_migration
@@ -234,7 +234,8 @@ assert "ALFA DRAGON  |" not in pdf_worker and "TAJ  |" not in pdf_worker
 assert "TAJ customer card photo upload persists locally across CRM reload" in navigation_tests
 assert "TAJ customer profile opens a prefilled new invoice" in navigation_tests
 assert "on-demand" in pdf_worker.lower()
-scoped_pdf_migration_path=ROOT / "supabase/migrations/20261228232000_taj_scoped_crm_sales_pdf_rpcs.sql"
+assert pdf_worker.count('reportModule === "taj" || String(reportModule).startsWith("taj.")') == 2
+scoped_pdf_migration_path=ROOT / "supabase/migrations/20261228211838_taj_scoped_crm_sales_pdf_rpcs.sql"
 assert scoped_pdf_migration_path.is_file(), "Scoped TAJ CRM/sales PDF RPC migration is missing"
 scoped_pdf_migration=scoped_pdf_migration_path.read_text(encoding="utf-8").lower()
 assert "request_taj_crm_report_pdf" in scoped_pdf_migration and "request_taj_sales_report_pdf" in scoped_pdf_migration
@@ -269,7 +270,7 @@ assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation g
 
 
 # Dedicated customer registration must be an authenticated, atomic profile-only RPC.
-customer_profile_migration_path=ROOT / "supabase/migrations/20261228213000_taj_customer_profile_registration_rpc.sql"
+customer_profile_migration_path=ROOT / "supabase/migrations/20261228211834_taj_customer_profile_registration_rpc.sql"
 assert customer_profile_migration_path.is_file(), "Dedicated TAJ customer registration migration is missing"
 customer_profile_migration=customer_profile_migration_path.read_text(encoding="utf-8")
 assert "CREATE OR REPLACE FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
@@ -281,6 +282,13 @@ assert "REVOKE ALL ON FUNCTION public.alfa_dragon_create_customer_profile" in cu
 assert "GRANT EXECUTE ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
 assert "INSERT INTO public.visit_reports" not in customer_profile_migration, "Profile-only registration must not create a visit report"
 assert "DROP TABLE" not in customer_profile_migration.upper() and "DELETE FROM" not in customer_profile_migration.upper()
+
+pdf_acl_migration_path=ROOT / "supabase/migrations/20261228211936_restrict_pdf_section_report_execute.sql"
+assert pdf_acl_migration_path.is_file(), "PDF RPC privilege hardening migration is missing"
+pdf_acl_migration=pdf_acl_migration_path.read_text(encoding="utf-8")
+assert "REVOKE ALL ON FUNCTION public.request_pdf_section_report" in pdf_acl_migration
+assert "FROM PUBLIC, anon" in pdf_acl_migration
+assert "GRANT EXECUTE ON FUNCTION public.request_pdf_section_report" in pdf_acl_migration
 assert "crm-customer-register-launch" in app and "crm-customer-list-launch" in app
 assert "crm-customer-register-dialog" in app and "crm-customer-list-dialog" in app
 assert "crm-customer-photo-add" in app and "alfa-dragon-visual-customization" in app
