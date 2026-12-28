@@ -1668,6 +1668,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
       if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
+        state.pendingTargetDialog=false;
         targetSetting=null;monthlyActual=0;targetStorageReady=false;state.tajSalesFeaturesReady=false;updateGauge();
         targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
         return;
