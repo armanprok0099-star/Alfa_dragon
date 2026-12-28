@@ -2836,7 +2836,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   customerInvoiceShell.append(customerInvoiceHead,customerInvoiceBody);customerInvoiceDialog.append(customerInvoiceShell);
   reportBody.append(reportForm,reportResults,archive,customerInvoiceDialog);
   const salesMonthNames=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
-  const faDigits=value=>String(value).replace(/\\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  const faDigits=value=>String(value).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
   const invoicesForDay=iso=>invoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date===iso);
   const showSalesMonth=month=>{
     archiveDetail.replaceChildren();
@@ -2859,6 +2859,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     if(!count)archiveDetail.append(make("p","empty-state","روزهای این ماه قابل محاسبه نیستند."));
   };
   const showSalesMonths=()=>{
+    monthGrid.replaceChildren();
     archiveDetail.replaceChildren();
     salesMonthNames.forEach((name,index)=>{
       const button=make("button","taj-sales-history-month",name);button.type="button";
