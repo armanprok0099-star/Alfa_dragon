@@ -1635,6 +1635,7 @@ private fun VisitReportDialog(
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val previewVisitDate = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
 
     LaunchedEffect(area) {
         if (area.length < 2 || area == selectedNeighborhoodName) {
@@ -1791,7 +1792,7 @@ private fun VisitReportDialog(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش نهایی", fontWeight = FontWeight.Bold)
-                            Text("تاریخ ثبت: ${JalaliCalendar.fromGregorian(LocalDate.parse(visitDate))}")
+                            Text("تاریخ ثبت: $previewVisitDate")
                             Text("مشتری: $name")
                             Text("محدوده: $area")
                             Text("گزارش: $report")
@@ -1813,9 +1814,6 @@ private fun VisitReportDialog(
                     busy = true
                     scope.launch {
                         try {
-                            val time = api.function(JSONObject().put("action", "server_time").put("module_key", "taj.crm"))
-                            val serverNow = Instant.parse(time.getString("server_now"))
-                            val visitDate = LocalDate.ofInstant(serverNow, ZoneId.of("Asia/Tehran")).toString()
                             val cafe = JSONObject()
                                 .put("name", name.trim())
                                 .put("address", address.trim())
