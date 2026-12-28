@@ -866,6 +866,7 @@ private fun ProductEditorDialog(
                         require(r == null || r in 0..100) { "درصد روبوستا باید بین صفر تا صد باشد." }
                         if (productType == "blend") require(a != null && r != null && a + r == 100) { "در محصول ترکیبی، مجموع عربیکا و روبوستا باید دقیقاً ۱۰۰ باشد." }
                         if (a != null && r != null) require(a + r == 100) { "مجموع درصد عربیکا و روبوستا باید ۱۰۰ باشد." }
+                        if (productType == "single_origin") require(species in setOf("arabica","robusta")) { "برای محصول تک‌خاستگاه، گونه عربیکا یا روبوستا را انتخاب کن." }
                         if (productType == "single_origin" && species == "arabica") require(a == 100 && (r == null || r == 0)) { "برای عربیکای خالص باید ۱۰۰٪ عربیکا ثبت شود." }
                         if (productType == "single_origin" && species == "robusta") require(r == 100 && (a == null || a == 0)) { "برای روبوستای خالص باید ۱۰۰٪ روبوستا ثبت شود." }
                         preview = true
