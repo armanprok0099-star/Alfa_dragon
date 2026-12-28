@@ -16,7 +16,10 @@ alter table public.user_devices
   add column if not exists background_sync_consent_at timestamptz,
   add column if not exists background_sync_revoked_at timestamptz,
   add column if not exists background_sync_status text not null default 'not_configured',
-  add column if not exists background_sync_checked_at timestamptz;
+  add column if not exists background_sync_checked_at timestamptz,
+  add column if not exists background_execution_allowed boolean not null default false,
+  add column if not exists background_restricted boolean not null default false,
+  add column if not exists battery_optimization_exempt boolean not null default false;
 
 alter table public.user_devices
   drop constraint if exists user_devices_background_sync_status_check;
@@ -31,3 +34,7 @@ comment on column public.user_devices.background_sync_consent is
   'User consent for scheduled background synchronization on this specific device; not an Android OS permission.';
 comment on column public.user_devices.background_sync_status is
   'Last device-reported WorkManager/background scheduling state; the OS state must be rechecked locally on every app launch.';
+
+comment on column public.user_devices.background_execution_allowed is 'Device-reported Android background restriction check; this is not a guarantee of exact execution time.';
+comment on column public.user_devices.background_restricted is 'True when Android reports the app is background-restricted on this device.';
+comment on column public.user_devices.battery_optimization_exempt is 'Informational only; WorkManager does not require battery-optimization exemption.';
