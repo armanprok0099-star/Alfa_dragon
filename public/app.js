@@ -1617,15 +1617,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const targetConfirm=make("button","primary","تأیید نهایی و ثبت تارگت");targetConfirm.type="button";targetConfirm.disabled=true;
   const targetDialogMessage=make("p","message","");
   targetPanel.append(targetDialogHead,targetMonthLabel,make("label","form-field","مبلغ تارگت به تومان"),targetInput,targetDraftButton,targetPreviewButton,targetPreview,targetConfirm,targetDialogMessage);
+  const targetDraftKey="alfa-dragon-taj-target-draft:"+String(orgId||"")+":"+String(state.session?.user?.id||"");
   targetDraftButton.addEventListener("click",()=>{
     const amount=parseTomanAmount(targetInput.value);
     if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="برای پیش‌نویس، مبلغی بیشتر از صفر وارد کن.";return;}
     const month=currentJalaliMonth();
-    localStorage.setItem("alfa-dragon-taj-target-draft",JSON.stringify({amount,year:month.year,month:month.month,savedAt:new Date().toISOString()}));
-    targetDialogMessage.textContent="پیش‌نویس تارگت روی همین دستگاه ذخیره شد؛ هنوز در دیتابیس ثبت نشده است.";
+    localStorage.setItem(targetDraftKey,JSON.stringify({amount,organization_id:orgId,user_id:state.session?.user?.id||"",year:month.year,month:month.month,savedAt:new Date().toISOString()}));
+    targetDialogMessage.textContent="پیش‌نویس تارگت برای همین حساب و سازمان روی این دستگاه ذخیره شد؛ هنوز در دیتابیس ثبت نشده است.";
   });
-  const savedTargetDraft=(()=>{try{return JSON.parse(localStorage.getItem("alfa-dragon-taj-target-draft")||"null");}catch(_){return null;}})();
-  if(savedTargetDraft)targetInput.value=String(savedTargetDraft.amount||"");
+  const savedTargetDraft=(()=>{try{return JSON.parse(localStorage.getItem(targetDraftKey)||"null");}catch(_){return null;}})();
+  const draftMonth=currentJalaliMonth();
+  if(savedTargetDraft&&savedTargetDraft.organization_id===orgId&&savedTargetDraft.user_id===(state.session?.user?.id||"")&&savedTargetDraft.year===draftMonth.year&&savedTargetDraft.month===draftMonth.month)
+    targetInput.value=String(savedTargetDraft.amount||"");
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   // Keep the modal outside the nested CRM action-card tree so it remains visible
@@ -1733,7 +1736,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(verification.error)throw new Error("درخواست ثبت ارسال شد، اما بازخوانی مستقل برای تأیید انجام نشد: "+verification.error.message);
       if(!verification.data||Number(verification.data.target_amount_toman)!==amount||verification.data.is_enabled!==true)
         throw new Error("رکورد بازخوانی‌شده با مبلغ و وضعیت تأییدشده مطابقت ندارد؛ پیش‌نویس حفظ شد.");
-      targetSetting=verification.data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ثبت و با بازخوانی مستقل از دیتابیس تأیید شد.";
+      targetSetting=verification.data;localStorage.removeItem(targetDraftKey);targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ثبت و با بازخوانی مستقل از دیتابیس تأیید شد.";
     }catch(error){
       const missingTargetSchema=["42P01","PGRST205","PGRST204"].includes(String(error?.code||""))||/taj_sales_targets|schema cache|does not exist|not find/i.test(String(error?.message||""));
       targetDialogMessage.textContent=missingTargetSchema
