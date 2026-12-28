@@ -37,6 +37,11 @@ assert 'fun setLastModule(userId: String' in store
 assert 'notificationPermissionGranted(context)' in activity
 assert 'NotificationManagerCompat.from(context).areNotificationsEnabled()' in activity
 assert 'onNewIntent(intent: Intent)' in activity
+assert 'val persistDeviceSetup:' in activity
+assert 'val permissionGranted = notificationPermissionGranted(context)' in activity
+setup_flow = activity[activity.index('val persistDeviceSetup:'):activity.index('val notificationPermissionLauncher')]
+assert setup_flow.index('api.registerDevice(consent, true') < setup_flow.index('BackgroundSyncWorker.schedule(context)')
+assert 'BackgroundSyncWorker.cancel(context)' in setup_flow
 assert 'onNotificationHandled' in activity
 assert 'BackgroundSyncWorker.cancel(context)' in activity
 assert 'notificationModule' in activity
