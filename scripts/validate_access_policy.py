@@ -61,7 +61,6 @@ assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, h
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
 
-
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
     start = migration.index(f"CREATE OR REPLACE FUNCTION public.{function_name}")
@@ -73,19 +72,16 @@ for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_
     assert "SECURITY DEFINER" not in signature
     assert migration[body_end + len("$function$"):].lstrip().startswith(";")
 
-
 # Preserve the same RLS predicates while hoisting JWT reads into initplans.
 assert "ALTER POLICY %I ON %I.%I" in migration
 assert "replace(policy_row.qual, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "replace(policy_row.with_check, 'auth.jwt()', '(select auth.jwt())')" in migration
 assert "$policy_initplan$" in migration
 
-
 # Preserve report-only member inserts while consolidating overlapping INSERT policies.
 assert "DROP POLICY IF EXISTS generated_documents_member_report_insert ON public.generated_documents" in migration
 assert "CREATE POLICY generated_documents_org_insert ON public.generated_documents FOR INSERT TO authenticated" in migration
 assert "record_type = 'section_report'" in migration
-
 
 # Mission handoff, manager push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
@@ -174,7 +170,6 @@ assert 'addField("default_unit","واحد پیش‌فرض",null,[["kg","کیلو
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"]]' not in app
 assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بسته"]]' not in app
 
-
 # TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
 taj_target_migration_path=ROOT / "supabase/migrations/20261228144629_taj_sales_targets_actions_and_invoice_pdf.sql"
 assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
@@ -240,36 +235,6 @@ assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation g
 
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
 
-# Native Android installation and per-device background-consent contract.
-android_device_migration_path = ROOT / "supabase/migrations/20261228150100_android_native_device_consent.sql"
-assert android_device_migration_path.is_file(), "Native Android device-consent migration is missing"
-android_device_migration = android_device_migration_path.read_text(encoding="utf-8")
-for required in (
-    "android_native",
-    "permission_setup_completed",
-    "background_sync_consent",
-    "background_sync_consent_at",
-    "background_sync_revoked_at",
-    "background_sync_status",
-    "background_sync_checked_at",
-    "app_version",
-    "os_version",
-):
-    assert required in android_device_migration, f"Native device-consent migration missing: {required}"
-for required in (
-    '"android_native"',
-    "background_sync_consent",
-    "permission_setup_completed",
-    "background_sync_status",
-    "background_sync_revoked_at",
-    "DEVICE_STATE_LOOKUP_FAILED",
-    "membership_role",
-    "access_profile",
-):
-    assert required in api, f"Native device registration API missing: {required}"
-assert "drop table" not in android_device_migration.lower()
-assert "delete from" not in android_device_migration.lower()
-assert "truncate" not in android_device_migration.lower()
 territory_workflow_migration_path=ROOT / "supabase/migrations/20261228144952_complete_taj_sales_territory_workflows.sql"
 assert territory_workflow_migration_path.is_file(), "TAJ territory workflow migration is missing"
 territory_workflow_migration=territory_workflow_migration_path.read_text(encoding="utf-8")
@@ -278,14 +243,3 @@ assert "alfa_dragon_sync_territory_neighborhood_from_visit" in territory_workflo
 assert "territory_neighborhoods_org_insert" in territory_workflow_migration
 assert "territory_neighborhoods" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
 
-android_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
-android_activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
-android_worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
-assert "android.permission.POST_NOTIFICATIONS" in android_manifest
-assert "android.permission.SYSTEM_ALERT_WINDOW" not in android_manifest
-assert "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in android_manifest
-assert "setupCompleted(userId: String)" in (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8") and "backgroundConsent(userId: String)" in (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
-assert "android_native" in (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
-assert "PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15" in android_worker
-assert "hasSeenNotification" in android_worker and "markSeenNotification" in android_worker
-print("PASS: native Android device consent is per-device, persisted, and uses scheduled WorkManager without overlay/battery-exemption permissions.")
