@@ -165,11 +165,10 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     const reportRows=Array.isArray(payload.rows)?payload.rows:[];
     const title=String(payload.title||"گزارش بخش عملیاتی");
     const content:any[]=[
-      {text:"ALFA DRAGON",fontSize:21,bold:true,color:"#244b70",alignment:"center",margin:[0,0,0,4]},
-      {text:"گزارش ذخیره‌شده از داده‌های مجاز حساب کاربر",fontSize:9,color:"#64748B",alignment:"center",margin:[0,0,0,14]},
-      {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,8]},
-      {text:"ماژول: "+fa(payload.module)+" • بخش: "+fa(payload.table_name),fontSize:9,alignment:"right",margin:[0,0,0,5]},
-      {text:"تعداد رکورد: "+fa(reportRows.length)+" • زمان تولید: "+fa(new Date().toISOString()),fontSize:8,color:"#64748B",alignment:"right",margin:[0,0,0,12]}
+      {text:"In the name of God",fontSize:12,bold:true,alignment:"center",margin:[0,0,0,12]},
+      {text:"جناب آقای مهندس آرمان علیزاده",fontSize:10,bold:true,alignment:"right",margin:[0,0,0,5]},
+      {text:"تاریخ: "+fa(new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
+      {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
     ];
     reportRows.forEach((row:any,index:number)=>{
       const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by"]);
@@ -186,13 +185,30 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     };
   }
   const title = TYPE_LABELS[type] || "سند TAJ";
-  const rows = displayRows(data, ["created_at", "updated_at"]);
+  const invoiceCurrency = data.currency === "TOMAN" || data.currency === "IRT" ? "تومان" : data.currency === "IRR" ? "ریال" : String(data.currency || "");
+  const rows = type === "invoice"
+    ? [
+        ["شماره فاکتور", data.invoice_number],
+        ["نام مشتری", data.customer_name_snapshot],
+        ["مدیر", data.manager_name_snapshot],
+        ["شماره تماس", data.phone_snapshot],
+        ["تاریخ صدور", data.issue_date],
+        ["تاریخ تحویل", data.delivery_date],
+        ["جمع جزء", String(fa(data.subtotal)) + " " + invoiceCurrency],
+        ["تخفیف", String(fa(data.discount)) + " " + invoiceCurrency],
+        ["مالیات", String(fa(data.tax)) + " " + invoiceCurrency],
+        ["جمع نهایی", String(fa(data.total)) + " " + invoiceCurrency],
+      ].filter(([, value]) => value !== null && value !== undefined && value !== "")
+        .map(([label, value]) => [
+          { text: String(label), bold: true, alignment: "right" },
+          { text: fa(value), alignment: "right" },
+        ])
+    : displayRows(data, ["created_at", "updated_at"]);
   const content: any[] = [
-    { text: "TAJ", fontSize: 22, bold: true, color: "#183B56", alignment: "center", margin: [0, 0, 0, 3] },
-    { text: "سامانه مدیریت ارتباط با مشتری و فروش", fontSize: 9, color: "#64748B", alignment: "center", margin: [0, 0, 0, 14] },
+    { text: "In the name of God", fontSize: 12, bold: true, alignment: "center", margin: [0, 0, 0, 12] },
+    { text: "جناب آقای مهندس آرمان علیزاده", fontSize: 10, bold: true, alignment: "right", margin: [0, 0, 0, 5] },
+    { text: "تاریخ: " + fa(new Date().toISOString().slice(0, 10)), fontSize: 9, alignment: "right", margin: [0, 0, 0, 14] },
     { text: title, fontSize: 16, bold: true, alignment: "right", color: "#183B56", margin: [0, 0, 0, 10] },
-    { text: "شماره سند: " + fa(doc.id), fontSize: 8, color: "#64748B", alignment: "right", margin: [0, 0, 0, 4] },
-    { text: "تاریخ تولید: " + fa(new Date().toISOString().slice(0, 10)), fontSize: 8, color: "#64748B", alignment: "right", margin: [0, 0, 0, 12] },
   ];
   const extraRows = Object.entries(extra).filter(([k]) => !k.startsWith("__"))
     .map(([k, v]) => [{ text: k, bold: true, alignment: "right" }, { text: fa(v), alignment: "right" }]);
@@ -216,7 +232,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
         headerRows: 1, widths: ["*", "15%", "15%", "20%", "20%"],
         body: [
           ["شرح کالا", "مقدار", "واحد", "قیمت واحد", "جمع"],
-          ...items.map((it) => [fa(it.product_name_snapshot), fa(it.quantity), fa(it.unit), fa(it.unit_price), fa(it.line_total)]),
+          ...items.map((it) => [fa(it.product_name_snapshot), fa(it.quantity), fa(it.unit), fa(it.unit_price) + " " + invoiceCurrency, fa(it.line_total) + " " + invoiceCurrency]),
         ],
       },
       layout: "lightHorizontalLines",
