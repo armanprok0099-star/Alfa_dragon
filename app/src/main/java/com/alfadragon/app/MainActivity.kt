@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -309,6 +310,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     prices = data["product_price_versions"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
                     organizationId = organizationId,
+                    featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
                     onRefresh = { refreshToken++ }
                 )
@@ -619,10 +621,16 @@ private fun SalesNativeScreen(
     prices: JSONArray,
     invoices: JSONArray,
     organizationId: String?,
+    featuresReady: Boolean,
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var createInvoice by remember { mutableStateOf(false) }
+    var voidInvoice by remember { mutableStateOf<JSONObject?>(null) }
+    var pdfBusyId by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
@@ -638,10 +646,46 @@ private fun SalesNativeScreen(
                         Text(invoice.optString("customer_name_snapshot", "مشتری"))
                         Text("مبلغ: ${invoice.optString("total")} • ${invoice.optString("currency")}")
                         Text("تاریخ: ${invoice.optString("issue_date")} • وضعیت: ${invoice.optString("status")}", style = MaterialTheme.typography.bodySmall)
+                        if (invoice.optString("status") == "final" && featuresReady) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(enabled = pdfBusyId != invoice.optString("id"), onClick = {
+                                    val invoiceId = invoice.optString("id")
+                                    pdfBusyId = invoiceId
+                                    error = ""
+                                    scope.launch {
+                                        try {
+                                            val request = api.rpc("request_taj_invoice_pdf", JSONObject().put("p_invoice_id", invoiceId))
+                                            val documentId = request.optString("document_id").ifBlank { request.optString("id") }
+                                            if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF برنگشت.")
+                                            var document: JSONObject? = null
+                                            repeat(24) {
+                                                val rows = api.read("taj.sales", "generated_documents", 1, JSONObject().put("id", documentId))
+                                                document = rows.optJSONObject(0)
+                                                when (document?.optString("status")) {
+                                                    "ready" -> return@repeat
+                                                    "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "تولید PDF ناموفق بود." } ?: "تولید PDF ناموفق بود.")
+                                                }
+                                                delay(1000)
+                                            }
+                                            if (document?.optString("status") != "ready") throw IllegalStateException("PDF هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.")
+                                            val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
+                                            val url = signed.optString("signed_url")
+                                            if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        } catch (e: Exception) { error = e.message ?: "دریافت PDF ناموفق بود." }
+                                        finally { pdfBusyId = "" }
+                                    }
+                                }) { Text(if (pdfBusyId == invoice.optString("id")) "در حال آماده‌سازی…" else "دریافت PDF") }
+                                OutlinedButton(onClick = { voidInvoice = invoice }) { Text("ابطال فاکتور") }
+                            }
+                        } else if (invoice.optString("status") == "final" && !featuresReady) {
+                            Text("PDF و ابطال پس از اجرای مهاجرت فاکتور فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }
         }
+        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
     }
     if (createInvoice) {
         SalesInvoiceDialog(
@@ -654,6 +698,49 @@ private fun SalesNativeScreen(
             onSaved = { createInvoice = false; onRefresh() }
         )
     }
+    voidInvoice?.let { invoice ->
+        InvoiceVoidDialog(invoice, api, onDismiss = { voidInvoice = null }, onSaved = { voidInvoice = null; onRefresh() })
+    }
+}
+
+@Composable
+private fun InvoiceVoidDialog(
+    invoice: JSONObject,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var reason by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ابطال فاکتور شماره ${invoice.optString("invoice_number")}") },
+        text = {
+            Column {
+                Text("فاکتور حذف نمی‌شود؛ وضعیت آن ابطال می‌شود و سابقه اقلام حفظ خواهد شد.")
+                OutlinedTextField(reason, { reason = it }, label = { Text("علت ابطال (حداقل ۵ نویسه)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && reason.trim().length >= 5, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        api.rpc("alfa_dragon_void_invoice", JSONObject().put("p_invoice_id", invoice.optString("id")).put("p_reason", reason.trim()).put("p_confirm", true))
+                        val verified = api.read("taj.sales", "invoices", 1, JSONObject().put("id", invoice.optString("id")))
+                        val row = verified.optJSONObject(0)
+                        if (row?.optString("status") != "void" || row.optString("void_reason") != reason.trim()) throw IllegalStateException("بازخوانی مستقل ابطال تأیید نشد.")
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "ابطال فاکتور ناموفق بود." }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ابطال…" else "تأیید نهایی ابطال") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
 
 @Composable
