@@ -303,15 +303,20 @@ Deno.serve(async (req: Request) => {
     if (typeof identity !== "string" || identity.length < 8 || identity.length > 160) return json(req, 400, { error: "INVALID_DEVICE_IDENTITY" });
     const requestedOrg = body.organization_id;
     let orgIds: string[] = [];
+    const orgRoles = new Map<string, string>();
     if (typeof requestedOrg === "string") {
       if (!/^[0-9a-f-]{36}$/i.test(requestedOrg)) return json(req, 400, { error: "INVALID_ORGANIZATION_ID" });
-      const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("organization_id").eq("organization_id", requestedOrg).eq("user_id", authData.user.id).eq("status", "active").maybeSingle();
+      const { data: membership, error: membershipError } = await registryDb.from("organization_members").select("organization_id,role").eq("organization_id", requestedOrg).eq("user_id", authData.user.id).eq("status", "active").maybeSingle();
       if (membershipError || !membership) return json(req, 403, { error: "ACTIVE_ORGANIZATION_MEMBERSHIP_REQUIRED" });
       orgIds = [requestedOrg];
+      orgRoles.set(requestedOrg, String(membership.role || "member"));
     } else {
-      const { data: memberships, error: membershipError } = await registryDb.from("organization_members").select("organization_id").eq("user_id", authData.user.id).eq("status", "active");
+      const { data: memberships, error: membershipError } = await registryDb.from("organization_members").select("organization_id,role").eq("user_id", authData.user.id).eq("status", "active");
       if (membershipError) return json(req, 400, { error: "DEVICE_ORGANIZATION_LOOKUP_FAILED" });
-      orgIds = Array.from(new Set((memberships ?? []).map((row: any) => row.organization_id).filter((value: any) => typeof value === "string")));
+      for (const membership of memberships ?? []) {
+        if (typeof membership.organization_id === "string") orgRoles.set(membership.organization_id, String(membership.role || "member"));
+      }
+      orgIds = Array.from(new Set(Array.from(orgRoles.keys())));
     }
     if (!orgIds.length) return json(req, 200, { registered: false, reason: "NO_ACTIVE_ORGANIZATIONS", count: 0 });
     const deviceType = ["android_native","android_pwa","android_browser","desktop_pwa","desktop_web","other"].includes(String(body.device_type)) ? String(body.device_type) : "other";
@@ -354,7 +359,8 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await registryDb.from("user_devices").upsert(records, { onConflict: "organization_id,user_id,identity" })
       .select("id,organization_id,device_type,notification_permission,push_enabled,permission_setup_completed,background_sync_consent,background_sync_status,background_sync_checked_at,last_seen_at");
     if (error) return json(req, 400, { error: "DEVICE_REGISTRATION_FAILED", code: error.code });
-    return json(req, 200, { registered: true, count: data?.length ?? 0, devices: data ?? [] });
+    const devices = (data ?? []).map((device: any) => ({ ...device, membership_role: orgRoles.get(device.organization_id) || "member", access_profile: isTajOperator ? "taj_operator" : "standard" }));
+    return json(req, 200, { registered: true, count: devices.length, devices });
   }
 
 
