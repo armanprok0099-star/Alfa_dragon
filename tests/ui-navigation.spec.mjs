@@ -45,12 +45,14 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
           const qaSalesCommits = [];
+          const qaCustomerProfiles = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaInvoiceVoids = qaInvoiceVoids;
           window.__qaCrmCommits = qaCrmCommits;
           window.__qaMissionCompletions = qaMissionCompletions;
           window.__qaSalesCommits = qaSalesCommits;
+          window.__qaCustomerProfiles = qaCustomerProfiles;
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
@@ -162,6 +164,10 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
               return query;
             },
             rpc: async (name, args) => {
+              if (name === "alfa_dragon_create_customer_profile") {
+                qaCustomerProfiles.push({name,args});
+                return {data:{saved:true,cafe_id:"created-cafe",contact_id:args?.p_contact?"created-contact":null},error:null};
+              }
               if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf") qaPdfRequests.push({ name, args });
               if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
               if (name === "alfa_dragon_void_invoice") {
@@ -597,8 +603,7 @@ test("operational form fields use stacked RTL labels and padded controls", async
     const style = getComputedStyle(el);
     const inputStyle = getComputedStyle(control);
     const fieldBox = el.getBoundingClientRect();
-    const controlBox = control.getBoundingClientRect();
-    return {
+    const controlBox = control.getBoundingClientRect();    return {
       display: style.display,
       direction: style.direction,
       flexDirection: style.flexDirection,
@@ -1197,8 +1202,7 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expectNoHorizontalOverflow(page);
 });
 
-test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {
-  await installSupabaseMock(page, true);
+test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {  await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
@@ -1547,6 +1551,41 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
 });
 
 
+
+
+test("TAJ customer registration uses a separate preview-confirm dialog and atomic profile RPC", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  const dialog=stage.locator(".crm-customer-register-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[name="name"]').fill("کافه ثبت مستقل آزمون");
+  await dialog.locator('[name="phone"]').fill("09121112233");
+  await dialog.locator('[name="neighborhood"]').fill("یوسف‌آباد");
+  await dialog.locator('[name="address"]').fill("تهران، یوسف‌آباد، خیابان نمونه");
+  await dialog.locator('[name="needs_summary"]').fill("اسپرسو ۵۰/۵۰");
+  await dialog.locator('[name="manager_name"]').fill("مدیر آزمون");
+  await dialog.locator('[name="manager_phone"]').fill("09124445566");
+  await dialog.locator(".crm-customer-register-form button[type=submit]").click();
+  await expect(dialog.locator(".crm-customer-register-preview")).toContainText("کافه ثبت مستقل آزمون");
+  const confirm=dialog.getByRole("button",{name:"تأیید نهایی و ثبت پروفایل"});
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(1);
+  const request=await page.evaluate(()=>window.__qaCustomerProfiles[0]);
+  expect(request.name).toBe("alfa_dragon_create_customer_profile");
+  expect(request.args.p_organization_id).toBe("test-org");
+  expect(request.args.p_cafe).toMatchObject({name:"کافه ثبت مستقل آزمون",neighborhood:"یوسف‌آباد",cooperation_status:"negotiation"});
+  expect(request.args.p_contact).toMatchObject({full_name:"مدیر آزمون",phone:"09124445566"});
+  await expect.poll(()=>page.evaluate(()=>window.__qaCrmCommits.length)).toBe(0);
+  await expect(dialog).not.toBeVisible();
+  await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
+});
+
 test("TAJ customer directory searches normalized Persian names and opens Taste invoice details", async ({ page }) => {
   await installSupabaseMock(page, true, null, false, true);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1554,7 +1593,9 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-list-launch").click();
   const directory=stage.locator(".crm-customer-directory");
+  await expect(directory).toBeVisible();
   await expect(directory).toContainText("Taste");
   const search=directory.locator(".crm-customer-search");
   await search.fill("کافه یاس");
