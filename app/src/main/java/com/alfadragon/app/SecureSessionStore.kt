@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -98,6 +99,18 @@ class SecureSessionStore(context: Context) {
     fun setLastModule(value: String) = putSecret("last_module", value)
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
+    fun hasSeenNotification(id: String): Boolean =
+        runCatching { JSONArray(getSecret("seen_notifications") ?: "[]").let { array -> (0 until array.length()).any { array.optString(it) == id } } }.getOrDefault(false)
+
+    fun markSeenNotification(id: String) {
+        val ids = runCatching { JSONArray(getSecret("seen_notifications") ?: "[]") }.getOrElse { JSONArray() }
+        if ((0 until ids.length()).any { ids.optString(it) == id }) return
+        val next = JSONArray()
+        val start = (ids.length() - 249).coerceAtLeast(0)
+        for (index in start until ids.length()) next.put(ids.optString(index))
+        next.put(id)
+        putSecret("seen_notifications", next.toString())
+    }
 
     private fun putSecret(key: String, value: String) {
         prefs.edit().putString(key, encrypt(value)).apply()
