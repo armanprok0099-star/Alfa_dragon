@@ -1256,7 +1256,9 @@ test("TAJ CRM reveals visit rows one at a time with both row-local and independe
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
-  const workspace=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace,true);
   const rows=workspace.locator(".crm-row-card");
   await expect(rows.first()).toBeVisible();
   await expect(rows.nth(1)).toBeHidden();
