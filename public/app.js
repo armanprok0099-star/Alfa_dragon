@@ -763,7 +763,7 @@ function ensurePdfDialog(){
 }
 async function generateSectionPdf(module,tableName,organizationId,button,message,confirmed=false) {
   if(!button.dataset.documentId&&!confirmed){
-    openPdfScopeConfirmation("پیش‌نمایش PDF بخش",String(module)+" • "+String(tableName),()=>void generateSectionPdf(module,tableName,organizationId,button,message,true));
+    openPdfScopeConfirmation("پیش‌نمایش PDF بخش",String(module)+" • "+String(tableName),()=>void generateSectionPdf(module,tableName,organizationId,button,message,true),"خروجی فقط شامل ردیف‌های مجاز همین جدول است؛ هیچ جدول یا شناسهٔ جانبی به سند اضافه نمی‌شود.");
     return;
   }
   button.disabled=true;
@@ -860,7 +860,7 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
 async function generateInvoicePdf(module,invoice,button,message,confirmed=false){
   if(!invoice?.id||invoice.status!=="final")throw new Error("فقط فاکتور نهایی و تأییدشده امکان دریافت PDF دارد.");
   if(!button.dataset.documentId&&!confirmed){
-    openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور", "فاکتور شماره "+String(invoice.invoice_number??"—")+" • "+String(invoice.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(invoice.issue_date,false),()=>void generateInvoicePdf(module,invoice,button,message,true));
+    openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور", "فاکتور شماره "+String(invoice.invoice_number??"—")+" • "+String(invoice.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(invoice.issue_date,false),()=>void generateInvoicePdf(module,invoice,button,message,true),"مبلغ نهایی: "+formatFieldForUi("total",invoice.total)+" • فقط اقلام و مبالغ همین فاکتور وارد PDF می‌شوند.");
     return;
   }
   button.disabled=true;
@@ -924,7 +924,7 @@ async function generateInvoicePdf(module,invoice,button,message,confirmed=false)
   finally{button.disabled=false;if(button.textContent===previous)button.textContent=previous;}
 }
 
-function openPdfScopeConfirmation(title,scope,onConfirm){
+function openPdfScopeConfirmation(title,scope,onConfirm,details=""){
   const dialog=document.createElement("dialog");dialog.className="ad-pdf-confirm-dialog";dialog.dir="rtl";
   const panel=make("section","ad-pdf-confirm-shell");
   const head=make("header","ad-pdf-confirm-head");head.append(make("h3","",title));
@@ -933,6 +933,7 @@ function openPdfScopeConfirmation(title,scope,onConfirm){
   const preview=make("section","ad-pdf-confirm-preview");
   preview.append(make("b","","پیش‌نمایش محدوده خروجی"));
   preview.append(make("p","",scope));
+  if(details)preview.append(make("p","ad-pdf-confirm-details",details));
   preview.append(make("small","muted","فقط داده‌های واقعی و قابل‌دسترسی در این محدوده وارد سند می‌شوند. پس از تأیید، یک درخواست پردازش PDF برای همین سند اجرا می‌شود."));
   const actions=make("footer","ad-pdf-confirm-actions");
   const cancel=make("button","ghost","بازگشت");cancel.type="button";
@@ -2237,7 +2238,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     dayPdfButton.addEventListener("click",()=>{
       openPdfScopeConfirmation("پیش‌نمایش PDF گزارش روزانه",formatPersianDate(dateKey,false),()=>{
         void generateScopedPdf("request_taj_crm_report_pdf",{p_organization_id:orgId,p_from_date:dateKey,p_to_date:dateKey},dayPdfButton,dayPdfMessage);
-      });
+      },"تعداد گزارش‌های نهایی: "+rows.filter(row=>row.status==="final").length+" • مشتریان: "+rows.map(row=>row.cafe_name_snapshot||"مشتری").filter(Boolean).slice(0,5).join("، "));
     });
     historyBody.append(dayPdfButton,dayPdfMessage);
   };
