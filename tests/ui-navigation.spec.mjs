@@ -863,7 +863,10 @@ test("TAJ sales report requires a Jalali date range and aggregates only real fin
   await expect(dialog.locator(".taj-sales-report-day")).toHaveCount(2);
   await dialog.locator(".taj-sales-history-month").filter({hasText:"شهریور"}).click();
   await expect(dialog.locator(".taj-sales-history-day")).toHaveCount(31);
-  await dialog.locator(".taj-sales-history-day").filter({hasText:"روز ۱۳"}).click();
+  await dialog.locator(".taj-sales-history-day").nth(0).click();
+  await expect(dialog.locator(".taj-sales-history-detail")).toContainText("هیچ سفارشی ثبت نشده");
+  await dialog.getByRole("button",{name:"بازگشت به روزهای ماه"}).click();
+  await dialog.locator(".taj-sales-history-day").nth(12).click();
   const customerButton=dialog.locator(".taj-sales-day-customer").filter({hasText:"Taste"});
   await expect(customerButton).toBeVisible();
   await customerButton.click();
