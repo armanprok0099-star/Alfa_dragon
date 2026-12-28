@@ -1,0 +1,582 @@
+package com.alfadragon.app
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val store = SecureSessionStore(applicationContext)
+        val api = ApiClient(store)
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    AlfaDragonApp(
+                        api = api,
+                        store = store,
+                        openSettings = {
+                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class ModuleItem(val key: String, val title: String, val parent: String?)
+private data class VisitDraft(
+    val organizationId: String,
+    val cafeId: String?,
+    val createProfile: Boolean,
+    val cafe: JSONObject,
+    val contact: JSONObject?,
+    val territory: JSONObject,
+    val visit: JSONObject
+)
+
+@Composable
+private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSettings: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var session by remember { mutableStateOf(store.readSession()) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var currentModule by remember { mutableStateOf(store.lastModule()) }
+    var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
+    var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
+    var organizationId by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var setupDialog by remember { mutableStateOf(false) }
+    var notificationGranted by remember { mutableStateOf(notificationPermissionGranted(context)) }
+    var showVisitDialog by remember { mutableStateOf(false) }
+    var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
+    var refreshToken by remember { mutableStateOf(0) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationGranted = granted
+        scope.launch {
+            if (store.backgroundConsent()) BackgroundSyncWorker.schedule(context)
+            syncDeviceState(api, store, notificationGranted)
+            error = if (granted) "" else "مجوز اعلان داده نشد؛ همگام‌سازی دوره‌ای ثبت شد اما اعلان محلی نمایش داده نمی‌شود."
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, session) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && session != null) {
+                notificationGranted = notificationPermissionGranted(context)
+                scope.launch {
+                    val status = when {
+                        !store.backgroundConsent() -> "disabled"
+                        notificationGranted -> "scheduled"
+                        else -> "restricted"
+                    }
+                    runCatching { api.registerDevice(store.backgroundConsent(), store.setupCompleted(), status, notificationStatus(context)) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(session?.userId) {
+        if (session != null) {
+            busy = true
+            error = ""
+            try {
+                val bootstrap = api.bootstrap()
+                val rawModules = bootstrap.optJSONArray("modules") ?: JSONArray()
+                modules = (0 until rawModules.length()).mapNotNull { index ->
+                    val item = rawModules.optJSONObject(index) ?: return@mapNotNull null
+                    val key = item.optString("module_key")
+                    if (!key.startsWith("taj")) return@mapNotNull null
+                    ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" })
+                }
+                val device = api.registerDevice(
+                    consent = store.backgroundConsent(),
+                    setupCompleted = store.setupCompleted(),
+                    backgroundStatus = if (store.backgroundConsent()) "scheduled" else "not_configured",
+                    notificationPermission = notificationStatus(context)
+                )
+                val devices = device.optJSONArray("devices") ?: JSONArray()
+                if (devices.length() > 0) organizationId = devices.optJSONObject(0)?.optString("organization_id")
+                if (store.backgroundConsent()) BackgroundSyncWorker.schedule(context)
+                if (!store.setupCompleted()) setupDialog = true
+                if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
+            } catch (e: Exception) {
+                error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(session?.userId, currentModule, refreshToken) {
+        if (session != null && currentModule.startsWith("taj.")) {
+            busy = true
+            error = ""
+            try {
+                val tables = tablesFor(currentModule)
+                val loaded = linkedMapOf<String, JSONArray>()
+                for (table in tables) {
+                    runCatching { api.read(currentModule, table, 100) }
+                        .onSuccess { loaded[table] = it }
+                        .onFailure { if (table == tables.first()) throw it }
+                }
+                data = loaded
+            } catch (e: Exception) {
+                error = e.message ?: "خواندن اطلاعات این بخش ناموفق بود."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    if (session == null) {
+        LoginScreen(
+            email = email,
+            password = password,
+            busy = busy,
+            error = error,
+            onEmail = { email = it },
+            onPassword = { password = it },
+            onLogin = {
+                scope.launch {
+                    busy = true
+                    error = ""
+                    try {
+                        session = api.signIn(email, password)
+                        currentModule = store.lastModule()
+                    } catch (e: Exception) {
+                        error = e.message ?: "ورود ناموفق بود."
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        )
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Text("ALFA DRAGON", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(session?.email.orEmpty(), style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = {
+                store.clearSession()
+                session = null
+                modules = emptyList()
+                data = emptyMap()
+            }) { Text("خروج") }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (store.backgroundConsent() && !notificationGranted) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("اعلان‌های این دستگاه غیرفعال‌اند.", fontWeight = FontWeight.SemiBold)
+                    Text("وضعیت مجوز در اندروید تغییر کرده است؛ همگام‌سازی ادامه دارد اما اعلان محلی نمایش داده نمی‌شود.")
+                    TextButton(onClick = openSettings) { Text("تنظیمات اعلان‌های اندروید") }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (error.isNotBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        if (busy) {
+            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        }
+        if (currentModule == "taj") {
+            Text("پنل عملیات TAJ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("ماژول موردنظر را انتخاب کن.", style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(10.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(modules.filter { it.key.startsWith("taj.") }) { module ->
+                    Card(Modifier.fillMaxWidth().clickable {
+                        currentModule = module.key
+                        store.setLastModule(module.key)
+                    }) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(module.title, fontWeight = FontWeight.SemiBold)
+                            Text(module.key, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { currentModule = "taj"; store.setLastModule("taj") }) { Text("← بازگشت به TAJ") }
+                Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            if (currentModule == "taj.crm") {
+                CrmNativeScreen(
+                    cafes = data["cafes"] ?: JSONArray(),
+                    reports = data["visit_reports"] ?: JSONArray(),
+                    onNewStandalone = { selectedCafe = null; showVisitDialog = true },
+                    onVisitCafe = { cafe -> selectedCafe = cafe; showVisitDialog = true }
+                )
+            } else {
+                NativeDataScreen(moduleKey = currentModule, tables = data)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = {
+            setupDialog = true
+        }) { Text("تنظیم همگام‌سازی این دستگاه") }
+    }
+
+    if (setupDialog) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("راه‌اندازی اولیه این دستگاه") },
+            text = {
+                Text("برای این دستگاه فقط یک‌بار رضایت همگام‌سازی پس‌زمینه ثبت می‌شود. از WorkManager برای بررسی دوره‌ای اعلان‌ها استفاده می‌کنیم؛ اندروید ممکن است زمان اجرا را به تعویق بیندازد. نیازی به دسترسی نمایش روی برنامه‌های دیگر یا خاموش‌کردن محدودیت باتری نیست.")
+            },
+            confirmButton = {
+                Button(onClick = {
+                    store.setSetupCompleted(true)
+                    store.setBackgroundConsent(true)
+                    setupDialog = false
+                    if (Build.VERSION.SDK_INT >= 33 && !notificationGranted) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        BackgroundSyncWorker.schedule(context)
+                        scope.launch { runCatching { syncDeviceState(api, store, notificationGranted) } }
+                    }
+                }) { Text("تأیید و فعال‌سازی") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    store.setSetupCompleted(true)
+                    store.setBackgroundConsent(false)
+                    setupDialog = false
+                    BackgroundSyncWorker.cancel(context)
+                    scope.launch { runCatching { syncDeviceState(api, store, notificationGranted) } }
+                }) { Text("فعلاً نه") }
+            }
+        )
+    }
+
+    if (showVisitDialog) {
+        VisitReportDialog(
+            existingCafe = selectedCafe,
+            organizationId = organizationId,
+            api = api,
+            onDismiss = { showVisitDialog = false },
+            onSaved = {
+                showVisitDialog = false
+                selectedCafe = null
+                refreshToken++
+            }
+        )
+    }
+}
+
+@Composable
+private fun LoginScreen(
+    email: String,
+    password: String,
+    busy: Boolean,
+    error: String,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onLogin: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("ALFA DRAGON", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("ورود امن به پنل TAJ", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(20.dp))
+        OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onLogin, enabled = !busy && email.contains("@") && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "در حال ورود…" else "ورود")
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
+        Text("برای ورود به نسخه اندروید، ابتدا برای حساب خود رمز اختصاصی تنظیم کن.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 18.dp))
+    }
+}
+
+@Composable
+private fun CrmNativeScreen(
+    cafes: JSONArray,
+    reports: JSONArray,
+    onNewStandalone: () -> Unit,
+    onVisitCafe: (JSONObject) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        Text("مشتریان و گزارش‌های ویزیت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید / مستقل") }
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items((0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }) { cafe ->
+                Card(Modifier.fillMaxWidth().clickable { onVisitCafe(cafe) }) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
+                        Text(cafe.optString("phone", "تلفن ثبت نشده"))
+                        Text(cafe.optString("neighborhood", "محدوده ثبت نشده"), style = MaterialTheme.typography.bodySmall)
+                        Text("برای ثبت گزارش این مشتری لمس کن.", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) {
+    Column(Modifier.fillMaxSize()) {
+        Text(moduleTitle(moduleKey), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(tables.keys.toList()) { table ->
+                val rows = tables[table] ?: JSONArray()
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(table, fontWeight = FontWeight.SemiBold)
+                        Text("${rows.length()} رکورد قابل مشاهده", style = MaterialTheme.typography.bodySmall)
+                        for (index in 0 until minOf(rows.length(), 5)) {
+                            val row = rows.optJSONObject(index) ?: continue
+                            Text(row.optString("title").ifBlank { row.optString("name").ifBlank { row.optString("id") } }, modifier = Modifier.padding(top = 5.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisitReportDialog(
+    existingCafe: JSONObject?,
+    organizationId: String?,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember(existingCafe) { mutableStateOf(existingCafe?.optString("name").orEmpty()) }
+    var phone by remember(existingCafe) { mutableStateOf(existingCafe?.optString("phone").orEmpty()) }
+    var address by remember(existingCafe) { mutableStateOf(existingCafe?.optString("address").orEmpty()) }
+    var area by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
+    var north by remember { mutableStateOf("") }
+    var south by remember { mutableStateOf("") }
+    var east by remember { mutableStateOf("") }
+    var west by remember { mutableStateOf("") }
+    var contactName by remember { mutableStateOf("") }
+    var contactPhone by remember { mutableStateOf("") }
+    var consumption by remember(existingCafe) { mutableStateOf(existingCafe?.optString("monthly_consumption_kg").orEmpty()) }
+    var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
+    var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
+    var report by remember { mutableStateOf("") }
+    var createProfile by remember(existingCafe) { mutableStateOf(existingCafe == null) }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}") },
+        text = {
+            Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(name, { name = it }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(address, { address = it }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(area, { area = it }, label = { Text("محدوده / محله") }, modifier = Modifier.fillMaxWidth())
+                Text("مرزهای محدوده (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                OutlinedTextField(north, { north = it }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(south, { south = it }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(east, { east = it }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(west, { west = it }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(contactName, { contactName = it }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(contactPhone, { contactPhone = it }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(consumption, { consumption = it }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(supplier, { supplier = it }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(needs, { needs = it }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(report, { report = it }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (existingCafe == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it })
+                        Text("پس از تأیید، پرونده مشتری نیز ساخته شود")
+                    }
+                }
+                if (preview) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("پیش‌نمایش نهایی", fontWeight = FontWeight.Bold)
+                            Text("مشتری: $name")
+                            Text("محدوده: $area")
+                            Text("گزارش: $report")
+                            Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
+                        }
+                    }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) {
+                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank()) { Text("پیش‌نمایش") }
+            } else {
+                Button(onClick = {
+                    if (organizationId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
+                    busy = true
+                    scope.launch {
+                        try {
+                            val time = api.function(JSONObject().put("action", "server_time").put("module_key", "taj.crm"))
+                            val serverNow = Instant.parse(time.getString("server_now"))
+                            val visitDate = LocalDate.ofInstant(serverNow, ZoneId.of("Asia/Tehran")).toString()
+                            val cafe = JSONObject()
+                                .put("name", name.trim())
+                                .put("address", address.trim())
+                                .put("phone", phone.trim())
+                                .put("monthly_consumption_kg", consumption.trim())
+                                .put("current_supplier", supplier.trim())
+                                .put("needs_summary", needs.trim())
+                                .put("neighborhood", area.trim())
+                                .put("city", "تهران")
+                            val contact = if (contactName.isNotBlank()) JSONObject()
+                                .put("full_name", contactName.trim())
+                                .put("phone", contactPhone.trim())
+                                .put("role_title", "مدیر / مخاطب")
+                                .put("contact_role", "manager")
+                                .put("is_decision_maker", false) else null
+                            val payload = JSONObject()
+                                .put("action", "crm_commit")
+                                .put("module_key", "taj.crm")
+                                .put("confirm_final_write", true)
+                                .put("organization_id", organizationId)
+                                .put("operation_id", UUID.randomUUID().toString())
+                                .put("territory_id", JSONObject.NULL)
+                                .put("territory", JSONObject().put("name", area.trim()).put("north_boundary", north.trim()).put("south_boundary", south.trim()).put("east_boundary", east.trim()).put("west_boundary", west.trim()))
+                                .put("cafe_id", existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                                .put("create_profile", existingCafe == null && createProfile)
+                                .put("cafe", cafe)
+                                .put("contact_id", JSONObject.NULL)
+                                .put("contact", contact ?: JSONObject.NULL)
+                                .put("update_profile", false)
+                                .put("visit", JSONObject().put("visit_type", if (existingCafe == null) "new" else "existing").put("report_text", report.trim()).put("cooperation_status", "interested").put("cafe_grade", JSONObject.NULL).put("expected_visit_date", visitDate))
+                                .put("followup", JSONObject.NULL)
+                                .put("events", JSONArray().put(JSONObject().put("stage_key", "confirm").put("event_type", "crm_visit_committed").put("result_status", "succeeded").put("payload", JSONObject().put("source", "android_native"))))
+                            val saved = api.function(payload)
+                            val resultData = saved.optJSONObject("data") ?: throw IllegalStateException("شناسه گزارش از سرور برنگشت.")
+                            val reportId = resultData.optString("visit_report_id")
+                            if (reportId.isBlank()) throw IllegalStateException("شناسه گزارش معتبر نیست.")
+                            val verified = api.read("taj.crm", "visit_reports", 1, JSONObject().put("id", reportId))
+                            if (verified.length() == 0) throw IllegalStateException("ثبت ارسال شد اما بازخوانی مستقل گزارش تأیید نشد؛ دوباره ثبت نکن.")
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "ثبت گزارش ناموفق بود."
+                            preview = false
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
+}
+
+private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, notificationGranted: Boolean) {
+    val consent = store.backgroundConsent()
+    val status = when {
+        !consent -> "disabled"
+        notificationGranted -> "scheduled"
+        else -> "restricted"
+    }
+    api.registerDevice(consent, store.setupCompleted(), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported")
+}
+
+private fun notificationPermissionGranted(context: android.content.Context): Boolean =
+    Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+private fun notificationStatus(context: android.content.Context): String =
+    if (Build.VERSION.SDK_INT < 33) "unsupported" else if (notificationPermissionGranted(context)) "granted" else "denied"
+
+private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
+    "taj.crm" -> listOf("cafes", "visit_reports", "territories", "customer_followups", "taj_neighborhood_catalog")
+    "taj.products" -> listOf("products", "product_price_versions")
+    "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items")
+    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports")
+    "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
+    "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
+    else -> listOf("organizations")
+}
+
+private fun moduleTitle(key: String): String = when (key) {
+    "taj.products" -> "محصولات TAJ"
+    "taj.sales" -> "فروش و فاکتورها"
+    "taj.missions" -> "مأموریت‌ها و مسیرها"
+    "taj.reports" -> "گزارش‌های مدیریتی"
+    "taj.actions" -> "اقدامات و پیگیری‌ها"
+    else -> key
+}
