@@ -1784,7 +1784,7 @@ private fun VisitReportDialog(
                 OutlinedTextField(report, { report = it; preview = false }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 if (existingCafe == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it })
+                        androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it; preview = false })
                         Text("پس از تأیید، پرونده مشتری نیز ساخته شود")
                     }
                 }
