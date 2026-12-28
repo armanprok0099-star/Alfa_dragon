@@ -40,7 +40,7 @@ jobs:
         run: python scripts/download_visual_assets.py
       - name: Check JavaScript syntax
         run: |
-          node --check public/app.js
+          node --input-type=module --check < public/app.js
           node --check public/products-mobile.js
       - name: Validate PWA assets and security guardrails
         run: python scripts/validate_pwa.py
