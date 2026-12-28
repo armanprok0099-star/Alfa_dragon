@@ -679,13 +679,12 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const product = history.locator('[name="history_filter_product"]');
   const activity = history.locator('[name="history_filter_activity"]');
   const goal = history.locator('[name="history_filter_goal"]');
-  await expect(month.locator("option")).toHaveCount(3);
+  await expect(month.locator("option")).toHaveCount(13);
   await expect(territory.locator("option")).toHaveCount(3);
   await expect(month).toHaveValue("all");
   await expect(territory).toHaveValue("all");
-  await expect(month.locator("option").nth(2)).toContainText("دی");
-  const monthValue = await month.locator("option").nth(2).getAttribute("value");
-  await month.selectOption(monthValue);
+  await expect(month.locator('option[value="۱۴۰۵-دی"]')).toHaveCount(1);
+  await month.selectOption("۱۴۰۵-دی");
   await territory.selectOption("یوسف‌آباد");
   await product.fill("50/50");
   await activity.fill("new");
@@ -699,8 +698,11 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await product.fill("50/50");
 
   await history.locator(".history-choice-grid .history-choice").click();
-  await expect(history.locator(".history-day-choice")).toHaveCount(1);
-  await history.locator(".history-day-choice").click();
+  await expect(history.locator(".history-day-choice")).toHaveCount(30);
+  await history.locator(".history-day-choice").filter({hasText:"۱ دی"}).click();
+  await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
+  await history.getByRole("button",{name:"بازگشت به روزها"}).click();
+  await history.locator(".history-day-choice").filter({hasText:"۳ دی"}).click();
   await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
   await history.locator(".history-cafe-choice").click();
   await expect(history.locator(".history-profile-card")).toBeVisible();
