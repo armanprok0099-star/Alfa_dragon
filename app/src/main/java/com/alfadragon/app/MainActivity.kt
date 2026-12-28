@@ -913,8 +913,8 @@ private fun CrmNativeScreen(
             val savedCafeId = store.lastNativeDialogPayload(userId, "taj.crm").orEmpty()
             val draftKey = if (savedCafeId.isNotBlank() && savedCafeId != "new") "visit:$savedCafeId" else "visit:new"
             val savedCafeName = cafeList.firstOrNull { it.optString("id") == savedCafeId }?.optString("name").orEmpty()
-            val draftCustomer = store.nativeDraft(userId, "$draftKey:customer_name")?.ifBlank { null }
-                ?: savedCafeName.ifBlank { "مشتری جدید" }
+            val savedDraftCustomerName = store.nativeDraft(userId, "$draftKey:customer_name").orEmpty()
+            val draftCustomer = if (savedDraftCustomerName.isNotBlank()) savedDraftCustomerName else savedCafeName.ifBlank { "مشتری جدید" }
             val draftDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))
             TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
                 Text("پیش‌نویس گزارش • $draftCustomer • $draftDate")
