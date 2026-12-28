@@ -1709,3 +1709,19 @@ test("TAJ invoice PDF and void controls stay disabled until their production mig
   await expect(profile.getByRole("button",{name:/ابطال کنترل‌شده فاکتور/})).toBeDisabled();
   await expect(profile).toContainText("پس از اجرای مهاجرت امکانات فاکتور فعال می‌شود");
 });
+
+
+test("opening the TAJ target editor closes any already-open CRM report dialog", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const crm=stage.locator(".crm-workspace");
+  await waitForCrmClock(crm,true);
+  await expect(crm.locator(".crm-new-report-window")).toBeVisible();
+  await crm.locator(".crm-sales-target-button").click({force:true});
+  await expect(crm.locator(".crm-new-report-window")).toBeHidden();
+  await expect(crm.locator(".crm-target-dialog")).toBeVisible();
+  await expect(page.locator('[role="dialog"][aria-modal="true"]:visible')).toHaveCount(1);
+});
