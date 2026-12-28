@@ -918,6 +918,70 @@ async function generateInvoicePdf(module,invoice,button,message){
   finally{button.disabled=false;if(button.textContent===previous)button.textContent=previous;}
 }
 
+function openPdfScopeConfirmation(title,scope,onConfirm){
+  const dialog=document.createElement("dialog");dialog.className="ad-pdf-confirm-dialog";dialog.dir="rtl";
+  const panel=make("section","ad-pdf-confirm-shell");
+  const head=make("header","ad-pdf-confirm-head");head.append(make("h3","",title));
+  const close=make("button","ghost","×");close.type="button";close.setAttribute("aria-label","بستن پنجره");
+  close.addEventListener("click",()=>{dialog.close();dialog.remove();});head.append(close);
+  const preview=make("section","ad-pdf-confirm-preview");
+  preview.append(make("b","","پیش‌نمایش محدوده خروجی"));
+  preview.append(make("p","",scope));
+  preview.append(make("small","muted","فقط داده‌های واقعی و قابل‌دسترسی در این محدوده وارد سند می‌شوند. پس از تأیید، یک درخواست پردازش PDF برای همین سند اجرا می‌شود."));
+  const actions=make("footer","ad-pdf-confirm-actions");
+  const cancel=make("button","ghost","بازگشت");cancel.type="button";
+  cancel.addEventListener("click",()=>{dialog.close();dialog.remove();});
+  const confirm=make("button","primary","تأیید نهایی و ساخت PDF");confirm.type="button";
+  confirm.addEventListener("click",()=>{dialog.close();dialog.remove();onConfirm();});
+  actions.append(cancel,confirm);panel.append(head,preview,actions);dialog.append(panel);document.body.append(dialog);dialog.showModal();
+}
+async function generateScopedPdf(rpcName,args,button,message){
+  button.disabled=true;const previous=button.textContent;
+  try{
+    let documentId=button.dataset.documentId||"";
+    if(!documentId){
+      message.textContent="در حال ثبت درخواست PDF برای محدوده انتخاب‌شده…";
+      const {data,error}=await supabase.rpc(rpcName,{...args,p_confirm:true});
+      if(error)throw error;
+      documentId=data?.document_id;
+      if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
+      button.dataset.documentId=documentId;
+    }
+    const {data:processResult,error:processError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"process_one",document_id:documentId}});
+    if(processError)throw processError;
+    if(processResult?.status==="failed")throw new Error(processResult.error||"تولید PDF ناموفق بود.");
+    let doc=null;
+    for(let attempt=0;attempt<30;attempt++){
+      const {data,error}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
+      if(error)throw error;doc=data;
+      if(doc?.status==="ready")break;
+      if(doc?.status==="failed")throw new Error(doc.error_message||"تولید PDF ناموفق بود.");
+      message.textContent="سند در حال تولید است؛ وضعیت: "+(doc?.status||"در صف")+"…";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    if(!doc||doc.status!=="ready"){button.textContent="بررسی وضعیت PDF";message.textContent="پردازش هنوز کامل نشده؛ با همین دکمه وضعیت را دوباره بررسی کن.";return;}
+    const {data:signed,error:signedError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"signed_url",document_id:documentId}});
+    if(signedError)throw signedError;
+    if(!signed?.signed_url)throw new Error(signed?.error||"لینک امن PDF دریافت نشد.");
+    const dialog=ensurePdfDialog(),frame=dialog.querySelector("#ad-pdf-preview"),save=dialog.querySelector("#ad-pdf-save"),status=dialog.querySelector("#ad-pdf-status"),open=dialog.querySelector("#ad-pdf-open");
+    const filename=doc.file_name||"taj-report.pdf";
+    dialog.querySelector("#ad-pdf-filename").textContent=filename+" • محدوده انتخاب‌شده";
+    frame.src=signed.signed_url;open.href=signed.signed_url;open.textContent="بازکردن PDF (ذخیره دستی)";open.hidden=false;
+    status.textContent="پیش‌نمایش گزارش آماده است.";
+    save.onclick=()=>{
+      const viewer=window.open(signed.signed_url,"_blank");
+      if(viewer){viewer.opener=null;status.textContent="نمایشگر PDF باز شد؛ از گزینه دانلود آن برای ذخیره استفاده کن.";}
+      else status.textContent="مرورگر اجازه بازکردن برگه جدید نداد؛ از لینک بازکردن PDF استفاده کن.";
+    };
+    if(!dialog.open)dialog.showModal();
+    message.textContent="PDF محدوده انتخاب‌شده ساخته شد و پیش‌نمایش آن باز شد.";
+    delete button.dataset.documentId;button.textContent=previous;
+  }catch(error){
+    message.textContent="ساخت PDF ناموفق بود: "+(error.message||"خطای نامشخص");
+    delete button.dataset.documentId;button.textContent=previous;
+  }finally{button.disabled=false;}
+}
+
 function renderProfileRecordCards(rows, keys, tableName, module=null, allResults=[]) {
   const section=make("section","record-profile-grid");
   section.setAttribute("aria-label","کارت‌های پروفایل "+tableName);
