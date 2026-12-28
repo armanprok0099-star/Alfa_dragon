@@ -41,6 +41,16 @@ BEGIN
     RAISE EXCEPTION 'request_pdf_section_report must remain SECURITY INVOKER';
   END IF;
 
+  IF has_function_privilege('authenticated','public.queue_pdf_document(text,uuid,text)','EXECUTE')
+     OR has_function_privilege('authenticated','private.enqueue_pdf_worker()','EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated users must not execute internal automatic PDF queue helpers';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated','public.request_pdf_section_report(uuid,text,text,text,boolean)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.request_taj_crm_report_pdf(uuid,date,date,boolean)','EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated users must retain explicit, confirmed on-demand PDF request RPCs';
+  END IF;
+
   RAISE NOTICE 'PASS: PDF processing is on-demand only; no automatic triggers or cron jobs remain.';
 END
 $verify_pdf_on_demand_only$;
