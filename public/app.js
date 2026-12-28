@@ -2279,7 +2279,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const wrap=make("div","history-day-cell history-day-"+state);
       const button=make("button","history-choice history-day-choice history-day-button");
       button.type="button";
-      button.append(make("b","",date.day+" "+date.month),make("small","",state==="empty"?"هیچ موردی برای این تاریخ ثبت نشده":area));
+      button.append(make("b","",date.day+" "+date.month),make("small",""," "+(state==="empty"?"هیچ موردی برای این تاریخ ثبت نشده":area)));
       button.addEventListener("click",()=>{
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
         else showHistoryEmptyDay(iso,monthKey,group);
