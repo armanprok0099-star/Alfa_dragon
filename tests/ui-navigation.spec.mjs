@@ -41,6 +41,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:seedStandaloneHistory?null:"test-cafe",cafe_name_snapshot:seedStandaloneHistory?"کافه دارای سابقه":"کافه آزمایشی",phone_snapshot:seedStandaloneHistory?null:"09123456789",status:"final",visit_date:"2026-12-27",visit_type:"new",needs_snapshot:"50/50",report_text:"مراجعه جدید با نیاز 50/50 برای تست محصول",goal_snapshot:"تست محصول",cafe_grade_snapshot:"B",territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-27T08:30:00Z",finalized_at:"2026-12-27T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
+          const qaPdfProcesses = [];
           const qaInvoiceVoids = [];
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
@@ -48,6 +49,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaCustomerProfiles = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
+          window.__qaPdfProcesses = qaPdfProcesses;
           window.__qaInvoiceVoids = qaInvoiceVoids;
           window.__qaCrmCommits = qaCrmCommits;
           window.__qaMissionCompletions = qaMissionCompletions;
@@ -65,7 +67,10 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             functions: {
               invoke: async (_name, options = {}) => {
-                if (_name === "taj-pdf-worker") return { data: { signed_url: "http://127.0.0.1:4173/qa-report.pdf" }, error: null };
+                if (_name === "taj-pdf-worker") {
+                  if (options.body?.action === "process_one") { qaPdfProcesses.push(options.body); return { data: { ok: true, status: "ready", document_id: options.body.document_id }, error: null }; }
+                  return { data: { signed_url: "http://127.0.0.1:4173/qa-report.pdf" }, error: null };
+                }
                 const action = options.body?.action;
                 if (action === "bootstrap") {
                   return { data: { modules: ${JSON.stringify(modules)}, workflows: ${JSON.stringify(workflows)}, ready: true, table_checks: [] }, error: null };
@@ -764,6 +769,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     await expect(dialog.locator("#ad-pdf-open")).toHaveAttribute("href", "http://127.0.0.1:4173/qa-report.pdf");
     await expect(dialog.locator("#ad-pdf-preview")).toHaveAttribute("src", "http://127.0.0.1:4173/qa-report.pdf");
     expect(await page.evaluate(() => window.__qaPdfRequests.length)).toBe(index + 1);
+    expect(await page.evaluate(() => window.__qaPdfProcesses.length)).toBe(index + 1);
     const request = await page.evaluate((requestIndex) => window.__qaPdfRequests[requestIndex], index);
     expect(request.name).toBe("request_pdf_section_report");
     expect(request.args.p_table_name).toBe(tableName);
@@ -778,6 +784,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     await expect(dialog).not.toBeVisible();
   }
   await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.length)).toBe(4);
+  await expect.poll(() => page.evaluate(() => window.__qaPdfProcesses.length)).toBe(4);
 });
 
 test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab", async ({ page }) => {
@@ -1648,6 +1655,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   page.once("dialog",dialog=>dialog.accept());
   await pdfButton.click();
   await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
   const pdfDialog=page.locator("#ad-pdf-dialog");
   await expect(pdfDialog).toBeVisible();
   await pdfDialog.locator("[data-pdf-cancel]").first().click();
