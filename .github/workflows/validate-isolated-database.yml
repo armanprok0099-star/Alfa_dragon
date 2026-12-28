@@ -51,6 +51,13 @@ jobs:
           echo "Running isolated RLS smoke test in $DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/rls-smoke.sql
 
+      - name: Verify TAJ operator module isolation with synthetic identities
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running TAJ operator module-scope regression test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-taj-operator-scope.sql
+
       - name: Verify local database status
         run: |
           supabase status
