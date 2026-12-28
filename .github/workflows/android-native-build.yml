@@ -64,7 +64,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
           script: |
-            bash -lc 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; timeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
+            bash -c 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; timeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
       - name: Verify QA APK package and Android signature
         if: always()
         run: |
