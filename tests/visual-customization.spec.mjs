@@ -268,3 +268,28 @@ test("customer card backgrounds remain separate from customer profile photos", a
   expect(saved[3]).toBeNull();
   await expect(page.locator(".crm-customer-card").first()).toHaveClass(/ad-has-user-image/);
 });
+
+
+test("submodule image picker stores and reapplies a device-local image", async ({ page }) => {
+  await mountEditor(page);
+  const card=page.locator(".module-card[data-submodule-key='crm']");
+  await expect(card).toBeVisible();
+  const control=card.locator(".ad-visual-quick-control");
+  await expect(control).toBeVisible();
+  await control.click();
+  const picker=page.locator(".ad-visual-editor-modal .ad-visual-editor-file input[type=file]");
+  await picker.setInputFiles(file("crm-submodule.png"));
+  await expect(page.locator(".ad-visual-editor-preview img")).toHaveAttribute("src",/^blob:/,{timeout:15000});
+  await page.getByRole("button",{name:"ذخیره تنظیمات"}).click();
+  await expect(card).toHaveClass(/ad-has-user-image/);
+  const saved=await page.evaluate(()=>new Promise(resolve=>{
+    const req=indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess=()=>{
+      const get=req.result.transaction("visual-assets","readonly").objectStore("visual-assets").get("image:submodule:alfa:crm");
+      get.onsuccess=()=>resolve(get.result||null);
+      get.onerror=()=>resolve(null);
+    };
+    req.onerror=()=>resolve(null);
+  }));
+  expect(saved?.blob).toBeTruthy();
+});
