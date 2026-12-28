@@ -2093,15 +2093,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   });
   let activeCustomerEdit=null;
   try{activeCustomerEdit=JSON.parse(localStorage.getItem(activeCustomerEditKey)||"null");}catch(_){}
-  if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
-    const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
-    if(activeCafe){
-      if(!customerListDialog.open)customerListDialog.showModal();
-      openCustomerIdentityEditor(activeCafe);
-    }else{
-      try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
-    }
-  }
 
   const customerRegisterDialog=document.createElement("dialog");
   customerRegisterDialog.className="crm-customer-register-dialog";
@@ -2229,6 +2220,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!customerRegisterDialog.open)customerRegisterDialog.showModal();
   });
   section.append(customerActionBar,customerListDialog,customerRegisterDialog);
+  if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
+    const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
+    if(activeCafe){
+      setTimeout(()=>{
+        if(!customerListDialog.isConnected)return;
+        if(!customerListDialog.open)customerListDialog.showModal();
+        openCustomerIdentityEditor(activeCafe);
+      },0);
+    }else{
+      try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
+    }
+  }
 
   const tehranGregorianParts=date=>Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date).map(part=>[part.type,part.value]));
   const tehranJalaliParts=date=>Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date).map(part=>[part.type,part.value]));
