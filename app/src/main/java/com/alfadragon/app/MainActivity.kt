@@ -405,6 +405,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             territories = data["territories"] ?: JSONArray(),
             territoryNeighborhoods = data["territory_neighborhoods"] ?: JSONArray(),
             contacts = data["customer_contacts"] ?: JSONArray(),
+            reports = data["visit_reports"] ?: JSONArray(),
             api = api,
             onDismiss = { showVisitDialog = false },
             onSaved = {
@@ -950,6 +951,7 @@ private fun VisitReportDialog(
     territories: JSONArray,
     territoryNeighborhoods: JSONArray,
     contacts: JSONArray,
+    reports: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
@@ -992,7 +994,10 @@ private fun VisitReportDialog(
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
     var cooperationStatus by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful") } ?: "active") }
-    var cafeGrade by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cafe_grade").orEmpty()) }
+    val previousGrade = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
+        .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
+        .maxByOrNull { it.optString("visit_date") }?.optString("cafe_grade_snapshot").orEmpty()
+    var cafeGrade by remember(existingCafe, reports) { mutableStateOf(previousGrade) }
     var noCooperationDelay by remember { mutableStateOf("30") }
     var followupDate by remember { mutableStateOf("") }
     var followupDetails by remember { mutableStateOf("") }
