@@ -1407,28 +1407,51 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       tx.onabort=()=>reject(tx.error||new Error("CUSTOMER_PHOTO_SAVE_ABORTED"));
     });
   };
+  const decodeCustomerPhoto=async file=>{
+    if(typeof createImageBitmap==="function"){
+      try{
+        const bitmap=await createImageBitmap(file);
+        return {image:bitmap,dispose:()=>bitmap.close?.()};
+      }catch(error){console.warn("createImageBitmap failed; using Image decoder",error);}
+    }
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();
+      image.src=url;
+      if(typeof image.decode==="function")await image.decode();
+      else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("CUSTOMER_PHOTO_DECODE_FAILED"));});
+      return {image,dispose:()=>URL.revokeObjectURL(url)};
+    }catch(error){URL.revokeObjectURL(url);throw error;}
+  };
   const compressCustomerPhoto=async file=>{
-    const bitmap=await createImageBitmap(file);
+    const decoded=await decodeCustomerPhoto(file);
+    const bitmap=decoded.image;
     const scale=Math.min(1,1100/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement("canvas");
     canvas.width=Math.max(1,Math.round(bitmap.width*scale));
     canvas.height=Math.max(1,Math.round(bitmap.height*scale));
     const context=canvas.getContext("2d");
-    if(!context){bitmap.close?.();throw new Error("CUSTOMER_PHOTO_CANVAS_UNAVAILABLE");}
-    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    bitmap.close?.();
+    try{
+      if(!context)throw new Error("CUSTOMER_PHOTO_CANVAS_UNAVAILABLE");
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    }finally{decoded.dispose();}
     const toBlob=type=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("CUSTOMER_PHOTO_ENCODE_FAILED")),type,.84));
     try{return await toBlob("image/webp");}catch(_){return await toBlob("image/jpeg");}
   };
   const applyCustomerPhoto=(cafeId,image,initials,blob)=>{
-    if(!image?.isConnected||!blob)return;
+    if(!blob)return;
+    const currentCard=Array.from(customerGrid.querySelectorAll(".crm-customer-card"))
+      .find(card=>card.dataset.customerId===String(cafeId));
+    const targetImage=image?.isConnected?image:currentCard?.querySelector(".crm-customer-avatar img");
+    const targetInitials=initials?.isConnected?initials:currentCard?.querySelector(".crm-customer-avatar span");
+    if(!targetImage)return;
     const key=customerPhotoKey(cafeId);
     const previous=customerPhotoUrls.get(key);
     if(previous)URL.revokeObjectURL(previous);
     const url=URL.createObjectURL(blob);
     customerPhotoUrls.set(key,url);
-    image.src=url;image.hidden=false;
-    initials.hidden=true;
+    targetImage.src=url;targetImage.hidden=false;
+    if(targetInitials)targetInitials.hidden=true;
   };
   const loadCustomerPhoto=async(cafeId,image,initials)=>{
     try{
@@ -1624,7 +1647,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       photoInput.addEventListener("change",async()=>{
         const file=photoInput.files?.[0];photoInput.value="";
         if(!file)return;
-        if(!file.type.startsWith("image/")){showMessage("فقط فایل تصویری برای پروفایل مشتری انتخاب کن.");return;}
+        if(file.type&&!file.type.startsWith("image/")){showMessage("فقط فایل تصویری برای پروفایل مشتری انتخاب کن.");return;}
         if(file.size>12*1024*1024){showMessage("حجم تصویر مشتری باید کمتر از ۱۲ مگابایت باشد.");return;}
         photoButton.disabled=true;
         try{
