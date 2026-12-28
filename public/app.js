@@ -1605,6 +1605,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const targetMessage=make("p","data-meta crm-sales-target-message","");
   gaugeWrap.append(gauge,gaugeNumbers,targetButton,pushButton,targetMessage);
   salesTargetSection.append(targetHead,gaugeWrap);
+  document.querySelectorAll(".crm-target-dialog").forEach(node=>node.remove());
   const targetDialog=make("section","crm-target-dialog");targetDialog.hidden=true;targetDialog.setAttribute("role","dialog");targetDialog.setAttribute("aria-modal","true");
   const targetPanel=make("div","crm-target-panel");
   const targetDialogHead=make("header","crm-target-dialog-head");targetDialogHead.append(make("h4","","ثبت تارگت فروش ماهانه"));
@@ -1628,7 +1629,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   if(savedTargetDraft)targetInput.value=String(savedTargetDraft.amount||"");
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
-  salesTargetSection.append(targetDialog);
+  // Keep the modal outside the nested CRM action-card tree so it remains visible
+  // after workspace organization moves the CRM panel into its action stage.
+  $("module-panel").append(targetDialog);
   let targetSetting=null,monthInvoices=[],monthlyActual=0,targetStorageReady=false,salesProgressReady=false;
   const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
@@ -4707,6 +4710,7 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
 }
 
 async function openModule(module) {
+  document.querySelectorAll(".crm-target-dialog").forEach(node=>node.remove());
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
