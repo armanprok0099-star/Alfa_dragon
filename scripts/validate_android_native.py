@@ -49,6 +49,14 @@ assert 'highlightedRecordId' in activity
 assert 'device_type' in api and 'android_native' in api
 assert 'background_sync_consent' in api
 assert 'permission_setup_completed' in api
+assert 'response.optBoolean("registered")' in api
+assert 'device.optString("device_type") != "android_native"' in api
+assert 'device.has("background_sync_consent")' in api
+assert 'device.has("permission_setup_completed")' in api
+assert 'device.optString("background_sync_status") != backgroundStatus' in api
+resume_flow = activity[activity.index('DisposableEffect(lifecycleOwner, activeSession)'):activity.index('LaunchedEffect(session?.userId)')]
+assert resume_flow.index('api.registerDevice(consent') < resume_flow.index('BackgroundSyncWorker.schedule(context)')
+assert 'else BackgroundSyncWorker.cancel(context)' in resume_flow
 assert 'background_sync_consent' in edge
 assert 'permission_setup_completed' in edge
 assert 'android_native' in edge
