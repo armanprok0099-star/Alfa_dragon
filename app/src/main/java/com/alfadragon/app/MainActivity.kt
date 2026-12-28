@@ -392,6 +392,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             existingCafe = selectedCafe,
             organizationId = organizationId,
             territories = data["territories"] ?: JSONArray(),
+            territoryNeighborhoods = data["territory_neighborhoods"] ?: JSONArray(),
             contacts = data["customer_contacts"] ?: JSONArray(),
             api = api,
             onDismiss = { showVisitDialog = false },
@@ -1320,6 +1321,7 @@ private fun VisitReportDialog(
     existingCafe: JSONObject?,
     organizationId: String?,
     territories: JSONArray,
+    territoryNeighborhoods: JSONArray,
     contacts: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
@@ -1333,6 +1335,15 @@ private fun VisitReportDialog(
     val initialTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }.firstOrNull {
         (existingCafe?.optString("territory_id")?.takeIf { id -> id.isNotBlank() } == it.optString("id")) ||
             normalizeArea(it.optString("name")) == normalizeArea(area)
+    }
+    fun territoryForNeighborhood(name: String, neighborhoodId: String? = null): JSONObject? {
+        val mappedTerritoryId = neighborhoodId?.let { id ->
+            (0 until territoryNeighborhoods.length()).mapNotNull { territoryNeighborhoods.optJSONObject(it) }
+                .firstOrNull { it.optString("neighborhood_id") == id }?.optString("territory_id")
+        }
+        val territoryRows = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+        return territoryRows.firstOrNull { mappedTerritoryId != null && it.optString("id") == mappedTerritoryId }
+            ?: territoryRows.firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(name) }
     }
     var selectedTerritoryId by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("id")) }
     var selectedNeighborhoodName by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
@@ -1397,8 +1408,7 @@ private fun VisitReportDialog(
                         area = newArea
                         preview = false
                         selectedNeighborhoodName = ""
-                        val match = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
-                            .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(newArea) }
+                        val match = territoryForNeighborhood(newArea)
                         selectedTerritoryId = match?.optString("id")
                         if (match != null) {
                             north = match.optString("north_boundary")
@@ -1418,8 +1428,7 @@ private fun VisitReportDialog(
                                 selectedNeighborhoodName = canonical
                                 neighborhoodMenu = false
                                 preview = false
-                                val match = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
-                                    .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(canonical) }
+                                val match = territoryForNeighborhood(canonical, item.optString("id"))
                                 selectedTerritoryId = match?.optString("id")
                                 if (match != null) {
                                     north = match.optString("north_boundary")
@@ -1626,7 +1635,7 @@ private fun notificationStatus(context: android.content.Context): String =
     if (Build.VERSION.SDK_INT < 33) "unsupported" else if (notificationPermissionGranted(context)) "granted" else "denied"
 
 private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
-    "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "customer_followups", "taj_neighborhood_catalog")
+    "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports")
