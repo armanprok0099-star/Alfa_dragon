@@ -1816,8 +1816,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   let canManageTarget=false,currentProfileCafe=null;
   const customerProfileDialog=make("section","crm-customer-profile-dialog");
   customerProfileDialog.hidden=true;customerProfileDialog.setAttribute("role","dialog");customerProfileDialog.setAttribute("aria-modal","true");
-  const closeCustomerProfile=()=>{customerProfileDialog.hidden=true;customerProfileDialog.replaceChildren();};
+  const activeCustomerEditKey="alfa-dragon-taj-crm-active-customer-profile-v1";
+  const closeCustomerProfile=()=>{
+    customerProfileDialog.hidden=true;
+    customerProfileDialog.replaceChildren();
+    try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
+  };
   const openCustomerIdentityEditor=cafe=>{
+    try{localStorage.setItem(activeCustomerEditKey,JSON.stringify({userId:state.session?.user?.id||null,cafeId:String(cafe.id),openedAt:Date.now()}));}catch(_){}
     const panel=make("section","crm-customer-profile-panel crm-customer-identity-editor");
     const head=make("header","crm-customer-profile-head");head.append(make("h4","","ویرایش اطلاعات هویتی مشتری"));
     const close=make("button","crm-customer-profile-close","×");close.type="button";close.addEventListener("click",closeCustomerProfile);head.append(close);panel.append(head);
@@ -2085,6 +2091,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!customerListDialog.open)customerListDialog.showModal();
     renderCustomerDirectory();
   });
+  let activeCustomerEdit=null;
+  try{activeCustomerEdit=JSON.parse(localStorage.getItem(activeCustomerEditKey)||"null");}catch(_){}
+  if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
+    const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
+    if(activeCafe){
+      if(!customerListDialog.open)customerListDialog.showModal();
+      openCustomerIdentityEditor(activeCafe);
+    }else{
+      try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
+    }
+  }
 
   const customerRegisterDialog=document.createElement("dialog");
   customerRegisterDialog.className="crm-customer-register-dialog";
