@@ -27,7 +27,7 @@ class BackgroundSyncWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val store = SecureSessionStore(applicationContext)
-        if (!store.backgroundConsent()) return Result.success()
+        if (!store.backgroundConsent(session.userId)) return Result.success()
         val session = store.readSession() ?: return Result.success()
         return try {
             val api = ApiClient(store)
@@ -55,13 +55,13 @@ class BackgroundSyncWorker(
                 for (index in 0 until rows.length()) {
                     val row = rows.optJSONObject(index) ?: continue
                     val id = row.optString("id")
-                    if (id.isBlank() || store.hasSeenNotification(id)) continue
+                    if (id.isBlank() || store.hasSeenNotification(session.userId, id)) continue
                     showNotification(
                         id = id,
                         title = row.optString("title").ifBlank { "یادآور TAJ" },
                         body = row.optString("body").ifBlank { "یک پیگیری برای بررسی وجود دارد." }
                     )
-                    store.markSeenNotification(id)
+                    store.markSeenNotification(session.userId, id)
                 }
             }
             Result.success()
