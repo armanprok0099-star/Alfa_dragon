@@ -5014,7 +5014,7 @@ $("login-form").addEventListener("submit", async (event) => {
   }
 });
 
-$("push-notifications")?.addEventListener("click",async()=>{
+$("push-notifications").addEventListener("click",async()=>{
   const button=$("push-notifications");
   try{await enablePushForCurrentDevice(button);}
   catch(error){showMessage("فعال‌سازی اعلان ناموفق بود: "+(error.message||"خطای ناشناخته"));}
