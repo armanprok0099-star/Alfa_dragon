@@ -1730,12 +1730,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const back=make("button","ghost orbit-back","← بازگشت");
     back.type="button";back.addEventListener("click",showHistoryHome);
     historyBody.append(back,make("h5","","انتخاب ماه • سال ۱۴۰۵"));
-    if(historyMonthFilter.options.length<=2){
-      history1405Months.forEach((name,index)=>historyMonthFilter.append(new Option(name+" ۱۴۰۵","۱۴۰۵-"+name)));
-    }
-    if(historyTerritoryFilter.options.length<=2){
-      [...new Set(allReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name=>historyTerritoryFilter.append(new Option(name,name)));
-    }
+    history1405Months.forEach(name=>{
+      const value="۱۴۰۵-"+name;
+      if(![...historyMonthFilter.options].some(option=>option.value===value))historyMonthFilter.append(new Option(name+" ۱۴۰۵",value));
+    });
+    [...new Set(allReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name=>{
+      if(![...historyTerritoryFilter.options].some(option=>option.value===name))historyTerritoryFilter.append(new Option(name,name));
+    });
     const filteredReports=getFilteredHistoryReports();
     const groups=new Map();
     const monthReportsByKey=new Map();
