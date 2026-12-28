@@ -311,6 +311,7 @@ function showApp(session) {
   $("logout").classList.remove("hidden");
   $("user-label").textContent = session.user?.email || "کاربر تأییدشده";
   setConnection("نشست احراز هویت‌شده", true);
+  $("push-notifications")?.classList.remove("hidden");
   refreshTajOperatorInviteControl(session).catch(()=>{});
 }
 function showLogin() {
