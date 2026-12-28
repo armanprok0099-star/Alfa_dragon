@@ -57,7 +57,8 @@ assert 'content.querySelectorAll(".specialized-flow").forEach(node => node.remov
 edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
 assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
 assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
-assert 'email:"alfazeus161@gmail.com"' in app, "Dedicated-password login must use the confirmed project owner account"
+assert 'signInWithPassword({email,password})' in app, "Password login must use the email entered for the current account"
+assert "supabase.auth.updateUser({password})" in app, "Every authenticated user must be able to set their own password for native Android login"
 assert "armanprok0099@gmail.com" not in app, "Legacy owner email must not remain in the frontend"
 assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
@@ -84,9 +85,17 @@ assert "Content-Security-Policy" in headers
 assert "img-src 'self' https://lfzpyxfpktkpoemsivyj.supabase.co data: blob:" in headers, "Verified module photographs are blocked by image CSP"
 assert "X-Frame-Options: DENY" in headers
 
+assert 'id="push-notifications"' in index.read_text(encoding="utf-8"), "Persistent device push control is missing"
+assert '$("push-notifications").addEventListener("click"' in app, "Device push action is not wired"
+assert "if(!restoreNavigationState()) renderRoots();" in app, "Last workspace must restore after dashboard bootstrap"
+assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("mission")' in app, "Push mission deep links are not handled"
+assert 'event.data?.type==="ALFA_DRAGON_NOTIFICATION_OPEN"' in app, "Active app window must handle push-click routing"
+
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
+assert 'existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN"' in sw, "Push clicks must reuse the active app window"
+assert "existing.focus()" in sw, "Push clicks must focus the existing app window"
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped"
 cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
 for artwork in cached_artwork:
@@ -96,7 +105,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert "./luminous-refresh.css?v=20261228-ui-fix-9" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+assert "./luminous-refresh.css?v=20261228-taj-operations-fix-11" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
@@ -141,16 +150,16 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=20261228-ui-fix-9",
-    "./products-mobile.css?v=20261228-ui-fix-9",
-    "./visual-system.css?v=20261228-ui-fix-9",
-    "./design-system.css?v=20261228-ui-fix-9",
-    "./professional-layout.css?v=20261228-ui-fix-9",
-    "./luminous-refresh.css?v=20261228-ui-fix-9",
-    "./quality-overrides.css?v=20261228-ui-fix-9",
-    "./visual-customization.js?v=20261228-ui-fix-9",
-    "./app.js?v=20261228-ui-fix-9",
-    "./products-mobile.js?v=20261228-ui-fix-9",
+    "./styles.css?v=20261228-taj-operations-fix-11",
+    "./products-mobile.css?v=20261228-taj-operations-fix-11",
+    "./visual-system.css?v=20261228-taj-operations-fix-11",
+    "./design-system.css?v=20261228-taj-operations-fix-11",
+    "./professional-layout.css?v=20261228-taj-operations-fix-11",
+    "./luminous-refresh.css?v=20261228-taj-operations-fix-11",
+    "./quality-overrides.css?v=20261228-taj-operations-fix-11",
+    "./visual-customization.js?v=20261228-taj-operations-fix-11",
+    "./app.js?v=20261228-taj-operations-fix-11",
+    "./products-mobile.js?v=20261228-taj-operations-fix-11",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -204,7 +213,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=20261228-ui-fix-9" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=20261228-taj-operations-fix-11" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -270,7 +279,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "20261228-ui-fix-9" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "20261228-taj-operations-fix-11" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")

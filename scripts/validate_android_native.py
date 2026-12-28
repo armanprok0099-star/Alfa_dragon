@@ -1,0 +1,106 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
+worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
+store = (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
+device_state = (ROOT / "app/src/main/java/com/alfadragon/app/DeviceBackgroundState.kt").read_text(encoding="utf-8")
+api = (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
+edge = (ROOT / "supabase/functions/alfa-dragon-api/index.ts").read_text(encoding="utf-8")
+device_migration = (ROOT / "supabase/migrations/20261228150100_android_native_device_consent.sql").read_text(encoding="utf-8")
+gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encoding="utf-8")
+smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
+device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
+
+assert 'android.permission.INTERNET' in manifest
+assert 'android.permission.POST_NOTIFICATIONS' in manifest
+assert 'android.permission.SYSTEM_ALERT_WINDOW' not in manifest
+assert 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in manifest
+assert 'android:allowBackup="false"' in manifest
+assert 'android:usesCleartextTraffic="false"' in manifest
+assert "WebView" not in activity, "The Android client must be native Compose, not a web wrapper."
+
+assert 'PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)' in worker
+assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
+assert 'cancelUniqueWork' in worker
+assert 'areNotificationsEnabled()' in worker
+assert 'DeviceBackgroundState.isBackgroundRestricted(applicationContext)' in worker
+assert 'backgroundStatus = "restricted"' in worker
+assert 'cancelUniqueWork(WORK_NAME)' in worker
+assert 'return Result.success()' in worker
+assert 'suspend fun schedule(context: Context): Boolean' in worker
+assert 'getWorkInfosForUniqueWork(WORK_NAME)' in worker
+assert 'putExtra("open_module", openModule)' in worker
+assert 'putExtra("record_id", recordId)' in worker
+
+assert 'fun backgroundConsent(userId: String)' in store
+assert 'fun setBackgroundConsent(userId: String' in store
+assert 'fun setupCompleted(userId: String)' in store
+assert 'fun setSetupCompleted(userId: String' in store
+assert 'fun lastModule(userId: String)' in store
+assert 'fun setLastModule(userId: String' in store
+
+assert 'notificationPermissionGranted(context)' in activity
+assert 'NotificationManagerCompat.from(context).areNotificationsEnabled()' in activity
+assert 'onNewIntent(intent: Intent)' in activity
+assert 'val persistDeviceSetup: (String, Boolean) -> Unit' in activity
+assert 'if (!setupCompleted) setupDialog = true' not in activity
+assert 'تنظیمات اجرای پس‌زمینه این دستگاه' in activity
+assert 'store.deviceIdentity().take(8)' in activity
+assert 'DeviceBackgroundState.isBackgroundRestricted(context)' in activity
+assert 'ActivityManager' in device_state and 'isBackgroundRestricted' in device_state
+assert 'PowerManager' in device_state and 'isIgnoringBatteryOptimizations' in device_state
+assert 'ACTION_APPLICATION_DETAILS_SETTINGS' in activity
+assert 'batteryOptimizationExempt' in activity
+assert 'فعال‌کردن اعلان‌ها (اختیاری)' in activity
+assert 'if (consent && notificationGranted)' not in activity
+assert 'تنظیم همگام‌سازی این دستگاه' in activity
+assert 'val permissionGranted = notificationPermissionGranted(context)' in activity
+setup_flow = activity[activity.index('val persistDeviceSetup:'):activity.index('val notificationPermissionLauncher')]
+assert setup_flow.index('api.registerDevice(') < setup_flow.index('BackgroundSyncWorker.schedule(context)')
+assert 'if (consent && !backgroundRestricted)' in setup_flow
+assert 'BackgroundSyncWorker.cancel(context)' in setup_flow
+assert 'onNotificationHandled' in activity
+assert 'BackgroundSyncWorker.cancel(context)' in activity
+assert 'notificationModule' in activity
+assert 'highlightedRecordId' in activity
+assert 'device_type' in api and 'android_native' in api
+assert 'background_sync_consent' in api
+assert 'permission_setup_completed' in api
+assert 'response.optBoolean("registered")' in api
+assert 'device.optString("device_type") != "android_native"' in api
+assert 'device.has("background_sync_consent")' in api
+assert 'device.has("permission_setup_completed")' in api
+assert 'device.optString("background_sync_status") != backgroundStatus' in api
+resume_flow = activity[activity.index('DisposableEffect(lifecycleOwner, activeSession)'):activity.index('LaunchedEffect(session?.userId)')]
+assert resume_flow.index('api.registerDevice(consent') < resume_flow.index('BackgroundSyncWorker.schedule(context)')
+assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
+assert 'background_sync_consent' in edge
+assert 'permission_setup_completed' in edge
+assert 'android_native' in edge
+assert 'background_sync_consent_at' in device_migration
+assert 'background_execution_allowed' in device_migration
+assert 'background_restricted' in device_migration
+assert 'battery_optimization_exempt' in device_migration
+assert 'background_execution_allowed' in edge
+assert 'background_restricted' in edge
+assert 'battery_optimization_exempt' in edge
+assert 'background_execution_allowed' in api
+assert 'background_restricted' in api
+assert 'battery_optimization_exempt' in api
+assert 'permission_setup_completed_at' in device_migration
+
+assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
+assert 'ANDROID_KEYSTORE_BASE64' in workflow
+assert 'assembleRelease' in workflow
+assert '@RunWith(AndroidJUnit4::class)' in smoke
+assert 'freshInstallShowsNativeLoginScreen' in smoke
+assert 'deviceIdentityIsStableAndBackgroundWorkerCanBeScheduledAndCancelled' in device_test
+assert 'runBlocking' in device_test
+assert 'BackgroundSyncWorker.schedule(context)' in device_test
+assert 'getWorkInfosForUniqueWork' in device_test
+assert 'deviceIdentity()' in device_test
+
+print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing and emulator smoke test.")

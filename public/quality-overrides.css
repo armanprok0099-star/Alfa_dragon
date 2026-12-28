@@ -232,7 +232,6 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   grid-template-rows:minmax(0,1fr) auto!important;
   min-height:0!important;
   height:auto!important;
-  aspect-ratio:auto!important;
   padding:0!important;
 }
 #module-panel .taj-products-card-open{
@@ -322,8 +321,12 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-search,#module-panel .crm-customer-status-filter{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #b8d1d9;border-radius:10px;background:#fff;color:#183542;font:12px Tahoma}
 #module-panel .crm-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #module-panel .crm-customer-card{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start;gap:9px;min-width:0;padding:11px;border:1px solid #a9c5ce;border-radius:14px;background:linear-gradient(130deg,#fff,#edf6f8);color:#183542;box-shadow:0 5px 15px rgba(37,76,91,.07);overflow:hidden}
-#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:44px;height:44px;overflow:hidden;border:1.5px solid #183542;border-radius:50%;background:linear-gradient(145deg,#d9f6ec,#b8d9d2);color:#102a31;font-weight:900}
-#module-panel .crm-customer-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:44px;height:44px;overflow:visible;border:1.5px solid #183542;border-radius:50%;background:linear-gradient(145deg,#d9f6ec,#b8d9d2);color:#102a31;font-weight:900}
+#module-panel .crm-customer-avatar>span{position:relative;z-index:0}
+#module-panel .crm-customer-avatar img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#module-panel .crm-customer-photo-add{position:absolute;right:0;bottom:0;z-index:3;display:grid;place-items:center;width:19px;height:19px;min-height:19px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#102f3a;color:#fff;font-size:15px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.24)}
+#module-panel .crm-customer-photo-add:disabled{opacity:.55}
+#module-panel .crm-customer-photo-input{display:none!important}
 #module-panel .crm-customer-card-main{display:grid;gap:5px;min-width:0}
 #module-panel .crm-customer-card-title{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
 #module-panel .crm-customer-card-title strong{font-size:12px;color:#173846;overflow-wrap:anywhere}
@@ -380,6 +383,12 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-sales-push-button{min-height:36px;padding:7px 12px;border:1px solid #86b8c5;border-radius:9px;background:#fff;color:#183542;font-size:11px}
 #module-panel .crm-sales-target-message{margin:0;text-align:center;line-height:1.8}
 #module-panel .crm-target-dialog{position:fixed;inset:0;z-index:10030;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+@media(min-width:601px) and (max-width:900px){
+  #module-panel .crm-customer-directory .crm-customer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:360px){
+  #module-panel .crm-customer-directory .crm-customer-grid{grid-template-columns:minmax(0,1fr)!important}
+}
 #module-panel .crm-target-dialog[hidden]{display:none!important}
 #module-panel .crm-target-panel{width:min(480px,100%);display:grid;gap:12px;padding:16px;border:1px solid #a9c5ce;border-radius:17px;background:linear-gradient(145deg,#fff,#eff7f9);color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #module-panel .crm-target-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -666,3 +675,87 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
  .crm-customer-directory .crm-customer-card-title strong{font-size:13px!important}
  .crm-customer-directory .crm-customer-card-meta span{font-size:10px!important}
 }
+
+
+/* Final TAJ customer-card geometry: one internal column, no cross-column overlap. */
+#module-panel .crm-customer-directory .crm-customer-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))!important;
+  align-items:stretch!important;
+  min-width:0!important;
+  gap:12px!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:150px auto auto!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  aspect-ratio:auto!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card>*{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#module-panel .crm-customer-directory .crm-customer-avatar{
+  grid-column:1!important;
+  grid-row:1!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:150px!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card-main{
+  grid-column:1!important;
+  grid-row:2!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card-title{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:center!important;
+  align-items:center!important;
+  min-width:0!important;
+  width:100%!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card-title>*,
+#module-panel .crm-customer-directory .crm-customer-card-meta>*{
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+#module-panel .crm-customer-directory .crm-customer-card-footer{
+  grid-column:1!important;
+  grid-row:3!important;
+  width:100%!important;
+  min-width:0!important;
+  justify-content:center!important;
+}
+@media(max-width:600px){
+  #module-panel .crm-customer-directory .crm-customer-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  #module-panel .crm-customer-directory .crm-customer-card{
+    grid-template-rows:140px auto auto!important;
+    min-height:0!important;
+    aspect-ratio:auto!important;
+    height:auto!important;
+    padding:10px!important;
+  }
+  #module-panel .crm-customer-directory .crm-customer-avatar{height:140px!important}
+}
+.dashboard-target-create{width:min(280px,100%);min-height:42px;justify-self:start}
+#module-panel .crm-target-dialog[hidden]{display:none!important}
