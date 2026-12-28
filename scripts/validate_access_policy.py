@@ -236,6 +236,7 @@ assert "request_taj_crm_report_pdf" in scoped_pdf_migration and "request_taj_sal
 assert scoped_pdf_migration.count("security invoker") == 2
 assert "p_confirm is distinct from true" in scoped_pdf_migration
 assert "private.is_org_member" in scoped_pdf_migration and "private.can_manage_org" in scoped_pdf_migration
+assert scoped_pdf_migration.count("private.can_export_module_table") == 2
 assert "'from_date'" in scoped_pdf_migration and "'to_date'" in scoped_pdf_migration
 assert "'items',v_items" in scoped_pdf_migration
 assert "cron.schedule" not in scoped_pdf_migration
