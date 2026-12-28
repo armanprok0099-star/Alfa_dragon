@@ -283,6 +283,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
         if (busy) {
             Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
         if (currentModule == "taj") {
             Text("پنل عملیات TAJ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("ماژول موردنظر را انتخاب کن.", style = MaterialTheme.typography.bodyMedium)
@@ -356,6 +357,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 )
                 else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
+        }
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = {
