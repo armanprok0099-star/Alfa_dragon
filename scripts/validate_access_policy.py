@@ -229,6 +229,21 @@ assert 'action:"process_one",document_id:documentId' in app
 assert 'window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود.' in app
 assert "created_by !== authData.user.id" in pdf_worker and '["owner","admin"]' in pdf_worker
 assert "on-demand" in pdf_worker.lower()
+scoped_pdf_migration_path=ROOT / "supabase/migrations/20261228232000_taj_scoped_crm_sales_pdf_rpcs.sql"
+assert scoped_pdf_migration_path.is_file(), "Scoped TAJ CRM/sales PDF RPC migration is missing"
+scoped_pdf_migration=scoped_pdf_migration_path.read_text(encoding="utf-8").lower()
+assert "request_taj_crm_report_pdf" in scoped_pdf_migration and "request_taj_sales_report_pdf" in scoped_pdf_migration
+assert scoped_pdf_migration.count("security invoker") == 2
+assert "p_confirm is distinct from true" in scoped_pdf_migration
+assert "private.is_org_member" in scoped_pdf_migration and "private.can_manage_org" in scoped_pdf_migration
+assert "'from_date'" in scoped_pdf_migration and "'to_date'" in scoped_pdf_migration
+assert "'items',v_items" in scoped_pdf_migration
+assert "cron.schedule" not in scoped_pdf_migration
+assert "reportItems" in pdf_worker and "اقلام فاکتورها" in pdf_worker
+assert "request_taj_crm_report_pdf" in app and "request_taj_sales_report_pdf" in app
+assert "crm-history-pdf-scope-launch" in app and "history-day-pdf" in app
+assert "taj-sales-month-pdf" in app and "taj-sales-day-pdf" in app and "taj-sales-customer-day-pdf" in app and "taj-sales-range-pdf" in app
+
 assert "process_one" in navigation_tests and "__qaPdfProcesses" in navigation_tests
 assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
