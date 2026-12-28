@@ -594,7 +594,7 @@ private fun VisitReportDialog(
                                 .put("report_text", report.trim())
                                 .put("cooperation_status", cooperationStatus)
                                 .put("cooperation_status_note", if (cooperationStatus == "unsuccessful") "عدم همکاری؛ پیگیری مجدد پس از $noCooperationDelay روز" else JSONObject.NULL)
-                                .put("cafe_grade", cafeGrade)
+                                .put("cafe_grade", if (cafeGrade.isBlank()) JSONObject.NULL else cafeGrade)
                                 .put("no_cooperation_followup_days", if (cooperationStatus == "unsuccessful") noCooperationDelay.toInt() else JSONObject.NULL)
                                 .put("follow_up_at", followupIso ?: JSONObject.NULL)
                                 .put("expected_visit_date", visitDate)
