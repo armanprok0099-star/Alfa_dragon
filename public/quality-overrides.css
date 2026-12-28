@@ -321,8 +321,12 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-search,#module-panel .crm-customer-status-filter{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #b8d1d9;border-radius:10px;background:#fff;color:#183542;font:12px Tahoma}
 #module-panel .crm-customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #module-panel .crm-customer-card{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start;gap:9px;min-width:0;padding:11px;border:1px solid #a9c5ce;border-radius:14px;background:linear-gradient(130deg,#fff,#edf6f8);color:#183542;box-shadow:0 5px 15px rgba(37,76,91,.07);overflow:hidden}
-#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:44px;height:44px;overflow:hidden;border:1.5px solid #183542;border-radius:50%;background:linear-gradient(145deg,#d9f6ec,#b8d9d2);color:#102a31;font-weight:900}
-#module-panel .crm-customer-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#module-panel .crm-customer-avatar{position:relative;display:grid;place-items:center;width:44px;height:44px;overflow:visible;border:1.5px solid #183542;border-radius:50%;background:linear-gradient(145deg,#d9f6ec,#b8d9d2);color:#102a31;font-weight:900}
+#module-panel .crm-customer-avatar>span{position:relative;z-index:0}
+#module-panel .crm-customer-avatar img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#module-panel .crm-customer-photo-add{position:absolute;right:0;bottom:0;z-index:3;display:grid;place-items:center;width:19px;height:19px;min-height:19px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#102f3a;color:#fff;font-size:15px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.24)}
+#module-panel .crm-customer-photo-add:disabled{opacity:.55}
+#module-panel .crm-customer-photo-input{display:none!important}
 #module-panel .crm-customer-card-main{display:grid;gap:5px;min-width:0}
 #module-panel .crm-customer-card-title{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0}
 #module-panel .crm-customer-card-title strong{font-size:12px;color:#173846;overflow-wrap:anywhere}
