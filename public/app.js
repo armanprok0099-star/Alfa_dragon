@@ -1603,6 +1603,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
   };
   const renderCustomerDirectory=()=>{
+    customerPhotoUrls.forEach(url=>URL.revokeObjectURL(url));customerPhotoUrls.clear();
     customerGrid.replaceChildren();
     const query=normalizeCustomerSearch(customerSearch.value);
     const filtered=cafes.filter(cafe=>{
