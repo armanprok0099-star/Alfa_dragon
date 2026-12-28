@@ -191,7 +191,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val status = when {
                     !consent -> "disabled"
                     backgroundRestricted -> "restricted"
-                    else -> "scheduled"
+                    else -> "not_configured"
                 }
                 // Persist server-side first; local consent never enables work before server read-back succeeds.
                 api.registerDevice(
@@ -202,6 +202,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 store.setSetupCompleted(userId, true)
                 if (consent && !backgroundRestricted) {
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید ثبت اجرای دوره‌ای را تأیید نکرد.")
+                    api.registerDevice(consent, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                     setupDialog = false
                     error = if (!notificationGranted) "همگام‌سازی پس‌زمینه فعال است؛ اعلان‌ها مجوز جداگانه و اختیاری دارند." else ""
                 } else {
@@ -232,10 +233,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     backgroundRestricted = restricted
                     batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
                     val consent = store.backgroundConsent(currentUserId)
-                    val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "scheduled" }
+                    val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "not_configured" }
                     api.registerDevice(consent, true, status, notificationStatus(context), restricted, batteryOptimizationExempt)
                     if (consent && !restricted) {
                         if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                        api.registerDevice(consent, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                     } else BackgroundSyncWorker.cancel(context)
                 }.onFailure { error = it.message ?: "وضعیت مجوزهای این دستگاه ذخیره نشد." }
             }
@@ -256,11 +258,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     val userId = activeSession.userId
                     val consent = store.backgroundConsent(userId)
                     val completed = store.setupCompleted(userId)
-                    val status = when { !consent -> if (completed) "disabled" else "not_configured"; restricted -> "restricted"; else -> "scheduled" }
+                    val status = when { !consent -> if (completed) "disabled" else "not_configured"; restricted -> "restricted"; else -> "not_configured" }
                     try {
                         api.registerDevice(consent, completed, status, notificationStatus(context), restricted, batteryExempt)
                         if (consent && completed && !restricted) {
                             if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                            api.registerDevice(consent, completed, "scheduled", notificationStatus(context), false, batteryExempt)
                             if (setupDialog) setupDialog = false
                             if (error.contains("محدودیت") || error.contains("مجوز اعلان")) error = ""
                         } else {
@@ -305,7 +308,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val device = api.registerDevice(
                     consent = consent,
                     setupCompleted = setupCompleted,
-                    backgroundStatus = when { !consent -> if (setupCompleted) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "scheduled" },
+                    backgroundStatus = when { !consent -> if (setupCompleted) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "not_configured" },
                     notificationPermission = notificationStatus(context),
                     backgroundRestricted = backgroundRestricted,
                     batteryOptimizationExempt = batteryOptimizationExempt
@@ -319,6 +322,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
                 if (consent && !backgroundRestricted && setupCompleted) {
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                    api.registerDevice(consent, setupCompleted, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                 } else BackgroundSyncWorker.cancel(context)
                 currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
@@ -562,10 +566,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         scope.launch {
                             busy = true
                             try {
-                                val status = when { !consent -> if (store.setupCompleted(userId)) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "scheduled" }
+                                val status = when { !consent -> if (store.setupCompleted(userId)) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "not_configured" }
                                 api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context), backgroundRestricted, batteryOptimizationExempt)
                                 if (consent && !backgroundRestricted) {
                                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                                    api.registerDevice(consent, store.setupCompleted(userId), "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                                     setupDialog = false
                                     error = if (!notificationGranted) "همگام‌سازی فعال است؛ اعلان‌ها خاموش‌اند و این موضوع مانع اجرای Worker نیست." else ""
                                 } else {
