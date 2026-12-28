@@ -769,7 +769,7 @@ private fun SalesNativeScreen(
     var pdfBusyId by remember { mutableStateOf("") }
     var targetDialog by remember { mutableStateOf(false) }
     var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
-    var monthlyActual by remember { mutableStateOf(0.0) }
+    var monthlyActual by remember { mutableStateOf<Double?>(null) }
     var targetProgressError by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     val todayTehran = LocalDate.now(ZoneId.of("Asia/Tehran"))
@@ -804,9 +804,9 @@ private fun SalesNativeScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("تارگت فروش ماهانه • $jalaliYear/$jalaliMonth", fontWeight = FontWeight.SemiBold)
-                    Text("فروش قطعی: ${moneyToman(monthlyActual)}")
+                    Text("فروش قطعی: ${monthlyActual?.let { moneyToman(it) } ?: "محاسبه نشده"}")
                     val target = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0
-                    Text(if (target > 0) "هدف: ${moneyToman(target)} • تحقق: ${"%.1f".format(if (target > 0) monthlyActual / target * 100 else 0.0)}٪" else "برای این ماه تارگتی ثبت نشده است.")
+                    Text(if (target > 0 && monthlyActual != null) "هدف: ${moneyToman(target)} • تحقق: ${"%.1f".format(monthlyActual!! / target * 100)}٪" else if (target > 0) "هدف: ${moneyToman(target)} • درصد تحقق: —" else "برای این ماه تارگتی ثبت نشده است.")
                     if (targetProgressError.isNotBlank()) Text(targetProgressError, style = MaterialTheme.typography.labelSmall)
                     if (canManage) OutlinedButton(onClick = { targetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه") }
                 }
