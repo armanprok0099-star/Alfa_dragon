@@ -2834,7 +2834,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     if(!matched.length){reportMessage.textContent="در بازه انتخاب‌شده فاکتور نهایی ثبت‌شده‌ای وجود ندارد.";reportResults.append(make("p","empty-state","هیچ فروش ثبت‌شده‌ای در این بازه پیدا نشد."));return;}
     const totals=new Map();
     matched.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");totals.set(currency,(totals.get(currency)||0)+Number(invoice.total||0));});
-    reportMessage.textContent=matched.length+" فاکتور نهایی از داده‌های واقعی در بازه انتخاب‌شده.";
+    reportMessage.textContent=matched.length.toLocaleString("fa-IR")+" فاکتور نهایی از داده‌های واقعی در بازه انتخاب‌شده.";
     const summary=make("div","taj-sales-report-summary");
     [...totals.entries()].forEach(([currency,total])=>summary.append(make("strong","", "جمع فروش "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency)+": "+total.toLocaleString("fa-IR"))));
     summary.append(make("span","", "تعداد فاکتور: "+matched.length));reportResults.append(summary);
