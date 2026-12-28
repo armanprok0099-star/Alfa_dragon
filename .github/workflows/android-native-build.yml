@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-native-build.yml"
       - "scripts/validate_android_native.py"
       - "supabase/functions/alfa-dragon-api/**"
-      - "supabase/migrations/20261228150000_android_native_device_consent.sql"
+      - "supabase/migrations/20261228150100_android_native_device_consent.sql"
   workflow_dispatch:
 
 permissions:
