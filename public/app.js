@@ -1370,18 +1370,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const customerStatusFilter=make("select","crm-customer-status-filter");
   [["all","همه وضعیت‌ها"],["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([value,label])=>customerStatusFilter.append(new Option(label,value)));
   directoryTools.append(customerSearch,customerStatusFilter);
-  const customerPhotoDbName="alfa-dragon-customer-photos";
-  const customerPhotoStore="photos";
+  const customerPhotoStore="visual-assets";
   let customerPhotoDbPromise=null;
   const customerPhotoUrls=new Map();
-  const customerPhotoKey=cafeId=>String(state.session?.user?.id||"anonymous")+":"+String(orgId||"none")+":"+String(cafeId);
+  const customerPhotoKey=cafeId=>"image:customer:"+String(cafeId);
   const openCustomerPhotoDb=()=>{
     if(!("indexedDB" in window))return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
     if(customerPhotoDbPromise)return customerPhotoDbPromise;
     customerPhotoDbPromise=new Promise((resolve,reject)=>{
-      const request=indexedDB.open(customerPhotoDbName,1);
+      const request=indexedDB.open("alfa-dragon-visual-customization",1);
       request.onupgradeneeded=()=>{
-        if(!request.result.objectStoreNames.contains(customerPhotoStore))request.result.createObjectStore(customerPhotoStore,{keyPath:"id"});
+        if(!request.result.objectStoreNames.contains(customerPhotoStore))request.result.createObjectStore(customerPhotoStore,{keyPath:"key"});
       };
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error||new Error("CUSTOMER_PHOTO_DB_OPEN_FAILED"));
@@ -1399,7 +1398,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const writeCustomerPhoto=async(cafeId,blob)=>{
     const db=await openCustomerPhotoDb();
-    const record={id:customerPhotoKey(cafeId),cafe_id:String(cafeId),blob,mime_type:blob.type||"image/webp",updated_at:new Date().toISOString()};
+    const record={key:customerPhotoKey(cafeId),blob,type:blob.type||"image/webp",appearance:0,appearanceAxis:"enhance-positive-v2",blur:0,zoom:100,x:50,y:50,updatedAt:new Date().toISOString()};
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(customerPhotoStore,"readwrite");
       tx.objectStore(customerPhotoStore).put(record);
