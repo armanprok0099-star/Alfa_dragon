@@ -92,15 +92,15 @@ class SecureSessionStore(context: Context) {
     }
 
     fun setupCompleted(userId: String): Boolean = getSecret("setup_completed:$userId") == "true"
-    fun setSetupCompleted(userId: String, value: Boolean) = putSecret("setup_completed:$userId", value.toString())
+    fun setSetupCompleted(userId: String, value: Boolean) = putSecretSync("setup_completed:$userId", value.toString())
     fun backgroundConsent(userId: String): Boolean = getSecret("background_consent:$userId") == "true"
-    fun setBackgroundConsent(userId: String, value: Boolean) = putSecret("background_consent:$userId", value.toString())
+    fun setBackgroundConsent(userId: String, value: Boolean) = putSecretSync("background_consent:$userId", value.toString())
     fun lastModule(userId: String): String = getSecret("last_module:$userId") ?: "taj"
     fun setLastModule(userId: String, value: String) = putSecretSync("last_module:$userId", value)
     fun pdfDirectoryUri(userId: String): String? = getSecret("pdf_directory_uri:$userId")
     fun setPdfDirectoryUri(userId: String, uri: String?) {
         val key = "pdf_directory_uri:$userId"
-        if (uri.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, uri)
+        if (uri.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecretSync(key, uri)
     }
     fun nativeDraft(userId: String, formKey: String): String? =
         getSecret("native_draft:$userId:$formKey")
