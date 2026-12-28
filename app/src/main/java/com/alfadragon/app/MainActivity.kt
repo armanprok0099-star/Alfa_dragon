@@ -534,8 +534,8 @@ private fun CustomerProfileDialog(
         .filter { it.optString("cafe_id") == cafe.optString("id") }
     LaunchedEffect(cafe.optString("id")) {
         try {
-            customerReports = (0 until api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id"))).length())
-                .mapNotNull { api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id"))).optJSONObject(it) }
+            val visitRows = api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id")))
+            customerReports = (0 until visitRows.length()).mapNotNull { visitRows.optJSONObject(it) }
         } catch (_: Exception) {
             customerReports = reports.filter { it.optString("cafe_id") == cafe.optString("id") }
         }
