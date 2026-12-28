@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-native-build.yml"
       - "scripts/validate_android_native.py"
       - "supabase/functions/alfa-dragon-api/**"
-      - "supabase/migrations/20261228103000_android_native_device_consent.sql"
+      - "supabase/migrations/20261228150000_android_native_device_consent.sql"
   workflow_dispatch:
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2
           disable-animations: true
           script: |
-            bash -c 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; gtimeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
+            bash -c 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; timeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
       - name: Verify QA APK package and Android signature
         if: always()
         run: |
