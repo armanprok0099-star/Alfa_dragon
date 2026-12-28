@@ -29,6 +29,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -453,7 +455,15 @@ private fun VisitReportDialog(
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
-    var createProfile by remember(existingCafe) { mutableStateOf(false) }
+    var cooperationStatus by remember { mutableStateOf("negotiation") }
+    var cafeGrade by remember { mutableStateOf("B") }
+    var noCooperationDelay by remember { mutableStateOf("30") }
+    var followupDate by remember { mutableStateOf("") }
+    var followupDetails by remember { mutableStateOf("") }
+    var statusMenu by remember { mutableStateOf(false) }
+    var gradeMenu by remember { mutableStateOf(false) }
+    var delayMenu by remember { mutableStateOf(false) }
+    var createProfile by remember(existingCafe) { mutableStateOf(existingCafe == null) }
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -477,6 +487,47 @@ private fun VisitReportDialog(
                 OutlinedTextField(consumption, { consumption = it }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(supplier, { supplier = it }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(needs, { needs = it }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
+                Text("وضعیت همکاری", fontWeight = FontWeight.SemiBold)
+                Box {
+                    OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cooperationLabel(cooperationStatus)) }
+                    DropdownMenu(expanded = statusMenu, onDismissRequest = { statusMenu = false }) {
+                        listOf("active","near_purchase","negotiation","unsuccessful").forEach { value ->
+                            DropdownMenuItem(text = { Text(cooperationLabel(value)) }, onClick = {
+                                cooperationStatus = value
+                                statusMenu = false
+                                if (value == "unsuccessful" && followupDate.isBlank()) {
+                                    followupDate = JalaliCalendar.addDays(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))), noCooperationDelay.toLong())
+                                }
+                            })
+                        }
+                    }
+                }
+                Text("سطح کافه", fontWeight = FontWeight.SemiBold)
+                Box {
+                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cafeGrade) }
+                    DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
+                        listOf("A+","A","B+","B","C").forEach { value ->
+                            DropdownMenuItem(text = { Text(value) }, onClick = { cafeGrade = value; gradeMenu = false })
+                        }
+                    }
+                }
+                if (cooperationStatus == "unsuccessful") {
+                    Text("فاصله پیگیری بعدی", fontWeight = FontWeight.SemiBold)
+                    Box {
+                        OutlinedButton(onClick = { delayMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("$noCooperationDelay روز") }
+                        DropdownMenu(expanded = delayMenu, onDismissRequest = { delayMenu = false }) {
+                            listOf("30","90","180").forEach { value ->
+                                DropdownMenuItem(text = { Text("$value روز") }, onClick = {
+                                    noCooperationDelay = value
+                                    followupDate = JalaliCalendar.addDays(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))), value.toLong())
+                                    delayMenu = false
+                                })
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(followupDate, { followupDate = it; preview = false }, label = { Text("مراجعه بعدی — تاریخ شمسی تهران (سال/ماه/روز)") }, placeholder = { Text("۱۴۰۵/۱۰/۰۸") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 OutlinedTextField(report, { report = it }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 if (existingCafe == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -491,6 +542,8 @@ private fun VisitReportDialog(
                             Text("مشتری: $name")
                             Text("محدوده: $area")
                             Text("گزارش: $report")
+                            Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: $cafeGrade")
+                            if (followupDate.isNotBlank()) Text("مراجعه بعدی: $followupDate • $followupDetails")
                             Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
                         }
                     }
@@ -525,6 +578,24 @@ private fun VisitReportDialog(
                                 .put("role_title", "مدیر / مخاطب")
                                 .put("contact_role", "manager")
                                 .put("is_decision_maker", false) else null
+                            val followupIso = if (followupDate.isNotBlank()) {
+                                val followupLocalDate = JalaliCalendar.toGregorian(followupDate)
+                                val todayTehran = LocalDate.ofInstant(serverNow, ZoneId.of("Asia/Tehran"))
+                                require(!followupLocalDate.isBefore(todayTehran)) { "تاریخ مراجعه بعدی نمی‌تواند قبل از امروز تهران باشد." }
+                                followupLocalDate.atTime(10, 0).atZone(ZoneId.of("Asia/Tehran")).toInstant().toString()
+                            } else null
+                            val followup = followupIso?.let {
+                                JSONObject().put("due_at", it).put("title", "پیگیری $name").put("details", followupDetails.trim())
+                            } ?: JSONObject.NULL
+                            val visit = JSONObject()
+                                .put("visit_type", if (existingCafe == null) "new" else "existing")
+                                .put("report_text", report.trim())
+                                .put("cooperation_status", cooperationStatus)
+                                .put("cooperation_status_note", if (cooperationStatus == "unsuccessful") "عدم همکاری؛ پیگیری مجدد پس از $noCooperationDelay روز" else JSONObject.NULL)
+                                .put("cafe_grade", cafeGrade)
+                                .put("no_cooperation_followup_days", if (cooperationStatus == "unsuccessful") noCooperationDelay.toInt() else JSONObject.NULL)
+                                .put("follow_up_at", followupIso ?: JSONObject.NULL)
+                                .put("expected_visit_date", visitDate)
                             val payload = JSONObject()
                                 .put("action", "crm_commit")
                                 .put("module_key", "taj.crm")
@@ -539,8 +610,8 @@ private fun VisitReportDialog(
                                 .put("contact_id", JSONObject.NULL)
                                 .put("contact", contact ?: JSONObject.NULL)
                                 .put("update_profile", false)
-                                .put("visit", JSONObject().put("visit_type", if (existingCafe == null) "new" else "existing").put("report_text", report.trim()).put("cooperation_status", "interested").put("cafe_grade", JSONObject.NULL).put("expected_visit_date", visitDate))
-                                .put("followup", JSONObject.NULL)
+                                .put("visit", visit)
+                                .put("followup", followup)
                                 .put("events", JSONArray().put(JSONObject().put("stage_key", "confirm").put("event_type", "crm_visit_committed").put("result_status", "succeeded").put("payload", JSONObject().put("source", "android_native"))))
                             val saved = api.function(payload)
                             val resultData = saved.optJSONObject("data") ?: throw IllegalStateException("شناسه گزارش از سرور برنگشت.")
