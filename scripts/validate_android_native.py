@@ -96,5 +96,8 @@ assert 'ANDROID_KEYSTORE_BASE64' in workflow
 assert 'assembleRelease' in workflow
 assert '@RunWith(AndroidJUnit4::class)' in smoke
 assert 'freshInstallShowsNativeLoginScreen' in smoke
+assert 'deviceIdentityIsStableAndWorkManagerSchedulingIsVerified' in smoke
+assert 'BackgroundSyncWorker.schedule(context)' in smoke
+assert 'getWorkInfosForUniqueWork' in smoke
 
 print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing and emulator smoke test.")
