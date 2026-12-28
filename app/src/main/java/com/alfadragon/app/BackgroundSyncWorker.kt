@@ -21,6 +21,8 @@ import androidx.work.WorkerParameters
 import org.json.JSONObject
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class BackgroundSyncWorker(
     appContext: Context,
@@ -30,6 +32,8 @@ class BackgroundSyncWorker(
         val store = SecureSessionStore(applicationContext)
         val session = store.readSession() ?: return Result.success()
         if (!store.backgroundConsent(session.userId)) return Result.success()
+        // Never start work while Android reports this app as background-restricted.
+        if (DeviceBackgroundState.isBackgroundRestricted(applicationContext)) return Result.retry()
         return try {
             val api = ApiClient(store)
             val now = Instant.now()
@@ -123,18 +127,23 @@ class BackgroundSyncWorker(
         private const val CHANNEL_ID = "alfa_dragon_taj_reminders"
         private const val WORK_NAME = "alfa-dragon-native-background-sync"
 
-        fun schedule(context: Context) {
+        suspend fun schedule(context: Context): Boolean = withContext(Dispatchers.IO) {
+            val manager = WorkManager.getInstance(context)
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
             val request = PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            manager.enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
-            )
+            ).result.get(15, TimeUnit.SECONDS)
+            val states = manager.getWorkInfosForUniqueWork(WORK_NAME).get(15, TimeUnit.SECONDS)
+            states.any { it.state == androidx.work.WorkInfo.State.ENQUEUED ||
+                it.state == androidx.work.WorkInfo.State.RUNNING ||
+                it.state == androidx.work.WorkInfo.State.BLOCKED }
         }
 
         fun cancel(context: Context) {
