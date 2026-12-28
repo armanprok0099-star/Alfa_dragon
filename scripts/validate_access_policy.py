@@ -176,7 +176,7 @@ assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بست
 
 
 # TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
-taj_target_migration_path=ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql"
+taj_target_migration_path=ROOT / "supabase/migrations/20261228144629_taj_sales_targets_actions_and_invoice_pdf.sql"
 assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
 taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
 for required in (
@@ -207,10 +207,19 @@ for required in (
 ):
     assert required.lower() in taj_target_migration.lower(), f"TAJ target/action migration missing: {required}"
 assert "drop table" not in taj_target_migration.lower() and "delete from" not in taj_target_migration.lower()
-assert "taj-pdf-worker-dispatch" in taj_target_migration
-assert "functions/v1/taj-pdf-worker" in taj_target_migration
-assert "pdf_worker_config" in taj_target_migration and "x-worker-token" in taj_target_migration
-assert """body := '{"limit":5}'::jsonb""" in taj_target_migration
+pdf_dispatch_migration_path=ROOT / "supabase/migrations/20261228150000_schedule_taj_pdf_worker_dispatch.sql"
+assert pdf_dispatch_migration_path.is_file(), "TAJ PDF worker dispatch migration is missing"
+pdf_dispatch_migration=pdf_dispatch_migration_path.read_text(encoding="utf-8")
+assert "taj-pdf-worker-dispatch" in pdf_dispatch_migration
+assert "functions/v1/taj-pdf-worker" in pdf_dispatch_migration
+assert "pdf_worker_config" in pdf_dispatch_migration and "x-worker-token" in pdf_dispatch_migration
+assert """body := '{"limit":5}'::jsonb""" in pdf_dispatch_migration
+hardened_invoice_policy_path=ROOT / "supabase/migrations/20261228144705_harden_generated_documents_invoice_insert_policy.sql"
+assert hardened_invoice_policy_path.is_file(), "Invoice PDF manager-only insert policy migration is missing"
+hardened_invoice_policy=hardened_invoice_policy_path.read_text(encoding="utf-8")
+assert "drop policy if exists generated_documents_invoice_pdf_insert" in hardened_invoice_policy
+assert "create policy generated_documents_org_insert" in hardened_invoice_policy
+assert "private.can_manage_org(organization_id)" in hardened_invoice_policy
 assert 'invoice: "invoices"' in pdf_worker
 assert 'if (type === "invoice" && data.status !== "final")' in pdf_worker
 assert "get_taj_sales_target_progress" in app
@@ -261,8 +270,12 @@ for required in (
 assert "drop table" not in android_device_migration.lower()
 assert "delete from" not in android_device_migration.lower()
 assert "truncate" not in android_device_migration.lower()
-assert "ARRAY['taj_sales_targets','generated_documents']" in (ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql").read_text(encoding="utf-8")
-assert "alfa_dragon_sync_territory_neighborhood_from_visit" in (ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql").read_text(encoding="utf-8")
+territory_workflow_migration_path=ROOT / "supabase/migrations/20261228144952_complete_taj_sales_territory_workflows.sql"
+assert territory_workflow_migration_path.is_file(), "TAJ territory workflow migration is missing"
+territory_workflow_migration=territory_workflow_migration_path.read_text(encoding="utf-8")
+assert "ARRAY['taj_sales_targets','generated_documents']" in territory_workflow_migration
+assert "alfa_dragon_sync_territory_neighborhood_from_visit" in territory_workflow_migration
+assert "territory_neighborhoods_org_insert" in territory_workflow_migration
 assert "territory_neighborhoods" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
 
 android_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
