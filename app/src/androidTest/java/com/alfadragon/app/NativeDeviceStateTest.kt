@@ -32,10 +32,14 @@ class NativeDeviceStateTest {
         store.setSetupCompleted(firstUser, true)
         store.setBackgroundConsent(firstUser, true)
 
-        assertTrue(store.setupCompleted(firstUser))
-        assertTrue(store.backgroundConsent(firstUser))
-        assertFalse(store.setupCompleted(secondUser))
-        assertFalse(store.backgroundConsent(secondUser))
+        store.setLastModule(firstUser, "taj.crm")
+        val restoredStore = SecureSessionStore(context)
+        assertTrue(restoredStore.setupCompleted(firstUser))
+        assertTrue(restoredStore.backgroundConsent(firstUser))
+        assertEquals("taj.crm", restoredStore.lastModule(firstUser))
+        assertFalse(restoredStore.setupCompleted(secondUser))
+        assertFalse(restoredStore.backgroundConsent(secondUser))
+        assertEquals("taj", restoredStore.lastModule(secondUser))
     }
 
     @Test
