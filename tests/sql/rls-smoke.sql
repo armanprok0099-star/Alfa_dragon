@@ -215,6 +215,7 @@ SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000
 
 DO $taj_check$
 DECLARE
+  tehran_today date := (clock_timestamp() at time zone 'Asia/Tehran')::date;
   mission_count integer;
   step_count integer;
   progress_count integer;
@@ -391,7 +392,7 @@ BEGIN
   END IF;
 
   crm_pdf_request:=public.request_taj_crm_report_pdf(
-    '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,true
+    '00000000-0000-0000-0000-000000000201',tehran_today,tehran_today,true
   );
   IF crm_pdf_request->>'status'<>'pending'
      OR (crm_pdf_request->>'row_count')::integer<1 THEN
