@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                                 notificationRecordId.value = null
                             },
                             openSettings = {
-                                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                             }
                         )
                     }
@@ -176,32 +176,45 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var error by remember { mutableStateOf("") }
     var setupDialog by remember { mutableStateOf(false) }
     var notificationGranted by remember { mutableStateOf(notificationPermissionGranted(context)) }
+    var backgroundRestricted by remember { mutableStateOf(DeviceBackgroundState.isBackgroundRestricted(context)) }
+    var batteryOptimizationExempt by remember { mutableStateOf(DeviceBackgroundState.isIgnoringBatteryOptimizations(context)) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
 
-    val persistDeviceSetup: (String, Boolean, Boolean) -> Unit = { userId, consent, permissionGranted ->
+    val persistDeviceSetup: (String, Boolean) -> Unit = { userId, consent ->
         scope.launch {
             busy = true
             try {
+                backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
+                batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
                 val status = when {
                     !consent -> "disabled"
-                    permissionGranted -> "scheduled"
-                    else -> "restricted"
+                    backgroundRestricted -> "restricted"
+                    else -> "scheduled"
                 }
+                // Persist server-side first; local consent never enables work before server read-back succeeds.
+                api.registerDevice(
+                    consent, true, status, notificationStatus(context),
+                    backgroundRestricted, batteryOptimizationExempt
+                )
                 store.setBackgroundConsent(userId, consent)
-                api.registerDevice(consent, true, status, notificationStatus(context))
                 store.setSetupCompleted(userId, true)
-                if (consent && permissionGranted) BackgroundSyncWorker.schedule(context)
-                else BackgroundSyncWorker.cancel(context)
-                setupDialog = false
-                error = if (consent && !permissionGranted) {
-                    "رضایت این دستگاه ثبت شد، اما مجوز اعلان اندروید فعال نیست؛ همگام‌سازی تا فعال‌شدن مجوز متوقف است."
-                } else ""
+                if (consent && !backgroundRestricted) {
+                    BackgroundSyncWorker.schedule(context)
+                    setupDialog = false
+                    error = if (!notificationGranted) "همگام‌سازی پس‌زمینه فعال است؛ اعلان‌ها مجوز جداگانه و اختیاری دارند." else ""
+                } else {
+                    BackgroundSyncWorker.cancel(context)
+                    setupDialog = consent && backgroundRestricted
+                    error = if (consent && backgroundRestricted)
+                        "رضایت این دستگاه ثبت شد؛ اما اندروید اجرای پس‌زمینه این برنامه را محدود کرده است. محدودیت را در تنظیمات برنامه رفع کن و سپس «بررسی دوباره» را بزن."
+                    else ""
+                    if (!consent) setupDialog = false
+                }
             } catch (e: Exception) {
                 BackgroundSyncWorker.cancel(context)
-                store.setSetupCompleted(userId, false)
-                error = e.message ?: "ثبت رضایت این دستگاه در سرور ناموفق بود؛ همگام‌سازی پس‌زمینه فعال نشد."
+                error = e.message ?: "ثبت و تأیید تنظیمات این دستگاه در سرور ناموفق بود؛ اجرای پس‌زمینه فعال نشد."
                 setupDialog = true
             } finally {
                 busy = false
@@ -212,8 +225,18 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationGranted = notificationPermissionGranted(context)
         val currentUserId = session?.userId
-        if (currentUserId != null) {
-            persistDeviceSetup(currentUserId, store.backgroundConsent(currentUserId), notificationGranted)
+        if (currentUserId != null && store.setupCompleted(currentUserId)) {
+            scope.launch {
+                runCatching {
+                    val restricted = DeviceBackgroundState.isBackgroundRestricted(context)
+                    backgroundRestricted = restricted
+                    batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
+                    val consent = store.backgroundConsent(currentUserId)
+                    val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "scheduled" }
+                    api.registerDevice(consent, true, status, notificationStatus(context), restricted, batteryOptimizationExempt)
+                    if (consent && !restricted) BackgroundSyncWorker.schedule(context) else BackgroundSyncWorker.cancel(context)
+                }.onFailure { error = it.message ?: "وضعیت مجوزهای این دستگاه ذخیره نشد." }
+            }
         }
     }
 
@@ -222,23 +245,25 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && activeSession != null) {
                 val permissionGranted = notificationPermissionGranted(context)
+                val restricted = DeviceBackgroundState.isBackgroundRestricted(context)
+                val batteryExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
                 notificationGranted = permissionGranted
+                backgroundRestricted = restricted
+                batteryOptimizationExempt = batteryExempt
                 scope.launch {
                     val userId = activeSession.userId
                     val consent = store.backgroundConsent(userId)
-                    val status = when {
-                        !consent -> "disabled"
-                        permissionGranted -> "scheduled"
-                        else -> "restricted"
-                    }
+                    val completed = store.setupCompleted(userId)
+                    val status = when { !consent -> if (completed) "disabled" else "not_configured"; restricted -> "restricted"; else -> "scheduled" }
                     try {
-                        api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context))
-                        if (consent && permissionGranted && store.setupCompleted(userId)) BackgroundSyncWorker.schedule(context)
-                        else BackgroundSyncWorker.cancel(context)
-                        if (consent && !permissionGranted) {
-                            error = "مجوز اعلان اندروید غیرفعال است؛ همگام‌سازی پس‌زمینه متوقف شد."
-                        } else if (error.contains("مجوز اعلان اندروید غیرفعال است")) {
-                            error = ""
+                        api.registerDevice(consent, completed, status, notificationStatus(context), restricted, batteryExempt)
+                        if (consent && completed && !restricted) {
+                            BackgroundSyncWorker.schedule(context)
+                            if (setupDialog) setupDialog = false
+                            if (error.contains("محدودیت") || error.contains("مجوز اعلان")) error = ""
+                        } else {
+                            BackgroundSyncWorker.cancel(context)
+                            if (consent && restricted) error = "اندروید اجرای پس‌زمینه این دستگاه را محدود کرده است؛ از تنظیمات برنامه آن را رفع کن."
                         }
                     } catch (e: Exception) {
                         BackgroundSyncWorker.cancel(context)
@@ -275,12 +300,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val userId = currentSession.userId
                 val consent = store.backgroundConsent(userId)
                 val setupCompleted = store.setupCompleted(userId)
-                if (!setupCompleted) setupDialog = true
                 val device = api.registerDevice(
                     consent = consent,
                     setupCompleted = setupCompleted,
-                    backgroundStatus = when { !consent -> "disabled"; notificationGranted -> "scheduled"; else -> "restricted" },
-                    notificationPermission = notificationStatus(context)
+                    backgroundStatus = when { !consent -> if (setupCompleted) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "scheduled" },
+                    notificationPermission = notificationStatus(context),
+                    backgroundRestricted = backgroundRestricted,
+                    batteryOptimizationExempt = batteryOptimizationExempt
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
                 if (devices.length() > 0) {
@@ -289,7 +315,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationRole = device?.optString("membership_role", "member") ?: "member"
                     accessProfile = device?.optString("access_profile", "standard") ?: "standard"
                 }
-                if (consent && notificationGranted && setupCompleted) BackgroundSyncWorker.schedule(context)
+                if (consent && !backgroundRestricted && setupCompleted) BackgroundSyncWorker.schedule(context)
                 else BackgroundSyncWorker.cancel(context)
                 currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
@@ -392,12 +418,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }) { Text("خروج") }
         }
         Spacer(Modifier.height(12.dp))
-        if (store.backgroundConsent(session?.userId.orEmpty()) && !notificationGranted) {
+        if (store.backgroundConsent(session?.userId.orEmpty()) && backgroundRestricted) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("اعلان‌های این دستگاه غیرفعال‌اند.", fontWeight = FontWeight.SemiBold)
-                    Text("مجوز اعلان در اندروید غیرفعال است؛ اجرای دوره‌ای این دستگاه تا فعال‌شدن دوباره مجوز متوقف شده است.")
-                    TextButton(onClick = openSettings) { Text("تنظیمات اعلان‌های اندروید") }
+                    Text("اجرای پس‌زمینه این دستگاه محدود است.", fontWeight = FontWeight.SemiBold)
+                    Text("وضعیت محدودیت پس‌زمینه در اندروید باید از تنظیمات خود برنامه اصلاح شود. اعلان‌ها مجوزی جداگانه و اختیاری دارند.")
+                    TextButton(onClick = openSettings) { Text("بازکردن تنظیمات برنامه") }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -490,39 +516,71 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = {
+            backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
+            batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
+            notificationGranted = notificationPermissionGranted(context)
             setupDialog = true
         }) { Text("تنظیم همگام‌سازی این دستگاه") }
     }
 
     if (setupDialog) {
         AlertDialog(
-            onDismissRequest = {},
-            title = { Text("راه‌اندازی اولیه این دستگاه") },
+            onDismissRequest = { if (!busy) setupDialog = false },
+            title = { Text("تنظیمات اجرای پس‌زمینه این دستگاه") },
             text = {
-                Text(
-                    "برای این دستگاه فقط یک‌بار رضایت همگام‌سازی پس‌زمینه ثبت می‌شود. از WorkManager برای بررسی دوره‌ای اعلان‌ها استفاده می‌کنیم؛ اندروید ممکن است زمان اجرا را به تعویق بیندازد. نیازی به دسترسی نمایش روی برنامه‌های دیگر یا خاموش‌کردن محدودیت باتری نیست." +
-                        if (error.isNotBlank()) "\n\n$error" else ""
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("دستگاه: ${Build.MANUFACTURER} ${Build.MODEL}")
+                    Text("شناسه نصب همین دستگاه: ${store.deviceIdentity().take(8)}")
+                    Text("وضعیت اجرای پس‌زمینه: ${if (backgroundRestricted) "محدود توسط اندروید" else "محدودیت سیستمی گزارش نشده"}")
+                    Text("بهینه‌سازی باتری: ${if (batteryOptimizationExempt) "استثنا دارد" else "حالت عادی/بهینه‌شده"}")
+                    Text("اعلان‌ها: ${if (notificationGranted) "مجاز" else "غیرفعال (اختیاری)"}")
+                    Text("رضایت ثبت‌شده برای این دستگاه: ${if (store.backgroundConsent(session?.userId.orEmpty())) "فعال" else "ثبت نشده"}")
+                    Text("با تأیید شما، رضایت فقط برای همین نصب و همین دستگاه به حساب کاربری و پایگاه داده ارسال می‌شود. در دستگاه دیگر باید جداگانه تنظیم شود.")
+                    Text("برنامه ابتدا وضعیت واقعی محدودیت پس‌زمینه را بررسی می‌کند. WorkManager زمان اجرای دقیق را تضمین نمی‌کند و اندروید یا سازنده گوشی ممکن است اجرای دوره‌ای را به تعویق بیندازد.")
+                    if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
             },
             confirmButton = {
-                Button(enabled = !busy, onClick = {
-                    val userId = session?.userId ?: return@Button
-                    store.setBackgroundConsent(userId, true)
-                    val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                    if (Build.VERSION.SDK_INT >= 33 && !runtimePermissionGranted) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Button(enabled = !busy, onClick = {
+                        val userId = session?.userId ?: return@Button
+                        persistDeviceSetup(userId, true)
+                    }) { Text(if (busy) "در حال ثبت..." else "تأیید رضایت و فعال‌سازی همین دستگاه") }
+                    TextButton(enabled = !busy && Build.VERSION.SDK_INT >= 33 && !notificationGranted, onClick = {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        persistDeviceSetup(userId, true, notificationGranted)
-                    }
-                }) { Text(if (busy) "در حال ثبت..." else "تأیید و فعال‌سازی") }
+                    }) { Text("فعال‌کردن اعلان‌ها (اختیاری)") }
+                    TextButton(enabled = !busy && backgroundRestricted, onClick = openSettings) { Text("رفع محدودیت در تنظیمات اندروید") }
+                    TextButton(enabled = !busy, onClick = {
+                        backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
+                        batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
+                        notificationGranted = notificationPermissionGranted(context)
+                        val userId = session?.userId ?: return@TextButton
+                        val consent = store.backgroundConsent(userId)
+                        scope.launch {
+                            busy = true
+                            try {
+                                val status = when { !consent -> if (store.setupCompleted(userId)) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "scheduled" }
+                                api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context), backgroundRestricted, batteryOptimizationExempt)
+                                if (consent && !backgroundRestricted) {
+                                    BackgroundSyncWorker.schedule(context)
+                                    setupDialog = false
+                                    error = if (!notificationGranted) "همگام‌سازی فعال است؛ اعلان‌ها خاموش‌اند و این موضوع مانع اجرای Worker نیست." else ""
+                                } else {
+                                    BackgroundSyncWorker.cancel(context)
+                                    error = if (consent && backgroundRestricted) "محدودیت هنوز برقرار است؛ اجرای پس‌زمینه فعال نشد." else ""
+                                }
+                            } catch (e: Exception) { error = e.message ?: "بررسی مجدد وضعیت دستگاه ناموفق بود." }
+                            finally { busy = false }
+                        }
+                    }) { Text("بررسی دوباره وضعیت دستگاه") }
+                    TextButton(enabled = !busy, onClick = {
+                        val userId = session?.userId ?: return@TextButton
+                        persistDeviceSetup(userId, false)
+                    }) { Text("غیرفعال‌کردن همگام‌سازی این دستگاه") }
+                    TextButton(onClick = { if (!busy) setupDialog = false }) { Text("بستن") }
+                }
             },
-            dismissButton = {
-                TextButton(enabled = !busy, onClick = {
-                    val userId = session?.userId ?: return@TextButton
-                    persistDeviceSetup(userId, false, notificationGranted)
-                }) { Text("فعلاً نه") }
-            }
+            dismissButton = {}
         )
     }
 
@@ -1954,12 +2012,10 @@ private fun VisitReportDialog(
 
 private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, userId: String, notificationGranted: Boolean) {
     val consent = store.backgroundConsent(userId)
-    val status = when {
-        !consent -> "disabled"
-        notificationGranted -> "scheduled"
-        else -> "restricted"
-    }
-    api.registerDevice(consent, store.setupCompleted(userId), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported")
+    val restricted = DeviceBackgroundState.isBackgroundRestricted(api.context)
+    val batteryExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(api.context)
+    val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "scheduled" }
+    api.registerDevice(consent, store.setupCompleted(userId), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported", restricted, batteryExempt)
 }
 
 private fun notificationPermissionGranted(context: android.content.Context): Boolean {
