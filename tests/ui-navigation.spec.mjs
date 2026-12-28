@@ -1651,11 +1651,15 @@ test("TAJ active CRM workspace is restored after a full page reload", async ({ p
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await page.evaluate(()=>window.scrollTo(0,450));
+  await page.waitForTimeout(350);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("alfa-dragon-navigation-state-v1")||"null"));
   expect(saved.path).toEqual(["taj","taj.crm"]);
+  expect(saved.scrollY).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   await expect(page.locator("#module-panel")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
 });
 
 test("TAJ customer cards do not overlap their avatar, details, and action columns on mobile", async ({ page }) => {
