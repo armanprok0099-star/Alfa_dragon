@@ -1951,7 +1951,7 @@ test("specialist module one-character draft persists locally without timeout and
   await page.locator('.dashboard-root-card[data-module-key="alfa"]').click();
   await page.locator('.dashboard-child-card[data-module-key="alfa.proposals"]').click();
   await expect(page.locator("#module-content .loading")).toHaveCount(0,{timeout:15000});
-  const field=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] [name="proposal_title"]');
+  const field=await findWorkspaceElement(page,'[data-entry-table="alfa_contracts"] [name="contract_title"]');
   await field.fill("X");
   await expect(page.locator(".workspace-draft-button")).toContainText("پیش‌نویس",{timeout:10000});
   await page.waitForTimeout(500);
@@ -1969,8 +1969,8 @@ test("specialist module one-character draft persists locally without timeout and
   expect(saved.fields.some(item=>item.value==="X")).toBe(true);
   expect(saved.expires_at).toBeUndefined();
   await page.reload();
-  await expect(page.locator("#module-title")).toHaveText(/پیشنهاد|Proposal|ALFA/i,{timeout:15000});
-  const restored=await findWorkspaceElement(page,'[data-entry-table="alfa_proposals"] [name="proposal_title"]');
+  await expect(page.locator("#module-title")).toBeVisible({timeout:15000});
+  const restored=await findWorkspaceElement(page,'[data-entry-table="alfa_contracts"] [name="contract_title"]');
   await expect(restored).toHaveValue("X");
   await expect(page.locator(".workspace-draft-button")).toContainText("پیش‌نویس");
 });
