@@ -8,7 +8,8 @@ INSERT INTO auth.users (
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
 ) VALUES
   ('00000000-0000-0000-0000-000000000101','authenticated','authenticated','qa-owner@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
-  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
+  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
+  ('00000000-0000-0000-0000-000000000103','authenticated','authenticated','qa-member@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
 
 INSERT INTO public.organizations (id,name,slug,status)
 VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
@@ -16,7 +17,8 @@ VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-q
 INSERT INTO public.organization_members (organization_id,user_id,role,status)
 VALUES
   ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','owner','active'),
-  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active');
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active'),
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000103','member','active');
 
 
 -- Invoice and target fixtures exist only in this rolled-back isolated transaction.
@@ -315,6 +317,7 @@ BEGIN
   IF report_count <> 1 THEN
     RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
   END IF;
+  PERFORM set_config('qa.crm_report_id',rpc_result->>'visit_report_id',true);
 
   BEGIN
     INSERT INTO public.growth_learning_missions (
@@ -334,6 +337,43 @@ BEGIN
   END;
 END;
 $taj_check$;
+
+-- A regular organization member may read reports but cannot edit a finalized report.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000103',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000103","role":"authenticated","app_metadata":{}}',true);
+DO $member_final_report_edit$
+DECLARE affected integer:=0;
+BEGIN
+  UPDATE public.visit_reports
+  SET report_text='unauthorized member edit'
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  GET DIAGNOSTICS affected=ROW_COUNT;
+  IF affected<>0 THEN
+    RAISE EXCEPTION 'Non-manager organization member updated a finalized CRM report';
+  END IF;
+END;
+$member_final_report_edit$;
+
+-- The organization owner remains able to edit that same finalized report.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
+DO $owner_final_report_edit$
+DECLARE affected integer:=0; saved_text text;
+BEGIN
+  UPDATE public.visit_reports
+  SET report_text='authorized manager edit'
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  GET DIAGNOSTICS affected=ROW_COUNT;
+  IF affected<>1 THEN
+    RAISE EXCEPTION 'Organization owner could not edit the finalized CRM report';
+  END IF;
+  SELECT report_text INTO saved_text FROM public.visit_reports
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  IF saved_text<>'authorized manager edit' THEN
+    RAISE EXCEPTION 'Manager edit did not persist on the selected CRM report';
+  END IF;
+END;
+$owner_final_report_edit$;
 
 RESET ROLE;
 ROLLBACK;
