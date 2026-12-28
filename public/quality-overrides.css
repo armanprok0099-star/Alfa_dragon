@@ -379,6 +379,9 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-sales-push-button{min-height:36px;padding:7px 12px;border:1px solid #86b8c5;border-radius:9px;background:#fff;color:#183542;font-size:11px}
 #module-panel .crm-sales-target-message{margin:0;text-align:center;line-height:1.8}
 #module-panel .crm-target-dialog{position:fixed;inset:0;z-index:10030;display:grid;place-items:center;padding:12px;background:rgba(12,30,38,.52);backdrop-filter:blur(7px)}
+@media(max-width:360px){
+  #module-panel .crm-customer-directory .crm-customer-grid{grid-template-columns:minmax(0,1fr)!important}
+}
 #module-panel .crm-target-dialog[hidden]{display:none!important}
 #module-panel .crm-target-panel{width:min(480px,100%);display:grid;gap:12px;padding:16px;border:1px solid #a9c5ce;border-radius:17px;background:linear-gradient(145deg,#fff,#eff7f9);color:#183542;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #module-panel .crm-target-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -736,7 +739,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 }
 @media(max-width:600px){
   #module-panel .crm-customer-directory .crm-customer-grid{
-    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
   }
   #module-panel .crm-customer-directory .crm-customer-card{
     grid-template-rows:140px auto auto!important;
