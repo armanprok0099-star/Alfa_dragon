@@ -232,7 +232,7 @@ async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}
   const permissionStatus=dialog.querySelector("#ad-pdf-permission-status");
   const setFolder=dialog.querySelector("#ad-pdf-set-folder");
   setFolder.onclick=()=>void choosePdfDownloadDirectory(dialog);
-  await refreshPdfDirectoryAccess(permissionStatus);
+  void refreshPdfDirectoryAccess(permissionStatus);
   save.onclick=async()=>{
     save.disabled=true;
     try{
