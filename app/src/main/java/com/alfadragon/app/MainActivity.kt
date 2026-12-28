@@ -658,11 +658,11 @@ private fun SalesNativeScreen(
                                             val documentId = request.optString("document_id").ifBlank { request.optString("id") }
                                             if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF برنگشت.")
                                             var document: JSONObject? = null
-                                            repeat(24) {
+                                            for (attempt in 0 until 24) {
                                                 val rows = api.read("taj.sales", "generated_documents", 1, JSONObject().put("id", documentId))
                                                 document = rows.optJSONObject(0)
                                                 when (document?.optString("status")) {
-                                                    "ready" -> return@repeat
+                                                    "ready" -> break
                                                     "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "تولید PDF ناموفق بود." } ?: "تولید PDF ناموفق بود.")
                                                 }
                                                 delay(1000)
