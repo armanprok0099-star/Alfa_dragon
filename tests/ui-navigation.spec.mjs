@@ -1717,6 +1717,7 @@ test("TAJ customer card photo upload persists locally across CRM reload", async 
     mimeType:"image/png",
     buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r4sAAAAASUVORK5CYII=","base64")
   });
+  await expect(page.locator("#global-message")).toContainText("تصویر Taste روی همین دستگاه ذخیره شد.", {timeout:10000});
   await expect(card.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
