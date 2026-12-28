@@ -180,16 +180,40 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationGranted = notificationPermissionGranted(context)
+    val persistDeviceSetup: (String, Boolean, Boolean) -> Unit = { userId, consent, permissionGranted ->
         scope.launch {
-            val currentUserId = session?.userId
-            if (currentUserId != null) {
-                if (store.backgroundConsent(currentUserId) && notificationGranted) BackgroundSyncWorker.schedule(context)
+            busy = true
+            try {
+                val status = when {
+                    !consent -> "disabled"
+                    permissionGranted -> "scheduled"
+                    else -> "restricted"
+                }
+                api.registerDevice(consent, true, status, notificationStatus(context))
+                store.setBackgroundConsent(userId, consent)
+                store.setSetupCompleted(userId, true)
+                if (consent && permissionGranted) BackgroundSyncWorker.schedule(context)
                 else BackgroundSyncWorker.cancel(context)
-                syncDeviceState(api, store, currentUserId, notificationGranted)
+                setupDialog = false
+                error = if (consent && !permissionGranted) {
+                    "رضایت این دستگاه ثبت شد، اما مجوز اعلان اندروید فعال نیست؛ همگام‌سازی تا فعال‌شدن مجوز متوقف است."
+                } else ""
+            } catch (e: Exception) {
+                BackgroundSyncWorker.cancel(context)
+                store.setSetupCompleted(userId, false)
+                error = e.message ?: "ثبت رضایت این دستگاه در سرور ناموفق بود؛ همگام‌سازی پس‌زمینه فعال نشد."
+                setupDialog = true
+            } finally {
+                busy = false
             }
-            error = if (notificationGranted) "" else "مجوز اعلان برنامه در تنظیمات اندروید فعال نیست؛ اجرای دوره‌ای متوقف می‌ماند."
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationGranted = notificationPermissionGranted(context)
+        val currentUserId = session?.userId
+        if (currentUserId != null) {
+            persistDeviceSetup(currentUserId, store.backgroundConsent(currentUserId), notificationGranted)
         }
     }
 
@@ -197,16 +221,29 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     DisposableEffect(lifecycleOwner, activeSession) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && activeSession != null) {
-                notificationGranted = notificationPermissionGranted(context)
+                val permissionGranted = notificationPermissionGranted(context)
+                notificationGranted = permissionGranted
                 scope.launch {
                     val userId = activeSession.userId
                     val consent = store.backgroundConsent(userId)
                     val status = when {
                         !consent -> "disabled"
-                        notificationGranted -> "scheduled"
+                        permissionGranted -> "scheduled"
                         else -> "restricted"
                     }
-                    runCatching { api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context)) }
+                    try {
+                        api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context))
+                        if (consent && permissionGranted && store.setupCompleted(userId)) BackgroundSyncWorker.schedule(context)
+                        else BackgroundSyncWorker.cancel(context)
+                        if (consent && !permissionGranted) {
+                            error = "مجوز اعلان اندروید غیرفعال است؛ همگام‌سازی پس‌زمینه متوقف شد."
+                        } else if (error.contains("مجوز اعلان اندروید غیرفعال است")) {
+                            error = ""
+                        }
+                    } catch (e: Exception) {
+                        BackgroundSyncWorker.cancel(context)
+                        error = e.message ?: "وضعیت این دستگاه با سرور همگام نشد؛ اجرای پس‌زمینه متوقف است."
+                    }
                 }
             }
         }
@@ -238,10 +275,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val userId = currentSession.userId
                 val consent = store.backgroundConsent(userId)
                 val setupCompleted = store.setupCompleted(userId)
+                if (!setupCompleted) setupDialog = true
                 val device = api.registerDevice(
                     consent = consent,
                     setupCompleted = setupCompleted,
-                    backgroundStatus = when { !consent -> "not_configured"; notificationGranted -> "scheduled"; else -> "restricted" },
+                    backgroundStatus = when { !consent -> "disabled"; notificationGranted -> "scheduled"; else -> "restricted" },
                     notificationPermission = notificationStatus(context)
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
@@ -251,11 +289,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationRole = device?.optString("membership_role", "member") ?: "member"
                     accessProfile = device?.optString("access_profile", "standard") ?: "standard"
                 }
-                if (consent && notificationGranted) BackgroundSyncWorker.schedule(context) else BackgroundSyncWorker.cancel(context)
-                if (!setupCompleted) setupDialog = true
+                if (consent && notificationGranted && setupCompleted) BackgroundSyncWorker.schedule(context)
+                else BackgroundSyncWorker.cancel(context)
                 currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
             } catch (e: Exception) {
+                BackgroundSyncWorker.cancel(context)
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
             } finally {
                 busy = false
@@ -463,31 +502,22 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Text("برای این دستگاه فقط یک‌بار رضایت همگام‌سازی پس‌زمینه ثبت می‌شود. از WorkManager برای بررسی دوره‌ای اعلان‌ها استفاده می‌کنیم؛ اندروید ممکن است زمان اجرا را به تعویق بیندازد. نیازی به دسترسی نمایش روی برنامه‌های دیگر یا خاموش‌کردن محدودیت باتری نیست.")
             },
             confirmButton = {
-                Button(onClick = {
-                    store.setSetupCompleted(session?.userId.orEmpty(), true)
-                    store.setBackgroundConsent(session?.userId.orEmpty(), true)
-                    setupDialog = false
+                Button(enabled = !busy, onClick = {
+                    val userId = session?.userId ?: return@Button
+                    store.setBackgroundConsent(userId, true)
                     val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                     if (Build.VERSION.SDK_INT >= 33 && !runtimePermissionGranted) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else if (notificationGranted) {
-                        BackgroundSyncWorker.schedule(context)
-                        scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
                     } else {
-                        BackgroundSyncWorker.cancel(context)
-                        error = "اعلان‌های این برنامه در تنظیمات اندروید غیرفعال است؛ برای فعال‌سازی تنظیمات اعلان را باز کن."
-                        scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
+                        persistDeviceSetup(userId, true, notificationGranted)
                     }
-                }) { Text("تأیید و فعال‌سازی") }
+                }) { Text(if (busy) "در حال ثبت..." else "تأیید و فعال‌سازی") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    store.setSetupCompleted(session?.userId.orEmpty(), true)
-                    store.setBackgroundConsent(session?.userId.orEmpty(), false)
-                    setupDialog = false
-                    BackgroundSyncWorker.cancel(context)
-                    scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
+                TextButton(enabled = !busy, onClick = {
+                    val userId = session?.userId ?: return@TextButton
+                    persistDeviceSetup(userId, false, notificationGranted)
                 }) { Text("فعلاً نه") }
             }
         )
