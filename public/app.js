@@ -1245,6 +1245,12 @@ function renderTajActionsWorkspace(content,module,results){
   section.append(make("div","taj-actions-summary",items.length+" اقدام باز و موعدگذشته"),list,dialog);
   content.append(section);
 }
+function openTajTargetWorkspace(){
+  state.pendingTargetDialog=true;
+  const crm=state.modules.find(entry=>entry.module_key==="taj.crm"&&entry.is_enabled);
+  if(!crm){state.pendingTargetDialog=false;showMessage("زیرماژول CRM برای مدیریت تارگت در ساختار فعال نیست.");return;}
+  openModule(crm).catch(error=>{state.pendingTargetDialog=false;showMessage("باز کردن فرم تارگت ناموفق بود: "+error.message);});
+}
 async function renderHomeTajSalesTarget(grid){
   if(!state.session?.user?.id)return;
   const card=make("section","dashboard-sales-target-card");
@@ -1283,7 +1289,9 @@ async function renderHomeTajSalesTarget(grid){
       if(!crm)return;await openModule(crm);
       document.querySelector(".crm-sales-target")?.scrollIntoView({behavior:"smooth",block:"center"});
     });
-    card.append(ring,values,button);
+    const createButton=make("button","primary dashboard-target-create","ساخت تارگت جدید");createButton.type="button";
+    createButton.addEventListener("click",()=>openTajTargetWorkspace());
+    card.append(ring,values,button,createButton);
   }catch(error){
     card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","محاسبه تارگت در این نشست ممکن نشد؛ وضعیت اتصال و دسترسی جدول تارگت را بررسی کن."));
   }
@@ -1611,7 +1619,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
   salesTargetSection.append(targetDialog);
-  let targetSetting=null,monthInvoices=[],monthlyActual=0;
+  let targetSetting=null,monthInvoices=[],monthlyActual=0,targetStorageReady=false,salesProgressReady=false;
   const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
   const updateGauge=()=>{
@@ -1629,6 +1637,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetButton.textContent=target>0?"ویرایش تارگت فروش":"ثبت تارگت فروش";
     salesTargetSection.dataset.progress=String(percent);
   };
+  const openTargetDialog=()=>{
+    document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(other=>{
+      if(other===targetDialog||other.hidden)return;
+      const close=other.querySelector('button[aria-label^="بستن"],.crm-new-report-window-close,.crm-customer-profile-close,.ad-visual-editor-close,.modal-close');
+      if(close)close.click();else other.hidden=true;
+    });
+    targetDialog.hidden=false;
+    targetDialog.setAttribute("aria-hidden","false");
+    targetInput.focus();
+  };
   const loadSalesTarget=async()=>{
     try{
       const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
@@ -1637,40 +1655,48 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
       if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
-        targetSetting=null;monthlyActual=0;updateGauge();
+        targetSetting=null;monthlyActual=0;targetStorageReady=false;updateGauge();
         targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
         return;
       }
       const month=currentJalaliMonth();
-      const [targetResult,salesResult]=await Promise.all([
-        supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle(),
-        supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today})
-      ]);
+      const targetResult=await supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle();
       if(targetResult.error)throw targetResult.error;
-      if(salesResult.error)throw salesResult.error;
+      targetStorageReady=true;
       targetSetting=targetResult.data||null;
-      monthlyActual=Number(salesResult.data?.month_total_toman||0);
-      const unsupported=Number(salesResult.data?.unsupported_currency_count||0);
-      updateGauge();
-      if(unsupported)targetMessage.textContent="تعداد "+unsupported+" فاکتور با ارز غیرتومانی از جمع تارگت کنار گذاشته شد.";
-      else targetMessage.textContent=targetSetting?.is_enabled?"تارگت فعال است؛ فروش از فاکتورهای نهایی و بازخوانی زنده محاسبه می‌شود.":"برای فعال‌سازی، مبلغ تارگت این ماه را ثبت کن.";
+      try{
+        const salesResult=await supabase.rpc("get_taj_sales_target_progress",{p_organization_id:orgId,p_start_date:month.start,p_next_date:month.next,p_today:month.today});
+        if(salesResult.error)throw salesResult.error;
+        salesProgressReady=true;
+        monthlyActual=Number(salesResult.data?.month_total_toman||0);
+        const unsupported=Number(salesResult.data?.unsupported_currency_count||0);
+        updateGauge();
+        targetMessage.textContent=unsupported?"تعداد "+unsupported+" فاکتور با ارز غیرتومانی از جمع تارگت کنار گذاشته شد.":targetSetting?.is_enabled?"تارگت فعال است؛ فروش از فاکتورهای نهایی و بازخوانی زنده محاسبه می‌شود.":"برای فعال‌سازی، مبلغ تارگت این ماه را ثبت کن.";
+      }catch(progressError){
+        salesProgressReady=false;monthlyActual=0;updateGauge();
+        targetMessage.textContent="تنظیم تارگت خوانده شد، اما محاسبه فروش فعلاً در دسترس نیست: "+(progressError.message||"خطای محاسبه");
+      }
+      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();}
     }catch(error){
-      updateGauge();
-      targetMessage.textContent="دریافت تارگت/فروش ممکن نشد: "+(error.message||"خطای دسترسی")+" • جدول تنظیمات پس از اعمال مهاجرت فعال می‌شود.";
+      targetStorageReady=false;salesProgressReady=false;updateGauge();
+      targetMessage.textContent="دریافت تنظیم تارگت ممکن نشد: "+(error.message||"خطای دسترسی")+" • مهاجرت ساخت جدول تارگت در Production هنوز اجرا نشده است.";
+      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();}
     }
   };
   targetButton.addEventListener("click",()=>{
     if(!canManageTarget)return;
     targetInput.value=targetSetting?.target_amount_toman||"";
     targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
-    targetDialog.hidden=false;targetInput.focus();
+    openTargetDialog();
   });
   targetInput.addEventListener("input",()=>{targetConfirm.disabled=true;targetPreview.classList.add("hidden");targetDialogMessage.textContent="مبلغ تغییر کرده؛ ابتدا پیش‌نمایش جدید بگیر.";});
   targetPreviewButton.addEventListener("click",()=>{
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="مبلغ تارگت باید بیشتر از صفر باشد.";targetConfirm.disabled=true;return;}
-    targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+moneyToman(monthlyActual)+"\nدرصد تکمیل فعلی: "+new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
-    targetPreview.classList.remove("hidden");targetConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
+    const actualLabel=salesProgressReady?moneyToman(monthlyActual):"محاسبه فروش در دسترس نیست";
+    const percentLabel=salesProgressReady?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪":"پس از فعال‌شدن منبع فروش محاسبه می‌شود";
+    targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+actualLabel+"\nدرصد تکمیل فعلی: "+percentLabel+"\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
+    targetPreview.classList.remove("hidden");targetConfirm.disabled=!(targetStorageReady&&!!orgId&&!!state.session?.user?.id);
     targetDialogMessage.textContent=targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
   });
   targetConfirm.addEventListener("click",async()=>{
@@ -1685,8 +1711,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(error||!data)throw error||new Error("رکورد تأیید نشد.");
       targetSetting=data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
     }catch(error){
-      targetDialogMessage.textContent="ذخیره تارگت ناموفق بود: "+(error?.message||"خطای نامشخص")+" • پیش‌نویس محلی حفظ شده و هیچ موفقیتی ثبت نشده است.";
-      targetConfirm.disabled=false;
+      const missingTargetSchema=["42P01","PGRST205","PGRST204"].includes(String(error?.code||""))||/taj_sales_targets|schema cache|does not exist|not find/i.test(String(error?.message||""));
+      targetDialogMessage.textContent=missingTargetSchema
+        ?"ثبت تارگت متوقف شد: جدول taj_sales_targets در دیتابیس Production وجود ندارد؛ مهاجرت باید پس از بازبینی و تأیید اعمال شود. پیش‌نویس محلی حفظ شد."
+        :"ذخیره تارگت ناموفق بود: "+(error?.message||"خطای نامشخص")+" • پیش‌نویس محلی حفظ شده و هیچ موفقیتی ثبت نشده است.";
+      targetConfirm.disabled=missingTargetSchema;
     }finally{
       targetPreviewButton.disabled=false;
     }
@@ -4757,7 +4786,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,results);
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const targetShortcut=make("button","primary dashboard-target-create","ساخت / ویرایش تارگت فروش TAJ");targetShortcut.type="button";targetShortcut.addEventListener("click",()=>openTajTargetWorkspace());content.append(targetShortcut); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
