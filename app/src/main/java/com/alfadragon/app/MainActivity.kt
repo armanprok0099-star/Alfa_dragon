@@ -1005,17 +1005,18 @@ private fun ProductEditorDialog(
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var name by remember(existingProduct) { mutableStateOf(existingProduct?.optString("name").orEmpty()) }
-    var groupCode by remember(existingProduct) { mutableStateOf(existingProduct?.optString("group_code")?.ifBlank { "coffee" } ?: "coffee") }
-    var productType by remember(existingProduct) { mutableStateOf(existingProduct?.optString("product_type")?.ifBlank { "blend" } ?: "blend") }
-    var sku by remember(existingProduct) { mutableStateOf(existingProduct?.optString("sku").orEmpty()) }
-    var species by remember(existingProduct) { mutableStateOf(existingProduct?.optString("species").orEmpty()) }
-    var originName by remember(existingProduct) { mutableStateOf(existingProduct?.optString("origin_name").orEmpty()) }
-    var originCountry by remember(existingProduct) { mutableStateOf(existingProduct?.optString("origin_country").orEmpty()) }
-    var arabica by remember(existingProduct) { mutableStateOf(existingProduct?.optString("arabica_percent").orEmpty()) }
-    var robusta by remember(existingProduct) { mutableStateOf(existingProduct?.optString("robusta_percent").orEmpty()) }
-    var grade by remember(existingProduct) { mutableStateOf(existingProduct?.optString("grade").orEmpty()) }
-    var description by remember(existingProduct) { mutableStateOf(existingProduct?.optString("description").orEmpty()) }
+    val formKey = "product:" + (existingProduct?.optString("id")?.takeIf { it.isNotBlank() } ?: "new")
+    var name by rememberNativeDraftText(store, userId, formKey, "name", existingProduct?.optString("name").orEmpty())
+    var groupCode by rememberNativeDraftText(store, userId, formKey, "group_code", existingProduct?.optString("group_code")?.ifBlank { "coffee" } ?: "coffee")
+    var productType by rememberNativeDraftText(store, userId, formKey, "product_type", existingProduct?.optString("product_type")?.ifBlank { "blend" } ?: "blend")
+    var sku by rememberNativeDraftText(store, userId, formKey, "sku", existingProduct?.optString("sku").orEmpty())
+    var species by rememberNativeDraftText(store, userId, formKey, "species", existingProduct?.optString("species").orEmpty())
+    var originName by rememberNativeDraftText(store, userId, formKey, "origin_name", existingProduct?.optString("origin_name").orEmpty())
+    var originCountry by rememberNativeDraftText(store, userId, formKey, "origin_country", existingProduct?.optString("origin_country").orEmpty())
+    var arabica by rememberNativeDraftText(store, userId, formKey, "arabica_percent", existingProduct?.optString("arabica_percent").orEmpty())
+    var robusta by rememberNativeDraftText(store, userId, formKey, "robusta_percent", existingProduct?.optString("robusta_percent").orEmpty())
+    var grade by rememberNativeDraftText(store, userId, formKey, "grade", existingProduct?.optString("grade").orEmpty())
+    var description by rememberNativeDraftText(store, userId, formKey, "description", existingProduct?.optString("description").orEmpty())
     var isActive by remember(existingProduct) { mutableStateOf(existingProduct?.optBoolean("is_active", true) ?: true) }
     var groupMenu by remember { mutableStateOf(false) }
     var typeMenu by remember { mutableStateOf(false) }
@@ -1499,16 +1500,16 @@ private fun SalesInvoiceDialog(
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
-    var cafeId by remember { mutableStateOf(cafeList.firstOrNull()?.optString("id").orEmpty()) }
-    var productId by remember { mutableStateOf(productList.firstOrNull()?.optString("id").orEmpty()) }
-    var priceId by remember { mutableStateOf(priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()) }
-    var quantity by remember { mutableStateOf("1") }
+    var cafeId by rememberNativeDraftText(store, userId, formKey, "customer_id", cafeList.firstOrNull()?.optString("id").orEmpty())
+    var productId by rememberNativeDraftText(store, userId, formKey, "product_id", productList.firstOrNull()?.optString("id").orEmpty())
+    var priceId by rememberNativeDraftText(store, userId, formKey, "price_id", priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty())
+    var quantity by rememberNativeDraftText(store, userId, formKey, "quantity", "1")
     val todayJalali = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
-    var issueDate by remember { mutableStateOf(todayJalali) }
-    var deliveryDate by remember { mutableStateOf(todayJalali) }
-    var discount by remember { mutableStateOf("0") }
-    var tax by remember { mutableStateOf("0") }
-    var notes by remember { mutableStateOf("") }
+    var issueDate by rememberNativeDraftText(store, userId, formKey, "issue_date", todayJalali)
+    var deliveryDate by rememberNativeDraftText(store, userId, formKey, "delivery_date", todayJalali)
+    var discount by rememberNativeDraftText(store, userId, formKey, "discount", "0")
+    var tax by rememberNativeDraftText(store, userId, formKey, "tax", "0")
+    var notes by rememberNativeDraftText(store, userId, formKey, "notes", "")
     var cafeMenu by remember { mutableStateOf(false) }
     var productMenu by remember { mutableStateOf(false) }
     var priceMenu by remember { mutableStateOf(false) }
@@ -1924,10 +1925,11 @@ private fun VisitReportDialog(
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var name by remember(existingCafe) { mutableStateOf(existingCafe?.optString("name").orEmpty()) }
-    var phone by remember(existingCafe) { mutableStateOf(existingCafe?.optString("phone").orEmpty()) }
-    var address by remember(existingCafe) { mutableStateOf(existingCafe?.optString("address").orEmpty()) }
-    var area by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
+    val formKey = "visit:" + (existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: "new")
+    var name by rememberNativeDraftText(store, userId, formKey, "customer_name", existingCafe?.optString("name").orEmpty())
+    var phone by rememberNativeDraftText(store, userId, formKey, "customer_phone", existingCafe?.optString("phone").orEmpty())
+    var address by rememberNativeDraftText(store, userId, formKey, "customer_address", existingCafe?.optString("address").orEmpty())
+    var area by rememberNativeDraftText(store, userId, formKey, "area", existingCafe?.optString("neighborhood").orEmpty())
     val initialTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }.firstOrNull {
         (existingCafe?.optString("territory_id")?.takeIf { id -> id.isNotBlank() } == it.optString("id")) ||
             normalizeArea(it.optString("name")) == normalizeArea(area)
@@ -1945,29 +1947,29 @@ private fun VisitReportDialog(
     var selectedNeighborhoodName by remember(existingCafe, territories) { mutableStateOf(if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "") }
     var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
     var neighborhoodMenu by remember { mutableStateOf(false) }
-    var north by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("north_boundary").orEmpty()) }
-    var south by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("south_boundary").orEmpty()) }
-    var east by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("east_boundary").orEmpty()) }
-    var west by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("west_boundary").orEmpty()) }
+    var north by rememberNativeDraftText(store, userId, formKey, "north", initialTerritory?.optString("north_boundary").orEmpty())
+    var south by rememberNativeDraftText(store, userId, formKey, "south", initialTerritory?.optString("south_boundary").orEmpty())
+    var east by rememberNativeDraftText(store, userId, formKey, "east", initialTerritory?.optString("east_boundary").orEmpty())
+    var west by rememberNativeDraftText(store, userId, formKey, "west", initialTerritory?.optString("west_boundary").orEmpty())
     val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
         .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
     val existingContact = cafeContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: cafeContacts.firstOrNull()
     var addNewContact by remember(existingCafe, existingContact) { mutableStateOf(existingCafe == null || existingContact == null) }
     var selectedContactId by remember(existingCafe, existingContact) { mutableStateOf(existingContact?.optString("id")) }
-    var contactName by remember(existingCafe, existingContact) { mutableStateOf(if (existingContact != null) existingContact.optString("full_name") else "") }
-    var contactPhone by remember(existingCafe, existingContact) { mutableStateOf(if (existingContact != null) existingContact.optString("phone") else "") }
-    var consumption by remember(existingCafe) { mutableStateOf(existingCafe?.optString("monthly_consumption_kg").orEmpty()) }
-    var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
-    var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
-    var report by remember { mutableStateOf("") }
-    var cooperationStatus by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful") } ?: "active") }
+    var contactName by rememberNativeDraftText(store, userId, formKey, "contact_name", if (existingContact != null) existingContact.optString("full_name") else "")
+    var contactPhone by rememberNativeDraftText(store, userId, formKey, "contact_phone", if (existingContact != null) existingContact.optString("phone") else "")
+    var consumption by rememberNativeDraftText(store, userId, formKey, "consumption", existingCafe?.optString("monthly_consumption_kg").orEmpty())
+    var supplier by rememberNativeDraftText(store, userId, formKey, "supplier", existingCafe?.optString("current_supplier").orEmpty())
+    var needs by rememberNativeDraftText(store, userId, formKey, "needs", existingCafe?.optString("needs_summary").orEmpty())
+    var report by rememberNativeDraftText(store, userId, formKey, "report", "")
+    var cooperationStatus by rememberNativeDraftText(store, userId, formKey, "cooperation_status", existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful") } ?: "active")
     val previousGrade = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
         .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
         .maxByOrNull { it.optString("visit_date") }?.optString("cafe_grade_snapshot").orEmpty()
     var cafeGrade by remember(existingCafe, reports) { mutableStateOf(previousGrade) }
-    var noCooperationDelay by remember { mutableStateOf("30") }
-    var followupDate by remember { mutableStateOf("") }
-    var followupDetails by remember { mutableStateOf("") }
+    var noCooperationDelay by rememberNativeDraftText(store, userId, formKey, "followup_delay", "30")
+    var followupDate by rememberNativeDraftText(store, userId, formKey, "followup_date", "")
+    var followupDetails by rememberNativeDraftText(store, userId, formKey, "followup_details", "")
     var statusMenu by remember { mutableStateOf(false) }
     var gradeMenu by remember { mutableStateOf(false) }
     var delayMenu by remember { mutableStateOf(false) }
