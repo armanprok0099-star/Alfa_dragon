@@ -24,6 +24,9 @@ assert 'PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)' 
 assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
 assert 'cancelUniqueWork' in worker
 assert 'areNotificationsEnabled()' in worker
+assert 'DeviceBackgroundState.isBackgroundRestricted(applicationContext)' in worker
+assert 'suspend fun schedule(context: Context): Boolean' in worker
+assert 'getWorkInfosForUniqueWork(WORK_NAME)' in worker
 assert 'putExtra("open_module", openModule)' in worker
 assert 'putExtra("record_id", recordId)' in worker
 
@@ -37,10 +40,17 @@ assert 'fun setLastModule(userId: String' in store
 assert 'notificationPermissionGranted(context)' in activity
 assert 'NotificationManagerCompat.from(context).areNotificationsEnabled()' in activity
 assert 'onNewIntent(intent: Intent)' in activity
-assert 'val persistDeviceSetup:' in activity
+assert 'val persistDeviceSetup: (String, Boolean) -> Unit' in activity
+assert 'if (!setupCompleted) setupDialog = true' not in activity
+assert 'تنظیمات اجرای پس‌زمینه این دستگاه' in activity
+assert 'store.deviceIdentity().take(8)' in activity
+assert 'DeviceBackgroundState.isBackgroundRestricted(context)' in activity
+assert 'batteryOptimizationExempt' in activity
+assert 'فعال‌کردن اعلان‌ها (اختیاری)' in activity
 assert 'val permissionGranted = notificationPermissionGranted(context)' in activity
 setup_flow = activity[activity.index('val persistDeviceSetup:'):activity.index('val notificationPermissionLauncher')]
-assert setup_flow.index('api.registerDevice(consent, true') < setup_flow.index('BackgroundSyncWorker.schedule(context)')
+assert setup_flow.index('api.registerDevice(') < setup_flow.index('BackgroundSyncWorker.schedule(context)')
+assert 'if (consent && !backgroundRestricted)' in setup_flow
 assert 'BackgroundSyncWorker.cancel(context)' in setup_flow
 assert 'onNotificationHandled' in activity
 assert 'BackgroundSyncWorker.cancel(context)' in activity
@@ -61,6 +71,15 @@ assert 'background_sync_consent' in edge
 assert 'permission_setup_completed' in edge
 assert 'android_native' in edge
 assert 'background_sync_consent_at' in device_migration
+assert 'background_execution_allowed' in device_migration
+assert 'background_restricted' in device_migration
+assert 'battery_optimization_exempt' in device_migration
+assert 'background_execution_allowed' in edge
+assert 'background_restricted' in edge
+assert 'battery_optimization_exempt' in edge
+assert 'background_execution_allowed' in api
+assert 'background_restricted' in api
+assert 'battery_optimization_exempt' in api
 assert 'permission_setup_completed_at' in device_migration
 
 assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
