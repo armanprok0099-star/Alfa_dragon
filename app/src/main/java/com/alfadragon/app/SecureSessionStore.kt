@@ -109,6 +109,12 @@ class SecureSessionStore(context: Context) {
     fun clearNativeDraft(userId: String, formKey: String) {
         prefs.edit().remove("native_draft:$userId:$formKey").apply()
     }
+    fun clearNativeDrafts(userId: String, formKeyPrefix: String) {
+        val prefix = "native_draft:$userId:$formKeyPrefix"
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.startsWith(prefix) }.forEach(editor::remove)
+        editor.apply()
+    }
     fun lastNativeDialog(userId: String, moduleKey: String): String? =
         getSecret("native_dialog:$userId:$moduleKey")
     fun setLastNativeDialog(userId: String, moduleKey: String, dialogKey: String?) {
