@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -161,6 +163,39 @@ private val AlfaDragonColors = lightColorScheme(
 @Composable
 private fun AlfaDragonTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AlfaDragonColors, content = content)
+}
+
+@Composable
+private fun rememberNativeDraftText(
+    store: SecureSessionStore,
+    userId: String,
+    formKey: String,
+    fieldKey: String,
+    initialValue: String
+): MutableState<String> {
+    val storageKey = "$formKey:$fieldKey"
+    val state = remember(userId, storageKey) {
+        mutableStateOf(if (userId.isBlank()) initialValue else store.nativeDraft(userId, storageKey) ?: initialValue)
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(userId, storageKey) {
+        if (userId.isNotBlank()) {
+            snapshotFlow { state.value }.collect { value ->
+                delay(180)
+                if (state.value == value) store.setNativeDraft(userId, storageKey, value)
+            }
+        }
+    }
+    DisposableEffect(lifecycleOwner, userId, storageKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && userId.isNotBlank()) {
+                store.setNativeDraft(userId, storageKey, state.value)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return state
 }
 
 @Composable
@@ -486,6 +521,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationId = organizationId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     userId = session?.userId.orEmpty(),
+                    store = store,
                     api = api,
                     onRefresh = { refreshToken++ }
                 )
@@ -496,6 +532,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     invoices = data["invoices"] ?: JSONArray(),
                     organizationId = organizationId,
                     userId = session?.userId.orEmpty(),
+                    store = store,
                     refreshKey = refreshToken,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
@@ -607,6 +644,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             contacts = data["customer_contacts"] ?: JSONArray(),
             reports = data["visit_reports"] ?: JSONArray(),
             api = api,
+            store = store,
+            userId = session?.userId.orEmpty(),
             onDismiss = { showVisitDialog = false },
             onSaved = {
                 showVisitDialog = false
