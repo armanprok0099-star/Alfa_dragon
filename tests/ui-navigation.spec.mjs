@@ -1959,8 +1959,8 @@ test("specialist module one-character draft persists locally without timeout and
     const req=indexedDB.open("alfa-dragon-local-workspace",2);
     req.onsuccess=()=>{
       const tx=req.result.transaction("taj-crm-report-drafts","readonly");
-      const get=tx.objectStore("taj-crm-report-drafts").get("workspace:"+JSON.parse(localStorage.getItem("alfa-dragon-session")||"{}").user?.id+":alfa.proposals");
-      get.onsuccess=()=>resolve(get.result||null);
+      const get=tx.objectStore("taj-crm-report-drafts").getAll();
+      get.onsuccess=()=>resolve((get.result||[]).find(item=>item.module_key==="alfa.proposals")||null);
       get.onerror=()=>resolve(null);
     };
     req.onerror=()=>resolve(null);
