@@ -50,7 +50,7 @@ jobs:
           PY
 
       - name: Start isolated local Supabase stack
-        run: supabase start
+        run: supabase start --exclude inbucket
 
       - name: Apply every migration to the isolated database
         run: supabase db reset --local
