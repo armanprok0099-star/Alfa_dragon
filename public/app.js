@@ -4905,6 +4905,12 @@ undefined
   }
   // Restore the last authenticated module/submodule after reload or process eviction.
   if(!restoreNavigationState()) renderRoots();
+  const missionDeepLink=new URLSearchParams(window.location.search).get("mission");
+  if(missionDeepLink){
+    const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete("mission");
+    history.replaceState(null,document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+    openMissionHub("missions",missionDeepLink);
+  }
 }
 
 $("forgot-owner-password").addEventListener("click", async () => {
@@ -5093,6 +5099,14 @@ if (initialError) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message",event=>{
+    const payload=event.data?.payload||{};
+    if(event.data?.type==="ALFA_DRAGON_NOTIFICATION_OPEN"&&String(payload.record_type||"").includes("operational_mission")&&payload.record_id){
+      openMissionHub("missions",payload.record_id);
+    }
+  });
 }
 
 
