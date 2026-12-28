@@ -377,7 +377,7 @@ Deno.serve(async (req: Request) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
 
-    // One PDF is claimed and processed only in direct response to the authenticated user's click.
+    // One PDF is claimed and processed only on-demand in direct response to the authenticated user's click.
     if (body.action === "process_one" && body.document_id) {
       const authorization = req.headers.get("authorization") || "";
       const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
