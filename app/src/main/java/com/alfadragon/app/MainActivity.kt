@@ -345,6 +345,20 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     var session by remember { mutableStateOf(store.readSession()) }
+    var visualPhotoKind by remember { mutableStateOf("") }
+    var visualPhotoTargetId by remember { mutableStateOf("") }
+    var visualPhotoRefresh by remember { mutableStateOf(0) }
+    var visualPhotoMessage by remember { mutableStateOf("") }
+    val visualPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val userId = session?.userId.orEmpty()
+        if (uri != null && userId.isNotBlank() && visualPhotoKind.isNotBlank() && visualPhotoTargetId.isNotBlank()) {
+            runCatching { saveNativeProfileImage(context, userId, visualPhotoKind, visualPhotoTargetId, uri) }
+                .onSuccess { visualPhotoRefresh++; visualPhotoMessage = "تصویر این بخش فقط روی همین دستگاه ذخیره شد." }
+                .onFailure { visualPhotoMessage = it.message ?: "ذخیره تصویر ناموفق بود." }
+        }
+        visualPhotoKind = ""
+        visualPhotoTargetId = ""
+    }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("taj") }
@@ -635,8 +649,15 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         if (currentModule == "taj") {
-            Text("پنل عملیات TAJ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("ماژول موردنظر را انتخاب کن.", style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NativeDeviceProfileImage(session?.userId.orEmpty(), "module", "taj", visualPhotoRefresh)
+                Column(Modifier.weight(1f)) {
+                    Text("پنل عملیات TAJ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("ماژول موردنظر را انتخاب کن.", style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(onClick = { visualPhotoKind = "module"; visualPhotoTargetId = "taj"; visualPhotoPicker.launch("image/*") }) { Text("＋ تصویر") }
+            }
+            if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(10.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(modules.filter { it.key.startsWith("taj.") }) { module ->
@@ -645,9 +666,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         highlightedRecordId = null
                         store.setLastModule(session?.userId.orEmpty(), module.key)
                     }) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(module.title, fontWeight = FontWeight.SemiBold)
-                            Text(module.key, style = MaterialTheme.typography.labelSmall)
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            NativeDeviceProfileImage(session?.userId.orEmpty(), "submodule", module.key, visualPhotoRefresh)
+                            Column(Modifier.weight(1f)) {
+                                Text(module.title, fontWeight = FontWeight.SemiBold)
+                                Text(module.key, style = MaterialTheme.typography.labelSmall)
+                            }
+                            TextButton(onClick = { visualPhotoKind = "submodule"; visualPhotoTargetId = module.key; visualPhotoPicker.launch("image/*") }) { Text("＋ تصویر") }
                         }
                     }
                 }
