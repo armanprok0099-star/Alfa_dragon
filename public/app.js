@@ -2863,7 +2863,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   newReportLaunch.type="button";
   const reportDialog=make("section","crm-new-report-window");reportDialog.hidden=true;reportDialog.setAttribute("role","dialog");reportDialog.setAttribute("aria-modal","true");
   const reportDialogHead=make("header","crm-new-report-window-head");reportDialogHead.append(make("h3","","ثبت گزارش جدید"));
-  const reportClose=make("button","crm-new-report-window-close","×");reportClose.type="button";reportClose.setAttribute("aria-label","بستن فرم گزارش");reportClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.hidden=true;});
+  const activeCrmReportKey="alfa-dragon-taj-crm-active-report-v1";
+  const clearActiveCrmReport=()=>{try{localStorage.removeItem(activeCrmReportKey);}catch(_){}};
+  const markActiveCrmReport=()=>{try{localStorage.setItem(activeCrmReportKey,JSON.stringify({userId:state.session?.user?.id||null,moduleKey:"taj.crm",openedAt:Date.now()}));}catch(_){}};
+  const reportClose=make("button","crm-new-report-window-close","×");reportClose.type="button";reportClose.setAttribute("aria-label","بستن فرم گزارش");reportClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.hidden=true;clearActiveCrmReport();});
   reportDialogHead.append(reportClose);
   const reportDialogBody=make("div","crm-new-report-window-body");
   const draftList=make("section","crm-saved-drafts");
@@ -2875,15 +2878,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   dialogFooter.append(draftStatus,exportReportButton,exportReportMessage);
   reportDialog.append(reportDialogHead,reportDialogBody,dialogFooter);
   reportDialogBody.append(draftList);
-  reportDialog.addEventListener("click",event=>{if(event.target===reportDialog){void saveDraftSnapshot({silent:true});reportDialog.hidden=true;}});
+  reportDialog.addEventListener("click",event=>{if(event.target===reportDialog){void saveDraftSnapshot({silent:true});reportDialog.hidden=true;clearActiveCrmReport();}});
   newReportLaunch.addEventListener("click",async()=>{
     if(!reportDialog.hidden)return;
+    markActiveCrmReport();
     if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim()){
       await saveDraftSnapshot({silent:true});
       resetCurrentDraftForm();
     }
     await renderDraftList();
     reportDialog.hidden=false;reportDialog.scrollTop=0;
+    markActiveCrmReport();
   });
   newReportPanel.append(newReportLaunch,reportDialog);
   reportDialogBody.append(areaPanel);
@@ -3313,7 +3318,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&form.isConnected)void saveDraftSnapshot({silent:true});});
   window.addEventListener("pagehide",()=>{if(form.isConnected)void saveDraftSnapshot({silent:true});});
   saveDraftButton.addEventListener("click",()=>{void saveDraftSnapshot({silent:false});});
-  void renderDraftList();
+  let activeReportRestore=null;
+  try{activeReportRestore=JSON.parse(localStorage.getItem(activeCrmReportKey)||"null");}catch(_){}
+  if(activeReportRestore?.moduleKey==="taj.crm"&&activeReportRestore.userId===state.session?.user?.id&&Date.now()-Number(activeReportRestore.openedAt||0)<30*86400000){
+    reportDialog.hidden=false;
+    void (async()=>{
+      await renderDraftList();
+      const savedDrafts=await listLocalCrmDrafts(orgId);
+      const latest=savedDrafts.find(item=>item.kind!=="workspace"&&item.kind!=="customer-profile");
+      if(latest)await restoreDraft(latest);
+    })();
+  }else void renderDraftList();
   form.addEventListener("submit", event => {
     event.preventDefault();
     const area = areaName.value.trim();
