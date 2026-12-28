@@ -2,6 +2,8 @@ package com.alfadragon.app
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -14,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -55,6 +59,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +90,9 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.util.UUID
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
 
 class MainActivity : ComponentActivity() {
     private val notificationModule = mutableStateOf<String?>(null)
@@ -163,6 +174,51 @@ private val AlfaDragonColors = lightColorScheme(
 @Composable
 private fun AlfaDragonTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AlfaDragonColors, content = content)
+}
+
+private fun nativeProfileImageFile(context: Context, userId: String, kind: String, recordId: String): File {
+    val digest = MessageDigest.getInstance("SHA-256")
+        .digest("$userId:$kind:$recordId".toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+    return File(File(context.filesDir, "device-profile-images"), "$digest.jpg")
+}
+
+private fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri) {
+    require(userId.isNotBlank() && recordId.isNotBlank()) { "شناسه حساب یا پرونده معتبر نیست." }
+    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        ?: throw IllegalStateException("خواندن تصویر انتخاب‌شده ممکن نشد.")
+    val scale = minOf(1f, 1200f / maxOf(decoded.width, decoded.height).toFloat())
+    val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+    val file = nativeProfileImageFile(context, userId, kind, recordId)
+    file.parentFile?.mkdirs()
+    FileOutputStream(file).use { output ->
+        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 84, output)) throw IllegalStateException("فشرده‌سازی تصویر ناموفق بود.")
+        output.flush()
+        output.fd.sync()
+    }
+    if (bitmap !== decoded) bitmap.recycle()
+    decoded.recycle()
+}
+
+private fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String): Bitmap? {
+    val file = nativeProfileImageFile(context, userId, kind, recordId)
+    if (!file.isFile || file.length() <= 0L) return null
+    return BitmapFactory.decodeFile(file.absolutePath)
+}
+
+@Composable
+private fun NativeDeviceProfileImage(userId: String, kind: String, recordId: String, refreshKey: Int) {
+    val context = LocalContext.current
+    val bitmap = remember(userId, kind, recordId, refreshKey) {
+        runCatching { loadNativeProfileImage(context, userId, kind, recordId) }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(bitmap.asImageBitmap(), contentDescription = "تصویر پروفایل", modifier = Modifier.size(64.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+    } else {
+        Box(Modifier.size(64.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+            Text("＋", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
