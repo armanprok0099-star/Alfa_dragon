@@ -87,4 +87,30 @@ class NativeDeviceStateTest {
         assertNull(SecureSessionStore(context).pdfDirectoryUri(firstUser))
     }
 
+    @Test
+    fun nativeFormDraftsAndOpenDialogsPersistEncryptedAndAreUserScoped() {
+        val suffix = UUID.randomUUID().toString()
+        val firstUser = "draft-user-a-$suffix"
+        val secondUser = "draft-user-b-$suffix"
+        val store = SecureSessionStore(context)
+
+        assertNull(store.nativeDraft(firstUser, "invoice:notes"))
+        store.setNativeDraft(firstUser, "invoice:notes", "X")
+        store.setNativeDraft(firstUser, "product:new:name", "قهوه آزمایشی")
+        store.setLastNativeDialog(firstUser, "taj.sales", "invoice")
+        store.setLastNativeDialogPayload(firstUser, "taj.crm", "new")
+
+        val restored = SecureSessionStore(context)
+        assertEquals("X", restored.nativeDraft(firstUser, "invoice:notes"))
+        assertEquals("قهوه آزمایشی", restored.nativeDraft(firstUser, "product:new:name"))
+        assertEquals("invoice", restored.lastNativeDialog(firstUser, "taj.sales"))
+        assertEquals("new", restored.lastNativeDialogPayload(firstUser, "taj.crm"))
+        assertNull(restored.nativeDraft(secondUser, "invoice:notes"))
+        assertNull(restored.lastNativeDialog(secondUser, "taj.sales"))
+
+        restored.clearNativeDrafts(firstUser, "invoice:")
+        assertNull(SecureSessionStore(context).nativeDraft(firstUser, "invoice:notes"))
+        assertEquals("قهوه آزمایشی", SecureSessionStore(context).nativeDraft(firstUser, "product:new:name"))
+    }
+
 }
