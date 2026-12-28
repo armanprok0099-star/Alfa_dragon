@@ -840,3 +840,11 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .ad-pdf-actions #ad-pdf-set-folder{border:1px solid #8eafb7;background:#f4fafb;color:#234d59}
 .ad-pdf-actions #ad-pdf-save{min-height:44px}
 @media(max-width:600px){.ad-pdf-actions{display:grid;grid-template-columns:1fr 1fr}.ad-pdf-actions #ad-pdf-set-folder{grid-column:1/-1}.ad-pdf-permission-status{font-size:10px}}
+
+
+/* Persistent, device-local draft access */
+.workspace-draft-access{display:flex;justify-content:flex-start;align-items:center;margin:10px 0 14px;position:relative;z-index:2}
+.workspace-draft-button{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:9px 14px;border:1px solid #8ccbd6;border-radius:14px;background:linear-gradient(110deg,#f5fcfd 0%,#e6f4f6 52%,#fff 100%);color:#163d47;font:inherit;font-size:.88rem;font-weight:700;box-shadow:0 3px 12px rgba(32,112,128,.12);cursor:pointer}
+.workspace-draft-button:focus-visible{outline:3px solid rgba(21,157,184,.35);outline-offset:2px}
+.workspace-draft-button:active{transform:translateY(1px)}
+@media(max-width:600px){.workspace-draft-access{margin:8px 0 12px}.workspace-draft-button{width:100%;justify-content:center;white-space:normal;text-align:center}}
