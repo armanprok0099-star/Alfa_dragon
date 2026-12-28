@@ -666,3 +666,14 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
  .crm-customer-directory .crm-customer-card-title strong{font-size:13px!important}
  .crm-customer-directory .crm-customer-card-meta span{font-size:10px!important}
 }
+
+/* TAJ customer cards: show all three real activity states; emphasize only the current state. */
+#module-panel .crm-customer-card-footer{justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#module-panel .crm-customer-status-strip{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+#module-panel .crm-customer-status-option{display:inline-flex;align-items:center;justify-content:center;min-height:23px;padding:3px 7px;border:1px solid currentColor;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;transition:opacity .18s ease,filter .18s ease,box-shadow .18s ease}
+#module-panel .crm-customer-status-option.is-active{color:#087b48;border-color:#1cb875;background:linear-gradient(110deg,#c7ffe1,#6de7ad);text-shadow:0 0 5px rgba(255,255,255,.95)}
+#module-panel .crm-customer-status-option.is-semi{color:#916000;border-color:#e5b72d;background:linear-gradient(110deg,#fff1a8,#f5cf54);text-shadow:0 0 5px rgba(255,255,255,.9)}
+#module-panel .crm-customer-status-option.is-inactive{color:#a32232;border-color:#d94b5a;background:linear-gradient(110deg,#ffc4ca,#ef7180);text-shadow:0 0 5px rgba(255,255,255,.9)}
+#module-panel .crm-customer-status-option.is-muted{opacity:.34;filter:saturate(.45);box-shadow:none}
+#module-panel .crm-customer-status-option.is-selected{opacity:1;filter:saturate(1.25) contrast(1.04);box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 11px currentColor}
+@media(max-width:620px){#module-panel .crm-customer-status-strip{gap:3px}#module-panel .crm-customer-status-option{padding:3px 5px;font-size:8px}}
