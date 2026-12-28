@@ -199,6 +199,51 @@ private fun rememberNativeDraftText(
 }
 
 @Composable
+private fun rememberNativeDraftNullableText(
+    store: SecureSessionStore,
+    userId: String,
+    formKey: String,
+    fieldKey: String,
+    initialValue: String?
+): MutableState<String?> {
+    val storageKey = "$formKey:$fieldKey"
+    val state = remember(userId, storageKey) {
+        mutableStateOf(if (userId.isBlank()) initialValue else store.nativeDraft(userId, storageKey) ?: initialValue)
+    }
+    LaunchedEffect(userId, storageKey) {
+        if (userId.isNotBlank()) snapshotFlow { state.value }.collect { value ->
+            delay(180)
+            if (state.value == value) {
+                if (value == null) store.clearNativeDraft(userId, storageKey)
+                else store.setNativeDraft(userId, storageKey, value)
+            }
+        }
+    }
+    return state
+}
+
+@Composable
+private fun rememberNativeDraftBoolean(
+    store: SecureSessionStore,
+    userId: String,
+    formKey: String,
+    fieldKey: String,
+    initialValue: Boolean
+): MutableState<Boolean> {
+    val storageKey = "$formKey:$fieldKey"
+    val state = remember(userId, storageKey) {
+        mutableStateOf(if (userId.isBlank()) initialValue else store.nativeDraft(userId, storageKey)?.toBooleanStrictOrNull() ?: initialValue)
+    }
+    LaunchedEffect(userId, storageKey) {
+        if (userId.isNotBlank()) snapshotFlow { state.value }.collect { value ->
+            delay(180)
+            if (state.value == value) store.setNativeDraft(userId, storageKey, value.toString())
+        }
+    }
+    return state
+}
+
+@Composable
 private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1068,7 +1113,7 @@ private fun ProductEditorDialog(
     var robusta by rememberNativeDraftText(store, userId, formKey, "robusta_percent", existingProduct?.optString("robusta_percent").orEmpty())
     var grade by rememberNativeDraftText(store, userId, formKey, "grade", existingProduct?.optString("grade").orEmpty())
     var description by rememberNativeDraftText(store, userId, formKey, "description", existingProduct?.optString("description").orEmpty())
-    var isActive by remember(existingProduct) { mutableStateOf(existingProduct?.optBoolean("is_active", true) ?: true) }
+    var isActive by rememberNativeDraftBoolean(store, userId, formKey, "is_active", existingProduct?.optBoolean("is_active", true) ?: true)
     var groupMenu by remember { mutableStateOf(false) }
     var typeMenu by remember { mutableStateOf(false) }
     var speciesMenu by remember { mutableStateOf(false) }
@@ -2005,8 +2050,8 @@ private fun VisitReportDialog(
         return territoryRows.firstOrNull { mappedTerritoryId != null && it.optString("id") == mappedTerritoryId }
             ?: territoryRows.firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(name) }
     }
-    var selectedTerritoryId by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("id")) }
-    var selectedNeighborhoodName by remember(existingCafe, territories) { mutableStateOf(if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "") }
+    var selectedTerritoryId by rememberNativeDraftNullableText(store, userId, formKey, "territory_id", initialTerritory?.optString("id"))
+    var selectedNeighborhoodName by rememberNativeDraftText(store, userId, formKey, "selected_neighborhood", if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "")
     var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
     var neighborhoodMenu by remember { mutableStateOf(false) }
     var north by rememberNativeDraftText(store, userId, formKey, "north", initialTerritory?.optString("north_boundary").orEmpty())
@@ -2016,8 +2061,8 @@ private fun VisitReportDialog(
     val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
         .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
     val existingContact = cafeContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: cafeContacts.firstOrNull()
-    var addNewContact by remember(existingCafe, existingContact) { mutableStateOf(existingCafe == null || existingContact == null) }
-    var selectedContactId by remember(existingCafe, existingContact) { mutableStateOf(existingContact?.optString("id")) }
+    var addNewContact by rememberNativeDraftBoolean(store, userId, formKey, "add_new_contact", existingCafe == null || existingContact == null)
+    var selectedContactId by rememberNativeDraftNullableText(store, userId, formKey, "contact_id", existingContact?.optString("id"))
     var contactName by rememberNativeDraftText(store, userId, formKey, "contact_name", if (existingContact != null) existingContact.optString("full_name") else "")
     var contactPhone by rememberNativeDraftText(store, userId, formKey, "contact_phone", if (existingContact != null) existingContact.optString("phone") else "")
     var consumption by rememberNativeDraftText(store, userId, formKey, "consumption", existingCafe?.optString("monthly_consumption_kg").orEmpty())
@@ -2028,14 +2073,14 @@ private fun VisitReportDialog(
     val previousGrade = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
         .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
         .maxByOrNull { it.optString("visit_date") }?.optString("cafe_grade_snapshot").orEmpty()
-    var cafeGrade by remember(existingCafe, reports) { mutableStateOf(previousGrade) }
+    var cafeGrade by rememberNativeDraftText(store, userId, formKey, "cafe_grade", previousGrade)
     var noCooperationDelay by rememberNativeDraftText(store, userId, formKey, "followup_delay", "30")
     var followupDate by rememberNativeDraftText(store, userId, formKey, "followup_date", "")
     var followupDetails by rememberNativeDraftText(store, userId, formKey, "followup_details", "")
     var statusMenu by remember { mutableStateOf(false) }
     var gradeMenu by remember { mutableStateOf(false) }
     var delayMenu by remember { mutableStateOf(false) }
-    var createProfile by remember(existingCafe) { mutableStateOf(existingCafe == null) }
+    var createProfile by rememberNativeDraftBoolean(store, userId, formKey, "create_profile", existingCafe == null)
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
