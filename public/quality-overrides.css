@@ -834,3 +834,9 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   #module-panel .crm-saved-draft-card{grid-template-columns:1fr}
   #module-panel .crm-saved-draft-card small{white-space:normal}
 }
+
+/* Per-device PDF save permission controls. */
+.ad-pdf-permission-status{margin:0;padding:7px 10px;border:1px solid #c1d5da;border-radius:10px;background:#f3f9fa;color:#345a63;font-size:11px;line-height:1.6}
+.ad-pdf-actions #ad-pdf-set-folder{border:1px solid #8eafb7;background:#f4fafb;color:#234d59}
+.ad-pdf-actions #ad-pdf-save{min-height:44px}
+@media(max-width:600px){.ad-pdf-actions{display:grid;grid-template-columns:1fr 1fr}.ad-pdf-actions #ad-pdf-set-folder{grid-column:1/-1}.ad-pdf-permission-status{font-size:10px}}
