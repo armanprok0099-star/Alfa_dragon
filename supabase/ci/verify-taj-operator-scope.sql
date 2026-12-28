@@ -142,8 +142,13 @@ begin
     null;
   end;
 
-  insert into public.generated_documents(record_type,record_id,file_name,organization_id,created_by)
-  values('visit_report','00000000-0000-4000-8000-000000000002','ci-allowed-taj-insert.pdf','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+  begin
+    insert into public.generated_documents(record_type,record_id,file_name,organization_id,created_by)
+    values('visit_report','00000000-0000-4000-8000-000000000002','ci-blocked-direct-taj-insert.pdf','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+    raise exception 'TAJ operator inserted a generated document directly instead of using the approved CRM RPC';
+  exception when insufficient_privilege then
+    null;
+  end;
 end
 $test$;
 
