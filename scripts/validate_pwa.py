@@ -84,6 +84,14 @@ assert "Content-Security-Policy" in headers
 assert "img-src 'self' https://lfzpyxfpktkpoemsivyj.supabase.co data: blob:" in headers, "Verified module photographs are blocked by image CSP"
 assert "X-Frame-Options: DENY" in headers
 
+assert 'id="push-notifications"' in index.read_text(encoding="utf-8"), "Persistent device push control is missing"
+assert '$("push-notifications").addEventListener("click"' in app, "Device push action is not wired"
+assert "if(!restoreNavigationState()) renderRoots();" in app, "Last workspace must restore after dashboard bootstrap"
+assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("mission")' in app, "Push mission deep links are not handled"
+assert 'event.data?.type==="ALFA_DRAGON_NOTIFICATION_OPEN"' in app, "Active app window must handle push-click routing"
+assert 'existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN"' in sw, "Push clicks must reuse the active app window"
+assert "existing.focus()" in sw, "Push clicks must focus the existing app window"
+
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
