@@ -556,7 +556,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
     LaunchedEffect(session?.userId, currentModule, refreshToken) {
-        if (session != null && currentModule.startsWith("taj.")) {
+        val currentSession = session
+        if (currentSession != null && currentModule.startsWith("taj.")) {
             busy = true
             error = ""
             try {
