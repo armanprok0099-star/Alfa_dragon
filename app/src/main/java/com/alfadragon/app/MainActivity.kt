@@ -122,8 +122,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationGranted = granted
         scope.launch {
-            if (store.backgroundConsent()) BackgroundSyncWorker.schedule(context)
-            syncDeviceState(api, store, notificationGranted)
+            val currentUserId = session?.userId
+            if (currentUserId != null) {
+                if (store.backgroundConsent(currentUserId)) BackgroundSyncWorker.schedule(context)
+                syncDeviceState(api, store, currentUserId, notificationGranted)
+            }
             error = if (granted) "" else "مجوز اعلان داده نشد؛ همگام‌سازی دوره‌ای ثبت شد اما اعلان محلی نمایش داده نمی‌شود."
         }
     }
@@ -134,11 +137,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 notificationGranted = notificationPermissionGranted(context)
                 scope.launch {
                     val status = when {
-                        !store.backgroundConsent() -> "disabled"
+                        !store.backgroundConsent(session.userId) -> "disabled"
                         notificationGranted -> "scheduled"
                         else -> "restricted"
                     }
-                    runCatching { api.registerDevice(store.backgroundConsent(), store.setupCompleted(), status, notificationStatus(context)) }
+                    runCatching { api.registerDevice(store.backgroundConsent(session.userId), store.setupCompleted(session.userId), status, notificationStatus(context)) }
                 }
             }
         }
@@ -160,15 +163,15 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" })
                 }
                 val device = api.registerDevice(
-                    consent = store.backgroundConsent(),
-                    setupCompleted = store.setupCompleted(),
-                    backgroundStatus = if (store.backgroundConsent()) "scheduled" else "not_configured",
+                    consent = store.backgroundConsent(session.userId),
+                    setupCompleted = store.setupCompleted(session.userId),
+                    backgroundStatus = if (store.backgroundConsent(session.userId)) "scheduled" else "not_configured",
                     notificationPermission = notificationStatus(context)
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
                 if (devices.length() > 0) organizationId = devices.optJSONObject(0)?.optString("organization_id")
-                if (store.backgroundConsent()) BackgroundSyncWorker.schedule(context)
-                if (!store.setupCompleted()) setupDialog = true
+                if (store.backgroundConsent(session.userId)) BackgroundSyncWorker.schedule(context)
+                if (!store.setupCompleted(session.userId)) setupDialog = true
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
             } catch (e: Exception) {
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
@@ -239,7 +242,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             }) { Text("خروج") }
         }
         Spacer(Modifier.height(12.dp))
-        if (store.backgroundConsent() && !notificationGranted) {
+        if (store.backgroundConsent(session?.userId.orEmpty()) && !notificationGranted) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("اعلان‌های این دستگاه غیرفعال‌اند.", fontWeight = FontWeight.SemiBold)
@@ -303,21 +306,21 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             },
             confirmButton = {
                 Button(onClick = {
-                    store.setSetupCompleted(true)
-                    store.setBackgroundConsent(true)
+                    store.setSetupCompleted(session?.userId.orEmpty(), true)
+                    store.setBackgroundConsent(session?.userId.orEmpty(), true)
                     setupDialog = false
                     if (Build.VERSION.SDK_INT >= 33 && !notificationGranted) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         BackgroundSyncWorker.schedule(context)
-                        scope.launch { runCatching { syncDeviceState(api, store, notificationGranted) } }
+                        scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
                     }
                 }) { Text("تأیید و فعال‌سازی") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     store.setSetupCompleted(true)
-                    store.setBackgroundConsent(false)
+                    store.setBackgroundConsent(session?.userId.orEmpty(), false)
                     setupDialog = false
                     BackgroundSyncWorker.cancel(context)
                     scope.launch { runCatching { syncDeviceState(api, store, notificationGranted) } }
@@ -553,14 +556,14 @@ private fun VisitReportDialog(
     )
 }
 
-private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, notificationGranted: Boolean) {
-    val consent = store.backgroundConsent()
+private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, userId: String, notificationGranted: Boolean) {
+    val consent = store.backgroundConsent(userId)
     val status = when {
         !consent -> "disabled"
         notificationGranted -> "scheduled"
         else -> "restricted"
     }
-    api.registerDevice(consent, store.setupCompleted(), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported")
+    api.registerDevice(consent, store.setupCompleted(userId), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported")
 }
 
 private fun notificationPermissionGranted(context: android.content.Context): Boolean =
