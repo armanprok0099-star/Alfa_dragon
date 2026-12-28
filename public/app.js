@@ -1280,8 +1280,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     return dates.length?formatPersianDate(dates[0],false):"ثبت نشده";
   };
   const customerStatusFor=cafe=>{
-    if(["inactive","archived"].includes(String(cafe.status||"").toLowerCase()))return {key:"inactive",label:"غیرفعال"};
-    if(cafe.status==="prospect"||cafe.cooperation_status==="temporarily_paused")return {key:"semi",label:"نیمه‌فعال"};
+    const operational=String(cafe.cooperation_status||"").toLowerCase();
+    const profile=String(cafe.status||"").toLowerCase();
+    if(["inactive","archived"].includes(profile)||operational==="temporarily_paused")return {key:"inactive",label:"غیرفعال"};
+    if(profile==="prospect"||["negotiation","near_purchase","unsuccessful"].includes(operational))return {key:"semi",label:"نیمه‌فعال"};
     return {key:"active",label:"فعال"};
   };
   const customerDirectory=make("section","crm-customer-directory");
