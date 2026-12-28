@@ -21,9 +21,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedProductRows = ${JSON.stringify(seedProducts ? [{id:"test-product",organization_id:"test-org",name:"قهوه ترکیبی تست",sku:"TAJ-5050",group_code:"coffee",product_type:"blend",species:"arabica",origin_name:"ترکیبی",origin_country:"ایران",arabica_percent:50,robusta_percent:50,grade:"A",default_unit:"kg",description:"محصول نمونه برای آزمون رابط",is_active:true}] : [])};
           const seedPriceRows = ${JSON.stringify(seedProducts ? [{id:"test-price",organization_id:"test-org",product_id:"test-product",price_label:"قیمت عمده",unit:"kg",currency:"TOMAN",price:1250000,effective_from:"2026-12-01",is_current:true}] : [])};
           const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
-            {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active"},
-            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect"},
-            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active"}
+            {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active",cooperation_status:"active"},
+            {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect",cooperation_status:"negotiation"},
+            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active",cooperation_status:"temporarily_paused"}
           ] : [])};
           const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
@@ -1519,6 +1519,12 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await directory.locator(".crm-customer-status-filter").selectOption("semi");
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   await directory.locator(".crm-customer-status-filter").selectOption("all");
+  for (const [name,expected] of [["Taste","active"],["کافه ياس","semi"],["کافه آزمایشی","inactive"]]) {
+    const card=directory.locator(".crm-customer-card").filter({hasText:name});
+    const strip=card.locator(".crm-customer-status-strip");
+    await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
+    await expect(strip.locator(".crm-customer-status-option.is-selected.is-"+expected)).toHaveCount(1);
+  }
   await search.fill("tASTE");
   await expect(directory.locator(".crm-customer-card")).toHaveCount(1);
   const taste=directory.locator(".crm-customer-card").filter({hasText:"Taste"});
