@@ -478,7 +478,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
          "taj.reports":".taj-reports-workspace",
          "taj.crm":".crm-workspace",
          "taj.actions":".taj-actions-workspace",
-         "taj.sales":".domain-operational-cockpit",
+         "taj.sales":".taj-sales-workspace",
          "alfa.accounts":".alfa-accounts-workspace",
          "alfa.opportunities":".alfa-opportunities-workspace",
          "alfa.requirements":".alfa-module-workspace",
@@ -1739,7 +1739,7 @@ test("TAJ customer profile opens a prefilled new invoice for the selected custom
   const profile=page.locator(".crm-customer-profile-dialog");
   await expect(profile.getByRole("button",{name:/فاکتور جدید/})).toBeVisible({timeout:15000});
   await profile.getByRole("button",{name:/فاکتور جدید/}).click();
-  await expect(page.locator(".domain-operational-cockpit")).toBeVisible({timeout:15000});
+  await expect(page.locator(".taj-sales-workspace")).toBeVisible({timeout:15000});
   await expect(page.locator('select[name="sales_cafe_id"]')).toHaveValue(customerId);
 });
 
