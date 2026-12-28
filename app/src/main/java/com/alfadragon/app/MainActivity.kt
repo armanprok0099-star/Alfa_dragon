@@ -973,7 +973,7 @@ private fun VisitReportDialog(
             ?: territoryRows.firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(name) }
     }
     var selectedTerritoryId by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("id")) }
-    var selectedNeighborhoodName by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
+    var selectedNeighborhoodName by remember(existingCafe, territories) { mutableStateOf(if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "") }
     var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
     var neighborhoodMenu by remember { mutableStateOf(false) }
     var north by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("north_boundary").orEmpty()) }
@@ -1013,7 +1013,22 @@ private fun VisitReportDialog(
             runCatching {
                 val result = api.function(JSONObject().put("action", "neighborhood_search").put("module_key", "taj.crm").put("query", area).put("limit", 8))
                 neighborhoodResults = result.optJSONArray("results") ?: JSONArray()
-                neighborhoodMenu = neighborhoodResults.length() > 0
+                val exact = (0 until neighborhoodResults.length()).mapNotNull { neighborhoodResults.optJSONObject(it) }
+                    .firstOrNull { normalizeArea(it.optString("canonical_name")) == normalizeArea(area) }
+                if (exact != null) {
+                    selectedNeighborhoodName = exact.optString("canonical_name")
+                    val match = territoryForNeighborhood(exact.optString("canonical_name"), exact.optString("id"))
+                    selectedTerritoryId = match?.optString("id")
+                    if (match != null) {
+                        north = match.optString("north_boundary")
+                        south = match.optString("south_boundary")
+                        east = match.optString("east_boundary")
+                        west = match.optString("west_boundary")
+                    }
+                    neighborhoodMenu = false
+                } else {
+                    neighborhoodMenu = neighborhoodResults.length() > 0
+                }
             }.onFailure {
                 neighborhoodResults = JSONArray()
                 neighborhoodMenu = false
