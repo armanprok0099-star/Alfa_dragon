@@ -33,7 +33,24 @@ class BackgroundSyncWorker(
         val session = store.readSession() ?: return Result.success()
         if (!store.backgroundConsent(session.userId)) return Result.success()
         // Never start work while Android reports this app as background-restricted.
-        if (DeviceBackgroundState.isBackgroundRestricted(applicationContext)) return Result.retry()
+        if (DeviceBackgroundState.isBackgroundRestricted(applicationContext)) {
+            runCatching {
+                val runtimeGranted = Build.VERSION.SDK_INT < 33 ||
+                    ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                val appEnabled = NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()
+                val notificationState = if (runtimeGranted && appEnabled) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported"
+                ApiClient(store).registerDevice(
+                    consent = true,
+                    setupCompleted = store.setupCompleted(session.userId),
+                    backgroundStatus = "restricted",
+                    notificationPermission = notificationState,
+                    backgroundRestricted = true,
+                    batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(applicationContext)
+                )
+            }
+            // Failure ends this periodic chain; opening the app rechecks the setting and reschedules if cleared.
+            return Result.failure()
+        }
         return try {
             val api = ApiClient(store)
             val now = Instant.now()
