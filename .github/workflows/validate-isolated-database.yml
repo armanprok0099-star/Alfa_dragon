@@ -38,6 +38,17 @@ jobs:
       - name: Verify Supabase CLI version
         run: supabase --version
 
+      - name: Select collision-free ports for the isolated Supabase stack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          config = Path("supabase/config.toml")
+          text = config.read_text()
+          text = text.replace("[api]\nenabled = true\nport = 55431", "[api]\nenabled = true\nport = 56431")
+          text = text.replace("[db]\nport = 55432\nshadow_port = 55430", "[db]\nport = 56432\nshadow_port = 56430")
+          config.write_text(text)
+          PY
+
       - name: Start isolated local Supabase stack
         run: supabase start
 
