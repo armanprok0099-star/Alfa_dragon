@@ -223,4 +223,23 @@ assert "کم‌رنگی و محوشدگی (−)" in (ROOT / "public/visual-custo
 assert "taj-products-card-actions" in (ROOT / "public/products-mobile.js").read_text(encoding="utf-8")
 assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation guard must reject accidental edge taps while preserving a generous center target"
 
+
+# Dedicated customer registration must be an authenticated, atomic profile-only RPC.
+customer_profile_migration_path=ROOT / "supabase/migrations/20261228213000_taj_customer_profile_registration_rpc.sql"
+assert customer_profile_migration_path.is_file(), "Dedicated TAJ customer registration migration is missing"
+customer_profile_migration=customer_profile_migration_path.read_text(encoding="utf-8")
+assert "CREATE OR REPLACE FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "SECURITY INVOKER" in customer_profile_migration
+assert "auth.uid()" in customer_profile_migration
+assert "private.can_write_taj_crm_org(v_org)" in customer_profile_migration
+assert "perform set_config('app.taj_crm_write','on',true);" in customer_profile_migration
+assert "REVOKE ALL ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "GRANT EXECUTE ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "INSERT INTO public.visit_reports" not in customer_profile_migration, "Profile-only registration must not create a visit report"
+assert "DROP TABLE" not in customer_profile_migration.upper() and "DELETE FROM" not in customer_profile_migration.upper()
+assert "crm-customer-register-launch" in app and "crm-customer-list-launch" in app
+assert "crm-customer-register-dialog" in app and "crm-customer-list-dialog" in app
+assert 'supabase.rpc("alfa_dragon_create_customer_profile"' in app
+assert "customer registration uses a separate preview-confirm dialog" in navigation_tests
+
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
