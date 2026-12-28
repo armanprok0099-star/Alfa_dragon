@@ -2235,8 +2235,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const next=rowStates[nextIndex];
     next.card.hidden=false;
     rowStates.forEach(row=>{
+      row.body.classList.add("hidden");
+      row.toggle.setAttribute("aria-expanded","false");
+      row.toggle.textContent="ردیف "+String(row.index+1).padStart(2,"0")+"  ▾";
       row.addNextButton?.remove();
     });
+    next.body.classList.remove("hidden");
+    next.toggle.setAttribute("aria-expanded","true");
+    next.toggle.textContent="ردیف "+String(next.index+1).padStart(2,"0")+"  ▴";
     const rowAdd=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
     rowAdd.type="button";
     rowAdd.disabled=nextIndex===19;
