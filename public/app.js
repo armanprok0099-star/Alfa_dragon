@@ -1496,6 +1496,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     panel.append(form);customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
   };
+  const openSalesForCustomer=async cafeId=>{
+    const salesModule=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled!==false);
+    if(!salesModule){showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");return;}
+    state.pendingSalesCafeId=String(cafeId);
+    await openModule(salesModule);
+    const customerSelect=document.querySelector('.taj-sales-workspace select[name="sales_cafe_id"]');
+    if(customerSelect){
+      customerSelect.value=String(cafeId);
+      customerSelect.dispatchEvent(new Event("change",{bubbles:true}));
+      state.pendingSalesCafeId=null;
+    }
+  };
   const openCustomerProfile=cafe=>{
     const contact=primaryContactFor(cafe);
     const visits=customerVisitsFor(cafe).slice().sort((a,b)=>String(b.visit_date||b.created_at||"").localeCompare(String(a.visit_date||a.created_at||"")));
@@ -1520,8 +1532,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(canManageTarget&&salesModule){
       const newInvoice=make("button","primary crm-customer-new-invoice","＋ فاکتور جدید");newInvoice.type="button";
       newInvoice.addEventListener("click",async()=>{
-        state.pendingSalesCafeId=String(cafe.id);closeCustomerProfile();
-        try{await openModule(salesModule);}catch(error){state.pendingSalesCafeId=null;showMessage("باز کردن فرم فاکتور ناموفق بود: "+(error.message||"خطای نامشخص"));}
+        closeCustomerProfile();
+        try{await openSalesForCustomer(cafe.id);}catch(error){state.pendingSalesCafeId=null;showMessage("باز کردن فرم فاکتور ناموفق بود: "+(error.message||"خطای نامشخص"));}
       });
       profileActions.append(newInvoice);
     }
@@ -2291,10 +2303,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     profileCard.append(ordersPanel);
     const orderAction=make("button","ghost history-order-action","ثبت سفارش جدید");
     orderAction.type="button";
-    orderAction.addEventListener("click",()=>{
-      const sales=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled);
-      if(sales){state.pendingSalesCafeId=String(cafe.id);openModule(sales);}else showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");
-    });
+    orderAction.addEventListener("click",()=>{void openSalesForCustomer(cafe.id);});
     profileCard.append(orderAction);
     historyBody.append(profileCard);
     const reportCard=make("section","history-selected-report");
