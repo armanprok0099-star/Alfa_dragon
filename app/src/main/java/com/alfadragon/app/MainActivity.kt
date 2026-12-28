@@ -991,7 +991,7 @@ private fun VisitReportDialog(
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
-    var cooperationStatus by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","unsuccessful") } ?: "active") }
+    var cooperationStatus by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful") } ?: "active") }
     var cafeGrade by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cafe_grade").orEmpty()) }
     var noCooperationDelay by remember { mutableStateOf("30") }
     var followupDate by remember { mutableStateOf("") }
@@ -1109,7 +1109,7 @@ private fun VisitReportDialog(
                 Box {
                     OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cooperationLabel(cooperationStatus)) }
                     DropdownMenu(expanded = statusMenu, onDismissRequest = { statusMenu = false }) {
-                        listOf("active","near_purchase","negotiation","unsuccessful").forEach { value ->
+                        listOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful").forEach { value ->
                             DropdownMenuItem(text = { Text(cooperationLabel(value)) }, onClick = {
                                 cooperationStatus = value
                                 preview = false
@@ -1296,6 +1296,7 @@ private fun cooperationLabel(value: String): String = when (value) {
     "active" -> "مشتری فعال"
     "near_purchase" -> "نزدیک به خرید • پیگیری خیلی جدی"
     "negotiation" -> "در حال مذاکره • پیگیری نامشخص"
+    "temporarily_paused" -> "فعلاً متوقف"
     "unsuccessful" -> "عدم همکاری"
     else -> "ثبت نشده"
 }
