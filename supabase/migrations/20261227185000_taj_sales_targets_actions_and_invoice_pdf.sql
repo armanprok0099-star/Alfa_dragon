@@ -45,6 +45,29 @@ SET source_tables=ARRAY(
     updated_at=now()
 WHERE w.module_key='taj.crm' AND w.is_enabled=true;
 
+-- The native and web sales workspaces must be able to read the manager-scoped
+-- monthly target and invoice PDF job state through the same workflow contract.
+UPDATE public.dashboard_workflows w
+SET source_tables=ARRAY(
+      SELECT DISTINCT t FROM unnest(COALESCE(w.source_tables,ARRAY[]::text[])||
+        ARRAY['taj_sales_targets','generated_documents']::text[]) AS t
+      ORDER BY t
+    ),
+    workflow=jsonb_set(
+      COALESCE(w.workflow,'{}'::jsonb),
+      '{operational_contract,read_tables}',
+      (
+        SELECT to_jsonb(array_agg(DISTINCT t ORDER BY t))
+        FROM unnest(
+          COALESCE(ARRAY(SELECT jsonb_array_elements_text(COALESCE(w.workflow#>'{operational_contract,read_tables}','[]'::jsonb))),ARRAY[]::text[])||
+          ARRAY['taj_sales_targets','generated_documents']::text[]
+        ) AS t
+      ),true
+    ),
+    workflow_version=w.workflow_version+1,
+    updated_at=now()
+WHERE w.module_key='taj.sales' AND w.is_enabled=true;
+
 -- TAJ monthly sales target, scheduled target reminders, customer action queue, and invoice-only PDF requests.
 -- Branch-only migration. Production application requires the user's final release approval.
 
