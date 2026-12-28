@@ -45,7 +45,10 @@ jobs:
         run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
       - name: Run fresh-install Android emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
+          emulator-boot-timeout: 900
           api-level: 35
           target: google_apis
           arch: x86_64
