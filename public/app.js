@@ -1293,7 +1293,10 @@ async function renderHomeTajSalesTarget(grid){
     createButton.addEventListener("click",()=>openTajTargetWorkspace());
     card.append(ring,values,button,createButton);
   }catch(error){
-    card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","محاسبه تارگت در این نشست ممکن نشد؛ وضعیت اتصال و دسترسی جدول تارگت را بررسی کن."));
+    card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","اطلاعات تارگت در دسترس نیست؛ ثبت جدید از مسیر امن CRM قابل شروع است."));
+    const createButton=make("button","primary dashboard-target-create","ساخت تارگت جدید");createButton.type="button";
+    createButton.addEventListener("click",()=>openTajTargetWorkspace());
+    card.append(createButton);
   }
 }
 
