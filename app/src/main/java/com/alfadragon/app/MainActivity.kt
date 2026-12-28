@@ -2,6 +2,7 @@ package com.alfadragon.app
 
 import android.Manifest
 import android.content.Intent
+import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -1886,9 +1887,16 @@ private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, u
     api.registerDevice(consent, store.setupCompleted(userId), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported")
 }
 
-private fun notificationPermissionGranted(context: android.content.Context): Boolean =
-    (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
-        NotificationManagerCompat.from(context).areNotificationsEnabled()
+private fun notificationPermissionGranted(context: android.content.Context): Boolean {
+    val runtimeGranted = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val appEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val channelEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val manager = context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.getNotificationChannel("alfa_dragon_taj_reminders")?.importance != NotificationManager.IMPORTANCE_NONE
+    } else true
+    return runtimeGranted && appEnabled && channelEnabled
+}
 
 private fun notificationStatus(context: android.content.Context): String =
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) "denied"
