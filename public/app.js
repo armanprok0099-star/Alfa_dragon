@@ -208,7 +208,7 @@ async function refreshPdfDirectoryAccess(statusElement){
 async function choosePdfDownloadDirectory(dialog){
   const status=dialog.querySelector("#ad-pdf-permission-status");
   if(typeof window.showDirectoryPicker!=="function"){
-    status.textContent="این مرورگر اجازه انتخاب و نگهداری مجوز یک‌باره پوشه را نمی‌دهد. برای هر فایل از انتخاب‌گر دانلود مرورگر استفاده کن.";
+    status.textContent="این مرورگر دسترسی یک‌باره به پوشه را پشتیبانی نمی‌کند. برای هر فایل از انتخاب‌گر دانلود استفاده کن؛ اگر دانلود بی‌صدا مسدود شد، در تنظیمات مرورگر بخش Downloads گزینه Ask where to save files را فعال کن.";
     return;
   }
   try{
@@ -226,6 +226,17 @@ async function choosePdfDownloadDirectory(dialog){
 function safePdfFilename(value){
   const name=String(value||"alfa-dragon-report.pdf").replace(/[\\/:*?"<>|]+/g,"-").replace(/[. ]+$/g,"").slice(0,120);
   return name.toLowerCase().endsWith(".pdf")?name:name+".pdf";
+}
+async function uniquePdfFilename(directory,filename){
+  const dot=filename.lastIndexOf(".");
+  const stem=dot>0?filename.slice(0,dot):filename;
+  const extension=dot>0?filename.slice(dot):".pdf";
+  for(let i=0;i<1000;i++){
+    const candidate=i===0?filename:`${stem} (${i})${extension}`;
+    try{await directory.getFileHandle(candidate);}
+    catch(error){if(error?.name==="NotFoundError")return candidate;throw error;}
+  }
+  return `${stem}-${Date.now()}${extension}`;
 }
 async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}){
   const safeName=safePdfFilename(filename);
@@ -246,9 +257,12 @@ async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}
       let fileHandle=null;
       if(directory&&permission==="granted"){
         if(!window.confirm("فایل «"+safeName+"» در پوشه‌ای که قبلاً برای این دستگاه انتخاب کرده‌ای ذخیره شود؟"))return;
-        fileHandle=await directory.getFileHandle(safeName,{create:true});
+        const uniqueName=await uniquePdfFilename(directory,safeName);
+        fileHandle=await directory.getFileHandle(uniqueName,{create:true});
       }else if(typeof window.showSaveFilePicker==="function"){
-        fileHandle=await window.showSaveFilePicker({suggestedName:safeName,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
+        const dot=safeName.lastIndexOf(".");
+        const suggestedName=(dot>0?safeName.slice(0,dot):safeName)+"-"+Date.now()+".pdf";
+        fileHandle=await window.showSaveFilePicker({suggestedName,types:[{description:"سند PDF",accept:{"application/pdf":[".pdf"]}}]});
       }else{
         if(!window.confirm("برای دریافت فایل PDF، نمایشگر فایل در برگه جدید باز شود؟"))return;
         const viewer=window.open(signedUrl,"_blank");
@@ -263,7 +277,7 @@ async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}
       if(signature!=="%PDF-")throw new Error("فایل دریافتی PDF معتبر نیست.");
       const writable=await fileHandle.createWritable();
       await writable.write(blob);await writable.close();
-      status.textContent="فایل PDF با موفقیت در دستگاه ذخیره شد.";
+      status.textContent="فایل PDF با نام "+(fileHandle.name||safeName)+" در دستگاه ذخیره شد.";
     }catch(error){
       if(error.name==="AbortError")status.textContent="ذخیره‌سازی توسط کاربر لغو شد؛ هیچ فایل جدیدی ذخیره نشد.";
       else{
