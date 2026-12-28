@@ -1996,3 +1996,29 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form.locator('[name="name"]')).toHaveValue("X");
 });
+
+
+test("TAJ CRM reopens the exact interrupted report form and restores its latest values after reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace,true);
+  await workspace.locator(".crm-new-report-launch").click();
+  const dialog=workspace.locator(".crm-new-report-window");
+  await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
+  const row=dialog.locator(".crm-row-body:not(.hidden)").first();
+  await row.locator('[name="cafe_name_0"]').fill("X");
+  await row.locator('[name="report_0"]').fill("یادداشت ناتمام");
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  const restored=page.locator(".crm-new-report-window");
+  await expect(restored).toBeVisible({timeout:15000});
+  await expect(restored.locator('[name="crm_area_name"]')).toHaveValue("یوسف‌آباد");
+  await expect(restored.locator('[name="cafe_name_0"]')).toHaveValue("X");
+  await expect(restored.locator('[name="report_0"]')).toHaveValue("یادداشت ناتمام");
+});
