@@ -301,6 +301,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 "taj.crm" -> CrmNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
+                    api = api,
                     onNewStandalone = { selectedCafe = null; showVisitDialog = true },
                     onVisitCafe = { cafe -> selectedCafe = cafe; showVisitDialog = true }
                 )
@@ -429,28 +430,128 @@ private fun LoginScreen(
 private fun CrmNativeScreen(
     cafes: JSONArray,
     reports: JSONArray,
+    api: ApiClient,
     onNewStandalone: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit
 ) {
+    var search by remember { mutableStateOf("") }
+    var selectedProfile by remember { mutableStateOf<JSONObject?>(null) }
+    val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    val reportList = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
+        .sortedByDescending { it.optString("visit_date") }
+    val filteredCafes = cafeList.filter {
+        val term = search.trim()
+        term.isBlank() || listOf("name","phone","neighborhood","address").any { key -> it.optString(key).contains(term, ignoreCase = true) }
+    }
+    var expandedReportId by remember(reportList.firstOrNull()?.optString("id")) {
+        mutableStateOf(reportList.firstOrNull()?.optString("id"))
+    }
+    val monthlyReports = reportList.groupBy { report ->
+        runCatching {
+            val date = LocalDate.parse(report.optString("visit_date").take(10))
+            JalaliCalendar.fromGregorian(date).take(7)
+        }.getOrDefault("بدون تاریخ")
+    }.toSortedMap(compareByDescending { it })
     Column(Modifier.fillMaxSize()) {
         Text("مشتریان و گزارش‌های ویزیت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید / مستقل") }
-        Spacer(Modifier.height(8.dp))
+        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید") }
+        OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items((0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }) { cafe ->
-                Card(Modifier.fillMaxWidth().clickable { onVisitCafe(cafe) }) {
+            item { Text("پرونده مشتریان", fontWeight = FontWeight.SemiBold) }
+            items(filteredCafes) { cafe ->
+                Card(Modifier.fillMaxWidth().clickable { selectedProfile = cafe }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
                         Text(cafe.optString("phone", "تلفن ثبت نشده"))
                         Text(cafe.optString("neighborhood", "محدوده ثبت نشده"), style = MaterialTheme.typography.bodySmall)
-                        Text("برای ثبت گزارش این مشتری لمس کن.", style = MaterialTheme.typography.labelSmall)
+                        Text("مشاهده پرونده و سوابق", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("سوابق گزارشات بر اساس ماه شمسی", fontWeight = FontWeight.SemiBold) }
+            monthlyReports.forEach { (month, rows) ->
+                item { Text(month, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+                items(rows) { report ->
+                    val id = report.optString("id")
+                    val expanded = expandedReportId == id
+                    Card(Modifier.fillMaxWidth().clickable { expandedReportId = if (expanded) null else id }) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
+                            Text("${report.optString("visit_date")} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                            if (expanded) Text(report.optString("report_text", "متن گزارش ثبت نشده است."), modifier = Modifier.padding(top = 8.dp))
+                        }
                     }
                 }
             }
         }
     }
+    selectedProfile?.let { cafe ->
+        CustomerProfileDialog(
+            cafe = cafe,
+            reports = reportList,
+            api = api,
+            onDismiss = { selectedProfile = null },
+            onNewVisit = { selectedProfile = null; onVisitCafe(cafe) }
+        )
+    }
+}
+
+@Composable
+private fun CustomerProfileDialog(
+    cafe: JSONObject,
+    reports: List<JSONObject>,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onNewVisit: () -> Unit
+) {
+    var invoices by remember { mutableStateOf<JSONArray?>(null) }
+    var invoiceError by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val customerReports = reports.filter { it.optString("cafe_id") == cafe.optString("id") }.take(20)
+    LaunchedEffect(cafe.optString("id")) {
+        try {
+            invoices = api.read("taj.sales", "invoices", 50, JSONObject().put("cafe_id", cafe.optString("id")))
+        } catch (e: Exception) {
+            invoiceError = "تاریخچه فاکتور برای این نقش در دسترس نیست."
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(cafe.optString("name", "پرونده مشتری")) },
+        text = {
+            Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
+                Text("تلفن: ${cafe.optString("phone")}")
+                Text("نشانی: ${cafe.optString("address")}")
+                Text("محله: ${cafe.optString("neighborhood")}")
+                Text("مصرف ماهانه: ${cafe.optString("monthly_consumption_kg")}")
+                Text("تأمین‌کننده فعلی: ${cafe.optString("current_supplier")}")
+                Text("نیاز: ${cafe.optString("needs_summary")}")
+                Spacer(Modifier.height(8.dp))
+                Text("سوابق ویزیت", fontWeight = FontWeight.Bold)
+                customerReports.forEach { report ->
+                    Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Column(Modifier.padding(8.dp)) {
+                            Text(report.optString("visit_date"), style = MaterialTheme.typography.labelSmall)
+                            Text(report.optString("report_text"))
+                        }
+                    }
+                }
+                Text("فاکتورها و سفارش‌ها", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                if (invoiceError.isNotBlank()) Text(invoiceError, style = MaterialTheme.typography.bodySmall)
+                invoices?.let { rows ->
+                    if (rows.length() == 0) Text("فاکتوری ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
+                    for (index in 0 until rows.length()) {
+                        val invoice = rows.optJSONObject(index) ?: continue
+                        Text("شماره ${invoice.optString("invoice_number")} • ${invoice.optString("total")} ${invoice.optString("currency")} • ${invoice.optString("issue_date")}")
+                    }
+                } ?: if (invoiceError.isBlank()) Text("در حال دریافت تاریخچه فاکتور…", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { Button(onClick = onNewVisit) { Text("ثبت گزارش ویزیت جدید") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
 }
 
 @Composable
