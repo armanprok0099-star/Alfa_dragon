@@ -353,6 +353,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 items(modules.filter { it.key.startsWith("taj.") }) { module ->
                     Card(Modifier.fillMaxWidth().clickable {
                         currentModule = module.key
+                        highlightedRecordId = null
                         store.setLastModule(session?.userId.orEmpty(), module.key)
                     }) {
                         Column(Modifier.padding(16.dp)) {
@@ -364,7 +365,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = "taj"; store.setLastModule(session?.userId.orEmpty(), "taj") }) { Text("← بازگشت به TAJ") }
+                TextButton(onClick = { currentModule = "taj"; highlightedRecordId = null; store.setLastModule(session?.userId.orEmpty(), "taj") }) { Text("← بازگشت به TAJ") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             when (currentModule) {
