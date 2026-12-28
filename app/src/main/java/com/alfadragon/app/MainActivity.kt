@@ -64,6 +64,8 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.text.NumberFormat
+import java.util.Locale
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -320,6 +322,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     invoices = data["invoices"] ?: JSONArray(),
                     organizationId = organizationId,
                     userId = session?.userId.orEmpty(),
+                    refreshKey = refreshToken,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
@@ -753,6 +756,7 @@ private fun SalesNativeScreen(
     invoices: JSONArray,
     organizationId: String?,
     userId: String,
+    refreshKey: Int,
     canManage: Boolean,
     featuresReady: Boolean,
     api: ApiClient,
@@ -776,7 +780,7 @@ private fun SalesNativeScreen(
     val nextMonthYear = if (jalaliMonth == 12) jalaliYear + 1 else jalaliYear
     val nextMonthNumber = if (jalaliMonth == 12) 1 else jalaliMonth + 1
     val nextMonthStart = JalaliCalendar.toGregorian("%04d/%02d/01".format(nextMonthYear, nextMonthNumber)).toString()
-    LaunchedEffect(organizationId, userId, featuresReady) {
+    LaunchedEffect(organizationId, userId, featuresReady, refreshKey) {
         if (featuresReady && organizationId != null && userId.isNotBlank()) {
             try {
                 val rows = api.read("taj.sales", "taj_sales_targets", 1, JSONObject()
@@ -1527,6 +1531,9 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
     else -> listOf("organizations")
 }
+
+private fun moneyToman(value: Double): String =
+    NumberFormat.getNumberInstance(Locale("fa", "IR")).format(value.toLong()) + " تومان"
 
 private fun cooperationLabel(value: String): String = when (value) {
     "active" -> "مشتری فعال"
