@@ -170,12 +170,34 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
       {text:"تاریخ: "+fa(new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
       {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
     ];
+    if(payload.from_date&&payload.to_date){
+      content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
+    }
     reportRows.forEach((row:any,index:number)=>{
-      const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by"]);
+      const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by","operation_id","status","finalized_at"]);
       if(!fields.length)return;
       content.push({text:"رکورد "+fa(index+1),fontSize:11,bold:true,alignment:"right",color:"#244b70",margin:[0,9,0,5]});
       content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
     });
+    const reportItems=Array.isArray(payload.items)?payload.items:[];
+    if(reportItems.length){
+      content.push({text:"اقلام فاکتورها",fontSize:12,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
+      content.push({
+        table:{
+          headerRows:1,
+          widths:["14%","16%","24%","9%","8%","14%","15%"],
+          body:[
+            ["شماره فاکتور","مشتری","محصول","مقدار","واحد","قیمت واحد","جمع ردیف"],
+            ...reportItems.map((item:any)=>{
+              const currency=item.currency==="IRR"?"ریال":item.currency==="TOMAN"||item.currency==="IRT"?"تومان":String(item.currency||"");
+              return [fa(item.invoice_number),fa(item.customer_name_snapshot),fa(item.product_name_snapshot),fa(item.quantity),fa(item.unit),fa(item.unit_price)+" "+currency,fa(item.line_total)+" "+currency];
+            })
+          ]
+        },
+        layout:{fillColor:(n:number)=>n===0?"#E8F1F5":n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5},
+        margin:[0,0,0,12]
+      });
+    }
     content.push({text:"این گزارش بر اساس داده‌های قابل‌مشاهده با نشست احراز هویت‌شده تولید و در فضای خصوصی سازمان ذخیره شده است.",fontSize:8,color:"#64748B",alignment:"center",margin:[0,20,0,0]});
     return {
       pageSize:"A4",pageMargins:[42,42,42,48],rtl:true,
