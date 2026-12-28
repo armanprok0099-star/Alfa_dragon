@@ -91,6 +91,46 @@ async function deleteLocalCrmDraft(id) {
   }catch(_){}
 }
 
+function workspaceDraftMetadata(moduleKey,controls) {
+  const values=controls.map(el=>({
+    name:String(el.name||"").toLowerCase(),
+    value:String(el.value||"").trim(),
+    label:String(el.closest("label")?.innerText||el.getAttribute("aria-label")||"").trim()
+  })).filter(item=>item.value);
+  const find=(pattern)=>values.find(item=>pattern.test(item.name+" "+item.label))?.value||"";
+  const customer=find(/customer|cafe|client|مشتری|کافه/);
+  const product=find(/product|sku|محصول|کد کالا/);
+  const date=find(/date|تاریخ/);
+  const fallback=find(/(^|\s)name|نام/);
+  const title=customer||product||fallback||moduleKey.split(".").slice(-1)[0]||"فرم";
+  return {title:String(title).slice(0,70),customer,product,date};
+}
+function renderWorkspaceDraftControl(moduleKey,root,record=null) {
+  if(!root||moduleKey==="taj.crm")return;
+  let wrap=root.querySelector(":scope > .workspace-draft-access");
+  if(!wrap){wrap=document.createElement("div");wrap.className="workspace-draft-access";const back=root.querySelector(":scope > .orbit-back");if(back)back.after(wrap);else root.prepend(wrap);}
+  wrap.replaceChildren();
+  const button=document.createElement("button");
+  button.type="button";button.className="workspace-draft-button";
+  const meta=record?.metadata||{};
+  const date=meta.date||record?.updated_at||"";
+  const label=record
+    ? "پیش‌نویس • "+(meta.title||moduleKey)+(date?" • "+date.slice(0,10):"")
+    : "پیش‌نویس • ذخیره خودکار فعال";
+  button.textContent=label;
+  button.setAttribute("aria-label",record?"بازگردانی "+label:"ذخیره پیش‌نویس فرم");
+  button.addEventListener("click",async()=>{
+    if(record){
+      const restored=await loadWorkspaceFormSnapshot(moduleKey,root);
+      if(restored)showMessage("پیش‌نویس "+(meta.title||"فرم")+" بازیابی شد.");
+      else showMessage("بازیابی پیش‌نویس ممکن نشد؛ فرم را بررسی کن.");
+    }else{
+      const saved=await saveWorkspaceFormSnapshot(moduleKey,root);
+      showMessage(saved?"پیش‌نویس روی همین دستگاه ذخیره شد.":"هنوز فیلد قابل ذخیره‌ای در فرم وجود ندارد.");
+    }
+  });
+  wrap.append(button);
+}
 async function saveWorkspaceFormSnapshot(moduleKey,root) {
   if(!moduleKey||moduleKey==="taj.crm"||!root?.querySelectorAll)return false;
   const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
@@ -100,8 +140,13 @@ async function saveWorkspaceFormSnapshot(moduleKey,root) {
     key:el.name+"#"+index,type:el.type||el.tagName.toLowerCase(),
     value:el.type==="checkbox"||el.type==="radio"?Boolean(el.checked):el.value
   }));
-  const record={id:workspaceSnapshotId(moduleKey),kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),expires_at:Date.now()+25*60*1000,fields};
-  try{await saveLocalCrmDraft(record);return true;}catch(error){console.warn("Workspace draft persistence failed",error);return false;}
+  const metadata=workspaceDraftMetadata(moduleKey,controls);
+  const record={id:workspaceSnapshotId(moduleKey),kind:"workspace",module_key:moduleKey,updated_at:new Date().toISOString(),metadata,fields};
+  try{
+    await saveLocalCrmDraft(record);
+    renderWorkspaceDraftControl(moduleKey,root,record);
+    return true;
+  }catch(error){console.warn("Workspace draft persistence failed",error);return false;}
 }
 async function deleteWorkspaceFormSnapshot(moduleKey) {
   if(!moduleKey)return;
@@ -126,7 +171,7 @@ async function loadWorkspaceFormSnapshot(moduleKey,root) {
       request.onsuccess=()=>resolve(request.result||null);
       request.onerror=()=>reject(request.error);
     });
-    if(!record||Number(record.expires_at||0)<Date.now())return false;
+    if(!record)return false;
     const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
       .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
     record.fields.forEach(saved=>{
@@ -5959,7 +6004,20 @@ async function openModule(module) {
   // TAJ Products keeps its full eight-action workspace in products-mobile.js.
   organizeModuleWorkspace(content,module,workflow);
   if(workspaceRestoreSuppressedFor===module.module_key){await deleteWorkspaceFormSnapshot(module.module_key);workspaceRestoreSuppressedFor=null;}
-  else await loadWorkspaceFormSnapshot(module.module_key,content);
+  else {
+    await loadWorkspaceFormSnapshot(module.module_key,content);
+    let savedWorkspaceDraft=null;
+    try{
+      const db=await openCrmDraftDb();
+      savedWorkspaceDraft=await new Promise((resolve,reject)=>{
+        const tx=db.transaction(CRM_DRAFT_STORE,"readonly");
+        const request=tx.objectStore(CRM_DRAFT_STORE).get(workspaceSnapshotId(module.module_key));
+        request.onsuccess=()=>resolve(request.result||null);
+        request.onerror=()=>reject(request.error);
+      });
+    }catch(error){console.warn("Workspace draft indicator unavailable",error);}
+    renderWorkspaceDraftControl(module.module_key,content,savedWorkspaceDraft);
+  }
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
 }
