@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -66,15 +71,17 @@ class MainActivity : ComponentActivity() {
         val store = SecureSessionStore(applicationContext)
         val api = ApiClient(store)
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AlfaDragonApp(
-                        api = api,
-                        store = store,
-                        openSettings = {
-                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                        }
-                    )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                MaterialTheme {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        AlfaDragonApp(
+                            api = api,
+                            store = store,
+                            openSettings = {
+                                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -351,9 +358,9 @@ private fun LoginScreen(
         Text("ALFA DRAGON", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("ورود امن به پنل TAJ", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(20.dp))
-        OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
         Spacer(Modifier.height(12.dp))
         Button(onClick = onLogin, enabled = !busy && email.contains("@") && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "در حال ورود…" else "ورود")
