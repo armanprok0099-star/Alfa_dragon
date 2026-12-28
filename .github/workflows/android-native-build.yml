@@ -56,7 +56,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
           script: |
             set +e
-            gradle :app:connectedDebugAndroidTest --stacktrace
+            timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info
             test_status=$?
             mkdir -p app/build/android-emulator-diagnostics
             adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1
