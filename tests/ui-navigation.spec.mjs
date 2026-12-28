@@ -1662,6 +1662,17 @@ test("TAJ active CRM workspace is restored after a full page reload", async ({ p
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
 });
 
+test("device push setup remains accessible while navigating through TAJ submodules", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  const push=page.locator("#push-notifications");
+  await expect(push).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await expect(push).toBeVisible();
+});
+
 test("TAJ customer cards do not overlap their avatar, details, and action columns on mobile", async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await installSupabaseMock(page,true,false,false,true);
