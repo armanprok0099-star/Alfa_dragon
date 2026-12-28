@@ -711,3 +711,16 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .taj-sales-report-summary{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid #c5e5e9;border-radius:14px;background:#fff;margin:12px 0}
 .taj-sales-report-day{padding:12px;margin:12px 0;border:1px solid #d5e7e9;border-radius:14px;background:#fff}
 .taj-sales-report-invoice{display:grid;gap:6px;padding:10px;margin-top:8px;border:1px solid #e1ecee;border-radius:10px}
+
+
+.taj-sales-month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.taj-sales-history-month,.taj-sales-history-day,.taj-sales-day-customer{min-width:0;border:1px solid #c5e1e5;border-radius:10px;padding:9px 7px;background:linear-gradient(120deg,#f9ffff,#e6f5f7);color:#163d4b;font-weight:700}
+.taj-sales-day-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+.taj-sales-history-day{display:grid;gap:3px;min-height:54px;text-align:center}
+.taj-sales-history-day small{font-size:.72rem;line-height:1.3}
+.taj-sales-history-day.has-orders{border-color:#49b6a1;background:linear-gradient(120deg,#f3fff9,#d9f5eb)}
+.taj-sales-history-day.no-orders{border-color:#d6dfe2;background:#f6f8f9;color:#60747c}
+.taj-sales-day-customers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.taj-sales-customer-invoice{padding:12px;margin:10px 0;border:1px solid #d5e7e9;border-radius:12px;background:#fff}
+.taj-sales-customer-invoice-line{padding:6px 0;border-bottom:1px solid #e8eff0}
+@media(max-width:520px){.taj-sales-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.taj-sales-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.taj-sales-day-customers{grid-template-columns:1fr}}
