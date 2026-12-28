@@ -194,11 +194,14 @@ DECLARE
   growth_insert_denied boolean := false;
   direct_cafe_write_denied boolean := false;
   rpc_result jsonb;
+  profile_result jsonb;
+  profile_cafe_count integer;
+  profile_contact_count integer;
+  profile_visit_count integer;
   report_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
-BEGIN
-  SELECT count(*) INTO invoice_count FROM public.invoices;
+BEGIN  SELECT count(*) INTO invoice_count FROM public.invoices;
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items;
   SELECT count(*) INTO target_count FROM public.taj_sales_targets;
   SELECT count(*) INTO pdf_document_count FROM public.generated_documents WHERE record_type='invoice';
@@ -318,6 +321,27 @@ BEGIN
     RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
   END IF;
   PERFORM set_config('qa.crm_report_id',rpc_result->>'visit_report_id',true);
+
+  profile_result := public.alfa_dragon_create_customer_profile(
+    p_organization_id => '00000000-0000-0000-0000-000000000201',
+    p_cafe => '{"name":"CI profile-only customer","phone":"09120000011","city":"Tehran","neighborhood":"Yousefabad","needs_summary":"Espresso"}'::jsonb,
+    p_contact => '{"full_name":"CI profile-only manager","role_title":"Manager","phone":"09120000012","contact_role":"purchasing","is_decision_maker":true}'::jsonb
+  );
+  IF COALESCE((profile_result->>'saved')::boolean,false) IS NOT TRUE
+     OR nullif(profile_result->>'cafe_id','') IS NULL
+     OR nullif(profile_result->>'contact_id','') IS NULL THEN
+    RAISE EXCEPTION 'Customer profile RPC did not return the saved profile and contact: %',profile_result;
+  END IF;
+  SELECT count(*) INTO profile_cafe_count FROM public.cafes
+   WHERE id=(profile_result->>'cafe_id')::uuid AND organization_id='00000000-0000-0000-0000-000000000201';
+  SELECT count(*) INTO profile_contact_count FROM public.customer_contacts
+   WHERE id=(profile_result->>'contact_id')::uuid AND cafe_id=(profile_result->>'cafe_id')::uuid;
+  SELECT count(*) INTO profile_visit_count FROM public.visit_reports
+   WHERE cafe_id=(profile_result->>'cafe_id')::uuid;
+  IF profile_cafe_count<>1 OR profile_contact_count<>1 OR profile_visit_count<>0 THEN
+    RAISE EXCEPTION 'Profile-only registration must create one cafe/contact and no visit report: cafes %, contacts %, visits %',
+      profile_cafe_count,profile_contact_count,profile_visit_count;
+  END IF;
 
   BEGIN
     INSERT INTO public.growth_learning_missions (
