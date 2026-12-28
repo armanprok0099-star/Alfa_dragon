@@ -113,9 +113,14 @@ function renderWorkspaceDraftControl(moduleKey,root,record=null) {
   const button=document.createElement("button");
   button.type="button";button.className="workspace-draft-button";
   const meta=record?.metadata||{};
-  const date=meta.date||record?.updated_at||"";
+  const rawDate=meta.date||record?.updated_at||"";
+  let dateLabel="";
+  if(rawDate){
+    const parsed=new Date(rawDate);
+    dateLabel=Number.isNaN(parsed.getTime())?String(rawDate):new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(parsed);
+  }
   const label=record
-    ? "پیش‌نویس • "+(meta.title||moduleKey)+(date?" • "+date.slice(0,10):"")
+    ? "پیش‌نویس • "+(meta.title||moduleKey)+(dateLabel?" • "+dateLabel:"")
     : "پیش‌نویس • ذخیره خودکار فعال";
   button.textContent=label;
   button.setAttribute("aria-label",record?"بازگردانی "+label:"ذخیره پیش‌نویس فرم");
