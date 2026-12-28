@@ -9,6 +9,9 @@ on:
       - "build.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/android-native-build.yml"
+      - "scripts/validate_android_native.py"
+      - "supabase/functions/alfa-dragon-api/**"
+      - "supabase/migrations/20261228103000_android_native_device_consent.sql"
   workflow_dispatch:
 
 permissions:
