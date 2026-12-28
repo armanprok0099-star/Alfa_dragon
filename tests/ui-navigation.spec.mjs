@@ -1991,9 +1991,9 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   await expect(form).toBeVisible();
   await form.locator('[name="name"]').fill("X");
   await expect(form.locator(".crm-customer-edit-draft")).toContainText("پیش‌نویس",{timeout:10000});
-  await page.locator(".crm-customer-profile-close").click();
-  await card.locator(".crm-customer-edit").click();
-  form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  await page.reload();
+  form=page.locator(".crm-customer-list-dialog .crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(form).toBeVisible({timeout:15000});
   await expect(form.locator('[name="name"]')).toHaveValue("X");
 });
 
