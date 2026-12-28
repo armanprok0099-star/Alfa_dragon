@@ -120,7 +120,7 @@ SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
 DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer;
-  progress jsonb; pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
+  progress jsonb; pdf_request jsonb; sales_pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
   invoice_delete_denied boolean:=false; item_delete_denied boolean:=false; deleted_rows integer:=0;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
@@ -138,6 +138,14 @@ BEGIN
   pdf_request:=public.request_taj_invoice_pdf('00000000-0000-0000-0000-000000000701');
   IF pdf_request->>'status'<>'pending' OR nullif(pdf_request->>'document_id','') IS NULL THEN
     RAISE EXCEPTION 'Owner invoice PDF request failed: %',pdf_request;
+  END IF;
+  sales_pdf_request:=public.request_taj_sales_report_pdf(
+    '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,NULL,true
+  );
+  IF sales_pdf_request->>'status'<>'pending'
+     OR (sales_pdf_request->>'row_count')::integer<>1
+     OR (sales_pdf_request->>'item_count')::integer<>1 THEN
+    RAISE EXCEPTION 'Owner scoped sales PDF request failed or omitted invoice items: %',sales_pdf_request;
   END IF;
   void_result:=public.alfa_dragon_void_invoice(
     '00000000-0000-0000-0000-000000000701','اصلاح با فاکتور جایگزین',true
@@ -198,6 +206,7 @@ DECLARE
   profile_cafe_count integer;
   profile_contact_count integer;
   profile_visit_count integer;
+  crm_pdf_request jsonb;
   report_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
@@ -343,6 +352,22 @@ BEGIN
     RAISE EXCEPTION 'Profile-only registration must create one cafe/contact and no visit report: cafes %, contacts %, visits %',
       profile_cafe_count,profile_contact_count,profile_visit_count;
   END IF;
+
+  crm_pdf_request:=public.request_taj_crm_report_pdf(
+    '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,true
+  );
+  IF crm_pdf_request->>'status'<>'pending'
+     OR (crm_pdf_request->>'row_count')::integer<1 THEN
+    RAISE EXCEPTION 'TAJ operator scoped CRM PDF request failed: %',crm_pdf_request;
+  END IF;
+  BEGIN
+    PERFORM public.request_taj_sales_report_pdf(
+      '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,NULL,true
+    );
+    RAISE EXCEPTION 'TAJ operator unexpectedly requested a manager-only sales PDF';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     INSERT INTO public.growth_learning_missions (
