@@ -91,25 +91,26 @@ class SecureSessionStore(context: Context) {
         return value
     }
 
-    fun setupCompleted(): Boolean = getSecret("setup_completed") == "true"
-    fun setSetupCompleted(value: Boolean) = putSecret("setup_completed", value.toString())
-    fun backgroundConsent(): Boolean = getSecret("background_consent") == "true"
-    fun setBackgroundConsent(value: Boolean) = putSecret("background_consent", value.toString())
+    fun setupCompleted(userId: String): Boolean = getSecret("setup_completed:$userId") == "true"
+    fun setSetupCompleted(userId: String, value: Boolean) = putSecret("setup_completed:$userId", value.toString())
+    fun backgroundConsent(userId: String): Boolean = getSecret("background_consent:$userId") == "true"
+    fun setBackgroundConsent(userId: String, value: Boolean) = putSecret("background_consent:$userId", value.toString())
     fun lastModule(): String = getSecret("last_module") ?: "taj"
     fun setLastModule(value: String) = putSecret("last_module", value)
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
-    fun hasSeenNotification(id: String): Boolean =
-        runCatching { JSONArray(getSecret("seen_notifications") ?: "[]").let { array -> (0 until array.length()).any { array.optString(it) == id } } }.getOrDefault(false)
+    fun hasSeenNotification(userId: String, id: String): Boolean =
+        runCatching { JSONArray(getSecret("seen_notifications:$userId") ?: "[]").let { array -> (0 until array.length()).any { array.optString(it) == id } } }.getOrDefault(false)
 
-    fun markSeenNotification(id: String) {
-        val ids = runCatching { JSONArray(getSecret("seen_notifications") ?: "[]") }.getOrElse { JSONArray() }
+    fun markSeenNotification(userId: String, id: String) {
+        val key = "seen_notifications:$userId"
+        val ids = runCatching { JSONArray(getSecret(key) ?: "[]") }.getOrElse { JSONArray() }
         if ((0 until ids.length()).any { ids.optString(it) == id }) return
         val next = JSONArray()
         val start = (ids.length() - 249).coerceAtLeast(0)
         for (index in start until ids.length()) next.put(ids.optString(index))
         next.put(id)
-        putSecret("seen_notifications", next.toString())
+        putSecret(key, next.toString())
     }
 
     private fun putSecret(key: String, value: String) {
