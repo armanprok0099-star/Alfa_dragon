@@ -1738,22 +1738,26 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     const filteredReports=getFilteredHistoryReports();
     const groups=new Map();
+    const monthReportsByKey=new Map();
     history1405Months.forEach((name,index)=>{
       const key="۱۴۰۵-"+name;
       const reports=allReports.filter(r=>{
         const date=jalali(r.visit_date||r.finalized_at||r.created_at);
         return date.year==="۱۴۰۵"&&date.month===name;
       });
+      const matched=filteredReports.filter(r=>{
+        const date=jalali(r.visit_date||r.finalized_at||r.created_at);
+        return date.year==="۱۴۰۵"&&date.month===name;
+      });
       groups.set(key,{year:"۱۴۰۵",month:name,monthNumber:index+1,reports});
+      monthReportsByKey.set(key,matched);
     });
     const grid=make("div","history-choice-grid history-month-grid");
     const selectedMonth=historyMonthFilter.value;
-    const visibleGroups=[...groups.entries()].filter(([key])=>selectedMonth==="all"||key===selectedMonth);
+    const hasFilters=!!historyProductFilter.value.trim()||!!historyActivityFilter.value.trim()||!!historyGoalFilter.value.trim()||historyTerritoryFilter.value!=="all";
+    const visibleGroups=[...groups.entries()].filter(([key])=>(selectedMonth==="all"||key===selectedMonth)&&(!hasFilters||monthReportsByKey.get(key).length>0));
     visibleGroups.forEach(([key,g])=>{
-      const monthReports=filteredReports.filter(r=>{
-        const date=jalali(r.visit_date||r.finalized_at||r.created_at);
-        return date.year===g.year&&date.month===g.month;
-      });
+      const monthReports=monthReportsByKey.get(key)||[];
       const btn=make("button","history-choice history-month-choice");
       btn.type="button";
       btn.append(make("b","",g.month),make("small","",g.year+" • "+monthReports.length.toLocaleString("fa-IR")+" گزارش"));
