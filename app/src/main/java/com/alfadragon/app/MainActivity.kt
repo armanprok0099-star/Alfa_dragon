@@ -501,7 +501,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             text = {
                 Text(
                     "برای این دستگاه فقط یک‌بار رضایت همگام‌سازی پس‌زمینه ثبت می‌شود. از WorkManager برای بررسی دوره‌ای اعلان‌ها استفاده می‌کنیم؛ اندروید ممکن است زمان اجرا را به تعویق بیندازد. نیازی به دسترسی نمایش روی برنامه‌های دیگر یا خاموش‌کردن محدودیت باتری نیست." +
-                        if (error.isNotBlank()) "\\n\\n$error" else ""
+                        if (error.isNotBlank()) "\n\n$error" else ""
                 )
             },
             confirmButton = {
