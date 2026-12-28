@@ -594,7 +594,7 @@ private fun CustomerProfileDialog(
                     if (rows.length() == 0) Text("فاکتوری ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
                     for (index in 0 until rows.length()) {
                         val invoice = rows.optJSONObject(index) ?: continue
-                        Text("شماره ${invoice.optString("invoice_number")} • ${invoice.optString("total")} ${invoice.optString("currency")} • ${invoice.optString("issue_date")}")
+                        Text("شماره ${invoice.optString("invoice_number")} • ${invoice.optString("total")} ${invoice.optString("currency")} • ${formatJalaliDate(invoice.optString("issue_date"))}")
                     }
                 } else if (invoiceError.isBlank()) {
                     Text("در حال دریافت تاریخچه فاکتور…", style = MaterialTheme.typography.bodySmall)
@@ -1429,7 +1429,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
                     Column(Modifier.padding(12.dp)) {
                         Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
                         Text(report.optString("report_text", ""))
-                        Text("${report.optString("visit_date")} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                        Text("${formatJalaliDate(report.optString("visit_date"))} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -1730,6 +1730,7 @@ private fun VisitReportDialog(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش نهایی", fontWeight = FontWeight.Bold)
+                            Text("تاریخ ثبت: ${JalaliCalendar.fromGregorian(LocalDate.parse(visitDate))}")
                             Text("مشتری: $name")
                             Text("محدوده: $area")
                             Text("گزارش: $report")
@@ -1786,7 +1787,6 @@ private fun VisitReportDialog(
                                 .put("cafe_grade", if (cafeGrade.isBlank()) JSONObject.NULL else cafeGrade)
                                 .put("no_cooperation_followup_days", if (cooperationStatus == "unsuccessful") noCooperationDelay.toInt() else JSONObject.NULL)
                                 .put("follow_up_at", followupIso ?: JSONObject.NULL)
-                                .put("expected_visit_date", visitDate)
                             val payload = JSONObject()
                                 .put("action", "crm_commit")
                                 .put("module_key", "taj.crm")
