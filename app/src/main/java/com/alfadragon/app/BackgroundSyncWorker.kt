@@ -1,0 +1,128 @@
+package com.alfadragon.app
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import org.json.JSONObject
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+
+class BackgroundSyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val store = SecureSessionStore(applicationContext)
+        if (!store.backgroundConsent()) return Result.success()
+        val session = store.readSession() ?: return Result.success()
+        return try {
+            val api = ApiClient(store)
+            val now = Instant.now().toString()
+            val response = api.function(
+                JSONObject()
+                    .put("action", "read")
+                    .put("module_key", "taj.crm")
+                    .put("table", "notifications")
+                    .put("limit", 100)
+                    .put("filters", JSONObject()
+                        .put("recipient_id", session.userId)
+                        .put("is_read", false)
+                        .put("is_dismissed", false))
+                    .put("range_filters", JSONObject()
+                        .put("scheduled_at", JSONObject().put("lte", now)))
+                    .put("order_by", "scheduled_at")
+                    .put("ascending", true)
+            )
+            val rows = response.optJSONArray("rows") ?: return Result.success()
+            val canNotify = Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (canNotify) {
+                createChannel()
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    val id = row.optString("id")
+                    if (id.isBlank() || store.hasSeenNotification(id)) continue
+                    showNotification(
+                        id = id,
+                        title = row.optString("title").ifBlank { "یادآور TAJ" },
+                        body = row.optString("body").ifBlank { "یک پیگیری برای بررسی وجود دارد." }
+                    )
+                    store.markSeenNotification(id)
+                }
+            }
+            Result.success()
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "یادآورهای TAJ", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "یادآور پیگیری‌ها و مأموریت‌های TAJ"
+                }
+            )
+        }
+    }
+
+    private fun showNotification(id: String, title: String, body: String) {
+        val intent = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)
+            ?.putExtra("open_module", "taj.crm")
+        val pendingIntent = intent?.let {
+            PendingIntent.getActivity(
+                applicationContext,
+                id.hashCode(),
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        NotificationManagerCompat.from(applicationContext).notify(id.hashCode(), notification)
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "alfa_dragon_taj_reminders"
+        private const val WORK_NAME = "alfa-dragon-native-background-sync"
+
+        fun schedule(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request
+            )
+        }
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
+    }
+}
