@@ -2774,6 +2774,9 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const orgId=orgIds.length===1?orgIds[0]:(organizations.length===1?organizations[0].id:null);
   const invoices=tables.invoices||[];
   const invoiceItems=tables.invoice_items||[];
+  let historyInvoices=invoices.slice();
+  let historyInvoiceItems=invoiceItems.slice();
+  let historyLoaded=false;
   const section=make("section","taj-sales-workspace");
   section.dataset.entryTable="invoices";
   const hero=make("header","taj-sales-hero");
@@ -2795,7 +2798,13 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const reportClose=make("button","ghost","بستن");reportClose.type="button";reportClose.addEventListener("click",()=>reportDialog.close());
   reportHead.append(reportClose);const reportBody=make("div","taj-sales-dialog-body");
   reportShell.append(reportHead,reportBody);reportDialog.append(reportShell);
-  reportLaunch.addEventListener("click",()=>{if(!reportDialog.open)reportDialog.showModal();});
+  reportLaunch.addEventListener("click",async()=>{
+    if(!reportDialog.open)reportDialog.showModal();
+    if(historyLoaded)return;
+    reportMessage.textContent="در حال دریافت همه فاکتورهای واقعی سال ۱۴۰۵…";
+    try{await loadSalesArchive();reportMessage.textContent="آرشیو سال ۱۴۰۵ از منابع زنده خوانده شد.";}
+    catch(error){reportMessage.textContent="خواندن آرشیو فروش ناموفق بود: "+(error.message||"خطای نامشخص");}
+  });
   section.append(hero,actionBar,invoiceDialog,reportDialog);
   if(!readiness.ready) section.append(make("p","workflow-read-warning","منابع لازم برای فروش کامل در دسترس نیستند؛ ثبت تا رفع خطا قفل است: "+(readiness.failures||[]).join("، ")));
   if(!orgId) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS مشخص نشد؛ فاکتور قابل ثبت نیست."));
@@ -2837,7 +2846,28 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   reportBody.append(reportForm,reportResults,archive,customerInvoiceDialog);
   const salesMonthNames=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
   const faDigits=value=>String(value).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
-  const invoicesForDay=iso=>invoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date===iso);
+  const readAllSalesRows=async(table,rangeFilters=null)=>{
+    const rows=[];let offset=0;
+    for(let page=0;page<1000;page++){
+      const request={action:"read",module_key:"taj.sales",table,filters:table==="invoices"?{status:"final"}:{},limit:500,offset,order_by:table==="invoices"?"issue_date":undefined,ascending:false};
+      if(rangeFilters)request.range_filters=rangeFilters;
+      const result=await api(request);
+      rows.push(...(result.rows||[]));
+      if(result.next_offset===null||result.next_offset===undefined)break;
+      offset=result.next_offset;
+    }
+    return rows;
+  };
+  const loadSalesArchive=async()=>{
+    const from=jalaliInputToIso("1405/01/01"),to=jalaliInputToIso("1406/01/01");
+    if(!from||!to)throw new Error("تقویم سال ۱۴۰۵ قابل محاسبه نیست.");
+    const [rows,items]=await Promise.all([
+      readAllSalesRows("invoices",{issue_date:{gte:from,lt:to}}),
+      readAllSalesRows("invoice_items")
+    ]);
+    historyInvoices=rows;historyInvoiceItems=items;historyLoaded=true;showSalesMonths();
+  };
+  const invoicesForDay=iso=>historyInvoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date===iso);
   const showSalesMonth=month=>{
     archiveDetail.replaceChildren();
     const back=make("button","ghost orbit-back","بازگشت به ماه‌ها");back.type="button";back.addEventListener("click",showSalesMonths);
@@ -2894,7 +2924,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
           const block=make("article","taj-sales-customer-invoice");
           block.append(make("h6","", "فاکتور "+faDigits(invoice.invoice_number??"—")+" • "+formatPersianDate(invoice.issue_date,false)));
           block.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||"ثبت نشده")));
-          const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
+          const items=historyInvoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
           items.forEach(item=>block.append(make("div","taj-sales-customer-invoice-line",(item.product_name_snapshot||"محصول")+" • "+faDigits(item.quantity)+" "+(item.unit||"")+" × "+Number(item.unit_price||0).toLocaleString("fa-IR")+" = "+Number(item.line_total||0).toLocaleString("fa-IR"))));
           block.append(make("strong","", "جمع فاکتور: "+Number(invoice.total||0).toLocaleString("fa-IR")+" "+(invoice.currency==="IRR"?"ریال":"تومان")));
           customerInvoiceBody.append(block);
@@ -2908,15 +2938,21 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const reportDateInputs=[reportFrom,reportTo];
   reportDateInputs.forEach(input=>{input.value="";});
   showSalesMonths();
-  reportForm.addEventListener("submit",event=>{
-    event.preventDefault();reportResults.replaceChildren();
+  reportForm.addEventListener("submit",async event=>{
+    event.preventDefault();reportResults.replaceChildren();reportRun.disabled=true;
     let fromIso="",toIso="";
     try{fromIso=parseJalaliDateInput(reportFrom,"date");toIso=parseJalaliDateInput(reportTo,"date");}
     catch(error){reportMessage.textContent=error.message;return;}
     if(!fromIso||!toIso||toIso<fromIso){reportMessage.textContent="بازه تاریخ معتبر انتخاب کن؛ تاریخ شروع نباید بعد از پایان باشد.";return;}
-    const matched=invoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date>=fromIso&&invoice.issue_date<=toIso)
-      .sort((x,y)=>String(y.issue_date).localeCompare(String(x.issue_date))||Number(y.invoice_number||0)-Number(x.invoice_number||0));
-    if(!matched.length){reportMessage.textContent="در بازه انتخاب‌شده فاکتور نهایی ثبت‌شده‌ای وجود ندارد.";reportResults.append(make("p","empty-state","هیچ فروش ثبت‌شده‌ای در این بازه پیدا نشد."));return;}
+    let matched=[],reportItems=[];
+    try{
+      [matched,reportItems]=await Promise.all([
+        readAllSalesRows("invoices",{issue_date:{gte:fromIso,lte:toIso}}),
+        readAllSalesRows("invoice_items")
+      ]);
+    }catch(error){reportMessage.textContent="دریافت داده‌های بازه ناموفق بود: "+(error.message||"خطای نامشخص");reportRun.disabled=false;return;}
+    matched=matched.sort((x,y)=>String(y.issue_date).localeCompare(String(x.issue_date))||Number(y.invoice_number||0)-Number(x.invoice_number||0));
+    if(!matched.length){reportMessage.textContent="در بازه انتخاب‌شده فاکتور نهایی ثبت‌شده‌ای وجود ندارد.";reportResults.append(make("p","empty-state","هیچ فروش ثبت‌شده‌ای در این بازه پیدا نشد."));reportRun.disabled=false;return;}
     const totals=new Map();
     matched.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");totals.set(currency,(totals.get(currency)||0)+Number(invoice.total||0));});
     reportMessage.textContent=matched.length.toLocaleString("fa-IR")+" فاکتور نهایی از داده‌های واقعی در بازه انتخاب‌شده.";
@@ -2936,12 +2972,13 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
         const card=make("article","taj-sales-report-invoice");
         card.append(make("b","",(cafe?.name||invoice.customer_name_snapshot||"مشتری ثبت‌شده")+" • فاکتور "+(invoice.invoice_number??"—")));
         card.append(make("span","",Number(invoice.total||0).toLocaleString("fa-IR")+" "+(invoice.currency==="IRR"?"ریال":"تومان")));
-        const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
+        const items=reportItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
         items.forEach(item=>card.append(make("small","",(item.product_name_snapshot||"محصول")+" • "+item.quantity+" "+(item.unit||"")+" × "+Number(item.unit_price||0).toLocaleString("fa-IR"))));
         group.append(card);
       });
       reportResults.append(group);
     });
+    reportRun.disabled=false;
   });
   const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
   const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
