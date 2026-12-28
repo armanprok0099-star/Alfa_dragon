@@ -2075,10 +2075,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       catch(error){historyPdfScopeMessage.textContent=error.message;historyPdfScopeConfirm.disabled=true;return;}
     }
     if(!fromIso||!toIso||toIso<fromIso){historyPdfScopeMessage.textContent="محدوده تاریخ معتبر نیست.";historyPdfScopeConfirm.disabled=true;return;}
+    const matchingReports=allReports.filter(row=>row.status==="final"&&String(row.visit_date||"").slice(0,10)>=fromIso&&String(row.visit_date||"").slice(0,10)<=toIso);
     historyPdfScopeDialog.dataset.from=fromIso;historyPdfScopeDialog.dataset.to=toIso;
-    historyPdfScopePreview.textContent="محدوده انتخاب‌شده: "+formatPersianDate(fromIso,false)+" تا "+formatPersianDate(toIso,false)+" • سال شمسی ۱۴۰۵";
-    historyPdfScopeMessage.textContent="پیش‌نمایش محدوده آماده است. تأیید نهایی فقط همین بازه را صادر می‌کند.";
-    historyPdfScopeConfirm.disabled=false;
+    const customerNames=[...new Set(matchingReports.map(row=>row.cafe_name_snapshot||"مشتری"))].slice(0,5).join("، ");
+    historyPdfScopePreview.textContent="محدوده انتخاب‌شده: "+formatPersianDate(fromIso,false)+" تا "+formatPersianDate(toIso,false)+" • تعداد گزارش نهایی: "+matchingReports.length+" • مشتریان نمونه: "+(customerNames||"—");
+    historyPdfScopeMessage.textContent=matchingReports.length?"پیش‌نمایش داده‌های واقعی آماده است. تأیید نهایی فقط همین بازه را صادر می‌کند.":"برای این محدوده گزارش نهایی قابل‌دسترسی وجود ندارد؛ ساخت PDF قفل است.";
+    historyPdfScopeConfirm.disabled=!matchingReports.length;
   });
   historyPdfScopeConfirm.addEventListener("click",()=>{
     const fromIso=historyPdfScopeDialog.dataset.from,toIso=historyPdfScopeDialog.dataset.to;
