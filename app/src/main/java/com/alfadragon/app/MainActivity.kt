@@ -236,9 +236,14 @@ private fun rememberNativeDraftText(
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(userId, storageKey) {
         if (userId.isNotBlank()) {
+            var firstEmission = true
             snapshotFlow { state.value }.collect { value ->
+                if (firstEmission) { firstEmission = false; return@collect }
                 delay(180)
-                if (state.value == value) store.setNativeDraft(userId, storageKey, value)
+                if (state.value == value) {
+                    store.setNativeDraft(userId, storageKey, value)
+                    store.setNativeDraft(userId, "$formKey:_touched", "true")
+                }
             }
         }
     }
@@ -267,11 +272,16 @@ private fun rememberNativeDraftNullableText(
         mutableStateOf(if (userId.isBlank()) initialValue else store.nativeDraft(userId, storageKey) ?: initialValue)
     }
     LaunchedEffect(userId, storageKey) {
-        if (userId.isNotBlank()) snapshotFlow { state.value }.collect { value ->
-            delay(180)
-            if (state.value == value) {
-                if (value == null) store.clearNativeDraft(userId, storageKey)
-                else store.setNativeDraft(userId, storageKey, value)
+        if (userId.isNotBlank()) {
+            var firstEmission = true
+            snapshotFlow { state.value }.collect { value ->
+                if (firstEmission) { firstEmission = false; return@collect }
+                delay(180)
+                if (state.value == value) {
+                    if (value == null) store.clearNativeDraft(userId, storageKey)
+                    else store.setNativeDraft(userId, storageKey, value)
+                    store.setNativeDraft(userId, "$formKey:_touched", "true")
+                }
             }
         }
     }
@@ -291,9 +301,16 @@ private fun rememberNativeDraftBoolean(
         mutableStateOf(if (userId.isBlank()) initialValue else store.nativeDraft(userId, storageKey)?.toBooleanStrictOrNull() ?: initialValue)
     }
     LaunchedEffect(userId, storageKey) {
-        if (userId.isNotBlank()) snapshotFlow { state.value }.collect { value ->
-            delay(180)
-            if (state.value == value) store.setNativeDraft(userId, storageKey, value.toString())
+        if (userId.isNotBlank()) {
+            var firstEmission = true
+            snapshotFlow { state.value }.collect { value ->
+                if (firstEmission) { firstEmission = false; return@collect }
+                delay(180)
+                if (state.value == value) {
+                    store.setNativeDraft(userId, storageKey, value.toString())
+                    store.setNativeDraft(userId, "$formKey:_touched", "true")
+                }
+            }
         }
     }
     return state
