@@ -249,8 +249,9 @@ private fun rememberNativeDraftText(
     }
     DisposableEffect(lifecycleOwner, userId, storageKey) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && userId.isNotBlank()) {
+            if (event == Lifecycle.Event.ON_STOP && userId.isNotBlank() && state.value != initialValue) {
                 store.setNativeDraft(userId, storageKey, state.value)
+                store.setNativeDraft(userId, "$formKey:_touched", "true")
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -285,6 +286,17 @@ private fun rememberNativeDraftNullableText(
             }
         }
     }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, userId, storageKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && userId.isNotBlank() && state.value != initialValue) {
+                state.value?.let { store.setNativeDraft(userId, storageKey, it) }
+                store.setNativeDraft(userId, "$formKey:_touched", "true")
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     return state
 }
 
@@ -312,6 +324,17 @@ private fun rememberNativeDraftBoolean(
                 }
             }
         }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, userId, storageKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && userId.isNotBlank() && state.value != initialValue) {
+                store.setNativeDraft(userId, storageKey, state.value.toString())
+                store.setNativeDraft(userId, "$formKey:_touched", "true")
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     return state
 }
