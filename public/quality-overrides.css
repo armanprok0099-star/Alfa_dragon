@@ -699,3 +699,15 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .crm-add-row-global{width:100%;margin:10px 0 14px}
 .crm-add-row-button:disabled,
 .crm-add-row-global:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+
+/* TAJ sales workflows open in independent, compact floating dialogs */
+.taj-sales-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.taj-sales-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:88vh;padding:0;border:1px solid #42bfd0;border-radius:20px;background:#f8fcfd;color:#153746;box-shadow:0 24px 80px rgba(13,54,67,.28)}
+.taj-sales-dialog::backdrop{background:rgba(15,37,48,.48);backdrop-filter:blur(5px)}
+.taj-sales-dialog-shell{display:flex;flex-direction:column;max-height:88vh}
+.taj-sales-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(110deg,#f7ffff,#dff5f7 55%,#f0f4f6);border-bottom:1px solid #b8dfe4}
+.taj-sales-dialog-body{overflow:auto;padding:16px}
+.taj-sales-report-summary{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid #c5e5e9;border-radius:14px;background:#fff;margin:12px 0}
+.taj-sales-report-day{padding:12px;margin:12px 0;border:1px solid #d5e7e9;border-radius:14px;background:#fff}
+.taj-sales-report-invoice{display:grid;gap:6px;padding:10px;margin-top:8px;border:1px solid #e1ecee;border-radius:10px}
