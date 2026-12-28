@@ -60,7 +60,10 @@ object JalaliCalendar {
             gm++
         }
         require(gm < 12) { "تاریخ شمسی معتبر نیست." }
-        return LocalDate.of(gy, gm + 1, gd)
+        val result = LocalDate.of(gy, gm + 1, gd)
+        val expected = "%04d/%02d/%02d".format(jy, jm, jd)
+        require(fromGregorian(result) == expected) { "تاریخ شمسی معتبر نیست یا روز پایانی اسفند در این سال وجود ندارد." }
+        return result
     }
 
     fun addDays(jalali: String, days: Long): String = fromGregorian(toGregorian(jalali).plusDays(days))
