@@ -325,7 +325,7 @@ Deno.serve(async (req: Request) => {
     const requestedBackgroundStatus = backgroundStatusValues.includes(String(body.background_sync_status)) ? String(body.background_sync_status) : null;
     const now = new Date().toISOString();
     const { data: existingDevices, error: existingDeviceError } = await registryDb.from("user_devices")
-      .select("organization_id,background_sync_consent,background_sync_consent_at,background_sync_revoked_at,background_sync_status,background_sync_checked_at,permission_setup_completed,permission_setup_completed_at")
+      .select("organization_id,background_sync_consent,background_sync_consent_at,background_sync_revoked_at,background_sync_status,background_sync_checked_at,permission_setup_completed,permission_setup_completed_at,background_execution_allowed,background_restricted,battery_optimization_exempt")
       .eq("user_id", authData.user.id).eq("identity", identity).in("organization_id", orgIds);
     if (existingDeviceError) return json(req, 400, { error: "DEVICE_STATE_LOOKUP_FAILED", code: existingDeviceError.code });
     const existingByOrg = new Map((existingDevices ?? []).map((row: any) => [row.organization_id, row]));
@@ -353,11 +353,14 @@ Deno.serve(async (req: Request) => {
         background_sync_revoked_at: consentRevokedNow ? now : (backgroundConsent ? null : (existing?.background_sync_revoked_at || null)),
         background_sync_status: requestedBackgroundStatus || existing?.background_sync_status || "not_configured",
         background_sync_checked_at: requestedBackgroundStatus ? now : (existing?.background_sync_checked_at || null),
+        background_execution_allowed: typeof body.background_execution_allowed === "boolean" ? body.background_execution_allowed : existing?.background_execution_allowed === true,
+        background_restricted: typeof body.background_restricted === "boolean" ? body.background_restricted : existing?.background_restricted === true,
+        battery_optimization_exempt: typeof body.battery_optimization_exempt === "boolean" ? body.battery_optimization_exempt : existing?.battery_optimization_exempt === true,
         last_seen_at: now, updated_at: now
       };
     });
     const { data, error } = await registryDb.from("user_devices").upsert(records, { onConflict: "organization_id,user_id,identity" })
-      .select("id,organization_id,device_type,notification_permission,push_enabled,permission_setup_completed,background_sync_consent,background_sync_status,background_sync_checked_at,last_seen_at");
+      .select("id,organization_id,device_type,notification_permission,push_enabled,permission_setup_completed,background_sync_consent,background_sync_status,background_sync_checked_at,background_execution_allowed,background_restricted,battery_optimization_exempt,last_seen_at");
     if (error) return json(req, 400, { error: "DEVICE_REGISTRATION_FAILED", code: error.code });
     const devices = (data ?? []).map((device: any) => ({ ...device, membership_role: orgRoles.get(device.organization_id) || "member", access_profile: isTajOperator ? "taj_operator" : "standard" }));
     return json(req, 200, { registered: true, count: devices.length, devices });
