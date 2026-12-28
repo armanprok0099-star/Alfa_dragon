@@ -232,7 +232,6 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   grid-template-rows:minmax(0,1fr) auto!important;
   min-height:0!important;
   height:auto!important;
-  aspect-ratio:auto!important;
   padding:0!important;
 }
 #module-panel .taj-products-card-open{
@@ -741,7 +740,6 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   }
   #module-panel .crm-customer-directory .crm-customer-card{
     grid-template-rows:140px auto auto!important;
-    min-height:0!important;
     padding:10px!important;
   }
   #module-panel .crm-customer-directory .crm-customer-avatar{height:140px!important}
