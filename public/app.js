@@ -107,7 +107,7 @@ async function deleteLocalCrmDraft(id) {
 function workspaceDraftMetadata(moduleKey,controls) {
   const values=controls.map(el=>({
     name:String(el.name||"").toLowerCase(),
-    value:String(el.value||"").trim(),
+    value:String(el.tagName==="SELECT"?(el.selectedOptions?.[0]?.textContent||el.value||""):el.value||"").trim(),
     label:String(el.closest("label")?.innerText||el.getAttribute("aria-label")||"").trim()
   })).filter(item=>item.value);
   const find=(pattern)=>values.find(item=>pattern.test(item.name+" "+item.label))?.value||"";
