@@ -405,7 +405,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(crmWorkspace.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
   await expect(crmWorkspace.locator(".crm-history-toggle")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-new-report-window")).toBeVisible();
-  await page.locator("#module-content > .orbit-back").click();
+  await crmWorkspace.locator(".crm-new-report-window-close").click();
   await expect(crmWorkspace.locator(".crm-new-report-window")).toBeHidden();
   await expect(crmWorkspace).toBeVisible();
   await closeTopLevelAction(page);
