@@ -1257,7 +1257,7 @@ function openTajTargetWorkspace(){
   openModule(crm).catch(error=>{state.pendingTargetDialog=false;showMessage("باز کردن فرم تارگت ناموفق بود: "+error.message);});
 }
 async function renderHomeTajSalesTarget(grid){
-  if(!state.session?.user?.id)return;
+  if(!state.session?.user?.id||state.accessProfile==="taj_operator")return;
   const card=make("section","dashboard-sales-target-card");
   card.append(make("h3","","عملکرد فروش TAJ"),make("p","muted","در حال محاسبه فروش و تارگت ماه شمسی…"));
   grid.append(card);
@@ -4809,7 +4809,7 @@ async function openModule(module) {
   else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,results);
   else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
-  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const targetShortcut=make("button","primary dashboard-target-create","ساخت / ویرایش تارگت فروش TAJ");targetShortcut.type="button";targetShortcut.addEventListener("click",()=>openTajTargetWorkspace());content.append(targetShortcut); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
+  else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const targetShortcut=make("button","primary dashboard-target-create","ساخت / ویرایش تارگت فروش TAJ");targetShortcut.type="button";targetShortcut.hidden=state.accessProfile==="taj_operator";targetShortcut.addEventListener("click",()=>openTajTargetWorkspace());if(!targetShortcut.hidden)content.append(targetShortcut); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
     renderAlfaOpportunitiesWorkspace(content,module,workflow,results);
     const allowedForms=(workflow.workflow?.operational_contract?.write_tables||[]).filter(table=>OPERATIONAL_FORMS[table]);
