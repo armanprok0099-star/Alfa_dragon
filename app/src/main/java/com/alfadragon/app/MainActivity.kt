@@ -349,8 +349,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     missions = data["operational_missions"] ?: JSONArray()
                 )
                 "taj.actions" -> ActionsNativeScreen(
+                    cafes = data["cafes"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
-                    missions = data["operational_missions"] ?: JSONArray()
+                    missions = data["operational_missions"] ?: JSONArray(),
+                    notifications = data["notifications"] ?: JSONArray()
                 )
                 else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
@@ -453,7 +455,7 @@ private fun CrmNativeScreen(
     var selectedProfile by remember { mutableStateOf<JSONObject?>(null) }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val reportList = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
-        .sortedByDescending { it.optString("visit_date") }
+        .sortedByDescending { it.optString("visit_date") }.take(20)
     val filteredCafes = cafeList.filter {
         val term = search.trim()
         term.isBlank() || listOf("name","phone","neighborhood","address").any { key -> it.optString(key).contains(term, ignoreCase = true) }
@@ -1271,18 +1273,29 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-private fun ActionsNativeScreen(followups: JSONArray, missions: JSONArray) {
+private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions: JSONArray, notifications: JSONArray) {
     Column(Modifier.fillMaxSize()) {
         Text("اقدامات و پیگیری‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()}", style = MaterialTheme.typography.bodySmall)
+        Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("پیگیری مشتریان", fontWeight = FontWeight.SemiBold) }
             items((0 until followups.length()).mapNotNull { followups.optJSONObject(it) }) { followup ->
+                val cafe = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }.firstOrNull { it.optString("id") == followup.optString("cafe_id") }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(followup.optString("title", "پیگیری مشتری"), fontWeight = FontWeight.SemiBold)
-                        Text(followup.optString("details", ""))
+                        Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
+                        Text(followup.optString("details").ifBlank { followup.optString("notes") })
                         Text("موعد: ${followup.optString("due_at")} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("اعلان‌های عملیاتی", fontWeight = FontWeight.SemiBold) }
+            items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }) { notification ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.SemiBold)
+                        Text(notification.optString("body", ""))
+                        Text(notification.optString("scheduled_at"), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
