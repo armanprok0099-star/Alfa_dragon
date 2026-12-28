@@ -670,9 +670,10 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(reportDate.locator("input,textarea,select")).toHaveCount(0);
   await expect(reportDate).toContainText("فقط خواندنی");
   await crmWorkspace.locator(".crm-new-report-window-close").click();
-  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
-  await expect(historyToggle).toBeVisible();
-  await historyToggle.click();
+  const historyLaunch=crmWorkspace.locator(".crm-history-launch");
+  await expect(historyLaunch).toBeVisible();
+  await historyLaunch.click();
+  await expect(crmWorkspace.locator(".crm-history-dialog")).toBeVisible();
   const history = crmWorkspace.locator(".crm-history-body");
   const month = history.locator('[name="history_filter_date"]');
   const territory = history.locator('[name="history_filter_territory"]');
@@ -731,9 +732,10 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await waitForCrmClock(crmWorkspace,true);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
   await crmWorkspace.locator(".crm-new-report-window-close").click();
-  const historyToggle=crmWorkspace.locator(".crm-history-toggle");
-  await expect(historyToggle).toBeVisible();
-  await historyToggle.click();
+  const historyLaunch=crmWorkspace.locator(".crm-history-launch");
+  await expect(historyLaunch).toBeVisible();
+  await historyLaunch.click();
+  await expect(crmWorkspace.locator(".crm-history-dialog")).toBeVisible();
   const exports = crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
   const dialog = page.locator("#ad-pdf-dialog");
