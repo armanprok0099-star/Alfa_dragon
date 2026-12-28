@@ -234,7 +234,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     val consent = store.backgroundConsent(currentUserId)
                     val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "scheduled" }
                     api.registerDevice(consent, true, status, notificationStatus(context), restricted, batteryOptimizationExempt)
-                    if (consent && !restricted) BackgroundSyncWorker.schedule(context) else BackgroundSyncWorker.cancel(context)
+                    if (consent && !restricted) {
+                        if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                    } else BackgroundSyncWorker.cancel(context)
                 }.onFailure { error = it.message ?: "وضعیت مجوزهای این دستگاه ذخیره نشد." }
             }
         }
