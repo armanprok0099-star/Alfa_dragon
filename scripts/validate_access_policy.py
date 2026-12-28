@@ -226,7 +226,7 @@ assert 'body.action === "process_one"' in pdf_worker
 assert 'is("processing_token", null)' in pdf_worker
 assert 'processing_token: null, processing_started_at: null' in pdf_worker
 assert 'action:"process_one",document_id:documentId' in app
-assert 'window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود.' in app
+assert 'openPdfScopeConfirmation("پیش‌نمایش PDF بخش"' in app and 'openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور"' in app
 assert "created_by !== authData.user.id" in pdf_worker and '["owner","admin"]' in pdf_worker
 assert "openPdfScopeConfirmation" in app and "ad-pdf-confirm-dialog" in app
 assert "window.confirm(" not in app[app.find("async function generateInvoicePdf"):app.find("function openPdfScopeConfirmation")]
