@@ -255,7 +255,7 @@ assert "TAJ CRM global PDF preview selects a Jalali month" in navigation_tests
 assert "TAJ sales range PDF includes only the selected Jalali date interval" in navigation_tests
 assert "request_taj_crm_report_pdf" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
 assert "request_taj_sales_report_pdf" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
-assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
+assert "request_taj_invoice_pdf" in app and 'openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور"' in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
 assert "ابطال کنترل‌شده فاکتور" in app and "alfa_dragon_void_invoice" in app
 invoice_workflow=(ROOT / "supabase/migrations/20261227132322_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
