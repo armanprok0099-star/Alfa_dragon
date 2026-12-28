@@ -114,6 +114,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
     var organizationId by remember { mutableStateOf<String?>(null) }
+    var organizationRole by remember { mutableStateOf("member") }
+    var accessProfile by remember { mutableStateOf("standard") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var setupDialog by remember { mutableStateOf(false) }
@@ -179,7 +181,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     notificationPermission = notificationStatus(context)
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
-                if (devices.length() > 0) organizationId = devices.optJSONObject(0)?.optString("organization_id")
+                if (devices.length() > 0) {
+                    val device = devices.optJSONObject(0)
+                    organizationId = device?.optString("organization_id")
+                    organizationRole = device?.optString("membership_role", "member") ?: "member"
+                    accessProfile = device?.optString("access_profile", "standard") ?: "standard"
+                }
                 if (consent) BackgroundSyncWorker.schedule(context)
                 if (!setupCompleted) setupDialog = true
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
@@ -301,6 +308,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     products = data["products"] ?: JSONArray(),
                     prices = data["product_price_versions"] ?: JSONArray(),
                     organizationId = organizationId,
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     api = api,
                     onRefresh = { refreshToken++ }
                 )
@@ -310,6 +318,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     prices = data["product_price_versions"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
                     organizationId = organizationId,
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
                     onRefresh = { refreshToken++ }
@@ -432,6 +441,7 @@ private fun ProductsNativeScreen(
     products: JSONArray,
     prices: JSONArray,
     organizationId: String?,
+    canManage: Boolean,
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
@@ -458,11 +468,13 @@ private fun ProductsNativeScreen(
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
                             Text("قیمت جاری: " + (current?.optString("price") ?: "ثبت نشده") + " " + (current?.optString("currency") ?: ""))
                         } else Text("قیمت ثبت‌شده‌ای برای این محصول پیدا نشد.", style = MaterialTheme.typography.bodySmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { priceProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("ثبت قیمت جدید") }
-                            OutlinedButton(onClick = { editProduct = product }) { Text("ویرایش نام") }
-                            OutlinedButton(onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
-                        }
+                        if (canManage) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { priceProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("ثبت قیمت جدید") }
+                                OutlinedButton(onClick = { editProduct = product }) { Text("ویرایش نام") }
+                                OutlinedButton(onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
+                            }
+                        } else Text("دسترسی این حساب به کاتالوگ فقط خواندنی است.", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -621,6 +633,7 @@ private fun SalesNativeScreen(
     prices: JSONArray,
     invoices: JSONArray,
     organizationId: String?,
+    canManage: Boolean,
     featuresReady: Boolean,
     api: ApiClient,
     onRefresh: () -> Unit
@@ -635,7 +648,7 @@ private fun SalesNativeScreen(
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { createInvoice = true }, enabled = cafes.length() > 0 && products.length() > 0 && prices.length() > 0, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { createInvoice = true }, enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0, modifier = Modifier.fillMaxWidth()) {
             Text("ایجاد فاکتور جدید")
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
