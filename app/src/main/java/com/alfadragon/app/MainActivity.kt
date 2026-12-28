@@ -289,15 +289,21 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 TextButton(onClick = { currentModule = "taj"; store.setLastModule("taj") }) { Text("← بازگشت به TAJ") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
-            if (currentModule == "taj.crm") {
-                CrmNativeScreen(
+            when (currentModule) {
+                "taj.crm" -> CrmNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
                     onNewStandalone = { selectedCafe = null; showVisitDialog = true },
                     onVisitCafe = { cafe -> selectedCafe = cafe; showVisitDialog = true }
                 )
-            } else {
-                NativeDataScreen(moduleKey = currentModule, tables = data)
+                "taj.products" -> ProductsNativeScreen(
+                    products = data["products"] ?: JSONArray(),
+                    prices = data["product_price_versions"] ?: JSONArray(),
+                    organizationId = organizationId,
+                    api = api,
+                    onRefresh = { refreshToken++ }
+                )
+                else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -408,6 +414,193 @@ private fun CrmNativeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ProductsNativeScreen(
+    products: JSONArray,
+    prices: JSONArray,
+    organizationId: String?,
+    api: ApiClient,
+    onRefresh: () -> Unit
+) {
+    var priceProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var editProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize()) {
+        Text("کاتالوگ و قیمت‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items((0 until products.length()).mapNotNull { products.optJSONObject(it) }) { product ->
+                val id = product.optString("id")
+                val productPrices = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optString("product_id") == id }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(product.optString("name", "محصول بدون نام"), fontWeight = FontWeight.SemiBold)
+                        Text(product.optString("sku", "بدون کد") + " • " + product.optString("category", "بدون دسته‌بندی"), style = MaterialTheme.typography.bodySmall)
+                        Text(if (product.optBoolean("is_active", true)) "فعال" else "غیرفعال", style = MaterialTheme.typography.labelSmall)
+                        if (productPrices.isNotEmpty()) {
+                            val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
+                            Text("قیمت جاری: " + (current?.optString("price") ?: "ثبت نشده") + " " + (current?.optString("currency") ?: ""))
+                        } else Text("قیمت ثبت‌شده‌ای برای این محصول پیدا نشد.", style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { priceProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("ثبت قیمت جدید") }
+                            OutlinedButton(onClick = { editProduct = product }) { Text("ویرایش نام") }
+                            OutlinedButton(onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    priceProduct?.let { product ->
+        ProductPriceDialog(product, organizationId, api, onDismiss = { priceProduct = null }, onSaved = { priceProduct = null; onRefresh() })
+    }
+    editProduct?.let { product ->
+        EditProductNameDialog(product, api, onDismiss = { editProduct = null }, onSaved = { editProduct = null; onRefresh() })
+    }
+    deactivateProduct?.let { product ->
+        AlertDialog(
+            onDismissRequest = { deactivateProduct = null },
+            title = { Text("غیرفعال‌سازی محصول") },
+            text = { Text("محصول «${product.optString("name")}» از کاتالوگ فعال خارج می‌شود. سابقه و نسخه‌های قیمت حذف نمی‌شوند.") },
+            confirmButton = {
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    error = ""
+                    androidx.compose.runtime.LaunchedEffect(Unit) {}
+                    kotlinx.coroutines.GlobalScope.launch {
+                        try {
+                            api.write("taj.products", "products", "update", JSONObject().put("is_active", false), JSONObject().put("id", product.optString("id")))
+                            deactivateProduct = null
+                            onRefresh()
+                        } catch (e: Exception) { error = e.message ?: "غیرفعال‌سازی ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }) { Text(if (busy) "در حال انجام…" else "تأیید غیرفعال‌سازی") }
+            },
+            dismissButton = { TextButton(onClick = { deactivateProduct = null }) { Text("انصراف") } }
+        )
+    }
+}
+
+@Composable
+private fun ProductPriceDialog(
+    product: JSONObject,
+    organizationId: String?,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var label by remember { mutableStateOf("فروش عادی") }
+    var unit by remember { mutableStateOf("kg") }
+    var currency by remember { mutableStateOf("TOMAN") }
+    var price by remember { mutableStateOf("") }
+    var effectiveDate by remember { mutableStateOf(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))) }
+    var notes by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("نسخه قیمت جدید • ${product.optString("name")}") },
+        text = {
+            Column(Modifier.height(460.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(label, { label = it; preview = false }, label = { Text("عنوان قیمت") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(unit, { unit = it; preview = false }, label = { Text("واحد (kg / pack)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(currency, { currency = it; preview = false }, label = { Text("ارز (TOMAN)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it; preview = false }, label = { Text("مبلغ") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(effectiveDate, { effectiveDate = it; preview = false }, label = { Text("تاریخ شروع — شمسی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                if (preview) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("پیش‌نمایش ثبت", fontWeight = FontWeight.Bold)
+                            Text("محصول: ${product.optString("name")}")
+                            Text("عنوان: $label • واحد: $unit • ارز: $currency")
+                            Text("مبلغ: $price • شروع: $effectiveDate")
+                        }
+                    }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) {
+                Button(onClick = { preview = true }, enabled = label.isNotBlank() && unit.isNotBlank() && price.isNotBlank() && effectiveDate.isNotBlank()) { Text("پیش‌نمایش") }
+            } else {
+                Button(enabled = !busy, onClick = {
+                    val orgId = organizationId
+                    if (orgId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
+                    busy = true
+                    scope.launch {
+                        try {
+                            val amount = price.replace("٬","").replace(",","").replace(" ","")
+                                .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+                                .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                            val isoDate = JalaliCalendar.toGregorian(effectiveDate).toString()
+                            val result = api.rpc("alfa_dragon_commit_product_price_version",
+                                JSONObject().put("p_organization_id", orgId).put("p_product_id", product.optString("id"))
+                                    .put("p_price_label", label.trim()).put("p_unit", unit.trim()).put("p_currency", currency.trim().uppercase())
+                                    .put("p_price", amount).put("p_effective_from", isoDate).put("p_notes", notes.trim())
+                                    .put("p_confirm_final_write", true))
+                            val priceId = result.optString("data")
+                            if (priceId.isBlank()) throw IllegalStateException("شناسه نسخه قیمت از سرور برنگشت.")
+                            val verified = api.read("taj.products", "product_price_versions", 1, JSONObject().put("id", priceId))
+                            if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل نسخه قیمت تأیید نشد؛ دوباره ثبت نکن.")
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "ثبت نسخه قیمت ناموفق بود."
+                            preview = false
+                        } finally { busy = false }
+                    }
+                }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
+}
+
+@Composable
+private fun EditProductNameDialog(
+    product: JSONObject,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(product.optString("name")) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ویرایش نام محصول") },
+        text = {
+            Column {
+                OutlinedTextField(name, { name = it }, label = { Text("نام محصول") }, modifier = Modifier.fillMaxWidth())
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && name.isNotBlank() && name.trim() != product.optString("name"), onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        api.write("taj.products", "products", "update", JSONObject().put("name", name.trim()), JSONObject().put("id", product.optString("id")))
+                        val verified = api.read("taj.products", "products", 1, JSONObject().put("id", product.optString("id")))
+                        if (verified.length() == 0 || verified.optJSONObject(0)?.optString("name") != name.trim()) throw IllegalStateException("بازخوانی مستقل محصول تأیید نشد.")
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "ویرایش محصول ناموفق بود." }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ذخیره…" else "تأیید و ذخیره") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
 
 @Composable
