@@ -201,7 +201,8 @@ DECLARE
   report_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
-BEGIN  SELECT count(*) INTO invoice_count FROM public.invoices;
+BEGIN
+  SELECT count(*) INTO invoice_count FROM public.invoices;
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items;
   SELECT count(*) INTO target_count FROM public.taj_sales_targets;
   SELECT count(*) INTO pdf_document_count FROM public.generated_documents WHERE record_type='invoice';
