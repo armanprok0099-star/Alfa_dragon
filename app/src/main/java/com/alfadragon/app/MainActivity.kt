@@ -323,6 +323,23 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     api = api,
                     onRefresh = { refreshToken++ }
                 )
+                "taj.missions" -> MissionsNativeScreen(
+                    missions = data["operational_missions"] ?: JSONArray(),
+                    stops = data["mission_stops"] ?: JSONArray(),
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    api = api,
+                    onRefresh = { refreshToken++ }
+                )
+                "taj.reports" -> ReportsNativeScreen(
+                    cafes = data["cafes"] ?: JSONArray(),
+                    reports = data["visit_reports"] ?: JSONArray(),
+                    invoices = data["invoices"] ?: JSONArray(),
+                    missions = data["operational_missions"] ?: JSONArray()
+                )
+                "taj.actions" -> ActionsNativeScreen(
+                    followups = data["customer_followups"] ?: JSONArray(),
+                    missions = data["operational_missions"] ?: JSONArray()
+                )
                 else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
         }
@@ -887,6 +904,153 @@ private fun SalesInvoiceDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
+}
+
+@Composable
+private fun MissionsNativeScreen(
+    missions: JSONArray,
+    stops: JSONArray,
+    canManage: Boolean,
+    api: ApiClient,
+    onRefresh: () -> Unit
+) {
+    var selectedMission by remember { mutableStateOf<JSONObject?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        Text("مأموریت‌ها و مسیرهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()}", style = MaterialTheme.typography.bodySmall)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }) { mission ->
+                val missionId = mission.optString("id")
+                val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }.filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.SemiBold)
+                        Text(mission.optString("description", ""))
+                        Text("وضعیت: ${mission.optString("status")} • موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.bodySmall)
+                        if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
+                        if (canManage && mission.optString("status") !in setOf("completed","cancelled","closed")) {
+                            OutlinedButton(onClick = { selectedMission = mission }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    selectedMission?.let { mission ->
+        MissionCompletionDialog(mission, api, onDismiss = { selectedMission = null }, onSaved = { selectedMission = null; onRefresh() })
+    }
+}
+
+@Composable
+private fun MissionCompletionDialog(
+    mission: JSONObject,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var report by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تکمیل مأموریت") },
+        text = {
+            Column {
+                Text(mission.optString("title"))
+                Text("تکمیل فقط با گزارش واقعی و تأیید نهایی ثبت می‌شود. موعد آینده توسط سرور رد خواهد شد.")
+                OutlinedTextField(report, { report = it }, label = { Text("گزارش نتیجه مأموریت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && report.trim().length >= 3, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val missionId = mission.optString("id")
+                        api.rpc("mission_hub_complete_with_report", JSONObject().put("p_mission_id", missionId).put("p_report_text", report.trim()).put("p_confirm", true))
+                        val verified = api.read("taj.missions", "operational_missions", 1, JSONObject().put("id", missionId))
+                        if (verified.optJSONObject(0)?.optString("status") != "completed") throw IllegalStateException("بازخوانی مستقل تکمیل مأموریت تأیید نشد.")
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "تکمیل مأموریت ناموفق بود." }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی تکمیل") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray) {
+    Column(Modifier.fillMaxSize()) {
+        Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SummaryCard("مشتریان", cafes.length().toString(), Modifier.weight(1f))
+                    SummaryCard("گزارش ویزیت", reports.length().toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SummaryCard("فاکتورها", invoices.length().toString(), Modifier.weight(1f))
+                    SummaryCard("مأموریت‌ها", missions.length().toString(), Modifier.weight(1f))
+                }
+            }
+            item { Text("آخرین گزارش‌های ویزیت", fontWeight = FontWeight.SemiBold) }
+            items((0 until minOf(reports.length(), 20)).mapNotNull { reports.optJSONObject(it) }) { report ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
+                        Text(report.optString("report_text", ""))
+                        Text("${report.optString("visit_date")} • ${report.optString("cooperation_status")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(14.dp)) {
+            Text(title, style = MaterialTheme.typography.bodySmall)
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun ActionsNativeScreen(followups: JSONArray, missions: JSONArray) {
+    Column(Modifier.fillMaxSize()) {
+        Text("اقدامات و پیگیری‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()}", style = MaterialTheme.typography.bodySmall)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text("پیگیری مشتریان", fontWeight = FontWeight.SemiBold) }
+            items((0 until followups.length()).mapNotNull { followups.optJSONObject(it) }) { followup ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(followup.optString("title", "پیگیری مشتری"), fontWeight = FontWeight.SemiBold)
+                        Text(followup.optString("details", ""))
+                        Text("موعد: ${followup.optString("due_at")} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("مأموریت‌های باز", fontWeight = FontWeight.SemiBold) }
+            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.filter { it.optString("status") !in setOf("completed","cancelled","closed") }) { mission ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(mission.optString("title"), fontWeight = FontWeight.SemiBold)
+                        Text(mission.optString("description"))
+                        Text("موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
