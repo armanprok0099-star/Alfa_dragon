@@ -26,7 +26,8 @@ assert 'cancelUniqueWork' in worker
 assert 'areNotificationsEnabled()' in worker
 assert 'DeviceBackgroundState.isBackgroundRestricted(applicationContext)' in worker
 assert 'backgroundStatus = "restricted"' in worker
-assert 'return Result.failure()' in worker
+assert 'cancelUniqueWork(WORK_NAME)' in worker
+assert 'return Result.success()' in worker
 assert 'suspend fun schedule(context: Context): Boolean' in worker
 assert 'getWorkInfosForUniqueWork(WORK_NAME)' in worker
 assert 'putExtra("open_module", openModule)' in worker
