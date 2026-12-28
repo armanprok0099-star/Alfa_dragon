@@ -762,6 +762,7 @@ function ensurePdfDialog(){
   return dialog;
 }
 async function generateSectionPdf(module,tableName,organizationId,button,message) {
+  if(!button.dataset.documentId&&!window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود. درخواست ساخت و ذخیره سند خصوصی را تأیید می‌کنی؟"))return;
   button.disabled=true;
   const previous=button.textContent;
   try {
@@ -779,6 +780,9 @@ async function generateSectionPdf(module,tableName,organizationId,button,message
       if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
       button.dataset.documentId=documentId;
     }
+    const {data:processResult,error:processError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"process_one",document_id:documentId}});
+    if(processError)throw processError;
+    if(processResult?.status==="failed")throw new Error(processResult.error||"تولید PDF ناموفق بود.");
     let doc=null;
     for(let attempt=0;attempt<18;attempt++) {
       const {data,error}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
@@ -865,6 +869,9 @@ async function generateInvoicePdf(module,invoice,button,message){
       if(!documentId)throw new Error("شناسه سند PDF برنگشت.");
       button.dataset.documentId=documentId;
     }else message.textContent="در حال بررسی وضعیت همان درخواست PDF…";
+    const {data:processResult,error:processError}=await supabase.functions.invoke("taj-pdf-worker",{body:{action:"process_one",document_id:documentId}});
+    if(processError)throw processError;
+    if(processResult?.status==="failed")throw new Error(processResult.error||"تولید PDF ناموفق بود.");
     let doc=null;
     for(let attempt=0;attempt<24;attempt++){
       const {data:found,error:readError}=await supabase.from("generated_documents").select("id,status,error_message,file_name").eq("id",documentId).maybeSingle();
