@@ -154,6 +154,7 @@ async function saveWorkspaceFormSnapshot(moduleKey,root) {
   const controls=[...root.querySelectorAll("input[name],textarea[name],select[name]")]
     .filter(el=>!["password","file","hidden","submit","button","reset"].includes(String(el.type||"").toLowerCase()));
   if(!controls.length)return false;
+  // Stable name/occurrence keys prevent inserted controls from shifting restored values.
   const occurrences=new Map();
   const fields=controls.map(el=>{
     const occurrence=occurrences.get(el.name)||0;
