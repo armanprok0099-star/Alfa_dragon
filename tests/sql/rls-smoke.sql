@@ -14,10 +14,10 @@ INSERT INTO public.organizations (id,name,slug,status)
 VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
 
 INSERT INTO public.taj_neighborhood_catalog(
-  source_key,source_feature_index,canonical_name,normalized_name,validation_status,source_properties
+  source_key,source_feature_index,canonical_name,normalized_name,validation_status,source_url
 )
 VALUES(
-  'ci-smoke-'||gen_random_uuid()::text,1,'CI CRM Neighborhood','ci crm neighborhood','verified','{}'::jsonb
+  'ci-smoke-'||gen_random_uuid()::text,1,'CI CRM Neighborhood','ci crm neighborhood','verified','https://example.invalid/ci-smoke'
 );
 
 INSERT INTO public.organization_members (organization_id,user_id,role,status)
