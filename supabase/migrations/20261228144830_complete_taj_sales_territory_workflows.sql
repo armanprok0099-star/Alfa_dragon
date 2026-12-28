@@ -1,7 +1,5 @@
--- Complete the production workflow contract for TAJ CRM territories, sales targets,
--- invoice PDF dispatch, and the dedicated actions workspace.
+-- Complete TAJ CRM territory linking and specialized sales/action read contracts.
 
--- TAJ CRM must read the canonical neighborhood catalog and territory links.
 UPDATE public.dashboard_workflows w
 SET source_tables=ARRAY(
       SELECT DISTINCT t FROM unnest(COALESCE(w.source_tables,ARRAY[]::text[])||
@@ -23,9 +21,6 @@ SET source_tables=ARRAY(
     updated_at=now()
 WHERE w.module_key='taj.crm' AND w.is_enabled=true;
 
--- Link each finalized visit's canonical neighborhood to its territory.
--- The CRM RPC sets app.taj_crm_write transaction-locally; direct REST writes
--- remain blocked for TAJ operators by the marker-aware RLS policies below.
 CREATE OR REPLACE FUNCTION public.alfa_dragon_sync_territory_neighborhood_from_visit()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -43,12 +38,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF TG_OP='UPDATE' THEN
-    IF NEW.status IS NOT DISTINCT FROM OLD.status
-       AND NEW.territory_id IS NOT DISTINCT FROM OLD.territory_id
-       AND NEW.territory_name_snapshot IS NOT DISTINCT FROM OLD.territory_name_snapshot THEN
-      RETURN NEW;
-    END IF;
+  IF TG_OP='UPDATE' AND NEW.status IS NOT DISTINCT FROM OLD.status
+     AND NEW.territory_id IS NOT DISTINCT FROM OLD.territory_id
+     AND NEW.territory_name_snapshot IS NOT DISTINCT FROM OLD.territory_name_snapshot THEN
+    RETURN NEW;
   END IF;
 
   SELECT n.id,
@@ -71,11 +64,7 @@ BEGIN
       COALESCE(v_validation_status,'needs_review'),auth.uid()
     )
     ON CONFLICT(organization_id,territory_id,neighborhood_id)
-    DO UPDATE SET
-      is_active=true,
-      validation_status=EXCLUDED.validation_status,
-      ended_at=NULL,
-      updated_at=now();
+    DO UPDATE SET is_active=true,validation_status=EXCLUDED.validation_status,ended_at=NULL,updated_at=now();
   END IF;
   RETURN NEW;
 END;
@@ -99,7 +88,6 @@ FOR UPDATE TO authenticated
 USING (private.can_write_taj_crm_org(organization_id))
 WITH CHECK (private.can_write_taj_crm_org(organization_id));
 
--- The native and web sales workspaces must read manager-scoped targets and PDF job state.
 UPDATE public.dashboard_workflows w
 SET source_tables=ARRAY(
       SELECT DISTINCT t FROM unnest(COALESCE(w.source_tables,ARRAY[]::text[])||
@@ -121,29 +109,6 @@ SET source_tables=ARRAY(
     updated_at=now()
 WHERE w.module_key='taj.sales' AND w.is_enabled=true;
 
--- Dispatch queued invoice PDFs once per minute; the worker validates its private token.
-DO $schedule$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='taj-pdf-worker-dispatch') THEN
-    PERFORM cron.schedule(
-      'taj-pdf-worker-dispatch',
-      '* * * * *',
-      $cmd$SELECT net.http_post(
-        url := 'https://lfzpyxfpktkpoemsivyj.supabase.co/functions/v1/taj-pdf-worker',
-        headers := jsonb_build_object(
-          'Content-Type','application/json',
-          'apikey','sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ',
-          'x-worker-token',(SELECT worker_token FROM public.pdf_worker_config WHERE singleton=true)
-        ),
-        body := '{"limit":5}'::jsonb,
-        timeout_milliseconds := 20000
-      );$cmd$
-    );
-  END IF;
-END;
-$schedule$;
-
--- Give the read-only TAJ Actions workspace explicit stages for queue, details, and handoff.
 UPDATE public.dashboard_workflows
 SET workflow=jsonb_set(
       jsonb_set(COALESCE(workflow,'{}'::jsonb),'{entry_stage}','"queue"'::jsonb,true),
