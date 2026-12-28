@@ -2958,14 +2958,14 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     reportMessage.textContent=matched.length.toLocaleString("fa-IR")+" فاکتور نهایی از داده‌های واقعی در بازه انتخاب‌شده.";
     const summary=make("div","taj-sales-report-summary");
     [...totals.entries()].forEach(([currency,total])=>summary.append(make("strong","", "جمع فروش "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency)+": "+total.toLocaleString("fa-IR"))));
-    summary.append(make("span","", "تعداد فاکتور: "+matched.length));reportResults.append(summary);
+    summary.append(make("span","", "تعداد فاکتور: "+matched.length.toLocaleString("fa-IR")));reportResults.append(summary);
     const dayGroups=new Map();
     matched.forEach(invoice=>{const key=invoice.issue_date;if(!dayGroups.has(key))dayGroups.set(key,[]);dayGroups.get(key).push(invoice);});
     dayGroups.forEach((dayInvoices,day)=>{
       const group=make("section","taj-sales-report-day");
       const dayTotal=new Map();
       dayInvoices.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");dayTotal.set(currency,(dayTotal.get(currency)||0)+Number(invoice.total||0));});
-      group.append(make("h5","",formatPersianDate(day,false)+" • "+dayInvoices.length+" فاکتور"));
+      group.append(make("h5","",formatPersianDate(day,false)+" • "+dayInvoices.length.toLocaleString("fa-IR")+" فاکتور"));
       [...dayTotal.entries()].forEach(([currency,total])=>group.append(make("small","", "جمع روز: "+total.toLocaleString("fa-IR")+" "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency))));
       dayInvoices.forEach(invoice=>{
         const cafe=cafes.find(row=>row.id===invoice.cafe_id);
