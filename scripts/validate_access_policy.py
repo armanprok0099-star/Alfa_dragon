@@ -210,7 +210,7 @@ assert "drop table" not in taj_target_migration.lower() and "delete from" not in
 assert "taj-pdf-worker-dispatch" in taj_target_migration
 assert "functions/v1/taj-pdf-worker" in taj_target_migration
 assert "pdf_worker_config" in taj_target_migration and "x-worker-token" in taj_target_migration
-assert "body := '{\\"limit\\":5}'::jsonb" in taj_target_migration
+assert """body := '{"limit":5}'::jsonb""" in taj_target_migration
 assert 'invoice: "invoices"' in pdf_worker
 assert 'if (type === "invoice" && data.status !== "final")' in pdf_worker
 assert "get_taj_sales_target_progress" in app
