@@ -642,11 +642,7 @@ function showRootChoices() {
   alerts.type="button";
   alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارها و یادآورها"));
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
-  const push=make("button","dashboard-quick-card dashboard-push-setup","◉");
-  push.type="button";
-  push.append(make("b","","فعال‌سازی اعلان این دستگاه"),make("small","","اعلان مأموریت‌ها حتی هنگام بسته بودن صفحه"));
-  push.addEventListener("click",()=>enablePushForCurrentDevice(push).catch(error=>showMessage("فعال‌سازی اعلان ناموفق بود: "+error.message)));
-  actions.append(missions,alerts,push);
+  actions.append(missions,alerts);
   grid.append(actions);
   renderHomeTajSalesTarget(grid);
   grid.append(renderBootstrapDiagnostics(state.bootstrap?.table_checks || []));
