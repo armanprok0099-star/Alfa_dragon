@@ -1193,6 +1193,8 @@ private fun SalesInvoiceDialog(
                         if (invoiceId.isBlank()) throw IllegalStateException("شناسه فاکتور معتبر نیست.")
                         val verified = api.read("taj.sales", "invoices", 1, JSONObject().put("id", invoiceId))
                         if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
+                        val verifiedItems = api.read("taj.sales", "invoice_items", 10, JSONObject().put("invoice_id", invoiceId))
+                        if (verifiedItems.length() != items.length()) throw IllegalStateException("بازخوانی مستقل اقلام فاکتور با اقلام تأییدشده مطابقت ندارد؛ دوباره ثبت نکن.")
                         onSaved()
                     } catch (e: Exception) {
                         error = e.message ?: "ثبت فاکتور ناموفق بود."
