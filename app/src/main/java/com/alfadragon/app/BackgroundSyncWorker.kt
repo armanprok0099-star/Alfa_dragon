@@ -62,7 +62,7 @@ class BackgroundSyncWorker(
                     val recordId = row.optString("record_id")
                     val openModule = when {
                         recordType.contains("mission", ignoreCase = true) -> "taj.missions"
-                        recordType.contains("followup", ignoreCase = true) -> "taj.actions"
+                        recordType.contains("follow", ignoreCase = true) -> "taj.actions"
                         else -> "taj.crm"
                     }
                     showNotification(
