@@ -3329,10 +3329,12 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     }
     archiveDetail.append(days);
     if(!count)archiveDetail.append(make("p","empty-state","روزهای این ماه قابل محاسبه نیستند."));
-    if(firstIso&&lastIso&&historyInvoices.some(invoice=>invoice.status==="final"&&invoice.issue_date>=firstIso&&invoice.issue_date<=lastIso)){
+    const monthInvoices=historyInvoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date>=firstIso&&invoice.issue_date<=lastIso);
+    if(firstIso&&lastIso&&monthInvoices.length){
       const monthPdfButton=make("button","primary taj-sales-month-pdf","ساخت PDF فروش این ماه");monthPdfButton.type="button";
       const monthPdfMessage=make("p","data-meta taj-sales-month-pdf-message","");
-      monthPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فروش ماهانه",salesMonthNames[month-1]+" ۱۴۰۵",()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:firstIso,p_to_date:lastIso,p_cafe_id:null},monthPdfButton,monthPdfMessage)));
+      const monthTotal=monthInvoices.reduce((sum,invoice)=>sum+Number(invoice.total||0),0);
+      monthPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فروش ماهانه",salesMonthNames[month-1]+" ۱۴۰۵",()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:firstIso,p_to_date:lastIso,p_cafe_id:null},monthPdfButton,monthPdfMessage),"تعداد فاکتورهای نهایی: "+monthInvoices.length+" • جمع کل: "+formatFieldForUi("total",monthTotal)));
       archiveDetail.append(monthPdfButton,monthPdfMessage);
     }
   };
@@ -3386,7 +3388,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
         });
         const customerPdfButton=make("button","primary taj-sales-customer-day-pdf","ساخت PDF فاکتورهای همین مشتری در این روز");customerPdfButton.type="button";
         const customerPdfMessage=make("p","data-meta taj-sales-customer-day-pdf-message","");
-        customerPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فاکتورهای مشتری",((cafe?.name||first.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(iso,false)),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:iso,p_to_date:iso,p_cafe_id:first.cafe_id||null},customerPdfButton,customerPdfMessage)));
+        customerPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فاکتورهای مشتری",((cafe?.name||first.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(iso,false)),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:iso,p_to_date:iso,p_cafe_id:first.cafe_id||null},customerPdfButton,customerPdfMessage),"تعداد فاکتورهای همین مشتری: "+group.length+" • جمع کل: "+formatFieldForUi("total",group.reduce((sum,invoice)=>sum+Number(invoice.total||0),0))));
         customerInvoiceBody.append(customerPdfButton,customerPdfMessage);
         if(!customerInvoiceDialog.open)customerInvoiceDialog.showModal();
       });
@@ -3395,7 +3397,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     archiveDetail.append(customerGrid);
     const dayPdfButton=make("button","primary taj-sales-day-pdf","ساخت PDF فروش همین روز");dayPdfButton.type="button";
     const dayPdfMessage=make("p","data-meta taj-sales-day-pdf-message","");
-    dayPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فروش روزانه",formatPersianDate(iso,false),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:iso,p_to_date:iso,p_cafe_id:null},dayPdfButton,dayPdfMessage)));
+    dayPdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF فروش روزانه",formatPersianDate(iso,false),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:iso,p_to_date:iso,p_cafe_id:null},dayPdfButton,dayPdfMessage),"تعداد فاکتورهای نهایی این روز: "+dayInvoices.length+" • جمع کل: "+formatFieldForUi("total",dayInvoices.reduce((sum,invoice)=>sum+Number(invoice.total||0),0))));
     archiveDetail.append(dayPdfButton,dayPdfMessage);
   };
   const reportDateInputs=[reportFrom,reportTo];
@@ -3423,7 +3425,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     summary.append(make("span","", "تعداد فاکتور: "+matched.length.toLocaleString("fa-IR")));reportResults.append(summary);
     const rangePdfButton=make("button","primary taj-sales-range-pdf","ساخت PDF گزارش همین بازه");rangePdfButton.type="button";
     const rangePdfMessage=make("p","data-meta taj-sales-range-pdf-message","");
-    rangePdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF گزارش فروش",formatPersianDate(fromIso,false)+" تا "+formatPersianDate(toIso,false),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:fromIso,p_to_date:toIso,p_cafe_id:null},rangePdfButton,rangePdfMessage)));
+    rangePdfButton.addEventListener("click",()=>openPdfScopeConfirmation("پیش‌نمایش PDF گزارش فروش",formatPersianDate(fromIso,false)+" تا "+formatPersianDate(toIso,false),()=>void generateScopedPdf("request_taj_sales_report_pdf",{p_organization_id:orgId,p_from_date:fromIso,p_to_date:toIso,p_cafe_id:null},rangePdfButton,rangePdfMessage),"تعداد فاکتورهای نهایی: "+matched.length+" • جمع کل: "+formatFieldForUi("total",matched.reduce((sum,invoice)=>sum+Number(invoice.total||0),0))));
     reportResults.append(rangePdfButton,rangePdfMessage);
     const dayGroups=new Map();
     matched.forEach(invoice=>{const key=invoice.issue_date;if(!dayGroups.has(key))dayGroups.set(key,[]);dayGroups.get(key).push(invoice);});
