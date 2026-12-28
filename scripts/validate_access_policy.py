@@ -211,6 +211,7 @@ assert "get_taj_sales_target_progress" in app
 assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
+assert "taj-sales-invoice-pdf" in app and "generateInvoicePdf(module,invoice,pdfButton,pdfMessage)" in app
 assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
 assert "ابطال کنترل‌شده فاکتور" in app and "alfa_dragon_void_invoice" in app
