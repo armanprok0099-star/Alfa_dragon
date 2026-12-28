@@ -861,6 +861,16 @@ test("TAJ sales report requires a Jalali date range and aggregates only real fin
   await expect(dialog.locator(".taj-sales-report-results")).toContainText("۲ فاکتور");
   await expect(dialog.locator(".taj-sales-report-results")).toContainText("Taste");
   await expect(dialog.locator(".taj-sales-report-day")).toHaveCount(2);
+  await dialog.locator(".taj-sales-history-month").filter({hasText:"شهریور"}).click();
+  await expect(dialog.locator(".taj-sales-history-day")).toHaveCount(31);
+  await dialog.locator(".taj-sales-history-day").filter({hasText:"روز ۱۳"}).click();
+  const customerButton=dialog.locator(".taj-sales-day-customer").filter({hasText:"Taste"});
+  await expect(customerButton).toBeVisible();
+  await customerButton.click();
+  const customerDialog=sales.locator(".taj-sales-customer-invoice-dialog");
+  await expect(customerDialog).toBeVisible();
+  await expect(customerDialog).toContainText("قهوه ۵۰/۵۰");
+  await expect(customerDialog).toContainText("جمع فاکتور");
 });
 
 test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
