@@ -828,7 +828,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await expect(dialog).toBeVisible({timeout:15000});
   page.on("dialog", async prompt => { expect(prompt.type()).toBe("confirm"); await prompt.accept(); });
   await dialog.locator("#ad-pdf-set-folder").click();
-  await expect(dialog.locator("#ad-pdf-permission-status")).toContainText("این مرورگر اجازه انتخاب و نگهداری مجوز یک‌باره پوشه را نمی‌دهد");
+  await expect(dialog.locator("#ad-pdf-permission-status")).toContainText("این مرورگر دسترسی یک‌باره به پوشه را پشتیبانی نمی‌کند");
   await page.evaluate(() => { window.open = () => null; });
   await dialog.locator("#ad-pdf-save").click();
   await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
