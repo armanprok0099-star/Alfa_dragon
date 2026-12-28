@@ -131,17 +131,20 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
         }
     }
 
-    DisposableEffect(lifecycleOwner, session) {
+    val activeSession = session
+    DisposableEffect(lifecycleOwner, activeSession) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && session != null) {
+            if (event == Lifecycle.Event.ON_RESUME && activeSession != null) {
                 notificationGranted = notificationPermissionGranted(context)
                 scope.launch {
+                    val userId = activeSession.userId
+                    val consent = store.backgroundConsent(userId)
                     val status = when {
-                        !store.backgroundConsent(session.userId) -> "disabled"
+                        !consent -> "disabled"
                         notificationGranted -> "scheduled"
                         else -> "restricted"
                     }
-                    runCatching { api.registerDevice(store.backgroundConsent(session.userId), store.setupCompleted(session.userId), status, notificationStatus(context)) }
+                    runCatching { api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context)) }
                 }
             }
         }
@@ -150,7 +153,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
     }
 
     LaunchedEffect(session?.userId) {
-        if (session != null) {
+        val currentSession = session
+        if (currentSession != null) {
             busy = true
             error = ""
             try {
@@ -162,16 +166,19 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     if (!key.startsWith("taj")) return@mapNotNull null
                     ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" })
                 }
+                val userId = currentSession.userId
+                val consent = store.backgroundConsent(userId)
+                val setupCompleted = store.setupCompleted(userId)
                 val device = api.registerDevice(
-                    consent = store.backgroundConsent(session.userId),
-                    setupCompleted = store.setupCompleted(session.userId),
-                    backgroundStatus = if (store.backgroundConsent(session.userId)) "scheduled" else "not_configured",
+                    consent = consent,
+                    setupCompleted = setupCompleted,
+                    backgroundStatus = if (consent) "scheduled" else "not_configured",
                     notificationPermission = notificationStatus(context)
                 )
                 val devices = device.optJSONArray("devices") ?: JSONArray()
                 if (devices.length() > 0) organizationId = devices.optJSONObject(0)?.optString("organization_id")
-                if (store.backgroundConsent(session.userId)) BackgroundSyncWorker.schedule(context)
-                if (!store.setupCompleted(session.userId)) setupDialog = true
+                if (consent) BackgroundSyncWorker.schedule(context)
+                if (!setupCompleted) setupDialog = true
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
             } catch (e: Exception) {
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
