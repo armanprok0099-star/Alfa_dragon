@@ -1297,12 +1297,17 @@ test("TAJ CRM reveals visit rows one at a time with both row-local and independe
   const rows=workspace.locator(".crm-row-card");
   await expect(rows.first()).toBeVisible();
   await expect(rows.nth(1)).toBeHidden();
-  await workspace.locator(".crm-row-card").first().getByRole("button",{name:/افزودن ردیف بعدی/}).click();
+  await rows.first().getByRole("button",{name:/افزودن ردیف بعدی/}).click();
   await expect(rows.nth(1)).toBeVisible();
+  await expect(rows.nth(1).locator(".crm-row-body")).toBeVisible();
   await expect(rows.nth(2)).toBeHidden();
-  await workspace.locator(".crm-add-row-global").click();
+  await rows.nth(1).getByRole("button",{name:/افزودن ردیف بعدی/}).click();
   await expect(rows.nth(2)).toBeVisible();
-  await expect(rows.nth(3)).toBeHidden();
+  await workspace.locator(".crm-add-row-global").click();
+  await expect(rows.nth(3)).toBeVisible();
+  for(let index=4;index<20;index++) await workspace.locator(".crm-add-row-global").click();
+  await expect(rows.nth(19)).toBeVisible();
+  await expect(workspace.locator(".crm-add-row-global")).toBeDisabled();
 });
 
 test("TAJ CRM can commit a standalone visit without creating a customer profile", async ({ page }) => {
