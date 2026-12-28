@@ -373,13 +373,19 @@ function restoreNavigationState() {
     state.navigationPath=valid;
     const destination=state.modules.find(item=>item.module_key===valid[valid.length-1]);
     const children=state.modules.some(item=>item.parent_key===destination.module_key&&item.is_enabled);
-    if(valid.length===1&&children)renderModules(destination);
-    else openModule(destination).catch(error=>showMessage("بازیابی آخرین بخش ناموفق بود: "+error.message));
+    let routeReady;
+    if(valid.length===1&&children){renderModules(destination);routeReady=Promise.resolve();}
+    else routeReady=openModule(destination).catch(error=>showMessage("بازیابی آخرین بخش ناموفق بود: "+error.message));
     const scrollY=Math.max(0,Number(saved.scrollY)||0);
-    window.setTimeout(()=>window.scrollTo({top:scrollY,behavior:"instant"}),900);
+    Promise.resolve(routeReady).finally(()=>window.setTimeout(()=>window.scrollTo({top:scrollY,behavior:"instant"}),250));
     return true;
   }catch(error){console.warn("بازیابی مسیر قبلی ناموفق بود:",error);return false;}
 }
+let navigationSaveTimer=0;
+window.addEventListener("scroll",()=>{
+  if(navigationSaveTimer)window.clearTimeout(navigationSaveTimer);
+  navigationSaveTimer=window.setTimeout(()=>{navigationSaveTimer=0;persistNavigationState();},250);
+},{passive:true});
 window.addEventListener("pagehide",persistNavigationState);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistNavigationState();});
 function normalizeCommand(value) {
