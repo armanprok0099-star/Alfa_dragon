@@ -886,6 +886,7 @@ test("TAJ sales report requires a Jalali date range and aggregates only real fin
   await expect(customerDialog).toBeVisible();
   await expect(customerDialog).toContainText("قهوه ۵۰/۵۰");
   await expect(customerDialog).toContainText("جمع فاکتور");
+  await expect(customerDialog.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"})).toBeVisible();
 });
 
 test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
