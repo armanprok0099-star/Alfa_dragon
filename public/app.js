@@ -1374,7 +1374,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const customerPhotoStore="photos";
   let customerPhotoDbPromise=null;
   const customerPhotoUrls=new Map();
-  const customerPhotoKey=cafeId=>String(orgId||"none")+":"+String(cafeId);
+  const customerPhotoKey=cafeId=>String(state.session?.user?.id||"anonymous")+":"+String(orgId||"none")+":"+String(cafeId);
   const openCustomerPhotoDb=()=>{
     if(!("indexedDB" in window))return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
     if(customerPhotoDbPromise)return customerPhotoDbPromise;
