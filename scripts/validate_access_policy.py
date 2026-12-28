@@ -57,6 +57,11 @@ for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
 # The browser-invoked PDF worker must answer CORS preflight and allow only the production app origin.
 assert '"Access-Control-Allow-Origin": "https://armanprok0099-star.github.io"' in pdf_worker
 assert '"Access-Control-Allow-Methods": "POST, OPTIONS"' in pdf_worker
+assert 'text:"In the name of God"' in pdf_worker or 'text: "In the name of God"' in pdf_worker
+assert "جناب آقای مهندس آرمان علیزاده" in pdf_worker
+assert "شماره سند:" not in pdf_worker and "سامانه مدیریت ارتباط با مشتری و فروش" not in pdf_worker
+assert 'fa(new Date().toISOString().slice(0,10))' in pdf_worker or 'fa(new Date().toISOString().slice(0, 10))' in pdf_worker
+assert 'data.invoice_number' in pdf_worker and 'data.customer_name_snapshot' in pdf_worker and 'invoiceCurrency' in pdf_worker
 assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });' in pdf_worker
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
