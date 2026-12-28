@@ -1,0 +1,120 @@
+package com.alfadragon.app
+
+import android.os.Build
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class ApiClient(private val store: SecureSessionStore) {
+    companion object {
+        const val BASE_URL = "https://lfzpyxfpktkpoemsivyj.supabase.co"
+        const val PUBLISHABLE_KEY = "sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ"
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+    }
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    suspend fun signIn(email: String, password: String): AuthSession = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("email", email.trim()).put("password", password)
+        val result = postJson("$BASE_URL/auth/v1/token?grant_type=password", payload, null)
+        val user = result.optJSONObject("user") ?: throw IOException("پاسخ احراز هویت فاقد کاربر است.")
+        val expiresAt = result.optLong("expires_at", System.currentTimeMillis() / 1000 + result.optLong("expires_in", 3600))
+        AuthSession(
+            accessToken = result.getString("access_token"),
+            refreshToken = result.getString("refresh_token"),
+            userId = user.getString("id"),
+            email = user.optString("email", email),
+            expiresAt = expiresAt
+        ).also(store::saveSession)
+    }
+
+    suspend fun validSession(): AuthSession = withContext(Dispatchers.IO) {
+        val current = store.readSession() ?: throw IOException("برای ادامه دوباره وارد حساب شو.")
+        if (current.expiresAt > System.currentTimeMillis() / 1000 + 90) return@withContext current
+        val refreshed = postJson(
+            "$BASE_URL/auth/v1/token?grant_type=refresh_token",
+            JSONObject().put("refresh_token", current.refreshToken),
+            null
+        )
+        val user = refreshed.optJSONObject("user")
+        val next = AuthSession(
+            accessToken = refreshed.getString("access_token"),
+            refreshToken = refreshed.optString("refresh_token", current.refreshToken),
+            userId = user?.optString("id")?.takeIf { it.isNotBlank() } ?: current.userId,
+            email = user?.optString("email")?.takeIf { it.isNotBlank() } ?: current.email,
+            expiresAt = refreshed.optLong("expires_at", System.currentTimeMillis() / 1000 + refreshed.optLong("expires_in", 3600))
+        )
+        store.saveSession(next)
+        next
+    }
+
+    suspend fun function(payload: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        val session = validSession()
+        postJson("$BASE_URL/functions/v1/alfa-dragon-api", payload, session.accessToken)
+    }
+
+    suspend fun read(moduleKey: String, table: String, limit: Int = 50, filters: JSONObject = JSONObject()): JSONArray {
+        val result = function(
+            JSONObject()
+                .put("action", "read")
+                .put("module_key", moduleKey)
+                .put("table", table)
+                .put("limit", limit)
+                .put("filters", filters)
+        )
+        return result.optJSONArray("rows") ?: JSONArray()
+    }
+
+    suspend fun bootstrap(): JSONObject = function(JSONObject().put("action", "bootstrap"))
+
+    suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String): JSONObject {
+        return function(
+            JSONObject()
+                .put("action", "device_register")
+                .put("module_key", "taj.crm")
+                .put("identity", store.deviceIdentity())
+                .put("device_type", "android_native")
+                .put("device_label", "ALFA DRAGON Android")
+                .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
+                .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                .put("app_version", "1.0.0")
+                .put("notification_permission", notificationPermission)
+                .put("push_enabled", false)
+                .put("permission_setup_completed", setupCompleted)
+                .put("background_sync_consent", consent)
+                .put("background_sync_status", backgroundStatus)
+        )
+    }
+
+    private fun postJson(url: String, payload: JSONObject, accessToken: String?): JSONObject {
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Accept", "application/json")
+            .apply { if (accessToken != null) header("Authorization", "Bearer $accessToken") }
+            .post(payload.toString().toRequestBody(JSON))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = runCatching {
+                    val error = JSONObject(text)
+                    error.optString("message").ifBlank { error.optString("error") }
+                }.getOrNull()
+                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ارتباط امن با سرور ناموفق بود (${response.code}).")
+            }
+            return if (text.isBlank()) JSONObject() else JSONObject(text)
+        }
+    }
+}
