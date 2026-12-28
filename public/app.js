@@ -1364,22 +1364,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     identity.append(make("p","", "آدرس: "+(cafe.address||"ثبت نشده")));
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
-    const profileActions=make("nav","crm-customer-profile-actions");
-    const ordersTab=make("button","primary","سفارشات مشتری");ordersTab.type="button";
-    const visitsTab=make("button","ghost","مشاهده سوابق گزارشات");visitsTab.type="button";
-    profileActions.append(ordersTab,visitsTab);panel.append(profileActions);
     const profileContent=make("div","crm-customer-profile-content");panel.append(profileContent);
-    const visitBlock=make("section","crm-customer-profile-block");
-    visitBlock.append(make("h5","","سوابق ویزیت • "+visits.length));
-    if(visits.length){
-      visits.forEach(visit=>{
-        const row=make("article","crm-customer-visit-row");
-        row.append(make("b","",formatPersianDate(visit.visit_date||visit.created_at,false)),make("span","",visit.visit_type||visit.cooperation_status||"گزارش ویزیت"));
-        row.append(make("small","",visit.report_text||visit.needs_snapshot||"شرح تکمیلی در گزارش ثبت نشده است."));
-        visitBlock.append(row);
-      });
-    }else visitBlock.append(make("p","empty-state","گزارش ویزیت ثبت‌شده‌ای برای این مشتری پیدا نشد."));
-    visitBlock.hidden=true;
     const invoiceBlock=make("section","crm-customer-profile-block");
     invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها"+(canManageTarget?" • "+orders.length:"")));
     if(!canManageTarget)invoiceBlock.append(make("p","muted","سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است."));
@@ -1441,14 +1426,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         invoiceBlock.append(monthSection);
       });
     }else invoiceBlock.append(make("p","empty-state","سفارشی برای این مشتری در فاکتورهای قابل‌دسترسی ثبت نشده است."));
-    const showProfileTab=tab=>{
-      profileContent.replaceChildren(tab==="orders"?invoiceBlock:visitBlock);
-      ordersTab.className=tab==="orders"?"primary":"ghost";
-      visitsTab.className=tab==="visits"?"primary":"ghost";
-    };
-    ordersTab.addEventListener("click",()=>showProfileTab("orders"));
-    visitsTab.addEventListener("click",()=>showProfileTab("visits"));
-    showProfileTab("orders");
+    profileContent.append(invoiceBlock);
     customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
   };
   const renderCustomerDirectory=()=>{
