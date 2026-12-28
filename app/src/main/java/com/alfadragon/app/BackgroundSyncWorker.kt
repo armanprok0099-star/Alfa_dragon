@@ -48,8 +48,9 @@ class BackgroundSyncWorker(
                     batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(applicationContext)
                 )
             }
-            // Failure ends this periodic chain; opening the app rechecks the setting and reschedules if cleared.
-            return Result.failure()
+            // Periodic work never terminates on Result.failure; cancel it explicitly.
+            WorkManager.getInstance(applicationContext).cancelUniqueWork(WORK_NAME).result.get(10, TimeUnit.SECONDS)
+            return Result.success()
         }
         return try {
             val api = ApiClient(store)
