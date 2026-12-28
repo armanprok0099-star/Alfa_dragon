@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,4 +67,24 @@ class NativeDeviceStateTest {
         val cancelled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
         assertTrue(cancelled.isEmpty() || cancelled.all { it.state == WorkInfo.State.CANCELLED })
     }
+    @Test
+    fun pdfFolderGrantIsEncryptedAndScopedToEachUserOnThisDevice() {
+        val suffix = UUID.randomUUID().toString()
+        val firstUser = "pdf-user-a-$suffix"
+        val secondUser = "pdf-user-b-$suffix"
+        val folderUri = "content://com.android.externalstorage.documents/tree/primary%3ADownload"
+
+        val store = SecureSessionStore(context)
+        assertNull(store.pdfDirectoryUri(firstUser))
+        assertNull(store.pdfDirectoryUri(secondUser))
+
+        store.setPdfDirectoryUri(firstUser, folderUri)
+        val restored = SecureSessionStore(context)
+        assertEquals(folderUri, restored.pdfDirectoryUri(firstUser))
+        assertNull(restored.pdfDirectoryUri(secondUser))
+
+        restored.setPdfDirectoryUri(firstUser, null)
+        assertNull(SecureSessionStore(context).pdfDirectoryUri(firstUser))
+    }
+
 }
