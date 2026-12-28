@@ -1121,7 +1121,7 @@ private fun notificationStatus(context: android.content.Context): String =
 private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "visit_reports", "territories", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
-    "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items")
+    "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
