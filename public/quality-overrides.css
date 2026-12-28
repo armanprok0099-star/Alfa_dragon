@@ -790,3 +790,19 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-photo-input{display:none!important}
 #module-panel .crm-customer-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #module-panel .crm-customer-new-invoice{min-height:42px;padding:9px 14px;border:1px solid #245e6d;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
+
+/* Scoped PDF confirmation and date-range selection dialogs. */
+.ad-pdf-confirm-dialog,.crm-history-pdf-scope-dialog{width:min(560px,calc(100vw - 24px));max-width:560px;max-height:88dvh;overflow:auto;margin:auto;padding:12px;border:1px solid #53b8c8;border-radius:18px;background:#f8fcfd;color:#183542;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+.ad-pdf-confirm-dialog::backdrop,.crm-history-pdf-scope-dialog::backdrop{background:rgba(13,36,47,.52);backdrop-filter:blur(6px)}
+.ad-pdf-confirm-shell,.crm-history-pdf-scope-panel{display:grid;gap:12px}
+.ad-pdf-confirm-head,.crm-history-pdf-scope-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ad-pdf-confirm-head h3,.crm-history-pdf-scope-head h4{margin:0;color:#163d4b}
+.ad-pdf-confirm-preview{display:grid;gap:7px;padding:12px;border:1px solid #d0e3e8;border-radius:12px;background:#eff8fa}
+.ad-pdf-confirm-preview p,.ad-pdf-confirm-preview small{margin:0;line-height:1.9}
+.ad-pdf-confirm-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.crm-history-pdf-scope-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crm-history-pdf-scope-fields select,.crm-history-pdf-scope-fields input{width:100%;min-height:42px;padding:9px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
+.crm-history-pdf-scope-fields select:first-child{grid-column:1/-1}
+.crm-history-pdf-scope-preview{padding:10px;border-radius:10px;background:#edf7f9;color:#164b5b;font-weight:800;line-height:1.9}
+#module-panel .history-day-pdf,#module-panel .taj-sales-month-pdf,#module-panel .taj-sales-day-pdf,#module-panel .taj-sales-customer-day-pdf,#module-panel .taj-sales-range-pdf{min-height:42px;margin-top:10px;padding:9px 13px;border:1px solid #2e7180;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
+@media(max-width:560px){.crm-history-pdf-scope-fields{grid-template-columns:1fr}.crm-history-pdf-scope-fields select:first-child{grid-column:1}}
