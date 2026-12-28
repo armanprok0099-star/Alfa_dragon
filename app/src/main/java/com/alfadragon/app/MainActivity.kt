@@ -156,7 +156,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var refreshToken by remember { mutableStateOf(0) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationGranted = granted
+        notificationGranted = notificationPermissionGranted(context)
         scope.launch {
             val currentUserId = session?.userId
             if (currentUserId != null) {
@@ -164,7 +164,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 else BackgroundSyncWorker.cancel(context)
                 syncDeviceState(api, store, currentUserId, notificationGranted)
             }
-            error = if (granted) "" else "مجوز اعلان داده نشد؛ اجرای دوره‌ای تا فعال‌کردن مجوز از تنظیمات اندروید متوقف می‌ماند."
+            error = if (notificationGranted) "" else "مجوز اعلان برنامه در تنظیمات اندروید فعال نیست؛ اجرای دوره‌ای متوقف می‌ماند."
         }
     }
 
@@ -442,10 +442,16 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store.setSetupCompleted(session?.userId.orEmpty(), true)
                     store.setBackgroundConsent(session?.userId.orEmpty(), true)
                     setupDialog = false
-                    if (Build.VERSION.SDK_INT >= 33 && !notificationGranted) {
+                    val runtimePermissionGranted = Build.VERSION.SDK_INT < 33 ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    if (Build.VERSION.SDK_INT >= 33 && !runtimePermissionGranted) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
+                    } else if (notificationGranted) {
                         BackgroundSyncWorker.schedule(context)
+                        scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
+                    } else {
+                        BackgroundSyncWorker.cancel(context)
+                        error = "اعلان‌های این برنامه در تنظیمات اندروید غیرفعال است؛ برای فعال‌سازی تنظیمات اعلان را باز کن."
                         scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
                     }
                 }) { Text("تأیید و فعال‌سازی") }
