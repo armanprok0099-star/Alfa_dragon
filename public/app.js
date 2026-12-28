@@ -597,7 +597,9 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(summary);
   if (!checks.length) {
     panel.append(make("p","diagnostic-note","جزئیات بررسی زندهٔ جدول‌ها در این نشست دریافت نشده است."));
-    return panel;  }  if (!errors.length) {
+    return panel;
+  }
+  if (!errors.length) {
     panel.append(make("p","diagnostic-note","در بررسی اولیه خطای دسترسی یا نبود جدول گزارش نشده است."));
     return panel;
   }
@@ -1195,7 +1197,8 @@ async function renderHomeTajSalesTarget(grid){
   grid.append(card);
   try{
     const month=getTehranJalaliMonthInfo();
-    const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",state.session.user.id).eq("status","active").limit(2);    if(memberError)throw memberError;
+    const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",state.session.user.id).eq("status","active").limit(2);
+    if(memberError)throw memberError;
     const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];    if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
     if(!["owner","admin"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
     const orgId=orgIds[0];
@@ -1799,7 +1802,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.classList.remove("hidden");
     showHistoryMonths();
   });
-  historyToggle.addEventListener("click",()=>history.close());  const historyFilters = make("div","crm-history-filterbar");
+  historyToggle.addEventListener("click",()=>history.close());
+  const historyFilters = make("div","crm-history-filterbar");
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
   const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
   historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
@@ -2398,7 +2402,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         return;
       }
       if(allReports.some(report=>normalizePhone(report.phone_snapshot)===phoneKey&&report.status!=="deleted")){
-        suggestions.replaceChildren();        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+        suggestions.replaceChildren();
+        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
       }
     });
     rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
@@ -2997,7 +3002,8 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     wrap.append(make("span","",label));
     const input=type==="date"?createJalaliDateInput("date"):type==="textarea"?make("textarea","crm-input"):type==="select"?make("select","crm-input"):make("input","crm-input");
     if(type==="number"){input.type="number";input.min="0";input.step="0.01";}
-    if(type==="select"){      input.append(new Option("انتخاب…",""));
+    if(type==="select"){
+      input.append(new Option("انتخاب…",""));
       options.forEach(option=>input.append(new Option(option.label,option.value)));
     }
     input.name=name;input.required=required;wrap.append(input);parent.append(wrap);
@@ -3596,7 +3602,8 @@ function renderGrowthLearningWorkspace(content,module,results){
   });
   section.append(history);content.append(section);
 
-  if(learningPreviewTimer)clearInterval(learningPreviewTimer);  const updateMissionCountdowns=()=>{
+  if(learningPreviewTimer)clearInterval(learningPreviewTimer);
+  const updateMissionCountdowns=()=>{
     section.querySelectorAll(".learning-countdown[data-deadline]").forEach(el=>{
       const deadline=el.dataset.deadline;
       const left=new Date(deadline+"T23:59:59+03:30").getTime()-Date.now();
