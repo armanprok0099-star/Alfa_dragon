@@ -161,10 +161,6 @@ window.addEventListener("pagehide",()=>{
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
   $("connection").querySelector("i").style.background = ok ? "#65b88b" : "#b58b52";
-
-function setConnection(label, ok = false) {
-  $("connection").lastChild.textContent = " " + label;
-  $("connection").querySelector("i").style.background = ok ? "#65b88b" : "#b58b52";
 }
 function showMessage(message) { $("global-message").textContent = message || ""; }
 function safeText(value) { return typeof value === "string" ? value : ""; }
