@@ -40,6 +40,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           ] : [])};
           const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:seedStandaloneHistory?null:"test-cafe",cafe_name_snapshot:seedStandaloneHistory?"کافه دارای سابقه":"کافه آزمایشی",phone_snapshot:seedStandaloneHistory?null:"09123456789",status:"final",visit_date:seedStandaloneHistory?"2026-12-27":"2026-12-20",visit_type:"new",needs_snapshot:"50/50",report_text:"مراجعه جدید با نیاز 50/50 برای تست محصول",goal_snapshot:"تست محصول",cafe_grade_snapshot:"B",territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z",finalized_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
+          const qaPasswordResetRequests = [];
+          const qaPasswordUpdates = [];
+          const qaSignOuts = [];
           const qaPdfRequests = [];
           const qaPdfProcesses = [];
           const qaInvoiceVoids = [];
@@ -49,6 +52,9 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaCustomerProfiles = [];
           const qaTargetWrites = [];
           window.__qaWrites = qaWrites;
+          window.__qaPasswordResetRequests = qaPasswordResetRequests;
+          window.__qaPasswordUpdates = qaPasswordUpdates;
+          window.__qaSignOuts = qaSignOuts;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaPdfProcesses = qaPdfProcesses;
           window.__qaInvoiceVoids = qaInvoiceVoids;
@@ -60,12 +66,17 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
-              onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-              signOut: async () => ({ error: null }),
+              onAuthStateChange: (callback) => {
+                if (session && window.location.hash.includes("type=recovery")) {
+                  queueMicrotask(() => callback("PASSWORD_RECOVERY", session));
+                }
+                return { data: { subscription: { unsubscribe() {} } } };
+              },
+              signOut: async (options = {}) => { qaSignOuts.push(options); return { error: null }; },
               signInWithOtp: async () => ({ error: null }),
               signInWithPassword: async () => ({ data: { session }, error: null }),
-              resetPasswordForEmail: async () => ({ error: null }),
-              updateUser: async () => ({ error: null })
+              resetPasswordForEmail: async (email, options = {}) => { qaPasswordResetRequests.push({email,options}); return { error: null }; },
+              updateUser: async (payload = {}) => { qaPasswordUpdates.push(payload); return { error: null }; }
             },
             functions: {
               invoke: async (_name, options = {}) => {
@@ -2068,4 +2079,40 @@ test("each PDF download opens a browser save picker while reusing the already ge
   expect(names[0]).not.toBe(names[1]);
   expect(await page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
   await dialog.locator("[data-pdf-cancel]").first().click();
+});
+
+
+test("owner password reset request uses Supabase Auth and does not reveal account existence", async ({ page }) => {
+  await installSupabaseMock(page,false);
+  await page.goto("/");
+  await page.locator("#email").fill("qa@example.invalid");
+  await page.locator("#forgot-owner-password").click();
+  await expect(page.locator("#login-message")).toContainText("اگر حسابی با این ایمیل ثبت شده باشد");
+  const requests=await page.evaluate(()=>window.__qaPasswordResetRequests);
+  expect(requests).toHaveLength(1);
+  expect(requests[0].email).toBe("qa@example.invalid");
+  expect(requests[0].options.redirectTo).toContain("/"); 
+});
+
+test("Supabase PASSWORD_RECOVERY event validates and updates the new owner password", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("/#access_token=qa-recovery&type=recovery");
+  const recovery=page.locator("#password-recovery-view");
+  await expect(recovery).toBeVisible();
+  await page.locator("#recovery-password").fill("short");
+  await page.locator("#recovery-password-confirm").fill("short");
+  await page.locator("#password-recovery-form").locator('button[type="submit"]').click();
+  await expect(page.locator("#password-recovery-message")).toContainText("حداقل ۱۲ نویسه");
+  expect(await page.evaluate(()=>window.__qaPasswordUpdates.length)).toBe(0);
+  await page.locator("#recovery-password").fill("AlfaDragon!2026");
+  await page.locator("#recovery-password-confirm").fill("AlfaDragon!2025");
+  await page.locator("#password-recovery-form").locator('button[type="submit"]').click();
+  await expect(page.locator("#password-recovery-message")).toContainText("دو رمز یکسان نیستند");
+  expect(await page.evaluate(()=>window.__qaPasswordUpdates.length)).toBe(0);
+  await page.locator("#recovery-password").fill("AlfaDragon!2026");
+  await page.locator("#recovery-password-confirm").fill("AlfaDragon!2026");
+  await page.locator("#password-recovery-form").locator('button[type="submit"]').click();
+  await expect(page.locator("#login-form")).toBeVisible();
+  expect(await page.evaluate(()=>window.__qaPasswordUpdates)).toEqual([{password:"AlfaDragon!2026"}]);
+  expect(await page.evaluate(()=>window.__qaSignOuts.length)).toBe(1);
 });
