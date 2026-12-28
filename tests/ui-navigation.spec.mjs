@@ -397,8 +397,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
-  const crmWorkspace=crmStage.locator(".crm-workspace");
-  await waitForCrmClock(crmWorkspace,true);
+  const crmWorkspace=crmStage.locator(".crm-workspace");  await waitForCrmClock(crmWorkspace,true);
   await expect(crmWorkspace).toBeVisible();
   await expect(crmWorkspace.locator(".crm-history-panel")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
@@ -680,7 +679,7 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const product = history.locator('[name="history_filter_product"]');
   const activity = history.locator('[name="history_filter_activity"]');
   const goal = history.locator('[name="history_filter_goal"]');
-  await expect(month.locator("option")).toHaveCount(13);
+  await expect(month.locator("option")).toHaveCount(14);
   await expect(territory.locator("option")).toHaveCount(2);
   await expect(month).toHaveValue("all");
   await expect(territory).toHaveValue("all");
@@ -797,8 +796,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await revealAncestors(exports);
   const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
   await button.click();
-  const dialog=page.locator("#ad-pdf-dialog");
-  await expect(dialog).toBeVisible({timeout:15000});
+  const dialog=page.locator("#ad-pdf-dialog");  await expect(dialog).toBeVisible({timeout:15000});
   await page.evaluate(() => { window.open = () => null; });
   await dialog.locator("#ad-pdf-save").click();
   await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
@@ -1199,7 +1197,6 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expectNoHorizontalOverflow(page);
 });
 
-
 test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1381,7 +1378,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(historyWorkspace.locator(".crm-history-dialog")).toBeVisible();
   await historyWorkspace.locator('[name="history_filter_date"]').selectOption("۱۴۰۵-دی");
   await historyWorkspace.locator(".history-choice").filter({hasText:"دی"}).click();
-  await historyWorkspace.locator(".history-day-choice").filter({hasText:"۶ دی"}).click();
+  await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
   await historyWorkspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
   await expect(historyWorkspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
 });
@@ -1597,8 +1594,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("قهوه ۵۰/۵۰");
-  await expect(detail).toContainText("مدیر: آقای مدیر تست");
-  await expect(detail).toContainText("تماس: 09120000000");
+  await expect(detail).toContainText("مدیر: آقای مدیر تست");  await expect(detail).toContainText("تماس: 09120000000");
   await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
   const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
   await expect(pdfButton).toBeVisible();
