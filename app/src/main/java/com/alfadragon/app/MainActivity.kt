@@ -427,6 +427,7 @@ private fun ProductsNativeScreen(
     var priceProduct by remember { mutableStateOf<JSONObject?>(null) }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
     var editProduct by remember { mutableStateOf<JSONObject?>(null) }
+    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
@@ -471,8 +472,7 @@ private fun ProductsNativeScreen(
                 Button(enabled = !busy, onClick = {
                     busy = true
                     error = ""
-                    androidx.compose.runtime.LaunchedEffect(Unit) {}
-                    kotlinx.coroutines.GlobalScope.launch {
+                    scope.launch {
                         try {
                             api.write("taj.products", "products", "update", JSONObject().put("is_active", false), JSONObject().put("id", product.optString("id")))
                             deactivateProduct = null
