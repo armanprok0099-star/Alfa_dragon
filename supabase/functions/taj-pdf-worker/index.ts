@@ -265,6 +265,29 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
   };
 }
 
+async function processPdfJob(supabase: any, job: any, claimToken: string) {
+  const { data, extra } = await loadRecord(supabase, job.record_type, job.record_id);
+  const definition = makeDefinition(job.record_type, job, data, extra);
+  const pdfBuffer = await pdfMake.createPdf(definition).getBuffer();
+  const bytes = new Uint8Array(pdfBuffer);
+  if (bytes.length < 1000 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
+    throw new Error("خروجی تولیدشده PDF معتبر نیست");
+  }
+  const created = new Date(job.created_at || Date.now());
+  const path = job.record_type + "/" + created.getUTCFullYear() + "/" +
+    String(created.getUTCMonth() + 1).padStart(2, "0") + "/" + job.id + ".pdf";
+  const { error: uploadError } = await supabase.storage.from(job.bucket_id || "alfa-dragon-documents")
+    .upload(path, bytes, { contentType: "application/pdf", upsert: true, cacheControl: "3600" });
+  if (uploadError) throw uploadError;
+  const { error: updateError } = await supabase.from("generated_documents").update({
+    object_path: path, file_name: job.file_name || (job.record_type + "-" + job.id + ".pdf"),
+    mime_type: "application/pdf", status: "ready", error_message: null, generated_at: new Date().toISOString(),
+    processing_token: null, processing_started_at: null,
+  }).eq("id", job.id).eq("processing_token", claimToken);
+  if (updateError) throw updateError;
+  return { document_id: job.id, status: "ready", object_path: path, bytes: bytes.length };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
@@ -300,14 +323,14 @@ Deno.serve(async (req: Request) => {
       }
       const { data: memberships, error: membershipError } = await supabase
         .from("organization_members")
-        .select("organization_id")
+        .select("organization_id,role")
         .eq("user_id", authData.user.id)
         .eq("status", "active");
       if (membershipError) throw membershipError;
       const allowedOrganizations = new Set((memberships || []).map((m: any) => m.organization_id));
       const { data: document, error: documentError } = await supabase
         .from("generated_documents")
-        .select("id,organization_id,bucket_id,object_path,file_name,status,record_type,report_payload")
+        .select("id,organization_id,bucket_id,object_path,file_name,status,record_type,report_payload,created_by")
         .eq("id", body.document_id)
         .eq("status", "ready")
         .maybeSingle();
@@ -317,7 +340,11 @@ Deno.serve(async (req: Request) => {
       if(dashboardRole==="taj_operator"&&document?.record_type==="section_report"&&!String(reportModule).startsWith("taj.")){
         return new Response(JSON.stringify({error:"Module access denied"}),{status:403,headers:{...corsHeaders,"Content-Type":"application/json"}});
       }
-      if (!document || !document.object_path || !allowedOrganizations.has(document.organization_id)) {
+      const membership = (memberships || []).find((m: any) => m.organization_id === document?.organization_id);
+      const isManager = ["owner","admin"].includes(String(membership?.role || ""));
+      if (!document || !document.object_path || !allowedOrganizations.has(document.organization_id) ||
+          (document.created_by !== authData.user.id && !isManager) ||
+          (document.record_type === "invoice" && !isManager)) {
         return new Response(JSON.stringify({ ok: false, error: "Document not found" }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -330,43 +357,101 @@ Deno.serve(async (req: Request) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
 
-    // Internal PDF processing is server-to-server only and authenticated by the private worker token.
+    // One PDF is claimed and processed only in direct response to the authenticated user's click.
+    if (body.action === "process_one" && body.document_id) {
+      const authorization = req.headers.get("authorization") || "";
+      const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+      if (!bearer) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const userClient = createClient(url, publishable, {
+        global: { headers: { Authorization: `Bearer ${bearer}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: authData, error: authError } = await userClient.auth.getUser(bearer);
+      if (authError || !authData?.user) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const { data: document, error: documentError } = await supabase
+        .from("generated_documents").select("*").eq("id", body.document_id).maybeSingle();
+      if (documentError) throw documentError;
+      if (!document) return new Response(JSON.stringify({ error: "Document not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const { data: memberships, error: membershipError } = await supabase
+        .from("organization_members").select("organization_id,role")
+        .eq("user_id", authData.user.id).eq("status", "active");
+      if (membershipError) throw membershipError;
+      const membership = (memberships || []).find((m: any) => m.organization_id === document.organization_id);
+      const isManager = ["owner","admin"].includes(String(membership?.role || ""));
+      if (!membership || (document.created_by !== authData.user.id && !isManager) ||
+          (document.record_type === "invoice" && !isManager)) {
+        return new Response(JSON.stringify({ error: "Document access denied" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const dashboardRole = authData.user.app_metadata?.dashboard_role || "";
+      const reportModule = document.report_payload?.module || "";
+      if (dashboardRole === "taj_operator" && document.record_type === "section_report" && !String(reportModule).startsWith("taj.")) {
+        return new Response(JSON.stringify({ error: "Module access denied" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (document.status === "ready") {
+        return new Response(JSON.stringify({ ok: true, status: "ready", document_id: document.id }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      if (document.status === "failed") {
+        return new Response(JSON.stringify({ ok: false, status: "failed", error: document.error_message || "PDF generation failed" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (document.status !== "pending") {
+        return new Response(JSON.stringify({ ok: true, status: "processing", document_id: document.id }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      const claimToken = crypto.randomUUID();
+      const { data: job, error: claimError } = await supabase.from("generated_documents")
+        .update({ processing_token: claimToken, processing_started_at: new Date().toISOString() })
+        .eq("id", document.id).eq("status", "pending").is("processing_token", null)
+        .select("*").maybeSingle();
+      if (claimError) throw claimError;
+      if (!job) {
+        const { data: current, error: currentError } = await supabase.from("generated_documents")
+          .select("status,processing_token").eq("id", document.id).maybeSingle();
+        if (currentError) throw currentError;
+        return new Response(JSON.stringify({ ok: true, status: current?.status === "ready" ? "ready" : current?.processing_token ? "processing" : current?.status || "missing", document_id: document.id }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+      try {
+        const result = await processPdfJob(supabase, job, claimToken);
+        return new Response(JSON.stringify({ ok: true, ...result }), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      } catch (err) {
+        const message = (err instanceof Error ? err.message : String(err)).slice(0, 1000);
+        await supabase.from("generated_documents").update({
+          status: "failed", error_message: message, processing_token: null, processing_started_at: null,
+        }).eq("id", job.id).eq("processing_token", claimToken);
+        return new Response(JSON.stringify({ ok: false, status: "failed", error: "PDF generation failed" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
+    // Internal processing remains available for explicitly authenticated server operators; it is not scheduled.
     const { data: workerConfig, error: workerConfigError } = await supabase
       .from("pdf_worker_config").select("worker_token").eq("singleton", true).maybeSingle();
     if (workerConfigError || !workerConfig || req.headers.get("x-worker-token") !== workerConfig.worker_token) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const limit = Math.max(1, Math.min(Number(body.limit) || 5, 10));
-    let query = supabase.from("generated_documents").select("*").eq("status", "pending").order("created_at").limit(limit);
-    if (body.document_id) query = supabase.from("generated_documents").select("*").eq("id", body.document_id).eq("status", "pending").limit(1);
+    let query = supabase.from("generated_documents").select("*").eq("status", "pending").is("processing_token", null).order("created_at").limit(limit);
+    if (body.document_id) query = supabase.from("generated_documents").select("*").eq("id", body.document_id).eq("status", "pending").is("processing_token", null).limit(1);
     const { data: jobs, error: jobsError } = await query;
     if (jobsError) throw jobsError;
 
     const results = [];
-    for (const job of (jobs || [])) {
+    for (const candidate of (jobs || [])) {
+      const claimToken = crypto.randomUUID();
+      const { data: job, error: claimError } = await supabase.from("generated_documents")
+        .update({ processing_token: claimToken, processing_started_at: new Date().toISOString() })
+        .eq("id", candidate.id).eq("status", "pending").is("processing_token", null)
+        .select("*").maybeSingle();
+      if (claimError) throw claimError;
+      if (!job) continue;
       try {
-        const { data, extra } = await loadRecord(supabase, job.record_type, job.record_id);
-        const definition = makeDefinition(job.record_type, job, data, extra);
-        const pdfBuffer = await pdfMake.createPdf(definition).getBuffer();
-        const bytes = new Uint8Array(pdfBuffer);
-        if (bytes.length < 1000 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
-          throw new Error("خروجی تولیدشده PDF معتبر نیست");
-        }
-        const created = new Date(job.created_at || Date.now());
-        const path = job.record_type + "/" + created.getUTCFullYear() + "/" +
-          String(created.getUTCMonth() + 1).padStart(2, "0") + "/" + job.id + ".pdf";
-        const { error: uploadError } = await supabase.storage.from(job.bucket_id || "alfa-dragon-documents")
-          .upload(path, bytes, { contentType: "application/pdf", upsert: true, cacheControl: "3600" });
-        if (uploadError) throw uploadError;
-        const { error: updateError } = await supabase.from("generated_documents").update({
-          object_path: path, file_name: job.file_name || (job.record_type + "-" + job.id + ".pdf"),
-          mime_type: "application/pdf", status: "ready", error_message: null, generated_at: new Date().toISOString(),
-        }).eq("id", job.id);
-        if (updateError) throw updateError;
-        results.push({ document_id: job.id, status: "ready", object_path: path, bytes: bytes.length });
+        results.push(await processPdfJob(supabase, job, claimToken));
       } catch (err) {
         const message = (err instanceof Error ? err.message : String(err)).slice(0, 1000);
-        await supabase.from("generated_documents").update({ status: "failed", error_message: message }).eq("id", job.id);
+        await supabase.from("generated_documents").update({
+          status: "failed", error_message: message, processing_token: null, processing_started_at: null,
+        }).eq("id", job.id).eq("processing_token", claimToken);
         results.push({ document_id: job.id, status: "failed", error: "PDF generation failed" });
       }
     }
