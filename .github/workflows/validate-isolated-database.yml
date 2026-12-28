@@ -9,12 +9,14 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
+      - "supabase/ci/**"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
+      - "supabase/ci/**"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
