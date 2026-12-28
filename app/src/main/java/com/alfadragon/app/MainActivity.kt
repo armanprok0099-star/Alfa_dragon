@@ -1353,8 +1353,8 @@ private fun VisitReportDialog(
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
-    var cooperationStatus by remember { mutableStateOf("active") }
-    var cafeGrade by remember { mutableStateOf("") }
+    var cooperationStatus by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","unsuccessful") } ?: "active") }
+    var cafeGrade by remember(existingCafe) { mutableStateOf(existingCafe?.optString("cafe_grade").orEmpty()) }
     var noCooperationDelay by remember { mutableStateOf("30") }
     var followupDate by remember { mutableStateOf("") }
     var followupDetails by remember { mutableStateOf("") }
