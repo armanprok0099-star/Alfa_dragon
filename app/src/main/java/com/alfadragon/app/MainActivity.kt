@@ -575,13 +575,16 @@ private fun CustomerProfileDialog(
                 }
                 Text("فاکتورها و سفارش‌ها", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 if (invoiceError.isNotBlank()) Text(invoiceError, style = MaterialTheme.typography.bodySmall)
-                invoices?.let { rows ->
+                if (invoices != null) {
+                    val rows = invoices!!
                     if (rows.length() == 0) Text("فاکتوری ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
                     for (index in 0 until rows.length()) {
                         val invoice = rows.optJSONObject(index) ?: continue
                         Text("شماره ${invoice.optString("invoice_number")} • ${invoice.optString("total")} ${invoice.optString("currency")} • ${invoice.optString("issue_date")}")
                     }
-                } ?: if (invoiceError.isBlank()) Text("در حال دریافت تاریخچه فاکتور…", style = MaterialTheme.typography.bodySmall)
+                } else if (invoiceError.isBlank()) {
+                    Text("در حال دریافت تاریخچه فاکتور…", style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = { Button(onClick = onNewVisit) { Text("ثبت گزارش ویزیت جدید") } },
@@ -896,7 +899,7 @@ private fun SalesNativeScreen(
                 }
             }
         }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
     }
     if (createInvoice) {
         SalesInvoiceDialog(
