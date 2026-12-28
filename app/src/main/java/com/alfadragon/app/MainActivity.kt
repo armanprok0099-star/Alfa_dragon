@@ -455,8 +455,8 @@ private fun VisitReportDialog(
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
-    var cooperationStatus by remember { mutableStateOf("negotiation") }
-    var cafeGrade by remember { mutableStateOf("B") }
+    var cooperationStatus by remember { mutableStateOf("active") }
+    var cafeGrade by remember { mutableStateOf("") }
     var noCooperationDelay by remember { mutableStateOf("30") }
     var followupDate by remember { mutableStateOf("") }
     var followupDetails by remember { mutableStateOf("") }
@@ -473,20 +473,20 @@ private fun VisitReportDialog(
         title = { Text(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}") },
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(phone, { phone = it }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(address, { address = it }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(area, { area = it }, label = { Text("محدوده / محله") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(area, { area = it; preview = false }, label = { Text("محدوده / محله") }, modifier = Modifier.fillMaxWidth())
                 Text("مرزهای محدوده (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                OutlinedTextField(north, { north = it }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(south, { south = it }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(east, { east = it }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(west, { west = it }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(contactName, { contactName = it }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(contactPhone, { contactPhone = it }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(consumption, { consumption = it }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(supplier, { supplier = it }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(needs, { needs = it }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
                 Text("وضعیت همکاری", fontWeight = FontWeight.SemiBold)
                 Box {
                     OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cooperationLabel(cooperationStatus)) }
@@ -494,6 +494,7 @@ private fun VisitReportDialog(
                         listOf("active","near_purchase","negotiation","unsuccessful").forEach { value ->
                             DropdownMenuItem(text = { Text(cooperationLabel(value)) }, onClick = {
                                 cooperationStatus = value
+                                preview = false
                                 statusMenu = false
                                 if (value == "unsuccessful" && followupDate.isBlank()) {
                                     followupDate = JalaliCalendar.addDays(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))), noCooperationDelay.toLong())
@@ -504,10 +505,10 @@ private fun VisitReportDialog(
                 }
                 Text("سطح کافه", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cafeGrade) }
+                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cafeGrade.ifBlank { "ثبت نشده" }) }
                     DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
-                        listOf("A+","A","B+","B","C").forEach { value ->
-                            DropdownMenuItem(text = { Text(value) }, onClick = { cafeGrade = value; gradeMenu = false })
+                        listOf("","A+","A","B+","B","C").forEach { value ->
+                            DropdownMenuItem(text = { Text(value.ifBlank { "ثبت نشده" }) }, onClick = { cafeGrade = value; preview = false; gradeMenu = false })
                         }
                     }
                 }
@@ -519,6 +520,7 @@ private fun VisitReportDialog(
                             listOf("30","90","180").forEach { value ->
                                 DropdownMenuItem(text = { Text("$value روز") }, onClick = {
                                     noCooperationDelay = value
+                                    preview = false
                                     followupDate = JalaliCalendar.addDays(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))), value.toLong())
                                     delayMenu = false
                                 })
@@ -528,7 +530,7 @@ private fun VisitReportDialog(
                 }
                 OutlinedTextField(followupDate, { followupDate = it; preview = false }, label = { Text("مراجعه بعدی — تاریخ شمسی تهران (سال/ماه/روز)") }, placeholder = { Text("۱۴۰۵/۱۰/۰۸") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                OutlinedTextField(report, { report = it }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                OutlinedTextField(report, { report = it; preview = false }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 if (existingCafe == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it })
@@ -542,7 +544,7 @@ private fun VisitReportDialog(
                             Text("مشتری: $name")
                             Text("محدوده: $area")
                             Text("گزارش: $report")
-                            Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: $cafeGrade")
+                            Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: ${cafeGrade.ifBlank { "ثبت نشده" }}")
                             if (followupDate.isNotBlank()) Text("مراجعه بعدی: $followupDate • $followupDetails")
                             Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
                         }
@@ -658,6 +660,14 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
     else -> listOf("organizations")
+}
+
+private fun cooperationLabel(value: String): String = when (value) {
+    "active" -> "مشتری فعال"
+    "near_purchase" -> "نزدیک به خرید • پیگیری خیلی جدی"
+    "negotiation" -> "در حال مذاکره • پیگیری نامشخص"
+    "unsuccessful" -> "عدم همکاری"
+    else -> "ثبت نشده"
 }
 
 private fun moduleTitle(key: String): String = when (key) {
