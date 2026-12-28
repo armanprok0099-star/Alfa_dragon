@@ -2240,6 +2240,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     rowAdd.disabled=nextIndex===19;
     rowAdd.addEventListener("click",revealNextVisitRow);
     next.card.append(rowAdd);
+    next.addNextButton=rowAdd;
     next.name.focus();
     globalAddRowButton.disabled=nextIndex===19;
     globalAddRowButton.textContent=nextIndex===19?"حداکثر ۲۰ ردیف":"＋ افزودن ردیف جدید";
