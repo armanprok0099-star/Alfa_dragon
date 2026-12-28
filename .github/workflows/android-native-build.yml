@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   native-android:
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -28,8 +28,6 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install GNU timeout utility
-        run: brew install coreutils
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,13 +47,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           emulator-boot-timeout: 900
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2
+          disable-animations: true
           script: |
-            bash -c 'set +e; gtimeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; ggtimeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; gtimeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; ggtimeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; gtimeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
+            bash -c 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; gtimeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
       - name: Verify QA APK package and Android signature
         if: always()
         run: |
