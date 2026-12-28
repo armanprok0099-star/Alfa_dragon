@@ -148,7 +148,13 @@ class NativeDeviceStateTest {
         val productImage = loadNativeProfileImage(context, userA, "product", recordId)
         assertNotNull(productImage)
         productImage?.recycle()
+        saveNativeProfileImage(context, userA, "module", "taj", Uri.fromFile(source))
+        saveNativeProfileImage(context, userA, "submodule", "taj.crm", Uri.fromFile(source))
+        assertNotNull(loadNativeProfileImage(context, userA, "module", "taj"))
+        assertNotNull(loadNativeProfileImage(context, userA, "submodule", "taj.crm"))
         nativeProfileImageFile(context, userA, "product", recordId).delete()
+        nativeProfileImageFile(context, userA, "module", "taj").delete()
+        nativeProfileImageFile(context, userA, "submodule", "taj.crm").delete()
         saved.delete()
         source.delete()
     }
