@@ -43,6 +43,19 @@ BEGIN
 END;
 $android_device_schema_check$;
 
+DO $taj_sales_workflow_contract$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.dashboard_workflows
+    WHERE module_key='taj.sales'
+      AND source_tables @> ARRAY['taj_sales_targets','generated_documents']::text[]
+      AND (workflow#>'{operational_contract,read_tables}') @> '["taj_sales_targets","generated_documents"]'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'TAJ sales workflow does not expose target and invoice PDF read sources';
+  END IF;
+END;
+$taj_sales_workflow_contract$;
+
 INSERT INTO public.user_devices (
   id,organization_id,user_id,identity,device_type,notification_permission,push_enabled,
   permission_setup_completed,permission_setup_completed_at,background_sync_consent,
