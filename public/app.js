@@ -320,9 +320,10 @@ async function configurePdfDownload({dialog,signedUrl,filename,status,open,save}
       let fileHandle=null;
       if(typeof window.showSaveFilePicker==="function"){
         const dot=safeName.lastIndexOf(".");
+        const uniqueSuffix=window.crypto?.randomUUID?.().slice(0,8)||Math.random().toString(36).slice(2,10);
         const uniqueName=directory&&permission==="granted"
           ? await uniquePdfFilename(directory,safeName)
-          : (dot>0?safeName.slice(0,dot):safeName)+"-"+Date.now()+".pdf";
+          : (dot>0?safeName.slice(0,dot):safeName)+"-"+Date.now()+"-"+uniqueSuffix+".pdf";
         fileHandle=await window.showSaveFilePicker({
           suggestedName:uniqueName,
           ...(directory&&permission==="granted"?{startIn:directory}:{}),
