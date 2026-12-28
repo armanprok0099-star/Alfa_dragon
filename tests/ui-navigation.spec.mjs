@@ -366,7 +366,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await expect(page.locator("#app-view")).toBeVisible();
-  await expect(page.locator(".dashboard-push-setup")).toContainText("فعال‌سازی اعلان این دستگاه");
+  await expect(page.locator("#push-notifications")).toContainText("فعال‌سازی اعلان این دستگاه");
   const photoAssets = [
     "photos/products.jpg",
     "photos/reports.jpg",
