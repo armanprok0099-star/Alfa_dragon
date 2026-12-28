@@ -1317,6 +1317,12 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
+  expect(commit.action).toBe("crm_commit");
+  expect(commit.followup).toBeNull();
+  const missionWrites = await page.evaluate(() => window.__qaWrites.filter(write => ["operational_missions","daily_missions","mission_stops"].includes(write.table)));
+  expect(missionWrites).toHaveLength(0);
+  await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(0);
   const historyStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const historyWorkspace=historyStage.locator(".crm-workspace");
   await historyWorkspace.locator(".crm-history-toggle").click();
@@ -1375,6 +1381,9 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   expect(commit.cafe_id).toBeNull();
   expect(commit.followup).toBeTruthy();
   expect(commit.followup.due_at).toContain("2026-12-28");
+  const missionWrites = await page.evaluate(() => window.__qaWrites.filter(write => ["operational_missions","daily_missions","mission_stops"].includes(write.table)));
+  expect(missionWrites).toHaveLength(0);
+  await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(0);
   await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
 });
 
@@ -1708,6 +1717,7 @@ test("TAJ customer card photo upload persists locally across CRM reload", async 
     mimeType:"image/png",
     buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r4sAAAAASUVORK5CYII=","base64")
   });
+  await expect(page.locator("#global-message")).toContainText("تصویر Taste روی همین دستگاه ذخیره شد.", {timeout:10000});
   await expect(card.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
