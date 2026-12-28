@@ -4964,11 +4964,12 @@ $("password-recovery-form").addEventListener("submit",async(event)=>{
 
 $("owner-password-login-button").addEventListener("click", async () => {
   const input=$("owner-password-login"), message=$("password-login-message"), button=$("owner-password-login-button");
-  const password=input.value;
+  const password=input.value, email=$("email").value.trim();
+  if(!email){message.textContent="ابتدا ایمیل همین حساب را وارد کن.";$("email").focus();return;}
   if(!password){message.textContent="رمز اختصاصی را وارد کن.";input.focus();return;}
   button.disabled=true; message.textContent="در حال بررسی رمز…";
   try{
-    const {data,error}=await supabase.auth.signInWithPassword({email:"alfazeus161@gmail.com",password});
+    const {data,error}=await supabase.auth.signInWithPassword({email,password});
     if(error)throw error;
     input.value=""; message.textContent="";
     showApp(data.session);
@@ -4986,9 +4987,10 @@ $("owner-password-setup").addEventListener("submit", async (event) => {
   if(password!==confirmation){message.textContent="دو رمز یکسان نیستند.";return;}
   button.disabled=true; message.textContent="در حال ثبت امن رمز در Supabase Auth…";
   try{
-    await api({action:"set_owner_password",new_password:password});
+    const {error}=await supabase.auth.updateUser({password});
+    if(error)throw error;
     $("owner-password-new").value=""; $("owner-password-confirm").value="";
-    message.textContent="رمز اختصاصی ثبت شد. ورود ایمیلی همچنان فعال است؛ برای آزمون ورود با رمز، خارج شو.";
+    message.textContent="رمز اختصاصی برای همین حساب ثبت شد. ورود ایمیلی همچنان فعال است؛ برای ورود به اپ اندروید از همین ایمیل و رمز استفاده کن.";
   }catch(error){message.textContent="ثبت رمز انجام نشد: "+(error.message||"خطای نامشخص");}
   finally{button.disabled=false;}
 });
