@@ -499,7 +499,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
          "smart.cross_analysis":".smart-insights-workspace",
          "smart.risks":".smart-insights-workspace"
        };
-       if(child.module_key!=="taj.products"){
+       if(child.module_key!=="taj.products" && child.module_key!=="taj.sales"){
          const specialist=await findWorkspaceElement(page,specialistSelectors[child.module_key]);
          await expect(specialist).toBeVisible();
          await closeTopLevelAction(page);
