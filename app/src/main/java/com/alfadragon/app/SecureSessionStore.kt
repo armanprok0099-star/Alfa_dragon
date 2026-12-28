@@ -97,6 +97,11 @@ class SecureSessionStore(context: Context) {
     fun setBackgroundConsent(userId: String, value: Boolean) = putSecret("background_consent:$userId", value.toString())
     fun lastModule(userId: String): String = getSecret("last_module:$userId") ?: "taj"
     fun setLastModule(userId: String, value: String) = putSecret("last_module:$userId", value)
+    fun pdfDirectoryUri(userId: String): String? = getSecret("pdf_directory_uri:$userId")
+    fun setPdfDirectoryUri(userId: String, uri: String?) {
+        val key = "pdf_directory_uri:$userId"
+        if (uri.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, uri)
+    }
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
     fun hasSeenNotification(userId: String, id: String): Boolean =
