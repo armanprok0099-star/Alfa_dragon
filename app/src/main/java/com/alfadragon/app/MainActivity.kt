@@ -161,6 +161,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
 
     LaunchedEffect(session?.userId) {
         val currentSession = session
+        organizationId = null
+        organizationRole = "member"
+        accessProfile = "standard"
+        data = emptyMap()
+        modules = emptyList()
+        currentModule = "taj"
+        setupDialog = false
         if (currentSession != null) {
             busy = true
             error = ""
@@ -261,6 +268,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             }
             TextButton(onClick = {
                 store.clearSession()
+                BackgroundSyncWorker.cancel(context)
                 session = null
                 modules = emptyList()
                 data = emptyMap()
