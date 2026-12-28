@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   native-android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -28,6 +28,12 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+      - name: Verify hardware virtualization is available
+        run: |
+          test -e /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          ls -l /dev/kvm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -45,8 +51,6 @@ jobs:
         run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
       - name: Run fresh-install Android emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           emulator-boot-timeout: 900
           api-level: 35
@@ -59,10 +63,10 @@ jobs:
             timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info
             test_status=$?
             mkdir -p app/build/android-emulator-diagnostics
-            adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1
-            adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1
-            adb logcat -d -v threadtime > app/build/android-emulator-diagnostics/logcat.txt 2>&1
-            adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1
+            timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true
+            timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true
+            timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true
+            timeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true
             exit "$test_status"
       - name: Upload Android emulator diagnostics
         if: always()
@@ -91,6 +95,7 @@ jobs:
           retention-days: 7
 
       - name: Upload QA APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alfa-dragon-native-android-qa
