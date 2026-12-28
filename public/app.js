@@ -2942,8 +2942,8 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     event.preventDefault();reportResults.replaceChildren();reportRun.disabled=true;
     let fromIso="",toIso="";
     try{fromIso=parseJalaliDateInput(reportFrom,"date");toIso=parseJalaliDateInput(reportTo,"date");}
-    catch(error){reportMessage.textContent=error.message;return;}
-    if(!fromIso||!toIso||toIso<fromIso){reportMessage.textContent="بازه تاریخ معتبر انتخاب کن؛ تاریخ شروع نباید بعد از پایان باشد.";return;}
+    catch(error){reportMessage.textContent=error.message;reportRun.disabled=false;return;}
+    if(!fromIso||!toIso||toIso<fromIso){reportMessage.textContent="بازه تاریخ معتبر انتخاب کن؛ تاریخ شروع نباید بعد از پایان باشد.";reportRun.disabled=false;return;}
     let matched=[],reportItems=[];
     try{
       [matched,reportItems]=await Promise.all([
