@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -1829,6 +1830,10 @@ private fun VisitReportDialog(
                                 .put("role_title", "مدیر / مخاطب")
                                 .put("contact_role", "manager")
                                 .put("is_decision_maker", false) else null
+                            val serverNow = if (followupDate.isNotBlank()) {
+                                val time = api.function(JSONObject().put("action", "server_time").put("module_key", "taj.crm"))
+                                Instant.parse(time.getString("server_now"))
+                            } else Instant.now()
                             val followupIso = if (followupDate.isNotBlank()) {
                                 val followupLocalDate = JalaliCalendar.toGregorian(followupDate)
                                 val todayTehran = LocalDate.ofInstant(serverNow, ZoneId.of("Asia/Tehran"))
