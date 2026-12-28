@@ -1515,12 +1515,9 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(profile).toContainText("شماره تماس: 09120000000");
   await expect(profile).not.toContainText("taste@example.invalid");
   await expect(profile).toContainText("نیازها: اسپرسو و قهوه ترکیبی");
-  await expect(profile).toContainText("سفارشات مشتری");
-  await expect(profile).toContainText("مشاهده سوابق گزارشات");
+  await expect(profile).not.toContainText("مشاهده سوابق گزارشات");
   await expect(profile.locator(".crm-customer-invoice-row")).toHaveCount(2);
-  await profile.getByRole("button",{name:"مشاهده سوابق گزارشات"}).click();
-  await expect(profile.locator(".crm-customer-profile-content")).toContainText("سوابق");
-  await profile.getByRole("button",{name:"سفارشات مشتری"}).click();
+  await expect(profile.locator(".crm-customer-profile-content")).toContainText("سوابق سفارشات و فاکتورها");
   const firstInvoice=profile.locator(".crm-customer-invoice-row").filter({hasText:"14051"}).first();
   await firstInvoice.locator("button").click();
   const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");
