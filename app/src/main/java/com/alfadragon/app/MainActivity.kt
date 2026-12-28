@@ -654,6 +654,8 @@ private fun ProductsNativeScreen(
                     scope.launch {
                         try {
                             api.write("taj.products", "products", "update", JSONObject().put("is_active", false), JSONObject().put("id", product.optString("id")))
+                            val verified = api.read("taj.products", "products", 1, JSONObject().put("id", product.optString("id")))
+                            if (verified.optJSONObject(0)?.optBoolean("is_active", true) != false) throw IllegalStateException("بازخوانی مستقل غیرفعال‌سازی تأیید نشد.")
                             deactivateProduct = null
                             onRefresh()
                         } catch (e: Exception) { error = e.message ?: "غیرفعال‌سازی ناموفق بود." }
