@@ -18,6 +18,7 @@ assert 'android.permission.SYSTEM_ALERT_WINDOW' not in manifest
 assert 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in manifest
 assert 'android:allowBackup="false"' in manifest
 assert 'android:usesCleartextTraffic="false"' in manifest
+assert "WebView" not in activity, "The Android client must be native Compose, not a web wrapper."
 
 assert 'PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)' in worker
 assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
