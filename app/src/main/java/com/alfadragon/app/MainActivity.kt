@@ -840,6 +840,7 @@ private fun ProductsNativeScreen(
     organizationId: String?,
     canManage: Boolean,
     userId: String,
+    store: SecureSessionStore,
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
@@ -997,6 +998,8 @@ private fun ProductPriceDialog(
 private fun ProductEditorDialog(
     existingProduct: JSONObject?,
     organizationId: String?,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
@@ -1170,6 +1173,7 @@ private fun SalesNativeScreen(
     invoices: JSONArray,
     organizationId: String?,
     userId: String,
+    store: SecureSessionStore,
     refreshKey: Int,
     canManage: Boolean,
     featuresReady: Boolean,
@@ -1484,11 +1488,14 @@ private fun SalesInvoiceDialog(
     products: JSONArray,
     prices: JSONArray,
     organizationId: String?,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val formKey = "invoice"
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
@@ -1906,6 +1913,8 @@ private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) 
 private fun VisitReportDialog(
     existingCafe: JSONObject?,
     organizationId: String?,
+    store: SecureSessionStore,
+    userId: String,
     territories: JSONArray,
     territoryNeighborhoods: JSONArray,
     contacts: JSONArray,
