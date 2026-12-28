@@ -1815,11 +1815,51 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     addEdit("address","آدرس",cafe.address,"textarea");
     addEdit("phone","شماره تماس",cafe.phone,"tel");
     addEdit("needs_summary","نیازها و لاین مصرفی",cafe.needs_summary,"textarea");
+    const profileDraftId="customer-profile:"+String(state.session?.user?.id||"anonymous")+":"+String(cafe.id);
+    const draftButton=make("button","ghost crm-customer-edit-draft","پیش‌نویس • ذخیره خودکار فعال");draftButton.type="button";
     const preview=make("pre","crm-customer-edit-preview hidden",""),message=make("p","message","");
     const review=make("button","ghost","پیش‌نمایش تغییرات");review.type="submit";
     const confirm=make("button","primary","تأیید نهایی و ذخیره");confirm.type="button";confirm.disabled=true;
-    let pending=null;
-    form.append(review,preview,confirm,message);
+    let pending=null,draftTimer=0;
+    const profileDraftPayload=()=>Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value]));
+    const saveProfileDraft=async()=>{
+      if(!form.isConnected)return false;
+      const payload=profileDraftPayload();
+      if(!Object.values(payload).some(value=>String(value??"").length>0))return false;
+      const now=new Date().toISOString();
+      const record={id:profileDraftId,kind:"customer-profile",organization_id:orgId||null,user_id:state.session?.user?.id||null,title:"پروفایل "+(payload.name||cafe.name||"مشتری"),created_at:now,updated_at:now,payload};
+      try{
+        await saveLocalCrmDraft(record);
+        const date=formatPersianDate(now,false);
+        draftButton.textContent="پیش‌نویس • "+(payload.name||cafe.name||"مشتری")+" • "+date;
+        return true;
+      }catch(error){console.warn("Customer profile draft save failed",error);return false;}
+    };
+    const restoreProfileDraft=async()=>{
+      try{
+        const record=(await listLocalCrmDrafts(orgId)).find(item=>item.id===profileDraftId);
+        if(!record?.payload)return false;
+        Object.entries(fields).forEach(([key,input])=>{if(Object.prototype.hasOwnProperty.call(record.payload,key))input.value=record.payload[key]??"";});
+        const date=formatPersianDate(record.updated_at||record.created_at,false);
+        draftButton.textContent="پیش‌نویس • "+(record.payload.name||cafe.name||"مشتری")+" • "+date;
+        message.textContent="پیش‌نویس پروفایل مشتری بازیابی شد.";
+        return true;
+      }catch(error){console.warn("Customer profile draft restore failed",error);return false;}
+    };
+    const scheduleProfileDraft=()=>{
+      if(draftTimer)clearTimeout(draftTimer);
+      draftTimer=setTimeout(()=>{void saveProfileDraft();},180);
+    };
+    form.addEventListener("input",scheduleProfileDraft);
+    form.addEventListener("change",scheduleProfileDraft);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&form.isConnected)void saveProfileDraft();});
+    window.addEventListener("pagehide",()=>{if(form.isConnected)void saveProfileDraft();});
+    draftButton.addEventListener("click",async()=>{
+      const restored=await restoreProfileDraft();
+      if(!restored)showMessage(await saveProfileDraft()?"پیش‌نویس پروفایل روی همین دستگاه ذخیره شد.":"پیش‌نویس پروفایل قابل ذخیره نیست.");
+    });
+    form.append(draftButton,review,preview,confirm,message);
+    void restoreProfileDraft();
     form.addEventListener("submit",event=>{
       event.preventDefault();
       pending=Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()||null]));
@@ -1834,6 +1874,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         const {data,error}=await supabase.from("cafes").update({...pending,updated_at:new Date().toISOString()}).eq("id",cafe.id).eq("organization_id",orgId).select("id,name,neighborhood,address,phone,needs_summary").single();
         if(error||!data)throw error||new Error("رکورد مشتری بازخوانی نشد.");
         Object.assign(cafe,data);message.textContent="اطلاعات مشتری ذخیره و بازخوانی شد.";
+        await deleteLocalCrmDraft(profileDraftId);
         renderCustomerDirectory();closeCustomerProfile();
       }catch(error){message.textContent="ذخیره ناموفق بود: "+(error.message||"خطای نامشخص");confirm.disabled=false;review.disabled=false;}
     });
