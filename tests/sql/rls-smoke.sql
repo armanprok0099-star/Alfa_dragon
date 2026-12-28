@@ -338,9 +338,17 @@ BEGIN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
   END IF;
 
+  INSERT INTO public.taj_neighborhood_catalog(
+    source_key,source_feature_index,canonical_name,normalized_name,validation_status,source_properties
+  )
+  VALUES(
+    'ci-smoke-'||gen_random_uuid()::text,1,'CI CRM Neighborhood','ci crm neighborhood','verified','{}'::jsonb
+  );
+
   SELECT id,canonical_name INTO test_neighborhood_id,test_neighborhood_name
   FROM public.taj_neighborhood_catalog
-  ORDER BY id
+  WHERE source_key LIKE 'ci-smoke-%'
+  ORDER BY created_at DESC
   LIMIT 1;
   IF test_neighborhood_id IS NULL THEN
     RAISE EXCEPTION 'Neighborhood catalog must contain at least one canonical row for CRM mapping QA';
