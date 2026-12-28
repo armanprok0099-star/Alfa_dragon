@@ -392,6 +392,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 "taj.missions" -> MissionsNativeScreen(
                     missions = data["operational_missions"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
+                    highlightMissionId = notificationRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     api = api,
                     onRefresh = { refreshToken++ }
@@ -406,7 +407,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     cafes = data["cafes"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
-                    notifications = data["notifications"] ?: JSONArray()
+                    notifications = data["notifications"] ?: JSONArray(),
+                    highlightRecordId = notificationRecordId
                 )
                 else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
@@ -1364,6 +1366,7 @@ private fun InvoiceVoidDialog(
 private fun MissionsNativeScreen(
     missions: JSONArray,
     stops: JSONArray,
+    highlightMissionId: String?,
     canManage: Boolean,
     api: ApiClient,
     onRefresh: () -> Unit
@@ -1380,6 +1383,7 @@ private fun MissionsNativeScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
                         Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.SemiBold)
+                        if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         Text(mission.optString("description", ""))
                         Text("وضعیت: ${mission.optString("status")} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.bodySmall)
                         if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
@@ -1488,7 +1492,7 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions: JSONArray, notifications: JSONArray) {
+private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions: JSONArray, notifications: JSONArray, highlightRecordId: String?) {
     Column(Modifier.fillMaxSize()) {
         Text("اقدامات و پیگیری‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
@@ -1499,6 +1503,7 @@ private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
                         Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
+                        if (followup.optString("id") == highlightRecordId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         Text(followup.optString("details").ifBlank { followup.optString("notes") })
                         Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
                     }
