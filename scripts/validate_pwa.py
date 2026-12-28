@@ -57,7 +57,8 @@ assert 'content.querySelectorAll(".specialized-flow").forEach(node => node.remov
 edge_api = (ROOT / "supabase" / "functions" / "alfa-dragon-api" / "index.ts").read_text(encoding="utf-8")
 assert "Authorization: `Bearer ${token}`" in app, "Frontend must explicitly send the active user JWT"
 assert "apikey: SUPABASE_PUBLISHABLE_KEY" in app, "Frontend must explicitly send the publishable API key"
-assert 'email:"alfazeus161@gmail.com"' in app, "Dedicated-password login must use the confirmed project owner account"
+assert 'signInWithPassword({email,password})' in app, "Password login must use the email entered for the current account"
+assert "supabase.auth.updateUser({password})" in app, "Every authenticated user must be able to set their own password for native Android login"
 assert "armanprok0099@gmail.com" not in app, "Legacy owner email must not remain in the frontend"
 assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate the user session"
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
