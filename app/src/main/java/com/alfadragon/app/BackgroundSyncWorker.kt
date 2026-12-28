@@ -31,29 +31,24 @@ class BackgroundSyncWorker(
         if (!store.backgroundConsent(session.userId)) return Result.success()
         return try {
             val api = ApiClient(store)
-            val now = Instant.now().toString()
-            val response = api.function(
+            val now = Instant.now()
+            val rows = api.readAll(
+                "taj.crm",
+                "notifications",
+                500,
                 JSONObject()
-                    .put("action", "read")
-                    .put("module_key", "taj.crm")
-                    .put("table", "notifications")
-                    .put("limit", 100)
-                    .put("filters", JSONObject()
-                        .put("recipient_id", session.userId)
-                        .put("is_read", false)
-                        .put("is_dismissed", false))
-                    .put("range_filters", JSONObject()
-                        .put("scheduled_at", JSONObject().put("lte", now)))
-                    .put("order_by", "scheduled_at")
-                    .put("ascending", true)
+                    .put("recipient_id", session.userId)
+                    .put("is_read", false)
+                    .put("is_dismissed", false)
             )
-            val rows = response.optJSONArray("rows") ?: return Result.success()
             val canNotify = Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (canNotify) {
                 createChannel()
                 for (index in 0 until rows.length()) {
                     val row = rows.optJSONObject(index) ?: continue
+                    val scheduledAt = row.optString("scheduled_at")
+                    if (scheduledAt.isNotBlank() && runCatching { Instant.parse(scheduledAt).isAfter(now) }.getOrDefault(true)) continue
                     val id = row.optString("id")
                     if (id.isBlank() || store.hasSeenNotification(session.userId, id)) continue
                     showNotification(
