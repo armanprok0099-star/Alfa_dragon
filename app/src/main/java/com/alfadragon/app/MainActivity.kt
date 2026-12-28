@@ -1317,14 +1317,18 @@ private fun VisitReportDialog(
     var phone by remember(existingCafe) { mutableStateOf(existingCafe?.optString("phone").orEmpty()) }
     var address by remember(existingCafe) { mutableStateOf(existingCafe?.optString("address").orEmpty()) }
     var area by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
-    var selectedTerritoryId by remember(existingCafe) { mutableStateOf(existingCafe?.optString("territory_id")?.takeIf { it.isNotBlank() } ) }
+    val initialTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }.firstOrNull {
+        (existingCafe?.optString("territory_id")?.takeIf { id -> id.isNotBlank() } == it.optString("id")) ||
+            normalizeArea(it.optString("name")) == normalizeArea(area)
+    }
+    var selectedTerritoryId by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("id")) }
     var selectedNeighborhoodName by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
     var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
     var neighborhoodMenu by remember { mutableStateOf(false) }
-    var north by remember { mutableStateOf("") }
-    var south by remember { mutableStateOf("") }
-    var east by remember { mutableStateOf("") }
-    var west by remember { mutableStateOf("") }
+    var north by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("north_boundary").orEmpty()) }
+    var south by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("south_boundary").orEmpty()) }
+    var east by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("east_boundary").orEmpty()) }
+    var west by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("west_boundary").orEmpty()) }
     var contactName by remember { mutableStateOf("") }
     var contactPhone by remember { mutableStateOf("") }
     var consumption by remember(existingCafe) { mutableStateOf(existingCafe?.optString("monthly_consumption_kg").orEmpty()) }
@@ -1371,11 +1375,12 @@ private fun VisitReportDialog(
                 OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
                 Box {
                     OutlinedTextField(area, {
-                        area = it
+                        val newArea = it
+                        area = newArea
                         preview = false
                         selectedNeighborhoodName = ""
                         val match = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
-                            .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(it) }
+                            .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(newArea) }
                         selectedTerritoryId = match?.optString("id")
                         if (match != null) {
                             north = match.optString("north_boundary")
