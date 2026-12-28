@@ -375,7 +375,7 @@ function restoreNavigationState() {
     const destination=state.modules.find(item=>item.module_key===valid[valid.length-1]);
     const children=state.modules.some(item=>item.parent_key===destination.module_key&&item.is_enabled);
     let routeReady;
-    if(valid.length===1&&children){renderModules(destination);routeReady=Promise.resolve();}
+    if(children){renderModules(destination);routeReady=Promise.resolve();}
     else routeReady=openModule(destination).catch(error=>showMessage("بازیابی آخرین بخش ناموفق بود: "+error.message));
     const scrollY=Math.max(0,Number(saved.scrollY)||0);
     Promise.resolve(routeReady).finally(()=>window.setTimeout(()=>window.scrollTo({top:scrollY,behavior:"instant"}),250));
