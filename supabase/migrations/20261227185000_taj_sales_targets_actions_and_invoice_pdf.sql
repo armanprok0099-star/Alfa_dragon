@@ -45,6 +45,81 @@ SET source_tables=ARRAY(
     updated_at=now()
 WHERE w.module_key='taj.crm' AND w.is_enabled=true;
 
+-- Link each finalized visit's canonical neighborhood to its territory.
+-- The CRM RPC sets app.taj_crm_write transaction-locally; direct REST writes
+-- remain blocked for TAJ operators by the marker-aware RLS policies below.
+CREATE OR REPLACE FUNCTION public.alfa_dragon_sync_territory_neighborhood_from_visit()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path TO 'pg_catalog','public','private','auth'
+AS $function$
+DECLARE
+  v_neighborhood_id uuid;
+  v_validation_status text;
+BEGIN
+  IF COALESCE(current_setting('app.taj_crm_write',true),'') <> 'on'
+     OR NEW.status <> 'final'
+     OR NEW.territory_id IS NULL
+     OR NULLIF(btrim(NEW.territory_name_snapshot),'') IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP='UPDATE'
+     AND NEW.status IS NOT DISTINCT FROM OLD.status
+     AND NEW.territory_id IS NOT DISTINCT FROM OLD.territory_id
+     AND NEW.territory_name_snapshot IS NOT DISTINCT FROM OLD.territory_name_snapshot THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT n.id,
+         CASE WHEN n.validation_status IN ('verified','unverified')
+              THEN n.validation_status ELSE 'needs_review' END
+    INTO v_neighborhood_id,v_validation_status
+    FROM public.taj_neighborhood_catalog n
+   WHERE lower(btrim(n.canonical_name))=lower(btrim(NEW.territory_name_snapshot))
+      OR n.normalized_name=public.alfa_dragon_normalize_cafe_identity(NEW.territory_name_snapshot)
+   ORDER BY CASE WHEN lower(btrim(n.canonical_name))=lower(btrim(NEW.territory_name_snapshot)) THEN 0 ELSE 1 END,
+            n.municipality_district NULLS LAST,n.id
+   LIMIT 1;
+
+  IF v_neighborhood_id IS NOT NULL THEN
+    INSERT INTO public.territory_neighborhoods(
+      organization_id,territory_id,neighborhood_id,is_active,validation_status,created_by
+    )
+    VALUES(
+      NEW.organization_id,NEW.territory_id,v_neighborhood_id,true,
+      COALESCE(v_validation_status,'needs_review'),auth.uid()
+    )
+    ON CONFLICT(organization_id,territory_id,neighborhood_id)
+    DO UPDATE SET
+      is_active=true,
+      validation_status=EXCLUDED.validation_status,
+      ended_at=NULL,
+      updated_at=now();
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_visit_reports_sync_territory_neighborhood ON public.visit_reports;
+CREATE TRIGGER trg_visit_reports_sync_territory_neighborhood
+AFTER INSERT OR UPDATE ON public.visit_reports
+FOR EACH ROW EXECUTE FUNCTION public.alfa_dragon_sync_territory_neighborhood_from_visit();
+
+DROP POLICY IF EXISTS territory_neighborhoods_org_insert ON public.territory_neighborhoods;
+CREATE POLICY territory_neighborhoods_org_insert
+ON public.territory_neighborhoods
+FOR INSERT TO authenticated
+WITH CHECK (private.can_write_taj_crm_org(organization_id));
+
+DROP POLICY IF EXISTS territory_neighborhoods_org_update ON public.territory_neighborhoods;
+CREATE POLICY territory_neighborhoods_org_update
+ON public.territory_neighborhoods
+FOR UPDATE TO authenticated
+USING (private.can_write_taj_crm_org(organization_id))
+WITH CHECK (private.can_write_taj_crm_org(organization_id));
+
 -- The native and web sales workspaces must be able to read the manager-scoped
 -- monthly target and invoice PDF job state through the same workflow contract.
 UPDATE public.dashboard_workflows w
