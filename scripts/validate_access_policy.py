@@ -232,7 +232,7 @@ assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation g
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
 
 # Native Android installation and per-device background-consent contract.
-android_device_migration_path = ROOT / "supabase/migrations/20261228103000_android_native_device_consent.sql"
+android_device_migration_path = ROOT / "supabase/migrations/20261228150100_android_native_device_consent.sql"
 assert android_device_migration_path.is_file(), "Native Android device-consent migration is missing"
 android_device_migration = android_device_migration_path.read_text(encoding="utf-8")
 for required in (
