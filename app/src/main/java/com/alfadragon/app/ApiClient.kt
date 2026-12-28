@@ -109,6 +109,32 @@ class ApiClient(private val store: SecureSessionStore) {
                 .put("confirm_final_write", true)
         )
 
+    suspend fun upsert(table: String, record: JSONObject, onConflict: String): JSONArray = withContext(Dispatchers.IO) {
+        require(table.matches(Regex("[a-z_][a-z0-9_]*"))) { "نام جدول معتبر نیست." }
+        require(onConflict.matches(Regex("[a-z_,]+"))) { "کلید تطبیق معتبر نیست." }
+        val session = validSession()
+        val request = Request.Builder()
+            .url("$BASE_URL/rest/v1/$table?on_conflict=$onConflict")
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .header("Accept", "application/json")
+            .header("Prefer", "resolution=merge-duplicates,return=representation")
+            .post(record.toString().toRequestBody(JSON))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = runCatching { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } }.getOrNull()
+                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ذخیره امن ناموفق بود (${response.code}).")
+            }
+            when (val value = JSONTokener(text).nextValue()) {
+                is JSONArray -> value
+                is JSONObject -> JSONArray().put(value)
+                else -> JSONArray()
+            }
+        }
+    }
+
     suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String): JSONObject {
         return function(
             JSONObject()
