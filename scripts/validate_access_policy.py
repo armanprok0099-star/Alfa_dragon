@@ -254,11 +254,14 @@ for required in (
     "background_sync_status",
     "background_sync_revoked_at",
     "DEVICE_STATE_LOOKUP_FAILED",
+    "membership_role",
+    "access_profile",
 ):
     assert required in api, f"Native device registration API missing: {required}"
 assert "drop table" not in android_device_migration.lower()
 assert "delete from" not in android_device_migration.lower()
 assert "truncate" not in android_device_migration.lower()
+assert "ARRAY['taj_sales_targets','generated_documents']" in (ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql").read_text(encoding="utf-8")
 
 android_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 android_activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
