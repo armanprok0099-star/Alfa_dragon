@@ -1648,7 +1648,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const openTargetDialog=()=>{
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(other=>{
-      if(other===targetDialog||other.hidden)return;
+      if(other===targetDialog||other.hidden||other.classList.contains("hidden")||getComputedStyle(other).display==="none")return;
       const close=other.querySelector('button[aria-label^="بستن"],.crm-new-report-window-close,.crm-customer-profile-close,.ad-visual-editor-close,.modal-close');
       if(close)close.click();else other.hidden=true;
     });
