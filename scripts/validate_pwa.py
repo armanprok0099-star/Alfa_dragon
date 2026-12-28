@@ -96,7 +96,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert "./luminous-refresh.css?v=20261228-taj-operations-fix-12" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+assert "./luminous-refresh.css?v=20261228-taj-operations-fix-13" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
@@ -141,16 +141,16 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=20261228-taj-operations-fix-12",
-    "./products-mobile.css?v=20261228-taj-operations-fix-12",
-    "./visual-system.css?v=20261228-taj-operations-fix-12",
-    "./design-system.css?v=20261228-taj-operations-fix-12",
-    "./professional-layout.css?v=20261228-taj-operations-fix-12",
-    "./luminous-refresh.css?v=20261228-taj-operations-fix-12",
-    "./quality-overrides.css?v=20261228-taj-operations-fix-12",
-    "./visual-customization.js?v=20261228-taj-operations-fix-12",
-    "./app.js?v=20261228-taj-operations-fix-12",
-    "./products-mobile.js?v=20261228-taj-operations-fix-12",
+    "./styles.css?v=20261228-taj-operations-fix-13",
+    "./products-mobile.css?v=20261228-taj-operations-fix-13",
+    "./visual-system.css?v=20261228-taj-operations-fix-13",
+    "./design-system.css?v=20261228-taj-operations-fix-13",
+    "./professional-layout.css?v=20261228-taj-operations-fix-13",
+    "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
+    "./quality-overrides.css?v=20261228-taj-operations-fix-13",
+    "./visual-customization.js?v=20261228-taj-operations-fix-13",
+    "./app.js?v=20261228-taj-operations-fix-13",
+    "./products-mobile.js?v=20261228-taj-operations-fix-13",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -204,7 +204,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=20261228-taj-operations-fix-12" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=20261228-taj-operations-fix-13" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -270,7 +270,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "20261228-taj-operations-fix-12" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "20261228-taj-operations-fix-13" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
@@ -316,5 +316,5 @@ assert 'if(!children.length){openModule(module).catch(error=>showMessage(' in ap
 assert "if(!restoreNavigationState()) renderRoots();" in app, "Last authenticated workspace must restore after dashboard bootstrap"
 assert "function openTajTargetWorkspace()" in app and "dashboard-target-create" in app, "Home target creation shortcut is missing"
 assert "state.accessProfile===\"taj_operator\"" in app, "TAJ operators must not receive manager target controls"
-assert "20261228-taj-operations-fix-12" in index.read_text(encoding="utf-8"), "App shell cache-bust version was not updated"
-assert 'const CACHE = "alfa-dragon-shell-v167-taj-integration-20261228"' in sw, "Service worker cache was not invalidated for the consolidated build"
+assert "20261228-taj-operations-fix-13" in index.read_text(encoding="utf-8"), "App shell cache-bust version was not updated"
+assert 'const CACHE = "alfa-dragon-shell-v168-taj-integration-20261228"' in sw, "Service worker cache was not invalidated for the consolidated build"

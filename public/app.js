@@ -2087,10 +2087,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyLaunch=make("button","primary crm-history-launch","مشاهده سوابق گزارشات");
   historyLaunch.type="button";
   historyLaunch.addEventListener("click",()=>{
+    history.hidden=false;
     if(!history.open)history.showModal();
     historyBody.classList.remove("hidden");
     showHistoryMonths();
   });
+  history.addEventListener("close",()=>{history.hidden=true;});
   historyToggle.addEventListener("click",()=>history.close());
   const historyFilters = make("div","crm-history-filterbar");
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);

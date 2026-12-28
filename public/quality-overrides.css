@@ -810,5 +810,3 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .history-day-pdf,#module-panel .taj-sales-month-pdf,#module-panel .taj-sales-day-pdf,#module-panel .taj-sales-customer-day-pdf,#module-panel .taj-sales-range-pdf{min-height:42px;margin-top:10px;padding:9px 13px;border:1px solid #2e7180;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
 @media(max-width:560px){.crm-history-pdf-scope-fields{grid-template-columns:1fr}.crm-history-pdf-scope-fields select:first-child{grid-column:1}}
 
-/* Native dialogs must not remain visible after close; preserve the browser's dialog state. */
-dialog:not([open]){display:none!important}
