@@ -1842,10 +1842,13 @@ private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, u
 }
 
 private fun notificationPermissionGranted(context: android.content.Context): Boolean =
-    Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
 private fun notificationStatus(context: android.content.Context): String =
-    if (Build.VERSION.SDK_INT < 33) "unsupported" else if (notificationPermissionGranted(context)) "granted" else "denied"
+    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) "denied"
+    else if (Build.VERSION.SDK_INT < 33) "unsupported"
+    else if (notificationPermissionGranted(context)) "granted" else "denied"
 
 private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
