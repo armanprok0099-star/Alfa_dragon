@@ -38,7 +38,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             {id:"taste-item-1",invoice_id:"taste-invoice-1",product_name_snapshot:"قهوه ۵۰/۵۰",quantity:2,unit:"kg",unit_price:1250000,line_total:2500000,sort_order:1},
             {id:"taste-item-2",invoice_id:"taste-invoice-2",product_name_snapshot:"قهوه عربیکا",quantity:1,unit:"kg",unit_price:1250000,line_total:1250000,sort_order:1}
           ] : [])};
-          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:null,cafe_name_snapshot:"کافه دارای سابقه",phone_snapshot:"09121234567",status:"final",visit_date:"2026-12-20",cafe_grade_snapshot:null,territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
+          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:"test-cafe",cafe_name_snapshot:"کافه آزمایشی",phone_snapshot:"09123456789",status:"final",visit_date:"2026-12-20",visit_type:"new",needs_snapshot:"50/50",report_text:"مراجعه جدید با نیاز 50/50 برای تست محصول",goal_snapshot:"تست محصول",cafe_grade_snapshot:"B",territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:"2026-12-20T08:30:00Z",finalized_at:"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPdfRequests = [];
           const qaInvoiceVoids = [];
@@ -654,7 +654,7 @@ test("operational writes require preview and explicit final confirmation", async
 
 test("TAJ CRM history filters by Jalali month, territory, and product before timeline navigation", async ({ page }) => {
   page.on("pageerror", error => console.log("TAJ_CRM_PAGE_ERROR", error.stack || error.message));
-  await installSupabaseMock(page, true);
+  await installSupabaseMock(page, true, null, false, true);
   await page.setViewportSize({ width: 390, height: 844 });
   const timezoneSession=await page.context().newCDPSession(page);
   await timezoneSession.send("Emulation.setTimezoneOverride",{timezoneId:"Europe/Berlin"});
@@ -680,11 +680,11 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   const activity = history.locator('[name="history_filter_activity"]');
   const goal = history.locator('[name="history_filter_goal"]');
   await expect(month.locator("option")).toHaveCount(13);
-  await expect(territory.locator("option")).toHaveCount(3);
+  await expect(territory.locator("option")).toHaveCount(2);
   await expect(month).toHaveValue("all");
   await expect(territory).toHaveValue("all");
-  await expect(month.locator('option[value="۱۴۰۵-دی"]')).toHaveCount(1);
-  await month.selectOption("۱۴۰۵-دی");
+  await expect(month.locator('option[value="۱۴۰۵-آذر"]')).toHaveCount(1);
+  await month.selectOption("۱۴۰۵-آذر");
   await territory.selectOption("یوسف‌آباد");
   await product.fill("50/50");
   await activity.fill("new");
@@ -699,10 +699,10 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
 
   await history.locator(".history-choice-grid .history-choice").click();
   await expect(history.locator(".history-day-choice")).toHaveCount(30);
-  await history.locator(".history-day-choice").filter({hasText:"۱ دی"}).click();
+  await history.locator(".history-day-choice").filter({hasText:"۱ آذر"}).click();
   await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
   await history.getByRole("button",{name:"بازگشت به روزها"}).click();
-  await history.locator(".history-day-choice").filter({hasText:"۳ دی"}).click();
+  await history.locator(".history-day-choice").filter({hasText:"۲۹ آذر"}).click();
   await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
   await history.locator(".history-cafe-choice").click();
   await expect(history.locator(".history-profile-card")).toBeVisible();
