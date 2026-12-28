@@ -35,6 +35,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Validate native Android permissions and consent contracts
+        run: python3 scripts/validate_android_native.py
+
       - name: Compile native Android app
         run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
       - name: Run fresh-install Android emulator smoke test
