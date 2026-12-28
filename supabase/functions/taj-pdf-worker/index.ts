@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
     // One PDF is claimed and processed only in direct response to the authenticated user's click.
     if (body.action === "process_one" && body.document_id) {
       const authorization = req.headers.get("authorization") || "";
-      const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+      const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
       if (!bearer) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
