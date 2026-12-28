@@ -708,6 +708,8 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await history.locator(".history-cafe-choice").click();
   await expect(history.locator(".history-profile-card")).toBeVisible();
   await expect(history).toContainText("کافه آزمایشی");
+  await history.getByRole("button",{name:"بستن آرشیو"}).click();
+  await expect(crmWorkspace.locator(".crm-history-dialog")).toBeHidden();
 });
 
 test("TAJ CRM PDF export opens a signed preview and downloads on request", async ({ page }) => {
