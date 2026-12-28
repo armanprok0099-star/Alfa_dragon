@@ -326,6 +326,7 @@ function showLogin() {
   $("app-view").classList.add("hidden");
   $("logout").classList.add("hidden");
   $("taj-operator-invite")?.classList.add("hidden");
+  $("push-notifications")?.classList.add("hidden");
   state.isOrgOwner = false;
   state.navigationPath = [];
   state.pendingTargetDialog = false;
