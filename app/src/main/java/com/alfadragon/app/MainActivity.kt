@@ -390,6 +390,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
         VisitReportDialog(
             existingCafe = selectedCafe,
             organizationId = organizationId,
+            territories = data["territories"] ?: JSONArray(),
             api = api,
             onDismiss = { showVisitDialog = false },
             onSaved = {
@@ -1306,6 +1307,7 @@ private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) 
 private fun VisitReportDialog(
     existingCafe: JSONObject?,
     organizationId: String?,
+    territories: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
@@ -1315,6 +1317,10 @@ private fun VisitReportDialog(
     var phone by remember(existingCafe) { mutableStateOf(existingCafe?.optString("phone").orEmpty()) }
     var address by remember(existingCafe) { mutableStateOf(existingCafe?.optString("address").orEmpty()) }
     var area by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
+    var selectedTerritoryId by remember(existingCafe) { mutableStateOf(existingCafe?.optString("territory_id")?.takeIf { it.isNotBlank() } ) }
+    var selectedNeighborhoodName by remember(existingCafe) { mutableStateOf(existingCafe?.optString("neighborhood").orEmpty()) }
+    var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
+    var neighborhoodMenu by remember { mutableStateOf(false) }
     var north by remember { mutableStateOf("") }
     var south by remember { mutableStateOf("") }
     var east by remember { mutableStateOf("") }
@@ -1338,6 +1344,23 @@ private fun VisitReportDialog(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
+    LaunchedEffect(area) {
+        if (area.length < 2 || area == selectedNeighborhoodName) {
+            neighborhoodResults = JSONArray()
+            neighborhoodMenu = false
+        } else {
+            delay(250)
+            runCatching {
+                val result = api.function(JSONObject().put("action", "neighborhood_search").put("module_key", "taj.crm").put("query", area).put("limit", 8))
+                neighborhoodResults = result.optJSONArray("results") ?: JSONArray()
+                neighborhoodMenu = neighborhoodResults.length() > 0
+            }.onFailure {
+                neighborhoodResults = JSONArray()
+                neighborhoodMenu = false
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}") },
@@ -1346,12 +1369,52 @@ private fun VisitReportDialog(
                 OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(area, { area = it; preview = false }, label = { Text("محدوده / محله") }, modifier = Modifier.fillMaxWidth())
-                Text("مرزهای محدوده (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth())
+                Box {
+                    OutlinedTextField(area, {
+                        area = it
+                        preview = false
+                        selectedNeighborhoodName = ""
+                        val match = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+                            .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(it) }
+                        selectedTerritoryId = match?.optString("id")
+                        if (match != null) {
+                            north = match.optString("north_boundary")
+                            south = match.optString("south_boundary")
+                            east = match.optString("east_boundary")
+                            west = match.optString("west_boundary")
+                        } else {
+                            north = ""; south = ""; east = ""; west = ""
+                        }
+                    }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth())
+                    DropdownMenu(expanded = neighborhoodMenu, onDismissRequest = { neighborhoodMenu = false }) {
+                        for (index in 0 until neighborhoodResults.length()) {
+                            val item = neighborhoodResults.optJSONObject(index) ?: continue
+                            DropdownMenuItem(text = { Text(item.optString("canonical_name")) }, onClick = {
+                                val canonical = item.optString("canonical_name")
+                                area = canonical
+                                selectedNeighborhoodName = canonical
+                                neighborhoodMenu = false
+                                preview = false
+                                val match = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+                                    .firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(canonical) }
+                                selectedTerritoryId = match?.optString("id")
+                                if (match != null) {
+                                    north = match.optString("north_boundary")
+                                    south = match.optString("south_boundary")
+                                    east = match.optString("east_boundary")
+                                    west = match.optString("west_boundary")
+                                } else {
+                                    north = ""; south = ""; east = ""; west = ""
+                                }
+                            })
+                        }
+                    }
+                }
+                Text(if (selectedTerritoryId != null) "مرزهای محدوده ثبت‌شده" else "مرزهای محدوده جدید (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                 OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
@@ -1474,7 +1537,7 @@ private fun VisitReportDialog(
                                 .put("confirm_final_write", true)
                                 .put("organization_id", organizationId)
                                 .put("operation_id", UUID.randomUUID().toString())
-                                .put("territory_id", JSONObject.NULL)
+                                .put("territory_id", selectedTerritoryId ?: JSONObject.NULL)
                                 .put("territory", JSONObject().put("name", area.trim()).put("north_boundary", north.trim()).put("south_boundary", south.trim()).put("east_boundary", east.trim()).put("west_boundary", west.trim()))
                                 .put("cafe_id", existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
                                 .put("create_profile", existingCafe == null && createProfile)
@@ -1531,6 +1594,9 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
     else -> listOf("organizations")
 }
+
+private fun normalizeArea(value: String): String =
+    value.trim().lowercase().replace('ي','ی').replace('ك','ک').replace(Regex("\\s+"), " ")
 
 private fun moneyToman(value: Double): String =
     NumberFormat.getNumberInstance(Locale("fa", "IR")).format(value.toLong()) + " تومان"
