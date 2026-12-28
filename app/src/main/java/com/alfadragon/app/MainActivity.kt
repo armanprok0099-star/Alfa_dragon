@@ -1,12 +1,14 @@
 package com.alfadragon.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,10 +65,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Instant
 import java.text.NumberFormat
 import java.util.Locale
@@ -1141,6 +1147,47 @@ private fun SalesNativeScreen(
     var targetProgressError by remember { mutableStateOf("") }
     var pdfBusyId by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    val sessionStore = remember(context) { SecureSessionStore(context) }
+    var pdfDirectoryUri by remember(userId) { mutableStateOf(sessionStore.pdfDirectoryUri(userId)) }
+    var pendingPdfDownload by remember { mutableStateOf<NativePdfDownload?>(null) }
+    var showPdfSaveConfirmation by remember { mutableStateOf(false) }
+    var pdfSaveStatus by remember { mutableStateOf("") }
+    var pdfSaving by remember { mutableStateOf(false) }
+    val createPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val pending = pendingPdfDownload
+        if (uri == null || pending == null) {
+            if (pending != null) pdfSaveStatus = "انتخاب محل ذخیره لغو شد؛ فایلی ذخیره نشد."
+            pendingPdfDownload = null
+        } else {
+            scope.launch {
+                pdfSaving = true
+                try {
+                    downloadPdfToUri(context, pending.signedUrl, uri)
+                    pdfSaveStatus = "فایل PDF در دستگاه ذخیره شد."
+                } catch (e: Exception) {
+                    pdfSaveStatus = "ذخیره PDF ناموفق بود: ${e.message ?: "خطای نامشخص"}"
+                } finally {
+                    pendingPdfDownload = null
+                    pdfSaving = false
+                }
+            }
+        }
+    }
+    val choosePdfDirectoryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) {
+            pdfSaveStatus = "انتخاب پوشه ذخیره لغو شد."
+        } else {
+            try {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+                sessionStore.setPdfDirectoryUri(userId, uri.toString())
+                pdfDirectoryUri = uri.toString()
+                pdfSaveStatus = "پوشه ذخیره PDF برای همین دستگاه و حساب ثبت شد."
+            } catch (e: Exception) {
+                pdfSaveStatus = "ثبت مجوز پوشه ناموفق بود: ${e.message ?: "خطای نامشخص"}"
+            }
+        }
+    }
     val todayTehran = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
     val jalaliParts = remember { JalaliCalendar.fromGregorian(todayTehran).split("/") }
     val jalaliYear = jalaliParts[0].toInt()
@@ -1194,6 +1241,17 @@ private fun SalesNativeScreen(
             Text("تارگت، PDF و ابطال پس از اجرای مهاجرت دیتابیس فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
         }
         Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { choosePdfDirectoryLauncher.launch(null) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (pdfDirectoryUri.isNullOrBlank()) "تنظیم پوشه ذخیره PDF (یک‌بار)" else "تغییر پوشه ذخیره PDF") }
+        Text(
+            pdfSaveStatus.ifBlank {
+                if (pdfDirectoryUri.isNullOrBlank()) "بدون پوشه ثابت، Android برای هر PDF محل ذخیره را جداگانه می‌پرسد."
+                else "پوشه ذخیره PDF برای این دستگاه تنظیم شده است؛ هر بار تأیید جداگانه نمایش داده می‌شود."
+            },
+            style = MaterialTheme.typography.labelSmall
+        )
         Button(
             onClick = { createInvoice = true },
             enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0,
@@ -1232,7 +1290,11 @@ private fun SalesNativeScreen(
                                             val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
                                             val url = signed.optString("signed_url")
                                             if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            pendingPdfDownload = NativePdfDownload(
+                                                signedUrl = url,
+                                                fileName = safeNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-invoice-$invoiceId.pdf" })
+                                            )
+                                            showPdfSaveConfirmation = true
                                         } catch (e: Exception) { error = e.message ?: "دریافت PDF ناموفق بود." }
                                         finally { pdfBusyId = "" }
                                     }
@@ -1268,6 +1330,106 @@ private fun SalesNativeScreen(
             api = api, onDismiss = { targetDialog = false },
             onSaved = { targetDialog = false; onRefresh() }
         )
+    }
+    if (showPdfSaveConfirmation && pendingPdfDownload != null) {
+        val pending = pendingPdfDownload!!
+        AlertDialog(
+            onDismissRequest = {
+                if (!pdfSaving) {
+                    showPdfSaveConfirmation = false
+                    pendingPdfDownload = null
+                    pdfSaveStatus = "ذخیره PDF لغو شد."
+                }
+            },
+            title = { Text("تأیید دانلود PDF") },
+            text = {
+                Text(
+                    if (pdfDirectoryUri.isNullOrBlank())
+                        "با تأیید، پنجره سیستم Android برای انتخاب محل ذخیره فایل «${pending.fileName}» باز می‌شود."
+                    else
+                        "با تأیید، فایل «${pending.fileName}» در پوشه‌ای که قبلاً برای این دستگاه انتخاب کرده‌ای ذخیره می‌شود."
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !pdfSaving, onClick = {
+                    showPdfSaveConfirmation = false
+                    val folder = pdfDirectoryUri
+                    if (folder.isNullOrBlank()) {
+                        createPdfLauncher.launch(pending.fileName)
+                    } else {
+                        scope.launch {
+                            pdfSaving = true
+                            try {
+                                downloadPdfToDirectory(context, Uri.parse(folder), pending)
+                                pdfSaveStatus = "فایل PDF با موفقیت در پوشه انتخاب‌شده ذخیره شد."
+                            } catch (e: SecurityException) {
+                                sessionStore.setPdfDirectoryUri(userId, null)
+                                pdfDirectoryUri = null
+                                pdfSaveStatus = "مجوز پوشه قبلی لغو شده است؛ پوشه را دوباره تنظیم کن یا در دانلود بعدی از انتخاب‌گر Android استفاده کن."
+                            } catch (e: Exception) {
+                                pdfSaveStatus = "ذخیره PDF ناموفق بود: ${e.message ?: "خطای نامشخص"}"
+                            } finally {
+                                pendingPdfDownload = null
+                                pdfSaving = false
+                            }
+                        }
+                    }
+                }) { Text(if (pdfSaving) "در حال ذخیره…" else "تأیید و ذخیره") }
+            },
+            dismissButton = {
+                TextButton(enabled = !pdfSaving, onClick = {
+                    showPdfSaveConfirmation = false
+                    pendingPdfDownload = null
+                    pdfSaveStatus = "ذخیره PDF لغو شد."
+                }) { Text("لغو") }
+            }
+        )
+    }
+}
+
+
+private data class NativePdfDownload(val signedUrl: String, val fileName: String)
+
+private fun safeNativePdfFileName(value: String): String {
+    val cleaned = value.replace(Regex("""[\\/:*?"<>|]"""), "-").trim().take(120)
+    return if (cleaned.endsWith(".pdf", ignoreCase = true)) cleaned else "$cleaned.pdf"
+}
+
+private suspend fun downloadPdfToUri(context: Context, signedUrl: String, destination: Uri) = withContext(Dispatchers.IO) {
+    require(signedUrl.startsWith("https://", ignoreCase = true)) { "لینک امن PDF معتبر نیست." }
+    val connection = (URL(signedUrl).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20_000
+        readTimeout = 60_000
+        requestMethod = "GET"
+    }
+    try {
+        val status = connection.responseCode
+        if (status !in 200..299) throw IllegalStateException("دریافت PDF ناموفق بود (HTTP $status).")
+        val contentType = connection.contentType.orEmpty()
+        if (contentType.isNotBlank() && !contentType.contains("pdf", true) && !contentType.contains("octet-stream", true)) {
+            throw IllegalStateException("فایل دریافتی از میزبان PDF نیست.")
+        }
+        connection.inputStream.use { input ->
+            val output = context.contentResolver.openOutputStream(destination, "wt")
+                ?: throw IllegalStateException("Android اجازه نوشتن در محل انتخاب‌شده را نداد.")
+            output.use { input.copyTo(it) }
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private suspend fun downloadPdfToDirectory(context: Context, treeUri: Uri, pending: NativePdfDownload) {
+    withContext(Dispatchers.IO) {
+        val documentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+        val destination = DocumentsContract.createDocument(
+            context.contentResolver,
+            parentUri,
+            "application/pdf",
+            safeNativePdfFileName(pending.fileName)
+        ) ?: throw IllegalStateException("ساخت فایل در پوشه انتخاب‌شده ممکن نشد.")
+        downloadPdfToUri(context, pending.signedUrl, destination)
     }
 }
 
