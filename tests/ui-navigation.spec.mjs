@@ -763,6 +763,9 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
     const button = exports.getByRole("button", { name: "ساخت PDF: " + label });
     await expect(button).toBeVisible();
     await button.click();
+    const confirmDialog=page.locator(".ad-pdf-confirm-dialog");
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
     await expect(dialog).toBeVisible({ timeout: 15000 });
     await expect(dialog.locator("#ad-pdf-filename")).toContainText("qa-report.pdf");
     await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
@@ -805,11 +808,14 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   const crmWorkspace=crmStage.locator(".crm-workspace");
   await waitForCrmClock(crmWorkspace);
   await expect(crmWorkspace).toBeVisible({timeout:15000});
-  await crmWorkspace.locator(".crm-history-toggle").click();
+  await crmWorkspace.locator(".crm-history-launch").click();
   const exports=crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
   const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
   await button.click();
+  const confirmDialog=page.locator(".ad-pdf-confirm-dialog");
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
   const dialog=page.locator("#ad-pdf-dialog");
   await expect(dialog).toBeVisible({timeout:15000});
   await page.evaluate(() => { window.open = () => null; });
@@ -1753,8 +1759,10 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
   const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
   await expect(pdfButton).toBeVisible();
-  page.once("dialog",dialog=>dialog.accept());
   await pdfButton.click();
+  const invoicePdfConfirm=page.locator(".ad-pdf-confirm-dialog");
+  await expect(invoicePdfConfirm).toBeVisible();
+  await invoicePdfConfirm.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
   await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_invoice_pdf"))).toBe(true);
   await expect.poll(()=>page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
   const pdfDialog=page.locator("#ad-pdf-dialog");
