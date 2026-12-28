@@ -1307,6 +1307,85 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const customerStatusFilter=make("select","crm-customer-status-filter");
   [["all","همه وضعیت‌ها"],["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([value,label])=>customerStatusFilter.append(new Option(label,value)));
   directoryTools.append(customerSearch,customerStatusFilter);
+  const customerPhotoStore="visual-assets";
+  let customerPhotoDbPromise=null;
+  const customerPhotoUrls=new Map();
+  const customerPhotoKey=cafeId=>"image:customer:"+String(cafeId);
+  const openCustomerPhotoDb=()=>{
+    if(!("indexedDB" in window))return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
+    if(customerPhotoDbPromise)return customerPhotoDbPromise;
+    customerPhotoDbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open("alfa-dragon-visual-customization",1);
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains(customerPhotoStore))request.result.createObjectStore(customerPhotoStore,{keyPath:"key"});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("CUSTOMER_PHOTO_DB_OPEN_FAILED"));
+      request.onblocked=()=>reject(new Error("CUSTOMER_PHOTO_DB_BLOCKED"));
+    });
+    return customerPhotoDbPromise;
+  };
+  const readCustomerPhoto=async cafeId=>{
+    const db=await openCustomerPhotoDb();
+    return new Promise((resolve,reject)=>{
+      const request=db.transaction(customerPhotoStore,"readonly").objectStore(customerPhotoStore).get(customerPhotoKey(cafeId));
+      request.onsuccess=()=>resolve(request.result||null);
+      request.onerror=()=>reject(request.error||new Error("CUSTOMER_PHOTO_READ_FAILED"));
+    });
+  };
+  const writeCustomerPhoto=async(cafeId,blob)=>{
+    const db=await openCustomerPhotoDb();
+    const record={key:customerPhotoKey(cafeId),blob,type:blob.type||"image/webp",appearance:0,appearanceAxis:"enhance-positive-v2",blur:0,zoom:100,x:50,y:50,updatedAt:new Date().toISOString()};
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(customerPhotoStore,"readwrite");
+      tx.objectStore(customerPhotoStore).put(record);
+      tx.oncomplete=()=>resolve(record);
+      tx.onerror=()=>reject(tx.error||new Error("CUSTOMER_PHOTO_SAVE_FAILED"));
+      tx.onabort=()=>reject(tx.error||new Error("CUSTOMER_PHOTO_SAVE_ABORTED"));
+    });
+  };
+  const decodeCustomerPhoto=async file=>{
+    if(typeof createImageBitmap==="function"){
+      try{const bitmap=await createImageBitmap(file);return {image:bitmap,dispose:()=>bitmap.close?.()};}
+      catch(error){console.warn("createImageBitmap failed; using Image decoder",error);}
+    }
+    const url=URL.createObjectURL(file);
+    try{
+      const image=new Image();image.src=url;
+      if(typeof image.decode==="function")await image.decode();
+      else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("CUSTOMER_PHOTO_DECODE_FAILED"));});
+      return {image,dispose:()=>URL.revokeObjectURL(url)};
+    }catch(error){URL.revokeObjectURL(url);throw error;}
+  };
+  const compressCustomerPhoto=async file=>{
+    const decoded=await decodeCustomerPhoto(file),bitmap=decoded.image;
+    const scale=Math.min(1,1100/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext("2d");
+    try{if(!context)throw new Error("CUSTOMER_PHOTO_CANVAS_UNAVAILABLE");context.drawImage(bitmap,0,0,canvas.width,canvas.height);}
+    finally{decoded.dispose();}
+    const toBlob=type=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("CUSTOMER_PHOTO_ENCODE_FAILED")),type,.84));
+    try{return await toBlob("image/webp");}catch(_){return await toBlob("image/jpeg");}
+  };
+  const applyCustomerPhoto=(cafeId,image,initials,blob)=>{
+    if(!blob)return;
+    const visibleCard=Array.from(document.querySelectorAll(".crm-customer-card"))
+      .find(card=>card.dataset.customerId===String(cafeId)&&card.getClientRects().length>0);
+    const currentCard=visibleCard||Array.from(customerGrid.querySelectorAll(".crm-customer-card"))
+      .find(card=>card.dataset.customerId===String(cafeId));
+    const targetImage=currentCard?.querySelector(".crm-customer-avatar img")||(image?.isConnected?image:null);
+    const targetInitials=currentCard?.querySelector(".crm-customer-avatar span")||(initials?.isConnected?initials:null);
+    if(!targetImage)throw new Error("CUSTOMER_PHOTO_TARGET_CARD_NOT_FOUND");
+    const key=customerPhotoKey(cafeId),previous=customerPhotoUrls.get(key);
+    if(previous)URL.revokeObjectURL(previous);
+    const url=URL.createObjectURL(blob);customerPhotoUrls.set(key,url);
+    targetImage.src=url;targetImage.hidden=false;if(targetInitials)targetInitials.hidden=true;
+  };
+  const loadCustomerPhoto=async(cafeId,image,initials)=>{
+    try{const record=await readCustomerPhoto(cafeId);if(record?.blob&&image?.isConnected)applyCustomerPhoto(cafeId,image,initials,record.blob);}
+    catch(error){console.warn("Customer photo load failed",error);}
+  };
   const customerGrid=make("div","crm-customer-grid");
   let canManageTarget=false,currentProfileCafe=null;
   const customerProfileDialog=make("section","crm-customer-profile-dialog");
@@ -1372,6 +1451,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     identity.append(make("p","", "آدرس: "+(cafe.address||"ثبت نشده")));
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
+    const profileActions=make("nav","crm-customer-profile-actions");
+    const salesModule=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled!==false);
+    if(canManageTarget&&salesModule){
+      const newInvoice=make("button","primary crm-customer-new-invoice","＋ فاکتور جدید");newInvoice.type="button";
+      newInvoice.addEventListener("click",async()=>{
+        state.pendingSalesCafeId=String(cafe.id);closeCustomerProfile();
+        try{await openModule(salesModule);}catch(error){state.pendingSalesCafeId=null;showMessage("باز کردن فرم فاکتور ناموفق بود: "+(error.message||"خطای نامشخص"));}
+      });
+      profileActions.append(newInvoice);
+    }
+    if(profileActions.childElementCount)panel.append(profileActions);
     const profileContent=make("div","crm-customer-profile-content");panel.append(profileContent);
     const invoiceBlock=make("section","crm-customer-profile-block");
     invoiceBlock.append(make("h5","","سوابق سفارشات و فاکتورها"+(canManageTarget?" • "+orders.length:"")));
@@ -1438,6 +1528,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     customerProfileDialog.replaceChildren(panel);customerProfileDialog.hidden=false;
   };
   const renderCustomerDirectory=()=>{
+    customerPhotoUrls.forEach(url=>URL.revokeObjectURL(url));customerPhotoUrls.clear();
     customerGrid.replaceChildren();
     const query=normalizeCustomerSearch(customerSearch.value);
     const filtered=cafes.filter(cafe=>{
@@ -1449,8 +1540,23 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     filtered.forEach(cafe=>{
       const contact=primaryContactFor(cafe),status=customerStatusFor(cafe);
       const card=make("article","crm-customer-card");card.dataset.customerId=String(cafe.id);
-      const avatar=make("div","crm-customer-avatar");avatar.append(make("span","",String(cafe.name||"ک").trim().slice(0,1)||"ک"));
-      const image=make("img","");image.alt="تصویر "+(cafe.name||"مشتری");image.hidden=true;avatar.append(image);
+      const avatar=make("div","crm-customer-avatar");
+      const initials=make("span","",String(cafe.name||"ک").trim().slice(0,1)||"ک");
+      const image=make("img","");image.alt="تصویر "+(cafe.name||"مشتری");image.hidden=true;
+      const photoButton=make("button","crm-customer-photo-add","＋");photoButton.type="button";photoButton.title="افزودن تصویر مشتری";photoButton.setAttribute("aria-label","افزودن تصویر "+(cafe.name||"مشتری"));
+      const photoInput=make("input","crm-customer-photo-input");photoInput.type="file";photoInput.accept="image/*";photoInput.hidden=true;photoInput.tabIndex=-1;photoInput.setAttribute("aria-label","انتخاب تصویر مشتری");
+      avatar.append(initials,image,photoButton,photoInput);
+      photoButton.addEventListener("click",event=>{event.stopPropagation();photoInput.click();});
+      photoInput.addEventListener("change",async()=>{
+        const file=photoInput.files?.[0];photoInput.value="";if(!file)return;
+        if(file.type&&!file.type.startsWith("image/")){showMessage("فقط فایل تصویری برای پروفایل مشتری انتخاب کن.");return;}
+        if(file.size>12*1024*1024){showMessage("حجم تصویر مشتری باید کمتر از ۱۲ مگابایت باشد.");return;}
+        photoButton.disabled=true;
+        try{const blob=await compressCustomerPhoto(file);await writeCustomerPhoto(cafe.id,blob);applyCustomerPhoto(cafe.id,image,initials,blob);showMessage("تصویر "+(cafe.name||"مشتری")+" روی همین دستگاه ذخیره شد.");}
+        catch(error){console.error("Customer photo save failed",error);showMessage("ذخیره تصویر مشتری ناموفق بود؛ فضای ذخیره‌سازی دستگاه را بررسی کن.");}
+        finally{photoButton.disabled=false;}
+      });
+      void loadCustomerPhoto(cafe.id,image,initials);
       const main=make("div","crm-customer-card-main");
       const title=make("div","crm-customer-card-title");title.append(make("strong","",cafe.name||"کافه بدون نام"),make("span","crm-customer-status is-"+status.key,status.label));
       const meta=make("div","crm-customer-card-meta");
@@ -3179,6 +3285,9 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     reportRun.disabled=false;
   });
   const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
+  const preselectedCafeId=state.pendingSalesCafeId;
+  if(preselectedCafeId&&cafes.some(row=>String(row.id)===String(preselectedCafeId)))customer.value=String(preselectedCafeId);
+  state.pendingSalesCafeId=null;
   const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
   const deliveryDate=addSalesField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
   issueDate.value=isoToJalaliInput(tehranDateValue());
