@@ -107,7 +107,8 @@ class SecureSessionStore(context: Context) {
     fun setNativeDraft(userId: String, formKey: String, value: String) =
         putSecret("native_draft:$userId:$formKey", value)
     fun hasNativeDraft(userId: String, formKeyPrefix: String): Boolean =
-        prefs.all.keys.any { it.startsWith("native_draft:$userId:$formKeyPrefix") }
+        prefs.all.keys.filter { it.startsWith("native_draft:$userId:$formKeyPrefix") && it.endsWith(":_touched") }
+            .any { getSecret(it.removePrefix("native_draft:")) == "true" }
     fun clearNativeDraft(userId: String, formKey: String) {
         prefs.edit().remove("native_draft:$userId:$formKey").apply()
     }
