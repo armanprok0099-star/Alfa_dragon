@@ -135,7 +135,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 else BackgroundSyncWorker.cancel(context)
                 syncDeviceState(api, store, currentUserId, notificationGranted)
             }
-            error = if (granted) "" else "مجوز اعلان داده نشد؛ همگام‌سازی دوره‌ای ثبت شد اما اعلان محلی نمایش داده نمی‌شود."
+            error = if (granted) "" else "مجوز اعلان داده نشد؛ اجرای دوره‌ای تا فعال‌کردن مجوز از تنظیمات اندروید متوقف می‌ماند."
         }
     }
 
