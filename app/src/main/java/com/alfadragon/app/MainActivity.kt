@@ -927,17 +927,20 @@ private fun ProductsNativeScreen(
 private fun ProductPriceDialog(
     product: JSONObject,
     organizationId: String?,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var label by remember { mutableStateOf("فروش عادی") }
-    var unit by remember { mutableStateOf("kg") }
-    var currency by remember { mutableStateOf("TOMAN") }
-    var price by remember { mutableStateOf("") }
-    var effectiveDate by remember { mutableStateOf(JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))) }
-    var notes by remember { mutableStateOf("") }
+    val formKey = "price:" + product.optString("id")
+    var label by rememberNativeDraftText(store, userId, formKey, "label", "فروش عادی")
+    var unit by rememberNativeDraftText(store, userId, formKey, "unit", "kg")
+    var currency by rememberNativeDraftText(store, userId, formKey, "currency", "TOMAN")
+    var price by rememberNativeDraftText(store, userId, formKey, "price", "")
+    var effectiveDate by rememberNativeDraftText(store, userId, formKey, "effective_date", JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))))
+    var notes by rememberNativeDraftText(store, userId, formKey, "notes", "")
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -988,6 +991,7 @@ private fun ProductPriceDialog(
                             if (priceId.isBlank()) throw IllegalStateException("شناسه نسخه قیمت از سرور برنگشت.")
                             val verified = api.read("taj.products", "product_price_versions", 1, JSONObject().put("id", priceId))
                             if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل نسخه قیمت تأیید نشد؛ دوباره ثبت نکن.")
+                            store.clearNativeDrafts(userId, formKey)
                             onSaved()
                         } catch (e: Exception) {
                             error = e.message ?: "ثبت نسخه قیمت ناموفق بود."
@@ -1159,6 +1163,7 @@ private fun ProductEditorDialog(
                             if (saved == null || saved.optString("name") != name.trim() || saved.optString("product_type") != productType) {
                                 throw IllegalStateException("بازخوانی مستقل مشخصات محصول تأیید نشد.")
                             }
+                            store.clearNativeDrafts(userId, formKey)
                             onSaved()
                         } catch (e: Exception) {
                             error = e.message ?: "ذخیره محصول ناموفق بود."
@@ -1621,6 +1626,7 @@ private fun SalesInvoiceDialog(
                         if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
                         val verifiedItems = api.read("taj.sales", "invoice_items", 10, JSONObject().put("invoice_id", invoiceId))
                         if (verifiedItems.length() != items.length()) throw IllegalStateException("بازخوانی مستقل اقلام فاکتور با اقلام تأییدشده مطابقت ندارد؛ دوباره ثبت نکن.")
+                        store.clearNativeDrafts(userId, formKey)
                         onSaved()
                     } catch (e: Exception) {
                         error = e.message ?: "ثبت فاکتور ناموفق بود."
