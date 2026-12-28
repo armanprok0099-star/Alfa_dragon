@@ -319,11 +319,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             },
             dismissButton = {
                 TextButton(onClick = {
-                    store.setSetupCompleted(true)
+                    store.setSetupCompleted(session?.userId.orEmpty(), true)
                     store.setBackgroundConsent(session?.userId.orEmpty(), false)
                     setupDialog = false
                     BackgroundSyncWorker.cancel(context)
-                    scope.launch { runCatching { syncDeviceState(api, store, notificationGranted) } }
+                    scope.launch { runCatching { syncDeviceState(api, store, session?.userId.orEmpty(), notificationGranted) } }
                 }) { Text("فعلاً نه") }
             }
         )
