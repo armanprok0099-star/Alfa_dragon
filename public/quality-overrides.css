@@ -799,6 +799,7 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .ad-pdf-confirm-head h3,.crm-history-pdf-scope-head h4{margin:0;color:#163d4b}
 .ad-pdf-confirm-preview{display:grid;gap:7px;padding:12px;border:1px solid #d0e3e8;border-radius:12px;background:#eff8fa}
 .ad-pdf-confirm-preview p,.ad-pdf-confirm-preview small{margin:0;line-height:1.9}
+.ad-pdf-confirm-details{padding:9px;border-radius:9px;background:#fff;color:#1c5362;font-weight:800;line-height:1.9}
 .ad-pdf-confirm-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .crm-history-pdf-scope-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .crm-history-pdf-scope-fields select,.crm-history-pdf-scope-fields input{width:100%;min-height:42px;padding:9px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
