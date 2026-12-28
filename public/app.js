@@ -597,8 +597,7 @@ function renderBootstrapDiagnostics(checks) {
   panel.append(summary);
   if (!checks.length) {
     panel.append(make("p","diagnostic-note","جزئیات بررسی زندهٔ جدول‌ها در این نشست دریافت نشده است."));
-    return panel;  }
-  if (!errors.length) {
+    return panel;  }  if (!errors.length) {
     panel.append(make("p","diagnostic-note","در بررسی اولیه خطای دسترسی یا نبود جدول گزارش نشده است."));
     return panel;
   }
@@ -1197,8 +1196,7 @@ async function renderHomeTajSalesTarget(grid){
   try{
     const month=getTehranJalaliMonthInfo();
     const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id,role").eq("user_id",state.session.user.id).eq("status","active").limit(2);    if(memberError)throw memberError;
-    const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];
-    if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
+    const orgIds=[...new Set((members||[]).map(row=>row.organization_id).filter(Boolean))];    if(orgIds.length!==1){card.querySelector("p").textContent=orgIds.length?"برای چند سازمان، جزئیات تارگت را از پنل TAJ/CRM ببین.":"سازمان فعال این حساب پیدا نشد.";return;}
     if(!["owner","admin"].includes(String(members?.[0]?.role||""))){card.querySelector("p").textContent="نمایش تارگت و جمع فروش برای حساب مدیر سازمان فعال است.";return;}
     const orgId=orgIds[0];
     const [targetResult,salesResult]=await Promise.all([
@@ -1579,12 +1577,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     let pending;
     try{pending=JSON.parse(registerForm.dataset.pending);}catch(_){return;}
     registerConfirm.disabled=true;registerPreviewButton.disabled=true;registerMessage.textContent="در حال ثبت اتمیک پروفایل با نشست کاربر و RLS…";
+    let profileSaved=false;
     try{
       const {data,error}=await supabase.rpc("alfa_dragon_create_customer_profile",{
         p_organization_id:orgId,p_cafe:pending.cafe,p_contact:pending.contact
       });
       if(error)throw error;
       if(!data?.saved||!data?.cafe_id)throw new Error("پاسخ تأییدشدهٔ ثبت پروفایل دریافت نشد.");
+      profileSaved=true;
       const [cafeResult,contactResult]=await Promise.all([
         supabase.from("cafes").select("*").eq("organization_id",orgId),
         supabase.from("customer_contacts").select("*").eq("organization_id",orgId)
@@ -1599,8 +1599,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(!customerListDialog.open)customerListDialog.showModal();
       registerMessage.textContent="پروفایل مشتری ثبت و از دیتابیس بازخوانی شد.";
     }catch(error){
-      registerMessage.textContent="ثبت یا بازخوانی پروفایل ناموفق بود: "+(error.message||"خطای نامشخص");
-      registerConfirm.disabled=false;
+      registerMessage.textContent=profileSaved
+        ?"پروفایل ثبت شده است، اما بازخوانی فهرست کامل نشد. فرم را دوباره ثبت نکن؛ صفحه را تازه‌سازی کن."
+        :"ثبت پروفایل انجام نشد: "+(error.message||"خطای نامشخص");
+      registerConfirm.disabled=profileSaved;
     }finally{registerPreviewButton.disabled=false;}
   });
   registerPanel.append(registerHead,registerHint,registerForm);
@@ -1797,8 +1799,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.classList.remove("hidden");
     showHistoryMonths();
   });
-  historyToggle.addEventListener("click",()=>history.close());
-  const historyFilters = make("div","crm-history-filterbar");
+  historyToggle.addEventListener("click",()=>history.close());  const historyFilters = make("div","crm-history-filterbar");
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
   const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
   historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
@@ -2397,8 +2398,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         return;
       }
       if(allReports.some(report=>normalizePhone(report.phone_snapshot)===phoneKey&&report.status!=="deleted")){
-        suggestions.replaceChildren();
-        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
+        suggestions.replaceChildren();        matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
       }
     });
     rowBody.append(make("div", "crm-row-footnote", "اگر مشتری در پروفایل‌ها یا سوابق قبلی پیدا شود، گزارش به همان مشتری متصل می‌شود و شناسه تکراری ساخته نمی‌شود؛ فقط برای مشتری واقعاً جدید پروفایل خودکار ساخته می‌شود. در صورت نیاز می‌توانی گزینه اتصال/ساخت را خاموش کنی."));
@@ -2997,8 +2997,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     wrap.append(make("span","",label));
     const input=type==="date"?createJalaliDateInput("date"):type==="textarea"?make("textarea","crm-input"):type==="select"?make("select","crm-input"):make("input","crm-input");
     if(type==="number"){input.type="number";input.min="0";input.step="0.01";}
-    if(type==="select"){
-      input.append(new Option("انتخاب…",""));
+    if(type==="select"){      input.append(new Option("انتخاب…",""));
       options.forEach(option=>input.append(new Option(option.label,option.value)));
     }
     input.name=name;input.required=required;wrap.append(input);parent.append(wrap);
@@ -3597,8 +3596,7 @@ function renderGrowthLearningWorkspace(content,module,results){
   });
   section.append(history);content.append(section);
 
-  if(learningPreviewTimer)clearInterval(learningPreviewTimer);
-  const updateMissionCountdowns=()=>{
+  if(learningPreviewTimer)clearInterval(learningPreviewTimer);  const updateMissionCountdowns=()=>{
     section.querySelectorAll(".learning-countdown[data-deadline]").forEach(el=>{
       const deadline=el.dataset.deadline;
       const left=new Date(deadline+"T23:59:59+03:30").getTime()-Date.now();
@@ -4197,8 +4195,7 @@ function renderGrowthDomainWorkspace(content,module,results){
     addMetric("ثبت‌های روزانه",logs.length,"رکورد سلامت");
     addMetric("میانگین انرژی",avg("energy_score"),"از ۱۰ • هفت روز اخیر");
     addMetric("میانگین خواب",avg("sleep_hours"),"ساعت • هفت روز اخیر");
-    addMetric("هدف‌های مرتبط",goals.filter(x=>x.area==="health"&&x.status==="active").length,"هدف فعال");
-    section.append(grid);
+    addMetric("هدف‌های مرتبط",goals.filter(x=>x.area==="health"&&x.status==="active").length,"هدف فعال");    section.append(grid);
     const panel=make("div","growth-domain-detail");
     panel.append(make("h4","","آخرین ثبت قابل‌مشاهده"));
     panel.append(make("p","",todayLog?["تاریخ: "+formatPersianDate(todayLog.log_date,false),"انرژی: "+(todayLog.energy_score??"—"),"خواب: "+(todayLog.sleep_hours??"—")+" ساعت","آب: "+(todayLog.water_ml??"—")+" میلی‌لیتر"].join(" • "):"هنوز ثبت روزانه‌ای وجود ندارد."));
@@ -4797,8 +4794,7 @@ function organizeModuleWorkspace(content,module,workflow) {
     return heading?.textContent?.trim()||node.getAttribute?.("aria-label")||fallback;
   };
   const iconFor=(label,node)=>{
-    const s=String(label||"").toLocaleLowerCase("fa");
-    if(/crm|مشتری|ویزیت|گزارش/.test(s))return "▤";
+    const s=String(label||"").toLocaleLowerCase("fa");    if(/crm|مشتری|ویزیت|گزارش/.test(s))return "▤";
     if(/محصول|کاتالوگ|قیمت|ترکیب/.test(s))return "☕";
     if(/فاکتور|سفارش|فروش/.test(s))return "▧";
     if(/مأموریت|مسیر|توقف/.test(s))return "⌖";
@@ -5397,8 +5393,7 @@ if ("serviceWorker" in navigator) {
     if(!soundEnabled)return;
     const now=performance.now();
     if(now-lastSoundAt<65)return;
-    lastSoundAt=now;
-    try{
+    lastSoundAt=now;    try{
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
       if(!AudioContextClass)return;
       audioContext ||= new AudioContextClass();
