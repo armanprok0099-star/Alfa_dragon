@@ -716,10 +716,10 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
 
   await history.locator(".history-choice-grid .history-choice").filter({hasText:"آذر"}).click();
   await expect(history.locator(".history-day-choice")).toHaveCount(30);
-  await history.locator(".history-day-choice").filter({hasText:"۱ آذر"}).click();
+  await history.locator(".history-day-choice").filter({hasText:/^۱ آذر\\s/}).click();
   await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
   await history.getByRole("button",{name:"بازگشت به روزها"}).click();
-  await history.locator(".history-day-choice").filter({hasText:"۲۹ آذر"}).click();
+  await history.locator(".history-day-choice").filter({hasText:/^۲۹ آذر\\s/}).click();
   await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
   await history.locator(".history-cafe-choice").click();
   await expect(history.locator(".history-profile-card")).toBeVisible();
@@ -1683,8 +1683,7 @@ test("TAJ customer card photo upload persists locally across CRM reload", async 
   await expect(page.locator("#global-message")).toContainText("تصویر Taste روی همین دستگاه ذخیره شد.",{timeout:10000});
   await expect(card.locator(".crm-customer-avatar img")).toBeVisible({timeout:10000});
   await page.reload();
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   await restoredStage.locator(".crm-customer-list-launch").click();
   const restoredCard=restoredStage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
