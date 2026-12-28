@@ -1639,17 +1639,24 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   }
 
   // History navigation: landing -> Persian month -> day/territory -> cafe -> selected visit + longitudinal history.
-  const history = make("section","crm-history-panel crm-history-navigation");
+  const history = document.createElement("dialog");
+  history.className="crm-history-panel crm-history-navigation crm-history-dialog";
+  history.setAttribute("aria-label","سوابق گزارش‌های ویزیت");
   const historyHead = make("div","crm-history-heading");
-  const historyToggle = make("button","crm-history-toggle");
+  const historyToggle = make("button","crm-history-toggle ghost","بستن آرشیو ×");
   historyToggle.type = "button";
-  historyToggle.setAttribute("aria-expanded","false");
-  historyToggle.append(make("span","","مشاهده سوابق و تاریخچه مشتریان"),make("small","","باز کردن آرشیو و فیلترهای تخصصی  ▾"));
   historyHead.append(historyToggle);
-  historyHead.append(make("p","muted","آرشیو در حالت اولیه بسته است؛ با انتخاب فیلتر موضوعی، فقط سوابق مرتبط را ببین."));
   history.append(historyHead);
   const historyBody = make("div","crm-history-body hidden");
   history.append(historyBody);
+  const historyLaunch=make("button","primary crm-history-launch","مشاهده سوابق گزارشات");
+  historyLaunch.type="button";
+  historyLaunch.addEventListener("click",()=>{
+    if(!history.open)history.showModal();
+    historyBody.classList.remove("hidden");
+    showHistoryMonths();
+  });
+  historyToggle.addEventListener("click",()=>history.close());
   const historyFilters = make("div","crm-history-filterbar");
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
   const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
@@ -1683,14 +1690,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     control.addEventListener("input",historyFilterChanged);
     control.addEventListener("change",historyFilterChanged);
   }
-  historyToggle.addEventListener("click",() => {
-    const opening = historyBody.classList.contains("hidden");
-    historyBody.classList.toggle("hidden",!opening);
-    history.classList.toggle("is-open",opening);
-    historyToggle.setAttribute("aria-expanded",String(opening));
-    historyToggle.lastChild.textContent = opening ? "بستن آرشیو  ▴" : "باز کردن آرشیو و فیلترهای تخصصی  ▾";
-    if(opening) showHistoryMonths();
-  });
+
   const historyPdfExports=make("div","crm-pdf-exports");
   historyPdfExports.append(make("h5","","خروجی و بایگانی PDF"));
   [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
@@ -2001,7 +2001,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.append(olderNewer);
   };
   showHistoryHome();
-  section.append(history);
+  section.append(historyLaunch,history);
 
   // Section 2 — area name and always-empty user-entered boundaries.
   const areaPanel = make("section", "crm-area-panel");
