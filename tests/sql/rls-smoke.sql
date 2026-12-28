@@ -13,6 +13,13 @@ INSERT INTO auth.users (
 INSERT INTO public.organizations (id,name,slug,status)
 VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
 
+INSERT INTO public.taj_neighborhood_catalog(
+  source_key,source_feature_index,canonical_name,normalized_name,validation_status,source_properties
+)
+VALUES(
+  'ci-smoke-'||gen_random_uuid()::text,1,'CI CRM Neighborhood','ci crm neighborhood','verified','{}'::jsonb
+);
+
 INSERT INTO public.organization_members (organization_id,user_id,role,status)
 VALUES
   ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','owner','active'),
@@ -337,13 +344,6 @@ BEGIN
   IF NOT direct_cafe_write_denied THEN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
   END IF;
-
-  INSERT INTO public.taj_neighborhood_catalog(
-    source_key,source_feature_index,canonical_name,normalized_name,validation_status,source_properties
-  )
-  VALUES(
-    'ci-smoke-'||gen_random_uuid()::text,1,'CI CRM Neighborhood','ci crm neighborhood','verified','{}'::jsonb
-  );
 
   SELECT id,canonical_name INTO test_neighborhood_id,test_neighborhood_name
   FROM public.taj_neighborhood_catalog
