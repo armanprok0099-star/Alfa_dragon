@@ -480,6 +480,7 @@
     if (kind === "product") {
       const actions=card.querySelector(".taj-products-card-actions");
       if(actions){
+        actions.classList.add("taj-products-card-action-group");
         const pencil=[...actions.querySelectorAll("button")].find(button=>!button.classList.contains("taj-products-disable"));
         actions.querySelectorAll(".taj-products-disable").forEach(button=>button.remove());
         if(pencil){pencil.title="ویرایش اطلاعات محصول";pencil.setAttribute("aria-label","ویرایش اطلاعات "+(card.dataset.productName||"محصول"));}
