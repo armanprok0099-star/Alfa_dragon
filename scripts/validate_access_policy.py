@@ -228,6 +228,11 @@ assert 'processing_token: null, processing_started_at: null' in pdf_worker
 assert 'action:"process_one",document_id:documentId' in app
 assert 'window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود.' in app
 assert "created_by !== authData.user.id" in pdf_worker and '["owner","admin"]' in pdf_worker
+assert "openPdfScopeConfirmation" in app and "ad-pdf-confirm-dialog" in app
+assert "window.confirm(" not in app[app.find("async function generateInvoicePdf"):app.find("function openPdfScopeConfirmation")]
+assert "ALFA DRAGON  |" not in pdf_worker and "TAJ  |" not in pdf_worker
+assert "TAJ customer card photo upload persists locally across CRM reload" in navigation_tests
+assert "TAJ customer profile opens a prefilled new invoice" in navigation_tests
 assert "on-demand" in pdf_worker.lower()
 scoped_pdf_migration_path=ROOT / "supabase/migrations/20261228232000_taj_scoped_crm_sales_pdf_rpcs.sql"
 assert scoped_pdf_migration_path.is_file(), "Scoped TAJ CRM/sales PDF RPC migration is missing"
