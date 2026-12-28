@@ -403,7 +403,8 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
 
   const crmStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
-  const crmWorkspace=crmStage.locator(".crm-workspace");  await waitForCrmClock(crmWorkspace,true);
+  const crmWorkspace=crmStage.locator(".crm-workspace");
+  await waitForCrmClock(crmWorkspace,true);
   await expect(crmWorkspace).toBeVisible();
   await expect(crmWorkspace.locator(".crm-history-panel")).toBeVisible();
   await expect(crmWorkspace.locator(".crm-new-report-panel")).toBeVisible();
@@ -603,7 +604,8 @@ test("operational form fields use stacked RTL labels and padded controls", async
     const style = getComputedStyle(el);
     const inputStyle = getComputedStyle(control);
     const fieldBox = el.getBoundingClientRect();
-    const controlBox = control.getBoundingClientRect();    return {
+    const controlBox = control.getBoundingClientRect();
+    return {
       display: style.display,
       direction: style.direction,
       flexDirection: style.flexDirection,
@@ -801,7 +803,8 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await revealAncestors(exports);
   const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
   await button.click();
-  const dialog=page.locator("#ad-pdf-dialog");  await expect(dialog).toBeVisible({timeout:15000});
+  const dialog=page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({timeout:15000});
   await page.evaluate(() => { window.open = () => null; });
   await dialog.locator("#ad-pdf-save").click();
   await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
@@ -1202,7 +1205,8 @@ test("ALFA account profile modal supports search, filters, Escape, close, and ou
   await expectNoHorizontalOverflow(page);
 });
 
-test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {  await installSupabaseMock(page, true);
+test("mobile dashboard scrolls vertically by touch without zooming or nested clipping", async ({ page }) => {
+  await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator('.dashboard-root-card[data-module-key="taj"]')).toBeVisible();
@@ -1635,7 +1639,8 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   const detail=firstInvoice.locator("xpath=following-sibling::div[contains(@class,'crm-customer-invoice-detail')][1]");
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("قهوه ۵۰/۵۰");
-  await expect(detail).toContainText("مدیر: آقای مدیر تست");  await expect(detail).toContainText("تماس: 09120000000");
+  await expect(detail).toContainText("مدیر: آقای مدیر تست");
+  await expect(detail).toContainText("تماس: 09120000000");
   await expect(detail).toContainText("۲٬۵۰۰٬۰۰۰");
   const pdfButton=detail.getByRole("button",{name:"ساخت PDF و دانلود همین فاکتور"});
   await expect(pdfButton).toBeVisible();
