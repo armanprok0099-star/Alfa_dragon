@@ -740,6 +740,9 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   }
   #module-panel .crm-customer-directory .crm-customer-card{
     grid-template-rows:140px auto auto!important;
+    min-height:0!important;
+    aspect-ratio:auto!important;
+    height:auto!important;
     padding:10px!important;
   }
   #module-panel .crm-customer-directory .crm-customer-avatar{height:140px!important}
