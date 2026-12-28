@@ -1129,7 +1129,8 @@ function createOperationalEditor(card,module,tableName,row,allResults){
       await api({action:"write",module_key:module.module_key,table:tableName,operation:"update",filters:{id:row.id},record:pending,confirm_final_write:true});
       const check=await api({action:"read",module_key:module.module_key,table:tableName,filters:{id:row.id},limit:1});
       if(!check.rows?.length)throw new Error("بازخوانی رکورد ویرایش‌شده ناموفق بود.");
-      msg.textContent="ویرایش و بازخوانی تأیید شد.";await openModule(module);
+      msg.textContent="ویرایش و بازخوانی تأیید شد.";workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
     }catch(err){msg.textContent="ویرایش انجام نشد: "+err.message;confirm.disabled=false;review.disabled=false;}
   });
   panel.append(form);card.append(panel);panel.scrollIntoView({behavior:"smooth",block:"center"});
@@ -3479,7 +3480,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(draftId){await deleteLocalCrmDraft(draftId).catch(()=>{});draftId=null;draftCreatedAt=null;await renderDraftList();}
     pendingRows = [];
     clearActiveCrmReport();
-    await openModule(module);
+    workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
   reportDialogBody.append(listPanel);
@@ -3585,6 +3587,7 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
       if(!check.rows?.length) throw new Error("بازخوانی محصول ثبت‌شده تأیید نشد.");
       message.textContent="محصول ثبت و با همان شناسه از Supabase بازخوانی شد.";
       showMessage("محصول جدید ثبت و صحت آن بازخوانی شد.");
+      workspaceRestoreSuppressedFor=module.module_key;
       await openModule(module);
     }catch(error){
       message.textContent="ثبت انجام نشد یا بازخوانی قابل تأیید نیست: "+error.message;
@@ -3651,7 +3654,8 @@ function createProductsWorkspace(content, module, results, readiness={ready:true
         if(!id)throw new Error("شناسه نسخه قیمت از عملیات اتمیک برنگشت.");
         const check=await api({action:"read",module_key:module.module_key,table:"product_price_versions",filters:{id},limit:1});
         if(!check.rows?.length||check.rows[0].is_current!==true)throw new Error("بازخوانی نسخه قیمت جاری تأیید نشد.");
-        pm.textContent="نسخه جدید ثبت شد، نسخه قبلی بسته شد و رکورد جدید با همان شناسه بازخوانی شد.";await openModule(module);
+        pm.textContent="نسخه جدید ثبت شد، نسخه قبلی بسته شد و رکورد جدید با همان شناسه بازخوانی شد.";workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
       }catch(err){pm.textContent="ثبت قیمت ناموفق بود: "+err.message;pc.disabled=false;pr.disabled=false;}
     });
     priceSection.append(pf);
@@ -4252,9 +4256,10 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
       const verifiedInvoice=invoiceCheck.rows?.[0],verifiedItems=itemCheck.rows||[];
       if(!verifiedInvoice||verifiedInvoice.status!=="final"||verifiedItems.length!==pending.items.length)throw new Error("بازخوانی فاکتور نهایی یا تعداد اقلام با پیش‌نمایش مطابقت ندارد.");
       if(verifiedItems.some(item=>item.unit!=="kg"||!item.price_version_id)||Math.abs(Number(verifiedInvoice.total)-Number(saved.data.invoice.total))>0.01)throw new Error("واحد، نسخه قیمت یا جمع نهایی فاکتور در بازخوانی مغایرت دارد.");
-      message.textContent="فاکتور شماره "+verifiedInvoice.invoice_number+" با "+verifiedItems.length+" قلم ثبت و بازخوانی شد. PDF پس از نهایی‌سازی در صف تولید قرار گرفت.";
+      message.textContent="فاکتور شماره "+verifiedInvoice.invoice_number+" با "+verifiedItems.length+" قلم ثبت و بازخوانی شد. PDF خودکار ساخته نمی‌شود؛ برای دریافت آن دکمه «ساخت PDF و دانلود همین فاکتور» را بزن.";
       showMessage("ثبت فاکتور "+verifiedInvoice.invoice_number+" و بازخوانی اقلام موفق بود.");
       confirm.disabled=true;review.disabled=false;pending=null;operationId=null;
+      workspaceRestoreSuppressedFor=module.module_key;
       await openModule(module);
     }catch(error){message.textContent="ثبت یا بازخوانی فاکتور کامل نشد: "+error.message+"؛ با همان پیش‌نمایش می‌توانی دوباره تلاش کنی.";confirm.disabled=false;review.disabled=false;}
   });
@@ -4453,7 +4458,8 @@ function renderGrowthLearningWorkspace(content,module,results){
           if(!window.confirm(promptText))return;
           try{
             await api({action:"growth_learning_step_action",module_key:"growth.learning",confirm_final_write:true,step_id:step.id,step_action:action,rejection_reason:rejectionReason||null});
-            await openModule(module);
+            workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
             showMessage("وضعیت مرحله با موفقیت به‌روزرسانی شد.");
           }catch(error){showMessage("ثبت وضعیت مرحله ناموفق بود: "+error.message);}
         };
@@ -4533,7 +4539,8 @@ function renderGrowthLearningWorkspace(content,module,results){
       try{
         const result=await api({action:"growth_learning_create_mission",module_key:"growth.learning",confirm_final_write:true,...draft});
         message.textContent="مأموریت با موفقیت ثبت شد. شناسه: "+(result.mission_id||"ثبت‌شده");
-        await openModule(module);
+        workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
         showMessage("مأموریت یادگیری ثبت و دوباره از پایگاه داده خوانده شد.");
       }catch(error){message.textContent="ذخیره مأموریت ناموفق بود: "+error.message;save.disabled=false;save.textContent="تأیید نهایی و ذخیره مأموریت";}
     });
@@ -5110,6 +5117,7 @@ function renderExecutionReportWorkspace(content,module,results){
       const check=await api({action:"read",module_key:module.module_key,table:"operation_events",filters:{id:saved.event.id},limit:1});
       if(!check.rows?.some(row=>row.id===saved.event.id))throw new Error("بازخوانی گزارش ثبت‌شده تأیید نشد.");
       message.textContent="گزارش اجرا ثبت و با همان شناسه بازخوانی شد.";
+      workspaceRestoreSuppressedFor=module.module_key;
       await openModule(module);
     }catch(error){message.textContent="ثبت گزارش ناموفق بود: "+error.message;confirm.disabled=false;review.disabled=false;}
   });
