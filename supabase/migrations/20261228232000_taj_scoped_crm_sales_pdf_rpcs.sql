@@ -23,10 +23,9 @@ BEGIN
   IF p_from_date IS NULL OR p_to_date IS NULL OR p_to_date < p_from_date OR p_to_date-p_from_date > 366 THEN
     RAISE EXCEPTION 'INVALID_REPORT_DATE_RANGE' USING errcode='22023';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.dashboard_workflows w
-    WHERE w.module_key='taj.crm' AND w.is_enabled AND 'visit_reports'=ANY(w.source_tables)
-  ) THEN RAISE EXCEPTION 'REPORT_SOURCE_NOT_ALLOWED_FOR_MODULE' USING errcode='42501'; END IF;
+  IF NOT private.can_export_module_table('taj.crm','visit_reports',p_organization_id) THEN
+    RAISE EXCEPTION 'REPORT_SOURCE_NOT_ALLOWED_FOR_MODULE' USING errcode='42501';
+  END IF;
 
   SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.visit_date,x.created_at),'[]'::jsonb)
   INTO v_rows
@@ -91,10 +90,9 @@ BEGIN
     WHERE id=p_cafe_id AND organization_id=p_organization_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'CUSTOMER_NOT_FOUND' USING errcode='P0002'; END IF;
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.dashboard_workflows w
-    WHERE w.module_key='taj.sales' AND w.is_enabled AND 'invoices'=ANY(w.source_tables)
-  ) THEN RAISE EXCEPTION 'REPORT_SOURCE_NOT_ALLOWED_FOR_MODULE' USING errcode='42501'; END IF;
+  IF NOT private.can_export_module_table('taj.sales','invoices',p_organization_id) THEN
+    RAISE EXCEPTION 'REPORT_SOURCE_NOT_ALLOWED_FOR_MODULE' USING errcode='42501';
+  END IF;
 
   SELECT coalesce(array_agg(x.id),'{}'::uuid[]),
          coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.issue_date,x.invoice_number),'[]'::jsonb)
