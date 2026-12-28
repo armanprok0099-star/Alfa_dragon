@@ -71,16 +71,32 @@ class ApiClient(private val store: SecureSessionStore) {
         postJson("$BASE_URL/functions/v1/$name", payload, session.accessToken)
     }
 
-    suspend fun read(moduleKey: String, table: String, limit: Int = 50, filters: JSONObject = JSONObject()): JSONArray {
-        val result = function(
+    suspend fun readPage(moduleKey: String, table: String, limit: Int = 50, filters: JSONObject = JSONObject(), offset: Int = 0): JSONObject =
+        function(
             JSONObject()
                 .put("action", "read")
                 .put("module_key", moduleKey)
                 .put("table", table)
-                .put("limit", limit)
+                .put("limit", limit.coerceIn(1, 500))
+                .put("offset", offset.coerceAtLeast(0))
                 .put("filters", filters)
         )
-        return result.optJSONArray("rows") ?: JSONArray()
+
+    suspend fun read(moduleKey: String, table: String, limit: Int = 50, filters: JSONObject = JSONObject(), offset: Int = 0): JSONArray =
+        readPage(moduleKey, table, limit, filters, offset).optJSONArray("rows") ?: JSONArray()
+
+    suspend fun readAll(moduleKey: String, table: String, pageSize: Int = 500, filters: JSONObject = JSONObject()): JSONArray {
+        val combined = JSONArray()
+        var offset = 0
+        while (true) {
+            val page = readPage(moduleKey, table, pageSize, filters, offset)
+            val rows = page.optJSONArray("rows") ?: JSONArray()
+            for (index in 0 until rows.length()) combined.put(rows.get(index))
+            offset += rows.length()
+            val total = page.optInt("total_count", offset)
+            if (rows.length() == 0 || offset >= total || rows.length() < pageSize) break
+        }
+        return combined
     }
 
     suspend fun bootstrap(): JSONObject = function(JSONObject().put("action", "bootstrap"))
