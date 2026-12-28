@@ -1374,7 +1374,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const customerPhotoStore="photos";
   let customerPhotoDbPromise=null;
   const customerPhotoUrls=new Map();
-  const customerPhotoKey=cafeId=>String(state.session?.user?.id||"anonymous")+":"+String(orgId||"none")+":"+String(cafeId);
+  const customerPhotoKey=cafeId=>String(orgId||"none")+":"+String(cafeId);
   const openCustomerPhotoDb=()=>{
     if(!("indexedDB" in window))return Promise.reject(new Error("INDEXEDDB_UNAVAILABLE"));
     if(customerPhotoDbPromise)return customerPhotoDbPromise;
@@ -1607,7 +1607,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const initials=make("span","",String(cafe.name||"ک").trim().slice(0,1)||"ک");
       const image=make("img","");image.alt="تصویر "+(cafe.name||"مشتری");image.hidden=true;
       const photoButton=make("button","crm-customer-photo-add","＋");photoButton.type="button";photoButton.title="افزودن تصویر مشتری";photoButton.setAttribute("aria-label","افزودن تصویر "+(cafe.name||"مشتری"));
-      const photoInput=make("input","crm-customer-photo-input");photoInput.type="file";photoInput.accept="image/*";photoInput.tabIndex=-1;photoInput.setAttribute("aria-label","انتخاب تصویر مشتری");
+      const photoInput=make("input","crm-customer-photo-input");photoInput.type="file";photoInput.accept="image/*";photoInput.hidden=true;photoInput.tabIndex=-1;photoInput.setAttribute("aria-label","انتخاب تصویر مشتری");
       avatar.append(initials,image,photoButton,photoInput);
       photoButton.addEventListener("click",event=>{event.stopPropagation();photoInput.click();});
       photoInput.addEventListener("change",async()=>{
