@@ -2865,7 +2865,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const reportDialogHead=make("header","crm-new-report-window-head");reportDialogHead.append(make("h3","","ثبت گزارش جدید"));
   const activeCrmReportKey="alfa-dragon-taj-crm-active-report-v1";
   const clearActiveCrmReport=()=>{try{localStorage.removeItem(activeCrmReportKey);}catch(_){}};
-  const markActiveCrmReport=()=>{try{localStorage.setItem(activeCrmReportKey,JSON.stringify({userId:state.session?.user?.id||null,moduleKey:"taj.crm",openedAt:Date.now()}));}catch(_){}};
+  const markActiveCrmReport=()=>{try{localStorage.setItem(activeCrmReportKey,JSON.stringify({userId:state.session?.user?.id||null,moduleKey:"taj.crm",draftId:draftId||null,openedAt:Date.now()}));}catch(_){}};
   const reportClose=make("button","crm-new-report-window-close","×");reportClose.type="button";reportClose.setAttribute("aria-label","بستن فرم گزارش");reportClose.addEventListener("click",()=>{void saveDraftSnapshot({silent:true});reportDialog.hidden=true;clearActiveCrmReport();});
   reportDialogHead.append(reportClose);
   const reportDialogBody=make("div","crm-new-report-window-body");
@@ -3210,6 +3210,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     try{
       await saveLocalCrmDraft(record);
       draftCreatedAt=record.created_at;
+      if(!reportDialog.hidden)markActiveCrmReport();
       if(!silent)draftStatus.textContent="پیش‌نویس ذخیره شد؛ با خروج موقت یا بستن برنامه باقی می‌ماند.";
       else draftStatus.textContent="ذخیره خودکار پیش‌نویس انجام شد.";
       await renderDraftList();
@@ -3325,7 +3326,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     void (async()=>{
       await renderDraftList();
       const savedDrafts=await listLocalCrmDrafts(orgId);
-      const latest=savedDrafts.find(item=>item.kind!=="workspace"&&item.kind!=="customer-profile");
+      const activeDraft=activeReportRestore.draftId?savedDrafts.find(item=>item.id===activeReportRestore.draftId):null;
+      const latest=activeDraft||savedDrafts.find(item=>item.kind!=="workspace"&&item.kind!=="customer-profile");
       if(latest)await restoreDraft(latest);
     })();
   }else void renderDraftList();
@@ -3437,6 +3439,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     formMessage.textContent = saved + " گزارش با موفقیت ثبت و هر کدام از همان شناسه‌ها دوباره از Supabase خوانده شدند.";
     if(draftId){await deleteLocalCrmDraft(draftId).catch(()=>{});draftId=null;draftCreatedAt=null;await renderDraftList();}
     pendingRows = [];
+    clearActiveCrmReport();
     await openModule(module);
     showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
