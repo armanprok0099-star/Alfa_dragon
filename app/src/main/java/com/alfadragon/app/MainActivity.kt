@@ -198,6 +198,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 }
                 if (consent) BackgroundSyncWorker.schedule(context)
                 if (!setupCompleted) setupDialog = true
+                currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
             } catch (e: Exception) {
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
@@ -247,8 +248,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     busy = true
                     error = ""
                     try {
-                        session = api.signIn(email, password)
-                        currentModule = store.lastModule(userId)
+                        val signedIn = api.signIn(email, password)
+                        session = signedIn
+                        currentModule = store.lastModule(signedIn.userId)
                     } catch (e: Exception) {
                         error = e.message ?: "ورود ناموفق بود."
                     } finally {
