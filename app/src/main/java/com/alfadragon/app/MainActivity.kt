@@ -219,7 +219,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationRole = device?.optString("membership_role", "member") ?: "member"
                     accessProfile = device?.optString("access_profile", "standard") ?: "standard"
                 }
-                if (consent) BackgroundSyncWorker.schedule(context)
+                if (consent && notificationGranted) BackgroundSyncWorker.schedule(context) else BackgroundSyncWorker.cancel(context)
                 if (!setupCompleted) setupDialog = true
                 currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
@@ -228,6 +228,25 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             } finally {
                 busy = false
             }
+        }
+    }
+
+    LaunchedEffect(notificationModule, notificationRecordType, session?.userId, modules) {
+        val userId = session?.userId ?: return@LaunchedEffect
+        val requested = notificationModule ?: when {
+            notificationRecordType?.contains("mission", ignoreCase = true) == true -> "taj.missions"
+            notificationRecordType?.contains("followup", ignoreCase = true) == true -> "taj.actions"
+            else -> null
+        }
+        val destination = when {
+            requested != null && modules.any { it.key == requested } -> requested
+            requested == "taj.actions" && modules.any { it.key == "taj.crm" } -> "taj.crm"
+            requested == "taj.missions" && modules.any { it.key == "taj.crm" } -> "taj.crm"
+            else -> null
+        }
+        if (destination != null) {
+            currentModule = destination
+            store.setLastModule(userId, destination)
         }
     }
 
