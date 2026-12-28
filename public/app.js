@@ -2772,11 +2772,31 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const organizations=tables.organizations||[];
   const orgIds=[...new Set([...cafes,...products,...prices].map(row=>row.organization_id).filter(Boolean))];
   const orgId=orgIds.length===1?orgIds[0]:(organizations.length===1?organizations[0].id:null);
+  const invoices=tables.invoices||[];
+  const invoiceItems=tables.invoice_items||[];
   const section=make("section","taj-sales-workspace");
   section.dataset.entryTable="invoices";
   const hero=make("header","taj-sales-hero");
-  hero.append(make("span","taj-sales-kicker","TAJ / SALES WORKSPACE"),make("h3","","ثبت سفارش و فاکتور"),make("p","muted","مشتری تأییدشده ← محصول و قیمت معتبر ← اقلام برحسب کیلوگرم ← پیش‌نمایش جمع ← ثبت اتمیک و بازخوانی"));
-  section.append(hero);
+  hero.append(make("span","taj-sales-kicker","TAJ / SALES WORKSPACE"),make("h3","","فروش و فاکتور TAJ"),make("p","muted","ثبت فاکتور و مشاهده گزارش فروش در پنجره‌های مستقل."));
+  const actionBar=make("div","taj-sales-actions");
+  const invoiceLaunch=make("button","primary taj-sales-open-invoice","＋ ثبت فاکتور جدید");invoiceLaunch.type="button";
+  const reportLaunch=make("button","ghost taj-sales-open-report","مشاهده گزارش فروش");reportLaunch.type="button";
+  actionBar.append(invoiceLaunch,reportLaunch);
+  const invoiceDialog=document.createElement("dialog");invoiceDialog.className="taj-sales-dialog taj-sales-invoice-dialog";invoiceDialog.setAttribute("aria-label","ثبت فاکتور جدید");
+  const invoiceShell=make("section","taj-sales-dialog-shell");
+  const invoiceHead=make("header","taj-sales-dialog-head");invoiceHead.append(make("h4","","ثبت فاکتور جدید"));
+  const invoiceClose=make("button","ghost","بستن");invoiceClose.type="button";invoiceClose.addEventListener("click",()=>invoiceDialog.close());
+  invoiceHead.append(invoiceClose);const invoiceBody=make("div","taj-sales-dialog-body");
+  invoiceShell.append(invoiceHead,invoiceBody);invoiceDialog.append(invoiceShell);
+  invoiceLaunch.addEventListener("click",()=>{if(!invoiceDialog.open)invoiceDialog.showModal();});
+  const reportDialog=document.createElement("dialog");reportDialog.className="taj-sales-dialog taj-sales-report-dialog";reportDialog.setAttribute("aria-label","گزارش فروش");
+  const reportShell=make("section","taj-sales-dialog-shell");
+  const reportHead=make("header","taj-sales-dialog-head");reportHead.append(make("h4","","گزارش فروش TAJ"));
+  const reportClose=make("button","ghost","بستن");reportClose.type="button";reportClose.addEventListener("click",()=>reportDialog.close());
+  reportHead.append(reportClose);const reportBody=make("div","taj-sales-dialog-body");
+  reportShell.append(reportHead,reportBody);reportDialog.append(reportShell);
+  reportLaunch.addEventListener("click",()=>{if(!reportDialog.open)reportDialog.showModal();});
+  section.append(hero,actionBar,invoiceDialog,reportDialog);
   if(!readiness.ready) section.append(make("p","workflow-read-warning","منابع لازم برای فروش کامل در دسترس نیستند؛ ثبت تا رفع خطا قفل است: "+(readiness.failures||[]).join("، ")));
   if(!orgId) section.append(make("p","workflow-read-warning","سازمان مجاز از نشست و RLS مشخص نشد؛ فاکتور قابل ثبت نیست."));
   if(!cafes.length) section.append(make("p","workflow-read-warning","برای ثبت فروش، ابتدا باید مشتری واقعی در CRM وجود داشته باشد."));
@@ -2796,6 +2816,48 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     if(type==="date")attachJalaliCalendarPicker(input,wrap);
     return input;
   };
+  const reportForm=make("form","taj-sales-report-range");
+  const reportFrom=addSalesField(reportForm,"از تاریخ — شمسی تهران","sales_report_from","date",true);
+  const reportTo=addSalesField(reportForm,"تا تاریخ — شمسی تهران","sales_report_to","date",true);
+  const reportRun=make("button","primary","محاسبه گزارش فروش");reportRun.type="submit";
+  const reportMessage=make("p","message","");
+  const reportResults=make("section","taj-sales-report-results");
+  reportForm.append(reportRun,reportMessage);reportBody.append(reportForm,reportResults);
+  reportForm.addEventListener("submit",event=>{
+    event.preventDefault();reportResults.replaceChildren();
+    let fromIso="",toIso="";
+    try{fromIso=parseJalaliDateInput(reportFrom,"date");toIso=parseJalaliDateInput(reportTo,"date");}
+    catch(error){reportMessage.textContent=error.message;return;}
+    if(!fromIso||!toIso||toIso<fromIso){reportMessage.textContent="بازه تاریخ معتبر انتخاب کن؛ تاریخ شروع نباید بعد از پایان باشد.";return;}
+    const matched=invoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date>=fromIso&&invoice.issue_date<=toIso)
+      .sort((x,y)=>String(y.issue_date).localeCompare(String(x.issue_date))||Number(y.invoice_number||0)-Number(x.invoice_number||0));
+    if(!matched.length){reportMessage.textContent="در بازه انتخاب‌شده فاکتور نهایی ثبت‌شده‌ای وجود ندارد.";reportResults.append(make("p","empty-state","هیچ فروش ثبت‌شده‌ای در این بازه پیدا نشد."));return;}
+    const totals=new Map();
+    matched.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");totals.set(currency,(totals.get(currency)||0)+Number(invoice.total||0));});
+    reportMessage.textContent=matched.length+" فاکتور نهایی از داده‌های واقعی در بازه انتخاب‌شده.";
+    const summary=make("div","taj-sales-report-summary");
+    [...totals.entries()].forEach(([currency,total])=>summary.append(make("strong","", "جمع فروش "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency)+": "+total.toLocaleString("fa-IR"))));
+    summary.append(make("span","", "تعداد فاکتور: "+matched.length));reportResults.append(summary);
+    const dayGroups=new Map();
+    matched.forEach(invoice=>{const key=invoice.issue_date;if(!dayGroups.has(key))dayGroups.set(key,[]);dayGroups.get(key).push(invoice);});
+    dayGroups.forEach((dayInvoices,day)=>{
+      const group=make("section","taj-sales-report-day");
+      const dayTotal=new Map();
+      dayInvoices.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");dayTotal.set(currency,(dayTotal.get(currency)||0)+Number(invoice.total||0));});
+      group.append(make("h5","",formatPersianDate(day,false)+" • "+dayInvoices.length+" فاکتور"));
+      [...dayTotal.entries()].forEach(([currency,total])=>group.append(make("small","", "جمع روز: "+total.toLocaleString("fa-IR")+" "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency))));
+      dayInvoices.forEach(invoice=>{
+        const cafe=cafes.find(row=>row.id===invoice.cafe_id);
+        const card=make("article","taj-sales-report-invoice");
+        card.append(make("b","",(cafe?.name||invoice.customer_name_snapshot||"مشتری ثبت‌شده")+" • فاکتور "+(invoice.invoice_number??"—")));
+        card.append(make("span","",Number(invoice.total||0).toLocaleString("fa-IR")+" "+(invoice.currency==="IRR"?"ریال":"تومان")));
+        const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
+        items.forEach(item=>card.append(make("small","",(item.product_name_snapshot||"محصول")+" • "+item.quantity+" "+(item.unit||"")+" × "+Number(item.unit_price||0).toLocaleString("fa-IR"))));
+        group.append(card);
+      });
+      reportResults.append(group);
+    });
+  });
   const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
   const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
   const deliveryDate=addSalesField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
@@ -2821,7 +2883,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const message=make("p","message",""),preview=make("pre","operational-preview hidden","");
   const review=make("button","ghost","پیش‌نمایش کامل فاکتور");review.type="submit";
   const confirm=make("button","primary","تأیید نهایی و ثبت فاکتور");confirm.type="button";confirm.disabled=true;
-  form.append(review,message,preview,confirm);section.append(form);content.append(section);
+  form.append(review,message,preview,confirm);invoiceBody.append(form);content.append(section);
   const lineStates=[];
   let pending=null,operationId=null;
   const priceById=new Map(prices.map(price=>[String(price.id),price]));
