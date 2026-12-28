@@ -220,7 +220,7 @@ assert "enqueueTajSalesTargetReminders" in push_worker
 assert "currentTehranJalaliMonth" in push_worker and "dedupe_key" in push_worker
 assert "appearanceAxis" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
 assert "کم‌رنگی و محوشدگی (−)" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
-assert "taj-products-card-action-group" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
+assert "taj-products-card-actions" in (ROOT / "public/products-mobile.js").read_text(encoding="utf-8")
 assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation guard must reject accidental edge taps while preserving a generous center target"
 
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
