@@ -478,7 +478,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
          "taj.reports":".taj-reports-workspace",
          "taj.crm":".crm-workspace",
          "taj.actions":".taj-actions-workspace",
-         "taj.sales":".domain-operational-cockpit",
+         "taj.sales":".taj-sales-workspace",
          "alfa.accounts":".alfa-accounts-workspace",
          "alfa.opportunities":".alfa-opportunities-workspace",
          "alfa.requirements":".alfa-module-workspace",
