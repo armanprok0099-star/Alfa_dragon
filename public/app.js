@@ -4907,6 +4907,8 @@ undefined
     setConnection("ساختار محلی؛ وضعیت اولیه ناقص",false);
     showMessage("ساختار نسخه بارگذاری شد، اما بررسی اولیهٔ جدول‌ها "+tableErrors.length+" خطا داشته است. سوابق عملیاتی همچنان با نشست کاربر و RLS خوانده می‌شوند.");
   }
+  // Restore the last authenticated module/submodule after reload or process eviction.
+  if(!restoreNavigationState()) renderRoots();
 }
 
 $("forgot-owner-password").addEventListener("click", async () => {
