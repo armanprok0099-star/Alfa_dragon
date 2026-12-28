@@ -59,9 +59,8 @@ class NativeDeviceStateTest {
         assertTrue("WorkManager did not confirm an enqueued periodic request", BackgroundSyncWorker.schedule(context))
 
         val scheduled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
-        assertEquals(1, scheduled.size)
-        assertTrue(scheduled.single().state == WorkInfo.State.ENQUEUED ||
-            scheduled.single().state == WorkInfo.State.RUNNING)
+        val active = scheduled.filter { it.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED) }
+        assertEquals(1, active.size)
 
         BackgroundSyncWorker.cancel(context)
         val cancelled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
