@@ -811,6 +811,8 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
   const sales=page.locator(".taj-sales-workspace");
   await expect(sales).toBeVisible({timeout:15000});
+  await sales.getByRole("button",{name:"ثبت فاکتور جدید"}).click();
+  await expect(sales.locator(".taj-sales-invoice-dialog")).toBeVisible();
   const form=sales.locator(".taj-sales-form");
   await expect(form.locator('[name="sales_issue_date"]')).toHaveValue("۱۴۰۵/۱۰/۰۶");
   await expect(form.locator('[name="sales_delivery_date"]')).toHaveValue("۱۴۰۵/۱۰/۰۶");
@@ -839,6 +841,26 @@ test("TAJ Sales creates a complete kg invoice from an active customer and curren
   expect(commit.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await expect(page.locator('.data-table-card[data-table-name="invoices"]')).toBeVisible({timeout:15000});
   await expect(page.locator('.data-table-card[data-table-name="invoices"] .record-profile-card')).toContainText("کافه آزمایشی");
+});
+
+test("TAJ sales report requires a Jalali date range and aggregates only real final invoices", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
+  const sales=page.locator(".taj-sales-workspace");
+  await expect(sales).toBeVisible({timeout:15000});
+  await sales.getByRole("button",{name:"مشاهده گزارش فروش"}).click();
+  const dialog=sales.locator(".taj-sales-report-dialog");
+  await expect(dialog).toBeVisible();
+  const form=dialog.locator(".taj-sales-report-range");
+  await form.locator('[name="sales_report_from"]').fill("۱۴۰۵/۰۶/۰۱");
+  await form.locator('[name="sales_report_to"]').fill("۱۴۰۵/۰۶/۳۰");
+  await form.locator('button[type="submit"]').click();
+  await expect(dialog.locator(".taj-sales-report-results")).toContainText("۲ فاکتور");
+  await expect(dialog.locator(".taj-sales-report-results")).toContainText("Taste");
+  await expect(dialog.locator(".taj-sales-report-day")).toHaveCount(2);
 });
 
 test("TAJ Products exposes eight in-place actions and working pencil/deactivation controls", async ({ page }) => {
