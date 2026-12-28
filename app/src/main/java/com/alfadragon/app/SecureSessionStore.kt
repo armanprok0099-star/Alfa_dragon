@@ -96,7 +96,7 @@ class SecureSessionStore(context: Context) {
     fun backgroundConsent(userId: String): Boolean = getSecret("background_consent:$userId") == "true"
     fun setBackgroundConsent(userId: String, value: Boolean) = putSecret("background_consent:$userId", value.toString())
     fun lastModule(userId: String): String = getSecret("last_module:$userId") ?: "taj"
-    fun setLastModule(userId: String, value: String) = putSecret("last_module:$userId", value)
+    fun setLastModule(userId: String, value: String) = putSecretSync("last_module:$userId", value)
     fun pdfDirectoryUri(userId: String): String? = getSecret("pdf_directory_uri:$userId")
     fun setPdfDirectoryUri(userId: String, uri: String?) {
         val key = "pdf_directory_uri:$userId"
@@ -104,31 +104,31 @@ class SecureSessionStore(context: Context) {
     }
     fun nativeDraft(userId: String, formKey: String): String? =
         getSecret("native_draft:$userId:$formKey")
-    fun setNativeDraft(userId: String, formKey: String, value: String) =
-        putSecret("native_draft:$userId:$formKey", value)
+    fun setNativeDraft(userId: String, formKey: String, value: String): Boolean =
+        putSecretSync("native_draft:$userId:$formKey", value)
     fun hasNativeDraft(userId: String, formKeyPrefix: String): Boolean =
         prefs.all.keys.filter { it.startsWith("native_draft:$userId:$formKeyPrefix") && it.endsWith(":_touched") }
             .any { getSecret(it.removePrefix("native_draft:")) == "true" }
     fun clearNativeDraft(userId: String, formKey: String) {
-        prefs.edit().remove("native_draft:$userId:$formKey").apply()
+        prefs.edit().remove("native_draft:$userId:$formKey").commit()
     }
     fun clearNativeDrafts(userId: String, formKeyPrefix: String) {
         val prefix = "native_draft:$userId:$formKeyPrefix"
         val editor = prefs.edit()
         prefs.all.keys.filter { it.startsWith(prefix) }.forEach(editor::remove)
-        editor.apply()
+        editor.commit()
     }
     fun lastNativeDialog(userId: String, moduleKey: String): String? =
         getSecret("native_dialog:$userId:$moduleKey")
     fun setLastNativeDialog(userId: String, moduleKey: String, dialogKey: String?) {
         val key = "native_dialog:$userId:$moduleKey"
-        if (dialogKey.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, dialogKey)
+        if (dialogKey.isNullOrBlank()) prefs.edit().remove(key).commit() else putSecretSync(key, dialogKey)
     }
     fun lastNativeDialogPayload(userId: String, moduleKey: String): String? =
         getSecret("native_dialog_payload:$userId:$moduleKey")
     fun setLastNativeDialogPayload(userId: String, moduleKey: String, payload: String?) {
         val key = "native_dialog_payload:$userId:$moduleKey"
-        if (payload.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, payload)
+        if (payload.isNullOrBlank()) prefs.edit().remove(key).commit() else putSecretSync(key, payload)
     }
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
@@ -149,6 +149,9 @@ class SecureSessionStore(context: Context) {
     private fun putSecret(key: String, value: String) {
         prefs.edit().putString(key, encrypt(value)).apply()
     }
+
+    private fun putSecretSync(key: String, value: String): Boolean =
+        prefs.edit().putString(key, encrypt(value)).commit()
 
     private fun getSecret(key: String): String? =
         prefs.getString(key, null)?.let { runCatching { decrypt(it) }.getOrNull() }
