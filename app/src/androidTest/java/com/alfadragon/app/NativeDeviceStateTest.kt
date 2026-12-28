@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,12 +44,19 @@ class NativeDeviceStateTest {
     }
 
     @Test
-    fun backgroundWorkerCanBeScheduledAndCancelledAsUniqueWork() {
+    fun deviceIdentityIsStableAndBackgroundWorkerCanBeScheduledAndCancelled() = runBlocking {
+        val firstIdentity = SecureSessionStore(context).deviceIdentity()
+        val secondIdentity = SecureSessionStore(context).deviceIdentity()
+        assertEquals(firstIdentity, secondIdentity)
+
+        // Read actual Android restriction state; do not assume permissions are granted.
+        DeviceBackgroundState.isBackgroundRestricted(context)
+        DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
+
         val workManager = WorkManager.getInstance(context)
         val uniqueName = "alfa-dragon-native-background-sync"
-
         workManager.cancelUniqueWork(uniqueName).result.get(10, TimeUnit.SECONDS)
-        BackgroundSyncWorker.schedule(context)
+        assertTrue("WorkManager did not confirm an enqueued periodic request", BackgroundSyncWorker.schedule(context))
 
         val scheduled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
         assertEquals(1, scheduled.size)
