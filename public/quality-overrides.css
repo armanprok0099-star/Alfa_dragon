@@ -738,3 +738,10 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .history-day-button small{font-size:.68rem;line-height:1.25;overflow-wrap:anywhere}
 .history-day-edit{flex:0 0 32px;align-self:center;min-height:34px;border:1px solid #8fcbd2;border-radius:8px;background:#f8ffff;color:#143f49}
 @media(max-width:520px){.history-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.history-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.history-day-edit{flex-basis:28px}}
+
+
+.crm-history-launch{display:block;width:100%;margin:12px 0;padding:13px 16px;border:1px solid #35b8cc;border-radius:14px;background:linear-gradient(110deg,#f7ffff,#dff7f8 55%,#e9f1f3);color:#163d4b;font-weight:800;box-shadow:0 5px 16px rgba(38,164,185,.14)}
+.crm-history-dialog{width:min(980px,calc(100vw - 24px));max-width:980px;max-height:88vh;overflow:auto;padding:14px;border:1px solid #4bbdce;border-radius:20px;background:#f8fcfd;color:#183d48;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+.crm-history-dialog::backdrop{background:rgba(13,36,47,.48);backdrop-filter:blur(5px)}
+.crm-history-dialog .crm-history-heading{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;padding:6px 0;background:#f8fcfd}
+.crm-history-dialog .crm-history-toggle{padding:8px 14px;border:1px solid #b5dfe4;border-radius:10px;background:#fff;color:#16434e}
