@@ -1974,3 +1974,25 @@ test("specialist module one-character draft persists locally without timeout and
   await expect(restored).toHaveValue("X");
   await expect(page.locator(".workspace-draft-button")).toContainText("پیش‌نویس");
 });
+
+
+test("TAJ customer identity profile keeps a one-character local draft when the editor is reopened", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-list-launch").click();
+  const card=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(card).toBeVisible({timeout:15000});
+  await card.locator(".crm-customer-edit").click();
+  let form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(form).toBeVisible();
+  await form.locator('[name="name"]').fill("X");
+  await expect(form.locator(".crm-customer-edit-draft")).toContainText("پیش‌نویس",{timeout:10000});
+  await page.locator(".crm-customer-profile-close").click();
+  await card.locator(".crm-customer-edit").click();
+  form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(form.locator('[name="name"]')).toHaveValue("X");
+});
