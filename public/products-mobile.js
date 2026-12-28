@@ -156,6 +156,7 @@
         open.addEventListener("click",()=>{selected=p;renderDossier();renderSpecs();renderHistory();show(1);});
         const actions=add(article,"div","taj-products-card-actions");
         const pencil=add(actions,"button","ghost taj-products-icon-button","✎");pencil.type="button";pencil.title="ویرایش مشخصات همین محصول";pencil.setAttribute("aria-label","ویرایش "+(p.name||"محصول"));pencil.addEventListener("click",()=>openEditor(p,false));
+        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","◐");disable.type="button";disable.title="ویرایش وضعیت محصول";disable.setAttribute("aria-label","ویرایش وضعیت "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
 
       });
     };
@@ -172,10 +173,13 @@
       dossier.replaceChildren();panelTitle(dossier,"پرونده محصول",selected?.sku||"بدون کد");
       if(!selected){add(dossier,"p","taj-products-empty","ابتدا محصولی را از کاتالوگ انتخاب کن.");return;}
       const hero=add(dossier,"div","taj-products-detail-title");
-      hero.dataset.productId=String(selected.id??selected.sku??selected.name??"");
-      const imageValue=selected.image_url||selected.product_image_url||selected.photo_url||selected.image_path||selected.image_uri||selected.image||selected.photo||"";
-      const photo=add(hero,"img","taj-products-detail-photo");photo.alt="تصویر "+(selected.name||"محصول");photo.src=typeof imageValue==="string"&&imageValue.trim()?imageValue:"./assets/products.svg";
-      photo.addEventListener("error",()=>{photo.src="./assets/products.svg";photo.classList.add("is-fallback-photo");},{once:true});
+      const productPhoto=add(hero,"img","taj-products-card-photo taj-products-detail-photo");
+      productPhoto.alt="تصویر "+(selected.name||"محصول");
+      const productImageValue=selected.image_url||selected.product_image_url||selected.photo_url||selected.image_path||selected.image_uri||selected.image||selected.photo||"";
+      productPhoto.src=typeof productImageValue==="string"&&productImageValue.trim()&&!/^javascript:/i.test(productImageValue)?productImageValue:"./assets/products.svg";
+      productPhoto.addEventListener("error",()=>{productPhoto.src="./assets/products.svg";productPhoto.classList.add("is-fallback-photo");},{once:true});
+      hero.dataset.productId=String(selected.id||"");
+      hero.dataset.visualKey="product:"+String(selected.id||selected.sku||selected.name||"");
       const info=add(hero,"div","");add(info,"h3","",selected.name||"محصول");add(info,"p","","شناسه: "+selected.id);
       const grid=add(dossier,"div","taj-products-facts");
       facts(selected).forEach(([k,v])=>{const f=add(grid,"div","taj-products-fact");add(f,"span","",k);add(f,"b","",String(v));});
@@ -259,7 +263,7 @@
         form?.querySelectorAll(".form-field").forEach(field=>{field.style.display=field===statusField?"grid":"none";});
         const heading=editor.querySelector("h3");if(heading)heading.textContent="ویرایش وضعیت محصول";
         const note=editor.querySelector(".message");if(note)note.textContent="وضعیت فعلی را فعال یا غیرفعال کن. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
-      }
+      }else if(statusField){statusField.style.display="none";}
       show(5);
     };
     // Variant builder remains preview-only until a dedicated, verified persistence contract exists.
