@@ -239,7 +239,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
                         api.registerDevice(consent, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                     } else BackgroundSyncWorker.cancel(context)
-                }.onFailure { error = it.message ?: "وضعیت مجوزهای این دستگاه ذخیره نشد." }
+                }.onFailure { BackgroundSyncWorker.cancel(context); error = it.message ?: "وضعیت مجوزهای این دستگاه ذخیره نشد." }
             }
         }
     }
@@ -577,7 +577,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                                     BackgroundSyncWorker.cancel(context)
                                     error = if (consent && backgroundRestricted) "محدودیت هنوز برقرار است؛ اجرای پس‌زمینه فعال نشد." else ""
                                 }
-                            } catch (e: Exception) { error = e.message ?: "بررسی مجدد وضعیت دستگاه ناموفق بود." }
+                            } catch (e: Exception) { BackgroundSyncWorker.cancel(context); error = e.message ?: "بررسی مجدد وضعیت دستگاه ناموفق بود." }
                             finally { busy = false }
                         }
                     }) { Text("بررسی دوباره وضعیت دستگاه") }
