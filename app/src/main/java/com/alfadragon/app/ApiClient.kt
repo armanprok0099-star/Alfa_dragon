@@ -152,7 +152,7 @@ class ApiClient(private val store: SecureSessionStore) {
     }
 
     suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String): JSONObject {
-        return function(
+        val response = function(
             JSONObject()
                 .put("action", "device_register")
                 .put("module_key", "taj.crm")
@@ -168,6 +168,23 @@ class ApiClient(private val store: SecureSessionStore) {
                 .put("background_sync_consent", consent)
                 .put("background_sync_status", backgroundStatus)
         )
+        val devices = response.optJSONArray("devices")
+            ?: throw IOException("سرور ثبت دستگاه را تأیید نکرد؛ همگام‌سازی پس‌زمینه فعال نشد.")
+        if (!response.optBoolean("registered") || devices.length() == 0) {
+            throw IOException("ثبت دستگاه در سازمان فعال حساب تأیید نشد.")
+        }
+        val device = devices.optJSONObject(0)
+            ?: throw IOException("پاسخ ثبت دستگاه معتبر نیست.")
+        if (device.optString("device_type") != "android_native" ||
+            !device.has("permission_setup_completed") ||
+            device.optBoolean("permission_setup_completed") != setupCompleted ||
+            !device.has("background_sync_consent") ||
+            device.optBoolean("background_sync_consent") != consent ||
+            device.optString("background_sync_status") != backgroundStatus
+        ) {
+            throw IOException("نسخه API سرور با ثبت رضایت Native Android هماهنگ نیست؛ همگام‌سازی پس‌زمینه فعال نشد.")
+        }
+        return response
     }
 
     private fun postJson(url: String, payload: JSONObject, accessToken: String?): JSONObject {
