@@ -198,12 +198,11 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
         margin:[0,0,0,12]
       });
     }
-    content.push({text:"این گزارش بر اساس داده‌های قابل‌مشاهده با نشست احراز هویت‌شده تولید و در فضای خصوصی سازمان ذخیره شده است.",fontSize:8,color:"#64748B",alignment:"center",margin:[0,20,0,0]});
     return {
       pageSize:"A4",pageMargins:[42,42,42,48],rtl:true,
       defaultStyle:{font:"Cairo",fontSize:9,lineHeight:1.3},
       content,
-      footer:(currentPage:number,pageCount:number)=>({text:"ALFA DRAGON  |  صفحه "+fa(currentPage)+" از "+fa(pageCount),alignment:"center",fontSize:8,color:"#64748B",margin:[0,16,0,0]})
+      footer:(currentPage:number,pageCount:number)=>({text:"صفحه "+fa(currentPage)+" از "+fa(pageCount),alignment:"center",fontSize:8,color:"#64748B",margin:[0,16,0,0]})
     };
   }
   const title = TYPE_LABELS[type] || "سند TAJ";
@@ -275,13 +274,12 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     content.push({ text: "چک‌لیست مأموریت", bold: true, fontSize: 12, alignment: "right", margin: [0, 8, 0, 6] });
     content.push({ ul: reqs.map((r) => (r.is_completed ? "☑ " : "☐ ") + String(r.requirement_text)) });
   }
-  content.push({ text: "این سند به‌صورت سیستمی از اطلاعات ثبت‌شده در TAJ تولید شده است.", fontSize: 8, color: "#64748B", alignment: "center", margin: [0, 22, 0, 0] });
   return {
     pageSize: "A4", pageMargins: [42, 42, 42, 48], rtl: true,
     defaultStyle: { font: "Cairo", fontSize: 10, lineHeight: 1.35 },
     content,
     footer: (currentPage: number, pageCount: number) => ({
-      text: "TAJ  |  صفحه " + fa(currentPage) + " از " + fa(pageCount),
+      text: "صفحه " + fa(currentPage) + " از " + fa(pageCount),
       alignment: "center", fontSize: 8, color: "#64748B", margin: [0, 16, 0, 0],
     }),
   };
