@@ -89,12 +89,12 @@ assert '$("push-notifications").addEventListener("click"' in app, "Device push a
 assert "if(!restoreNavigationState()) renderRoots();" in app, "Last workspace must restore after dashboard bootstrap"
 assert 'const missionDeepLink=new URLSearchParams(window.location.search).get("mission")' in app, "Push mission deep links are not handled"
 assert 'event.data?.type==="ALFA_DRAGON_NOTIFICATION_OPEN"' in app, "Active app window must handle push-click routing"
-assert 'existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN"' in sw, "Push clicks must reuse the active app window"
-assert "existing.focus()" in sw, "Push clicks must focus the existing app window"
 
 print("PWA static integrity checks passed.")
 
 sw = (PUBLIC / "sw.js").read_text(encoding="utf-8")
+assert 'existing.postMessage({type:"ALFA_DRAGON_NOTIFICATION_OPEN"' in sw, "Push clicks must reuse the active app window"
+assert "existing.focus()" in sw, "Push clicks must focus the existing app window"
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version was not bumped"
 cached_artwork = re.findall(r'''["']\./assets/([^"']+)["']''', sw.split("const OPTIONAL_PHOTO_ASSETS =")[0])
 for artwork in cached_artwork:
