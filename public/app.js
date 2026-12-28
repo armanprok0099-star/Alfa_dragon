@@ -1628,15 +1628,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const updateGauge=()=>{
     const month=currentJalaliMonth();
     const target=Number(targetSetting?.target_amount_toman||0);
-    const percent=target>0?Math.max(0,Math.min(100,monthlyActual/target*100)):0;
+    const percent=salesProgressReady&&target>0?Math.max(0,Math.min(100,monthlyActual/target*100)):0;
     const needleAngle=90-percent*3.6;
     needle.setAttribute("x2",120+78*Math.cos(needleAngle*Math.PI/180));
     needle.setAttribute("y2",120-78*Math.sin(needleAngle*Math.PI/180));
     needle.setAttribute("stroke",percent<30?"#d84a4a":percent<70?"#c5961e":percent<90?"#258b5d":"#b98512");
-    gaugePercent.textContent=target>0?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"—";
+    gaugePercent.textContent=target>0&&salesProgressReady?new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(percent)+"٪":"—";
     gaugeDays.textContent=target>0?(month.daysRemaining+" روز تا پایان ماه"):"ابتدا مبلغ تارگت را ثبت کن";
-    salesActual.textContent="فروش قطعی: "+moneyToman(monthlyActual);
-    salesRemaining.textContent="باقی‌مانده: "+(target>0?moneyToman(Math.max(0,target-monthlyActual)):"—");
+    salesActual.textContent="فروش قطعی: "+(salesProgressReady?moneyToman(monthlyActual):"محاسبه نشده");
+    salesRemaining.textContent="باقی‌مانده: "+(target>0&&salesProgressReady?moneyToman(Math.max(0,target-monthlyActual)):"—");
     targetButton.textContent=target>0?"ویرایش تارگت فروش":"ثبت تارگت فروش";
     salesTargetSection.dataset.progress=String(percent);
   };
