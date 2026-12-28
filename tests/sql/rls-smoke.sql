@@ -247,6 +247,8 @@ DECLARE
   direct_cafe_write_denied boolean := false;
   rpc_result jsonb;
   report_count integer;
+  test_neighborhood_id uuid;
+  test_neighborhood_name text;
   invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer; device_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
 BEGIN
@@ -336,11 +338,19 @@ BEGIN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
   END IF;
 
+  SELECT id,canonical_name INTO test_neighborhood_id,test_neighborhood_name
+  FROM public.taj_neighborhood_catalog
+  ORDER BY id
+  LIMIT 1;
+  IF test_neighborhood_id IS NULL THEN
+    RAISE EXCEPTION 'Neighborhood catalog must contain at least one canonical row for CRM mapping QA';
+  END IF;
+
   rpc_result := public.alfa_dragon_commit_crm_visit(
     p_organization_id => '00000000-0000-0000-0000-000000000201',
     p_operation_id => '00000000-0000-0000-0000-000000000501',
     p_territory_id => NULL,
-    p_territory => '{"name":"CI synthetic territory"}'::jsonb,
+    p_territory => jsonb_build_object('name',test_neighborhood_name),
     p_cafe_id => NULL,
     p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
     p_contact_id => NULL,
@@ -370,6 +380,16 @@ BEGIN
     AND status='final';
   IF report_count <> 1 THEN
     RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.territory_neighborhoods
+    WHERE organization_id='00000000-0000-0000-0000-000000000201'
+      AND territory_id=(rpc_result->>'territory_id')::uuid
+      AND neighborhood_id=test_neighborhood_id
+      AND is_active=true
+  ) THEN
+    RAISE EXCEPTION 'CRM RPC did not create the canonical territory-neighborhood mapping';
   END IF;
 
   BEGIN
