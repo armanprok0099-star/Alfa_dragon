@@ -429,6 +429,12 @@ insert into public.dashboard_workflows(module_key,workflow_version,navigation_mo
 values(
   'taj.actions',1,'in_place','read_only',
   jsonb_build_object(
+    'entry_stage','queue',
+    'stages',jsonb_build_array(
+      jsonb_build_object('id','queue','label','فهرست اقدامات موعددار','interaction','in_place'),
+      jsonb_build_object('id','details','label','جزئیات و تاریخچه اقدام','interaction','in_place'),
+      jsonb_build_object('id','handoff','label','ارجاع به مأموریت مرتبط','interaction','in_place')
+    ),
     'operational_contract',jsonb_build_object(
       'read_tables',jsonb_build_array('cafes','customer_followups','operational_missions','daily_missions','mission_stops','visit_reports','notifications','organizations')
     ),
