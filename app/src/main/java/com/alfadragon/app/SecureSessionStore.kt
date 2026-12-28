@@ -102,6 +102,25 @@ class SecureSessionStore(context: Context) {
         val key = "pdf_directory_uri:$userId"
         if (uri.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, uri)
     }
+    fun nativeDraft(userId: String, formKey: String): String? =
+        getSecret("native_draft:$userId:$formKey")
+    fun setNativeDraft(userId: String, formKey: String, value: String) =
+        putSecret("native_draft:$userId:$formKey", value)
+    fun clearNativeDraft(userId: String, formKey: String) {
+        prefs.edit().remove("native_draft:$userId:$formKey").apply()
+    }
+    fun lastNativeDialog(userId: String, moduleKey: String): String? =
+        getSecret("native_dialog:$userId:$moduleKey")
+    fun setLastNativeDialog(userId: String, moduleKey: String, dialogKey: String?) {
+        val key = "native_dialog:$userId:$moduleKey"
+        if (dialogKey.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, dialogKey)
+    }
+    fun lastNativeDialogPayload(userId: String, moduleKey: String): String? =
+        getSecret("native_dialog_payload:$userId:$moduleKey")
+    fun setLastNativeDialogPayload(userId: String, moduleKey: String, payload: String?) {
+        val key = "native_dialog_payload:$userId:$moduleKey"
+        if (payload.isNullOrBlank()) prefs.edit().remove(key).apply() else putSecret(key, payload)
+    }
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
     fun hasSeenNotification(userId: String, id: String): Boolean =
