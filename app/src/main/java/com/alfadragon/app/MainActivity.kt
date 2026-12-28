@@ -1714,7 +1714,7 @@ private fun safeNativePdfFileName(value: String): String {
 private fun uniqueNativePdfFileName(value: String): String {
     val safe = safeNativePdfFileName(value)
     val stem = safe.removeSuffix(".pdf")
-    return "$stem-${System.currentTimeMillis()}.pdf"
+    return "$stem-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}.pdf"
 }
 
 private suspend fun downloadPdfToUri(context: Context, signedUrl: String, destination: Uri) = withContext(Dispatchers.IO) {
