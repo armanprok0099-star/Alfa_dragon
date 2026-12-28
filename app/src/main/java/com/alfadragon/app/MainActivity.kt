@@ -105,6 +105,11 @@ class MainActivity : ComponentActivity() {
                             notificationModule = notificationModule.value,
                             notificationRecordType = notificationRecordType.value,
                             notificationRecordId = notificationRecordId.value,
+                            onNotificationHandled = {
+                                notificationModule.value = null
+                                notificationRecordType.value = null
+                                notificationRecordId.value = null
+                            },
                             openSettings = {
                                 startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                             }
@@ -128,7 +133,7 @@ private data class VisitDraft(
 )
 
 @Composable
-private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, openSettings: () -> Unit) {
+private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -136,6 +141,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("taj") }
+    var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
     var organizationId by remember { mutableStateOf<String?>(null) }
@@ -248,6 +254,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         if (destination != null) {
             currentModule = destination
             store.setLastModule(userId, destination)
+            highlightedRecordId = notificationRecordId
+            onNotificationHandled()
         }
     }
 
@@ -393,7 +401,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 "taj.missions" -> MissionsNativeScreen(
                     missions = data["operational_missions"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
-                    highlightMissionId = notificationRecordId,
+                    highlightMissionId = highlightedRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     api = api,
                     onRefresh = { refreshToken++ }
@@ -409,7 +417,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     followups = data["customer_followups"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
                     notifications = data["notifications"] ?: JSONArray(),
-                    highlightRecordId = notificationRecordId
+                    highlightRecordId = highlightedRecordId
                 )
                 else -> NativeDataScreen(moduleKey = currentModule, tables = data)
             }
