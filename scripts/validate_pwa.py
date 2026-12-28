@@ -317,4 +317,4 @@ assert "if(!restoreNavigationState()) renderRoots();" in app, "Last authenticate
 assert "function openTajTargetWorkspace()" in app and "dashboard-target-create" in app, "Home target creation shortcut is missing"
 assert "state.accessProfile===\"taj_operator\"" in app, "TAJ operators must not receive manager target controls"
 assert "20261228-taj-operations-fix-13" in index.read_text(encoding="utf-8"), "App shell cache-bust version was not updated"
-assert 'const CACHE = "alfa-dragon-shell-v168-taj-integration-20261228"' in sw, "Service worker cache was not invalidated for the consolidated build"
+assert 'const CACHE = "alfa-dragon-shell-v-final-20261229-1"' in sw, "Service worker cache was not invalidated for the consolidated build"
