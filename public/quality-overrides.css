@@ -724,3 +724,17 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 .taj-sales-customer-invoice{padding:12px;margin:10px 0;border:1px solid #d5e7e9;border-radius:12px;background:#fff}
 .taj-sales-customer-invoice-line{padding:6px 0;border-bottom:1px solid #e8eff0}
 @media(max-width:520px){.taj-sales-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.taj-sales-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.taj-sales-day-customers{grid-template-columns:1fr}}
+
+
+/* Compact 1405 CRM archive calendar with explicit report-state gradients */
+.history-month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.history-day-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.history-day-cell{display:flex;align-items:stretch;gap:3px;min-width:0}
+.history-day-button{flex:1;display:grid;gap:3px;min-width:0;min-height:58px;padding:8px 5px;text-align:right;border:1px solid rgba(15,54,64,.28);border-radius:10px;color:#102f36;text-shadow:0 0 2px #fff,0 0 5px rgba(255,255,255,.9)}
+.history-day-final .history-day-button{background:linear-gradient(270deg,#b8ffe0 0%,#56d8ca 48%,#137d88 100%);box-shadow:0 0 12px rgba(51,220,184,.24)}
+.history-day-draft .history-day-button{background:linear-gradient(270deg,#fff2a8 0%,#8fe7e5 52%,#267d9a 100%);box-shadow:0 0 12px rgba(234,197,68,.22)}
+.history-day-empty .history-day-button{background:linear-gradient(270deg,#ffbaba 0%,#c94b4b 52%,#17191b 100%);color:#17191b;box-shadow:0 0 10px rgba(209,57,57,.2)}
+.history-day-button b{font-size:.84rem;line-height:1.2}
+.history-day-button small{font-size:.68rem;line-height:1.25;overflow-wrap:anywhere}
+.history-day-edit{flex:0 0 32px;align-self:center;min-height:34px;border:1px solid #8fcbd2;border-radius:8px;background:#f8ffff;color:#143f49}
+@media(max-width:520px){.history-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.history-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.history-day-edit{flex-basis:28px}}
