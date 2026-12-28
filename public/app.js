@@ -1502,7 +1502,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
     const profileActions=make("nav","crm-customer-profile-actions");
-    if(canManageTarget){
+    if(state.modules.some(item=>item.module_key==="taj.sales")){
       const newInvoice=make("button","primary crm-customer-new-invoice","＋ فاکتور جدید");newInvoice.type="button";
       newInvoice.addEventListener("click",async()=>{
         const salesModule=state.modules.find(item=>item.module_key==="taj.sales");
