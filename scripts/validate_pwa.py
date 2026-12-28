@@ -147,10 +147,10 @@ for asset in (
     "./design-system.css?v=20261228-taj-operations-fix-13",
     "./professional-layout.css?v=20261228-taj-operations-fix-13",
     "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
-    "./quality-overrides.css?v=20261228-taj-operations-fix-13",
-    "./visual-customization.js?v=20261228-taj-operations-fix-13",
-    "./app.js?v=20261228-taj-operations-fix-13",
-    "./products-mobile.js?v=20261228-taj-operations-fix-13",
+    "./quality-overrides.css?v=20261229-final-1",
+    "./visual-customization.js?v=20261229-visual-2",
+    "./app.js?v=20261229-final-1",
+    "./products-mobile.js?v=20261229-products-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
