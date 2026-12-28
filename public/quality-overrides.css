@@ -780,3 +780,13 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
  #module-panel .crm-customer-register-form>.form-field{grid-column:1/-1}
  #module-panel .crm-customer-list-dialog,#module-panel .crm-customer-register-dialog{width:calc(100vw - 14px);max-height:92dvh;padding:9px;border-radius:15px}
 }
+
+/* Customer card photo upload and direct invoice action. */
+#module-panel .crm-customer-avatar{overflow:visible}
+#module-panel .crm-customer-avatar>span{position:relative;z-index:0}
+#module-panel .crm-customer-avatar img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#module-panel .crm-customer-photo-add{position:absolute;right:0;bottom:0;z-index:3;display:grid;place-items:center;width:19px;height:19px;min-height:19px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#102f3a;color:#fff;font-size:15px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.24)}
+#module-panel .crm-customer-photo-add:disabled{opacity:.55}
+#module-panel .crm-customer-photo-input{display:none!important}
+#module-panel .crm-customer-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#module-panel .crm-customer-new-invoice{min-height:42px;padding:9px 14px;border:1px solid #245e6d;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
