@@ -189,8 +189,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     permissionGranted -> "scheduled"
                     else -> "restricted"
                 }
-                api.registerDevice(consent, true, status, notificationStatus(context))
                 store.setBackgroundConsent(userId, consent)
+                api.registerDevice(consent, true, status, notificationStatus(context))
                 store.setSetupCompleted(userId, true)
                 if (consent && permissionGranted) BackgroundSyncWorker.schedule(context)
                 else BackgroundSyncWorker.cancel(context)
