@@ -242,7 +242,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         val userId = session?.userId ?: return@LaunchedEffect
         val requested = notificationModule ?: when {
             notificationRecordType?.contains("mission", ignoreCase = true) == true -> "taj.missions"
-            notificationRecordType?.contains("followup", ignoreCase = true) == true -> "taj.actions"
+            notificationRecordType?.contains("follow", ignoreCase = true) == true -> "taj.actions"
             else -> null
         }
         val destination = when {
