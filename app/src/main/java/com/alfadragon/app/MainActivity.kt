@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +100,7 @@ class MainActivity : ComponentActivity() {
         val api = ApiClient(store)
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MaterialTheme {
+                AlfaDragonTheme {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         AlfaDragonApp(
                             api = api,
@@ -132,6 +134,28 @@ private data class VisitDraft(
     val territory: JSONObject,
     val visit: JSONObject
 )
+
+private val AlfaDragonColors = lightColorScheme(
+    primary = Color(0xFF159DB8),
+    onPrimary = Color.White,
+    secondary = Color(0xFF8DAFB8),
+    onSecondary = Color(0xFF102A33),
+    tertiary = Color(0xFF8FCDBB),
+    onTertiary = Color(0xFF102A33),
+    background = Color(0xFFF7FAFB),
+    onBackground = Color(0xFF142B33),
+    surface = Color.White,
+    onSurface = Color(0xFF142B33),
+    surfaceVariant = Color(0xFFEAF2F4),
+    onSurfaceVariant = Color(0xFF38525B),
+    error = Color(0xFFC43D3D),
+    onError = Color.White
+)
+
+@Composable
+private fun AlfaDragonTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = AlfaDragonColors, content = content)
+}
 
 @Composable
 private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
