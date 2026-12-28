@@ -416,6 +416,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         .onFailure { if (table == tables.first()) throw it }
                 }
                 data = loaded
+                if (currentModule == "taj.crm" && store.lastNativeDialog(currentSession.userId, "taj.crm") == "visit") {
+                    val savedCafeId = store.lastNativeDialogPayload(currentSession.userId, "taj.crm").orEmpty()
+                    selectedCafe = loaded["cafes"]?.let { rows ->
+                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == savedCafeId }
+                    }
+                    showVisitDialog = true
+                }
             } catch (e: Exception) {
                 error = e.message ?: "خواندن اطلاعات این بخش ناموفق بود."
             } finally {
@@ -511,9 +518,28 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
+                    store = store,
+                    userId = session?.userId.orEmpty(),
                     api = api,
-                    onNewStandalone = { selectedCafe = null; showVisitDialog = true },
-                    onVisitCafe = { cafe -> selectedCafe = cafe; showVisitDialog = true }
+                    onNewStandalone = {
+                        selectedCafe = null
+                        store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
+                        store.setLastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm", "new")
+                        showVisitDialog = true
+                    },
+                    onResumeDraft = {
+                        val savedCafeId = store.lastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm").orEmpty()
+                        selectedCafe = (0 until (data["cafes"]?.length() ?: 0)).mapNotNull { data["cafes"]?.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == savedCafeId }
+                        store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
+                        showVisitDialog = true
+                    },
+                    onVisitCafe = { cafe ->
+                        selectedCafe = cafe
+                        store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
+                        store.setLastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm", cafe.optString("id"))
+                        showVisitDialog = true
+                    }
                 )
                 "taj.products" -> ProductsNativeScreen(
                     products = data["products"] ?: JSONArray(),
@@ -646,8 +672,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             api = api,
             store = store,
             userId = session?.userId.orEmpty(),
-            onDismiss = { showVisitDialog = false },
+            onDismiss = {
+                showVisitDialog = false
+                store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", null)
+            },
             onSaved = {
+                store.clearNativeDrafts(session?.userId.orEmpty(), "visit:")
+                store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", null)
+                store.setLastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm", null)
                 showVisitDialog = false
                 selectedCafe = null
                 refreshToken++
@@ -690,8 +722,11 @@ private fun CrmNativeScreen(
     cafes: JSONArray,
     reports: JSONArray,
     contacts: JSONArray,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onNewStandalone: () -> Unit,
+    onResumeDraft: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit
 ) {
     var search by remember { mutableStateOf("") }
@@ -717,6 +752,11 @@ private fun CrmNativeScreen(
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
         Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید") }
+        if (store.hasNativeDraft(userId, "visit:")) {
+            TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
+                Text("پیش‌نویس گزارش • " + (store.nativeDraft(userId, "visit:new:customer_name")?.ifBlank { "گزارش" } ?: "گزارش") )
+            }
+        }
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("پرونده مشتریان", fontWeight = FontWeight.SemiBold) }
@@ -2243,6 +2283,7 @@ private fun VisitReportDialog(
                                 val cafeRows = api.read("taj.crm", "cafes", 1, JSONObject().put("id", savedCafeId))
                                 if (cafeRows.length() == 0) throw IllegalStateException("بازخوانی مستقل پرونده مشتری تأیید نشد؛ دوباره ثبت نکن.")
                             }
+                            store.clearNativeDrafts(userId, formKey)
                             onSaved()
                         } catch (e: Exception) {
                             error = e.message ?: "ثبت گزارش ناموفق بود."
