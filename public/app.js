@@ -1440,11 +1440,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const applyCustomerPhoto=(cafeId,image,initials,blob)=>{
     if(!blob)return;
-    const currentCard=Array.from(customerGrid.querySelectorAll(".crm-customer-card"))
+    const visibleCard=Array.from(document.querySelectorAll(".crm-customer-card"))
+      .find(card=>card.dataset.customerId===String(cafeId)&&card.getClientRects().length>0);
+    const currentCard=visibleCard||Array.from(customerGrid.querySelectorAll(".crm-customer-card"))
       .find(card=>card.dataset.customerId===String(cafeId));
-    const targetImage=image?.isConnected?image:currentCard?.querySelector(".crm-customer-avatar img");
-    const targetInitials=initials?.isConnected?initials:currentCard?.querySelector(".crm-customer-avatar span");
-    if(!targetImage)return;
+    const targetImage=currentCard?.querySelector(".crm-customer-avatar img")||(image?.isConnected?image:null);
+    const targetInitials=currentCard?.querySelector(".crm-customer-avatar span")||(initials?.isConnected?initials:null);
+    if(!targetImage)throw new Error("CUSTOMER_PHOTO_TARGET_CARD_NOT_FOUND");
     const key=customerPhotoKey(cafeId);
     const previous=customerPhotoUrls.get(key);
     if(previous)URL.revokeObjectURL(previous);
