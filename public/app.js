@@ -1505,6 +1505,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const openSalesForCustomer=async cafeId=>{
     const salesModule=state.modules.find(item=>item.module_key==="taj.sales"&&item.is_enabled!==false);
     if(!salesModule){showMessage("زیرماژول فروش در ساختار فعال پیدا نشد.");return;}
+    if(customerListDialog.open)customerListDialog.close();
+    closeCustomerProfile();
     state.pendingSalesCafeId=String(cafeId);
     await openModule(salesModule);
     const customerSelect=document.querySelector('.taj-sales-workspace select[name="sales_cafe_id"]');
