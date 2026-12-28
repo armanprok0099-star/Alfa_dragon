@@ -201,7 +201,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 store.setBackgroundConsent(userId, consent)
                 store.setSetupCompleted(userId, true)
                 if (consent && !backgroundRestricted) {
-                    BackgroundSyncWorker.schedule(context)
+                    if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید ثبت اجرای دوره‌ای را تأیید نکرد.")
                     setupDialog = false
                     error = if (!notificationGranted) "همگام‌سازی پس‌زمینه فعال است؛ اعلان‌ها مجوز جداگانه و اختیاری دارند." else ""
                 } else {
@@ -258,7 +258,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     try {
                         api.registerDevice(consent, completed, status, notificationStatus(context), restricted, batteryExempt)
                         if (consent && completed && !restricted) {
-                            BackgroundSyncWorker.schedule(context)
+                            if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
                             if (setupDialog) setupDialog = false
                             if (error.contains("محدودیت") || error.contains("مجوز اعلان")) error = ""
                         } else {
@@ -315,8 +315,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationRole = device?.optString("membership_role", "member") ?: "member"
                     accessProfile = device?.optString("access_profile", "standard") ?: "standard"
                 }
-                if (consent && !backgroundRestricted && setupCompleted) BackgroundSyncWorker.schedule(context)
-                else BackgroundSyncWorker.cancel(context)
+                if (consent && !backgroundRestricted && setupCompleted) {
+                    if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
+                } else BackgroundSyncWorker.cancel(context)
                 currentModule = store.lastModule(userId)
                 if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
             } catch (e: Exception) {
@@ -562,7 +563,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                                 val status = when { !consent -> if (store.setupCompleted(userId)) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "scheduled" }
                                 api.registerDevice(consent, store.setupCompleted(userId), status, notificationStatus(context), backgroundRestricted, batteryOptimizationExempt)
                                 if (consent && !backgroundRestricted) {
-                                    BackgroundSyncWorker.schedule(context)
+                                    if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
                                     setupDialog = false
                                     error = if (!notificationGranted) "همگام‌سازی فعال است؛ اعلان‌ها خاموش‌اند و این موضوع مانع اجرای Worker نیست." else ""
                                 } else {
@@ -2008,14 +2009,6 @@ private fun VisitReportDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
-}
-
-private suspend fun syncDeviceState(api: ApiClient, store: SecureSessionStore, userId: String, notificationGranted: Boolean) {
-    val consent = store.backgroundConsent(userId)
-    val restricted = DeviceBackgroundState.isBackgroundRestricted(api.context)
-    val batteryExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(api.context)
-    val status = when { !consent -> "disabled"; restricted -> "restricted"; else -> "scheduled" }
-    api.registerDevice(consent, store.setupCompleted(userId), status, if (notificationGranted) "granted" else if (Build.VERSION.SDK_INT >= 33) "denied" else "unsupported", restricted, batteryExempt)
 }
 
 private fun notificationPermissionGranted(context: android.content.Context): Boolean {
