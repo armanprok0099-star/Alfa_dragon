@@ -63,6 +63,25 @@ BEGIN
 END;
 $taj_sales_workflow_contract$;
 
+DO $taj_actions_stage_contract$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.dashboard_workflows w
+    WHERE w.module_key='taj.actions'
+      AND jsonb_typeof(w.workflow->'stages')='array'
+      AND jsonb_array_length(w.workflow->'stages')>0
+      AND EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(w.workflow->'stages') stage
+        WHERE stage->>'id'=w.workflow->>'entry_stage'
+      )
+  ) THEN
+    RAISE EXCEPTION 'TAJ actions workflow is missing a valid entry stage contract';
+  END IF;
+END;
+$taj_actions_stage_contract$;
+
 INSERT INTO public.user_devices (
   id,organization_id,user_id,identity,device_type,notification_permission,push_enabled,
   permission_setup_completed,permission_setup_completed_at,background_sync_consent,
