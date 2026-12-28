@@ -1292,7 +1292,7 @@ private fun SalesNativeScreen(
                                             if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
                                             pendingPdfDownload = NativePdfDownload(
                                                 signedUrl = url,
-                                                fileName = safeNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-invoice-$invoiceId.pdf" })
+                                                fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-invoice-$invoiceId.pdf" })
                                             )
                                             showPdfSaveConfirmation = true
                                         } catch (e: Exception) { error = e.message ?: "دریافت PDF ناموفق بود." }
@@ -1393,6 +1393,12 @@ private data class NativePdfDownload(val signedUrl: String, val fileName: String
 private fun safeNativePdfFileName(value: String): String {
     val cleaned = value.replace(Regex("""[\\/:*?"<>|]"""), "-").trim().take(120)
     return if (cleaned.endsWith(".pdf", ignoreCase = true)) cleaned else "$cleaned.pdf"
+}
+
+private fun uniqueNativePdfFileName(value: String): String {
+    val safe = safeNativePdfFileName(value)
+    val stem = safe.removeSuffix(".pdf")
+    return "$stem-${System.currentTimeMillis()}.pdf"
 }
 
 private suspend fun downloadPdfToUri(context: Context, signedUrl: String, destination: Uri) = withContext(Dispatchers.IO) {
