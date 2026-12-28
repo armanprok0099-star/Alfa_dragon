@@ -535,7 +535,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     Text("دستگاه: ${Build.MANUFACTURER} ${Build.MODEL}")
                     Text("شناسه نصب همین دستگاه: ${store.deviceIdentity().take(8)}")
                     Text("وضعیت اجرای پس‌زمینه: ${if (backgroundRestricted) "محدود توسط اندروید" else "محدودیت سیستمی گزارش نشده"}")
-                    Text("بهینه‌سازی باتری: ${if (batteryOptimizationExempt) "استثنا دارد" else "حالت عادی/بهینه‌شده"}")
+                    Text("استثنای بهینه‌سازی باتری: ${if (batteryOptimizationExempt) "فعال" else "فعال نیست (و برای WorkManager اجباری نیست)"}")
                     Text("اعلان‌ها: ${if (notificationGranted) "مجاز" else "غیرفعال (اختیاری)"}")
                     Text("رضایت ثبت‌شده برای این دستگاه: ${if (store.backgroundConsent(session?.userId.orEmpty())) "فعال" else "ثبت نشده"}")
                     Text("با تأیید شما، رضایت فقط برای همین نصب و همین دستگاه به حساب کاربری و پایگاه داده ارسال می‌شود. در دستگاه دیگر باید جداگانه تنظیم شود.")
