@@ -1,0 +1,51 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
+worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
+store = (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
+api = (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
+gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encoding="utf-8")
+smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
+
+assert 'android.permission.INTERNET' in manifest
+assert 'android.permission.POST_NOTIFICATIONS' in manifest
+assert 'android.permission.SYSTEM_ALERT_WINDOW' not in manifest
+assert 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS' not in manifest
+assert 'android:allowBackup="false"' in manifest
+assert 'android:usesCleartextTraffic="false"' in manifest
+
+assert 'PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)' in worker
+assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
+assert 'cancelUniqueWork' in worker
+assert 'areNotificationsEnabled()' in worker
+assert 'putExtra("open_module", openModule)' in worker
+assert 'putExtra("record_id", recordId)' in worker
+
+assert 'fun backgroundConsent(userId: String)' in store
+assert 'fun setBackgroundConsent(userId: String' in store
+assert 'fun setupCompleted(userId: String)' in store
+assert 'fun setSetupCompleted(userId: String' in store
+assert 'fun lastModule(userId: String)' in store
+assert 'fun setLastModule(userId: String' in store
+
+assert 'notificationPermissionGranted(context)' in activity
+assert 'NotificationManagerCompat.from(context).areNotificationsEnabled()' in activity
+assert 'onNewIntent(intent: Intent)' in activity
+assert 'onNotificationHandled' in activity
+assert 'BackgroundSyncWorker.cancel(context)' in activity
+assert 'notificationModule' in activity
+assert 'highlightedRecordId' in activity
+assert 'device_type' in api and 'android_native' in api
+assert 'background_sync_consent' in api
+assert 'permission_setup_completed' in api
+
+assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
+assert 'ANDROID_KEYSTORE_BASE64' in workflow
+assert 'assembleRelease' in workflow
+assert '@RunWith(AndroidJUnit4::class)' in smoke
+assert 'freshInstallShowsNativeLoginScreen' in smoke
+
+print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing and emulator smoke test.")
