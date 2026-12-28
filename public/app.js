@@ -1474,9 +1474,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       meta.append(make("span","", "آدرس: "+(cafe.address||"ثبت نشده")));
       main.append(title,meta);
       const footer=make("div","crm-customer-card-footer");
+      const statusStrip=make("div","crm-customer-status-strip");
+      [["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([key,label])=>{
+        const item=make("span","crm-customer-status-option is-"+key+(status.key===key?" is-selected":"")+(status.key===key?"":" is-muted"),label);
+        item.setAttribute("aria-label","وضعیت "+label+(status.key===key?"، وضعیت فعلی مشتری":""));
+        statusStrip.append(item);
+      });
       const edit=make("button","crm-customer-edit","✎");edit.type="button";edit.title="ویرایش اطلاعات هویتی مشتری";edit.setAttribute("aria-label","ویرایش اطلاعات "+(cafe.name||"مشتری"));
       edit.addEventListener("click",event=>{event.stopPropagation();openCustomerIdentityEditor(cafe);});
-      footer.append(edit);card.append(avatar,main,footer);
+      footer.append(statusStrip,edit);card.append(avatar,main,footer);
       card.addEventListener("click",event=>{if(!event.target.closest("button"))openCustomerProfile(cafe);});
       customerGrid.append(card);
     });
