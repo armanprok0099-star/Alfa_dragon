@@ -12,6 +12,7 @@ device_migration = (ROOT / "supabase/migrations/20261228150100_android_native_de
 gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encoding="utf-8")
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
+device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
@@ -96,8 +97,10 @@ assert 'ANDROID_KEYSTORE_BASE64' in workflow
 assert 'assembleRelease' in workflow
 assert '@RunWith(AndroidJUnit4::class)' in smoke
 assert 'freshInstallShowsNativeLoginScreen' in smoke
-assert 'deviceIdentityIsStableAndWorkManagerSchedulingIsVerified' in smoke
-assert 'BackgroundSyncWorker.schedule(context)' in smoke
-assert 'getWorkInfosForUniqueWork' in smoke
+assert 'deviceIdentityIsStableAndBackgroundWorkerCanBeScheduledAndCancelled' in device_test
+assert 'runBlocking' in device_test
+assert 'BackgroundSyncWorker.schedule(context)' in device_test
+assert 'getWorkInfosForUniqueWork' in device_test
+assert 'deviceIdentity()' in device_test
 
 print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing and emulator smoke test.")
