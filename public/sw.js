@@ -12,7 +12,7 @@ const VERSIONED_SHELL = [
   "./design-system.css?v=20261228-taj-operations-fix-13",
   "./professional-layout.css?v=20261228-taj-operations-fix-13",
   "./app.js?v=20261229-final-1",
-  "./products-mobile.js?v=20261228-taj-operations-fix-13",
+  "./products-mobile.js?v=20261229-products-1",
   "./manifest.webmanifest",
   "./icon.svg",
   "./assets/taj.svg",
