@@ -319,6 +319,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     prices = data["product_price_versions"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
                     organizationId = organizationId,
+                    userId = session?.userId.orEmpty(),
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
@@ -751,6 +752,7 @@ private fun SalesNativeScreen(
     prices: JSONArray,
     invoices: JSONArray,
     organizationId: String?,
+    userId: String,
     canManage: Boolean,
     featuresReady: Boolean,
     api: ApiClient,
@@ -761,10 +763,53 @@ private fun SalesNativeScreen(
     var createInvoice by remember { mutableStateOf(false) }
     var voidInvoice by remember { mutableStateOf<JSONObject?>(null) }
     var pdfBusyId by remember { mutableStateOf("") }
+    var targetDialog by remember { mutableStateOf(false) }
+    var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
+    var monthlyActual by remember { mutableStateOf(0.0) }
+    var targetProgressError by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    val todayTehran = LocalDate.now(ZoneId.of("Asia/Tehran"))
+    val jalaliParts = JalaliCalendar.fromGregorian(todayTehran).split("/")
+    val jalaliYear = jalaliParts[0].toInt()
+    val jalaliMonth = jalaliParts[1].toInt()
+    val monthStart = JalaliCalendar.toGregorian("%04d/%02d/01".format(jalaliYear, jalaliMonth)).toString()
+    val nextMonthYear = if (jalaliMonth == 12) jalaliYear + 1 else jalaliYear
+    val nextMonthNumber = if (jalaliMonth == 12) 1 else jalaliMonth + 1
+    val nextMonthStart = JalaliCalendar.toGregorian("%04d/%02d/01".format(nextMonthYear, nextMonthNumber)).toString()
+    LaunchedEffect(organizationId, userId, featuresReady) {
+        if (featuresReady && organizationId != null && userId.isNotBlank()) {
+            try {
+                val rows = api.read("taj.sales", "taj_sales_targets", 1, JSONObject()
+                    .put("organization_id", organizationId).put("user_id", userId)
+                    .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth))
+                targetSetting = rows.optJSONObject(0)
+                val progress = api.rpc("get_taj_sales_target_progress", JSONObject()
+                    .put("p_organization_id", organizationId).put("p_start_date", monthStart)
+                    .put("p_next_date", nextMonthStart).put("p_today", todayTehran.toString()))
+                monthlyActual = progress.optDouble("month_total_toman", 0.0)
+                targetProgressError = ""
+            } catch (e: Exception) {
+                targetProgressError = e.message ?: "محاسبه تارگت در دسترس نیست."
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
+        if (featuresReady) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("تارگت فروش ماهانه • $jalaliYear/$jalaliMonth", fontWeight = FontWeight.SemiBold)
+                    Text("فروش قطعی: ${moneyToman(monthlyActual)}")
+                    val target = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0
+                    Text(if (target > 0) "هدف: ${moneyToman(target)} • تحقق: ${"%.1f".format(if (target > 0) monthlyActual / target * 100 else 0.0)}٪" else "برای این ماه تارگتی ثبت نشده است.")
+                    if (targetProgressError.isNotBlank()) Text(targetProgressError, style = MaterialTheme.typography.labelSmall)
+                    if (canManage) OutlinedButton(onClick = { targetDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه") }
+                }
+            }
+        } else {
+            Text("تارگت، PDF و ابطال پس از اجرای مهاجرت دیتابیس فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
+        }
         Spacer(Modifier.height(8.dp))
         Button(onClick = { createInvoice = true }, enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0, modifier = Modifier.fillMaxWidth()) {
             Text("ایجاد فاکتور جدید")
@@ -832,6 +877,83 @@ private fun SalesNativeScreen(
     voidInvoice?.let { invoice ->
         InvoiceVoidDialog(invoice, api, onDismiss = { voidInvoice = null }, onSaved = { voidInvoice = null; onRefresh() })
     }
+    if (targetDialog && organizationId != null && userId.isNotBlank()) {
+        SalesTargetDialog(
+            organizationId = organizationId,
+            userId = userId,
+            jalaliYear = jalaliYear,
+            jalaliMonth = jalaliMonth,
+            monthStart = monthStart,
+            nextMonthStart = nextMonthStart,
+            currentAmount = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0,
+            api = api,
+            onDismiss = { targetDialog = false },
+            onSaved = { targetDialog = false; onRefresh() }
+        )
+    }
+}
+
+@Composable
+private fun SalesTargetDialog(
+    organizationId: String,
+    userId: String,
+    jalaliYear: Int,
+    jalaliMonth: Int,
+    monthStart: String,
+    nextMonthStart: String,
+    currentAmount: Double,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var amount by remember(currentAmount) { mutableStateOf(if (currentAmount > 0) currentAmount.toLong().toString() else "") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تارگت فروش $jalaliYear/$jalaliMonth") },
+        text = {
+            Column {
+                OutlinedTextField(amount, { amount = it; preview = false }, label = { Text("مبلغ هدف به تومان") }, modifier = Modifier.fillMaxWidth())
+                if (preview) Text("هدف ماه $jalaliYear/$jalaliMonth به مبلغ $amount تومان ثبت می‌شود. فقط رکورد همین حساب و همین ماه تغییر می‌کند.")
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) {
+                Button(onClick = { preview = true }, enabled = amount.isNotBlank()) { Text("پیش‌نمایش") }
+            } else {
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val normalized = amount.replace("٬","").replace(",","").replace(" ","")
+                                .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+                                .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                            require(normalized > java.math.BigDecimal.ZERO) { "مبلغ تارگت باید بیشتر از صفر باشد." }
+                            val record = JSONObject().put("organization_id", organizationId).put("user_id", userId)
+                                .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth)
+                                .put("month_start", monthStart).put("next_month_start", nextMonthStart)
+                                .put("target_amount_toman", normalized).put("is_enabled", true).put("updated_at", Instant.now().toString())
+                            api.upsert("taj_sales_targets", record, "organization_id,user_id,jalali_year,jalali_month")
+                            val verified = api.read("taj.sales", "taj_sales_targets", 1, JSONObject()
+                                .put("organization_id", organizationId).put("user_id", userId)
+                                .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth))
+                            val saved = verified.optJSONObject(0)
+                            if (saved == null || saved.optDouble("target_amount_toman", -1.0) != normalized.toDouble() || !saved.optBoolean("is_enabled")) {
+                                throw IllegalStateException("بازخوانی مستقل تارگت با مقدار تأییدشده مطابقت ندارد.")
+                            }
+                            onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت تارگت ناموفق بود."; preview = false }
+                        finally { busy = false }
+                    }
+                }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت تارگت") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
 
 @Composable
