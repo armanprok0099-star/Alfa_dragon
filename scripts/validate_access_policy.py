@@ -230,3 +230,44 @@ assert "taj-products-card-action-group" in (ROOT / "public/visual-customization.
 assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation guard must reject accidental edge taps while preserving a generous center target"
 
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")
+
+# Native Android installation and per-device background-consent contract.
+android_device_migration_path = ROOT / "supabase/migrations/20261228103000_android_native_device_consent.sql"
+assert android_device_migration_path.is_file(), "Native Android device-consent migration is missing"
+android_device_migration = android_device_migration_path.read_text(encoding="utf-8")
+for required in (
+    "android_native",
+    "permission_setup_completed",
+    "background_sync_consent",
+    "background_sync_consent_at",
+    "background_sync_revoked_at",
+    "background_sync_status",
+    "background_sync_checked_at",
+    "app_version",
+    "os_version",
+):
+    assert required in android_device_migration, f"Native device-consent migration missing: {required}"
+for required in (
+    '"android_native"',
+    "background_sync_consent",
+    "permission_setup_completed",
+    "background_sync_status",
+    "background_sync_revoked_at",
+    "DEVICE_STATE_LOOKUP_FAILED",
+):
+    assert required in api, f"Native device registration API missing: {required}"
+assert "drop table" not in android_device_migration.lower()
+assert "delete from" not in android_device_migration.lower()
+assert "truncate" not in android_device_migration.lower()
+
+android_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+android_activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
+android_worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
+assert "android.permission.POST_NOTIFICATIONS" in android_manifest
+assert "android.permission.SYSTEM_ALERT_WINDOW" not in android_manifest
+assert "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in android_manifest
+assert "setupCompleted()" in android_activity and "backgroundConsent()" in android_activity
+assert "android_native" in (ROOT / "app/src/main/java/com/alfadragon/app/ApiClient.kt").read_text(encoding="utf-8")
+assert "PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15" in android_worker
+assert "hasSeenNotification" in android_worker and "markSeenNotification" in android_worker
+print("PASS: native Android device consent is per-device, persisted, and uses scheduled WorkManager without overlay/battery-exemption permissions.")
