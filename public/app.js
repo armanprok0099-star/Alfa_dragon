@@ -1503,6 +1503,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const status=customerStatusFor(cafe);identity.append(make("span","crm-customer-status is-"+status.key,"وضعیت مشتری: "+status.label));
     panel.append(identity);
     const profileActions=make("nav","crm-customer-profile-actions");
+    if(canManageTarget){
+      const newInvoice=make("button","primary crm-customer-new-invoice","＋ فاکتور جدید");newInvoice.type="button";
+      newInvoice.addEventListener("click",async()=>{
+        const salesModule=state.modules.find(item=>item.module_key==="taj.sales");
+        if(!salesModule){showMessage("زیرماژول فروش برای این حساب در دسترس نیست.");return;}
+        state.pendingSalesCafeId=String(cafe.id);
+        closeCustomerProfile();
+        try{await openModule(salesModule);}catch(error){state.pendingSalesCafeId=null;showMessage("باز کردن فرم فاکتور ناموفق بود: "+(error.message||"خطای نامشخص"));}
+      });
+      profileActions.append(newInvoice);
+    }
     const ordersTab=make("button","primary","سفارشات مشتری");ordersTab.type="button";
     const visitsTab=make("button","ghost","مشاهده سوابق گزارشات");visitsTab.type="button";
     profileActions.append(ordersTab,visitsTab);panel.append(profileActions);
@@ -2974,6 +2985,9 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     return input;
   };
   const customer=addSalesField(form,"مشتری از پرونده‌های CRM","sales_cafe_id","select",true,cafes.map(row=>({value:row.id,label:row.name+" • "+(row.neighborhood||row.address||"تهران")})));
+  const preselectedCafeId=state.pendingSalesCafeId;
+  if(preselectedCafeId&&cafes.some(row=>String(row.id)===String(preselectedCafeId)))customer.value=String(preselectedCafeId);
+  state.pendingSalesCafeId=null;
   const issueDate=addSalesField(form,"تاریخ صدور — شمسی تهران","sales_issue_date","date",true);
   const deliveryDate=addSalesField(form,"تاریخ تحویل — شمسی تهران","sales_delivery_date","date",true);
   issueDate.value=isoToJalaliInput(tehranDateValue());
