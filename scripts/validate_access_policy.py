@@ -217,6 +217,19 @@ assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
 assert "taj-sales-invoice-pdf" in app and "generateInvoicePdf(module,invoice,pdfButton,pdfMessage)" in app
+on_demand_pdf_migration_path=ROOT / "supabase/migrations/20261228225000_taj_pdf_on_demand_claim.sql"
+assert on_demand_pdf_migration_path.is_file(), "On-demand PDF claim migration is missing"
+on_demand_pdf_migration=on_demand_pdf_migration_path.read_text(encoding="utf-8")
+assert "processing_token" in on_demand_pdf_migration and "processing_started_at" in on_demand_pdf_migration
+assert "cron.schedule" not in on_demand_pdf_migration.lower()
+assert 'body.action === "process_one"' in pdf_worker
+assert 'is("processing_token", null)' in pdf_worker
+assert 'processing_token: null, processing_started_at: null' in pdf_worker
+assert 'action:"process_one",document_id:documentId' in app
+assert 'window.confirm("گزارش PDF فقط از ردیف‌های قابل‌دسترسی همین بخش ساخته می‌شود.' in app
+assert "created_by !== authData.user.id" in pdf_worker and '["owner","admin"]' in pdf_worker
+assert "on-demand" in pdf_worker.lower()
+assert "process_one" in navigation_tests and "__qaPdfProcesses" in navigation_tests
 assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
 assert "ابطال کنترل‌شده فاکتور" in app and "alfa_dragon_void_invoice" in app
