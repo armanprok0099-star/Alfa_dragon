@@ -1691,3 +1691,21 @@ test("TAJ target creation stays blocked with an explicit reason until the databa
   await expect(dialog.getByRole("button",{name:"تأیید نهایی و ثبت تارگت"})).toBeDisabled();
   await expect(dialog.locator(".message")).toContainText("مهاجرت جدول تارگت");
 });
+
+
+test("TAJ invoice PDF and void controls stay disabled until their production migration is applied", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,true,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const customer=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(customer).toBeVisible({timeout:15000});
+  await customer.click();
+  const profile=page.locator(".crm-customer-profile-dialog");
+  await expect(profile).toBeVisible();
+  await profile.getByRole("button",{name:"نمایش فاکتور"}).first().click();
+  await expect(profile.getByRole("button",{name:/ساخت PDF و دانلود همین فاکتور/})).toBeDisabled();
+  await expect(profile.getByRole("button",{name:/ابطال کنترل‌شده فاکتور/})).toBeDisabled();
+  await expect(profile).toContainText("پس از اجرای مهاجرت امکانات فاکتور فعال می‌شود");
+});
