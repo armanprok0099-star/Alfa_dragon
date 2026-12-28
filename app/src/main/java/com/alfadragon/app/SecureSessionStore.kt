@@ -95,8 +95,8 @@ class SecureSessionStore(context: Context) {
     fun setSetupCompleted(userId: String, value: Boolean) = putSecret("setup_completed:$userId", value.toString())
     fun backgroundConsent(userId: String): Boolean = getSecret("background_consent:$userId") == "true"
     fun setBackgroundConsent(userId: String, value: Boolean) = putSecret("background_consent:$userId", value.toString())
-    fun lastModule(): String = getSecret("last_module") ?: "taj"
-    fun setLastModule(value: String) = putSecret("last_module", value)
+    fun lastModule(userId: String): String = getSecret("last_module:$userId") ?: "taj"
+    fun setLastModule(userId: String, value: String) = putSecret("last_module:$userId", value)
     fun lastNotificationAt(): String = getSecret("last_notification_at") ?: "1970-01-01T00:00:00Z"
     fun setLastNotificationAt(value: String) = putSecret("last_notification_at", value)
     fun hasSeenNotification(userId: String, id: String): Boolean =
