@@ -854,12 +854,19 @@ private fun ProductEditorDialog(
                 Button(onClick = {
                     try {
                         require(name.isNotBlank()) { "نام محصول الزامی است." }
+                        require(
+                            (groupCode == "coffee" && productType in setOf("single_origin","blend")) ||
+                            (groupCode == "powder" && productType == "powder") ||
+                            (groupCode == "tea" && productType == "tea")
+                        ) { "گروه محصول و نوع آن با یکدیگر سازگار نیستند." }
                         val a = arabica.takeIf { it.isNotBlank() }?.toInt()
                         val r = robusta.takeIf { it.isNotBlank() }?.toInt()
                         require(a == null || a in 0..100) { "درصد عربیکا باید بین صفر تا صد باشد." }
                         require(r == null || r in 0..100) { "درصد روبوستا باید بین صفر تا صد باشد." }
                         if (productType == "blend") require(a != null && r != null && a + r == 100) { "در محصول ترکیبی، مجموع عربیکا و روبوستا باید دقیقاً ۱۰۰ باشد." }
                         if (a != null && r != null) require(a + r == 100) { "مجموع درصد عربیکا و روبوستا باید ۱۰۰ باشد." }
+                        if (productType == "single_origin" && species == "arabica") require(a == 100 && (r == null || r == 0)) { "برای عربیکای خالص باید ۱۰۰٪ عربیکا ثبت شود." }
+                        if (productType == "single_origin" && species == "robusta") require(r == 100 && (a == null || a == 0)) { "برای روبوستای خالص باید ۱۰۰٪ روبوستا ثبت شود." }
                         preview = true
                         error = ""
                     } catch (e: Exception) { error = e.message ?: "مشخصات محصول معتبر نیست." }
