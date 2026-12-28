@@ -91,6 +91,18 @@ class ApiClient(private val store: SecureSessionStore) {
         }
     }
 
+    suspend fun write(moduleKey: String, table: String, operation: String, record: JSONObject, filters: JSONObject = JSONObject()): JSONObject =
+        function(
+            JSONObject()
+                .put("action", "write")
+                .put("module_key", moduleKey)
+                .put("table", table)
+                .put("operation", operation)
+                .put("record", record)
+                .put("filters", filters)
+                .put("confirm_final_write", true)
+        )
+
     suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String): JSONObject {
         return function(
             JSONObject()
