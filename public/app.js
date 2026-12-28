@@ -16,12 +16,13 @@ function resolveAuthRedirectUrl() {
 }
 const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
 const REGISTRY_CACHE_KEY = "alfa-dragon-registry-2026-12-20-r1";
+const NAVIGATION_STATE_KEY = "alfa-dragon-navigation-state-v1";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 const $ = (id) => document.getElementById(id);
-const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null };
+const state = { modules: [], workflows: [], session: null, bootstrap: null, requestId: 0, accessProfile: "full", isOrgOwner: false, passwordRecovery: false, focusMissionId: null, navigationPath: [], pendingTargetDialog: false, tajSalesFeaturesReady: false };
 
 function setConnection(label, ok = false) {
   $("connection").lastChild.textContent = " " + label;
@@ -325,9 +326,69 @@ function showLogin() {
   $("logout").classList.add("hidden");
   $("taj-operator-invite")?.classList.add("hidden");
   state.isOrgOwner = false;
+  state.navigationPath = [];
+  state.pendingTargetDialog = false;
+  state.tajSalesFeaturesReady = false;
+  try { localStorage.removeItem(NAVIGATION_STATE_KEY); } catch (_) {}
   setConnection("در انتظار ورود");
 }
 
+
+function navigationPathFor(moduleKey) {
+  const path=[];
+  let current=state.modules.find(item=>item.module_key===moduleKey);
+  const seen=new Set();
+  while(current&&!seen.has(current.module_key)){
+    seen.add(current.module_key);path.unshift(current.module_key);
+    current=current.parent_key?state.modules.find(item=>item.module_key===current.parent_key):null;
+  }
+  return path;
+}
+function persistNavigationState() {
+  if(!state.session?.user?.id)return;
+  try{
+    localStorage.setItem(NAVIGATION_STATE_KEY,JSON.stringify({
+      version:1,userId:state.session.user.id,path:state.navigationPath,
+      scrollY:Math.max(0,Math.round(window.scrollY||0)),savedAt:Date.now()
+    }));
+  }catch(error){console.warn("ذخیره مسیر بازگشت ناموفق بود:",error);}
+}
+function setNavigationPath(moduleKey) {
+  state.navigationPath=moduleKey?navigationPathFor(moduleKey):[];
+  persistNavigationState();
+}
+function restoreNavigationState() {
+  try{
+    const saved=JSON.parse(localStorage.getItem(NAVIGATION_STATE_KEY)||"null");
+    if(!saved||saved.version!==1||saved.userId!==state.session?.user?.id||
+       !Array.isArray(saved.path)||!saved.path.length||Date.now()-Number(saved.savedAt||0)>30*86400000)return false;
+    const valid=[];
+    let parentKey=null;
+    for(const key of saved.path){
+      const item=state.modules.find(entry=>entry.module_key===key&&entry.is_enabled&&
+        (parentKey===null?!entry.parent_key:entry.parent_key===parentKey));
+      if(!item)break;
+      valid.push(key);parentKey=key;
+    }
+    if(!valid.length)return false;
+    state.navigationPath=valid;
+    const destination=state.modules.find(item=>item.module_key===valid[valid.length-1]);
+    const children=state.modules.some(item=>item.parent_key===destination.module_key&&item.is_enabled);
+    let routeReady;
+    if(children){renderModules(destination);routeReady=Promise.resolve();}
+    else routeReady=openModule(destination).catch(error=>showMessage("بازیابی آخرین بخش ناموفق بود: "+error.message));
+    const scrollY=Math.max(0,Number(saved.scrollY)||0);
+    Promise.resolve(routeReady).finally(()=>window.setTimeout(()=>window.scrollTo({top:scrollY,behavior:"instant"}),250));
+    return true;
+  }catch(error){console.warn("بازیابی مسیر قبلی ناموفق بود:",error);return false;}
+}
+let navigationSaveTimer=0;
+window.addEventListener("scroll",()=>{
+  if(navigationSaveTimer)window.clearTimeout(navigationSaveTimer);
+  navigationSaveTimer=window.setTimeout(()=>{navigationSaveTimer=0;persistNavigationState();},250);
+},{passive:true});
+window.addEventListener("pagehide",persistNavigationState);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistNavigationState();});
 
 function normalizeCommand(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("fa")
@@ -536,6 +597,7 @@ function restoreModulePanelPlacement() {
   grid.classList.remove("dashboard-inplace-workspace");
 }
 function showRootChoices() {
+  setNavigationPath(null);
   const grid=$("root-grid");
   restoreModulePanelPlacement();
   const roots=rootModules();
@@ -635,6 +697,7 @@ function renderModules(module) {
     return;
   }
   state.requestId++;
+  setNavigationPath(module.module_key);
   const children=state.modules.filter(item=>item.parent_key===module.module_key&&item.is_enabled).sort((a,b)=>a.sort_order-b.sort_order);
   if(!children.length){openModule(module).catch(error=>showMessage("باز کردن ماژول ناموفق بود: "+error.message));return;}
 
@@ -1268,8 +1331,15 @@ function renderTajActionsWorkspace(content,module,results){
   section.append(make("div","taj-actions-summary",items.length+" اقدام باز و موعدگذشته"),list,dialog);
   content.append(section);
 }
+function openTajTargetWorkspace(){
+  state.pendingTargetDialog=true;
+  const crm=state.modules.find(entry=>entry.module_key==="taj.crm"&&entry.is_enabled);
+  if(!crm){state.pendingTargetDialog=false;showMessage("زیرماژول CRM برای مدیریت تارگت در ساختار فعال نیست.");return;}
+  setNavigationPath(crm.module_key);
+  openModule(crm).catch(error=>{state.pendingTargetDialog=false;showMessage("باز کردن فرم تارگت ناموفق بود: "+error.message);});
+}
 async function renderHomeTajSalesTarget(grid){
-  if(!state.session?.user?.id)return;
+  if(!state.session?.user?.id||state.accessProfile==="taj_operator")return;
   const card=make("section","dashboard-sales-target-card");
   card.append(make("h3","","عملکرد فروش TAJ"),make("p","muted","در حال محاسبه فروش و تارگت ماه شمسی…"));
   grid.append(card);
@@ -1305,9 +1375,14 @@ async function renderHomeTajSalesTarget(grid){
       if(!crm)return;await openModule(crm);
       document.querySelector(".crm-sales-target")?.scrollIntoView({behavior:"smooth",block:"center"});
     });
-    card.append(ring,values,button);
+    const createButton=make("button","primary dashboard-target-create","ساخت تارگت جدید");createButton.type="button";
+    createButton.addEventListener("click",()=>openTajTargetWorkspace());
+    card.append(ring,values,button,createButton);
   }catch(error){
-    card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","محاسبه تارگت در این نشست ممکن نشد؛ وضعیت اتصال و دسترسی جدول تارگت را بررسی کن."));
+    card.replaceChildren(make("h3","","عملکرد فروش TAJ"),make("p","muted","اطلاعات تارگت در دسترس نیست؛ ثبت جدید از مسیر امن CRM قابل شروع است."));
+    const createButton=make("button","primary dashboard-target-create","ساخت تارگت جدید");createButton.type="button";
+    createButton.addEventListener("click",()=>openTajTargetWorkspace());
+    card.append(createButton);
   }
 }
 
@@ -1885,7 +1960,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   if(savedTargetDraft)targetInput.value=String(savedTargetDraft.amount||"");
   targetDialog.append(targetPanel);
   targetDialog.addEventListener("click",event=>{if(event.target===targetDialog)targetDialog.hidden=true;});
-  salesTargetSection.append(targetDialog);
+  $("module-panel").append(targetDialog);
   let targetSetting=null,monthInvoices=[],monthlyActual=0;
   const parseTomanAmount=value=>Number(String(value??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٬,،\s]/g,"").replace(/٫/g,"."));
   const moneyToman=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0))+" تومان";
@@ -1904,7 +1979,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     targetButton.textContent=target>0?"ویرایش تارگت فروش":"ثبت تارگت فروش";
     salesTargetSection.dataset.progress=String(percent);
   };
+  const openTargetDialog=()=>{
+    document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(other=>{
+      if(other===targetDialog||other.hidden||other.classList.contains("hidden"))return;
+      const close=other.querySelector('button[aria-label^="بستن"],.crm-new-report-window-close,.crm-customer-profile-close,.ad-visual-editor-close,.modal-close');
+      if(close)close.click();else other.hidden=true;
+    });
+    targetInput.value=targetSetting?.target_amount_toman||"";
+    targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
+    targetDialog.hidden=false;targetDialog.setAttribute("aria-hidden","false");targetInput.focus();
+  };
   const loadSalesTarget=async()=>{
+    state.tajSalesFeaturesReady=false;
     try{
       const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
       if(memberResult.error)throw memberResult.error;
@@ -1912,6 +1998,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
       if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
+        state.pendingTargetDialog=false;
+        state.tajSalesFeaturesReady=false;
         targetSetting=null;monthlyActual=0;updateGauge();
         targetMessage.textContent="تنظیم و مشاهده تارگت فروش فقط برای مدیر سازمان فعال است.";
         return;
@@ -1923,30 +2011,33 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       ]);
       if(targetResult.error)throw targetResult.error;
       if(salesResult.error)throw salesResult.error;
+      state.tajSalesFeaturesReady=true;
       targetSetting=targetResult.data||null;
       monthlyActual=Number(salesResult.data?.month_total_toman||0);
       const unsupported=Number(salesResult.data?.unsupported_currency_count||0);
       updateGauge();
       if(unsupported)targetMessage.textContent="تعداد "+unsupported+" فاکتور با ارز غیرتومانی از جمع تارگت کنار گذاشته شد.";
       else targetMessage.textContent=targetSetting?.is_enabled?"تارگت فعال است؛ فروش از فاکتورهای نهایی و بازخوانی زنده محاسبه می‌شود.":"برای فعال‌سازی، مبلغ تارگت این ماه را ثبت کن.";
+      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();}
     }catch(error){
+      state.tajSalesFeaturesReady=false;
       updateGauge();
-      targetMessage.textContent="دریافت تارگت/فروش ممکن نشد: "+(error.message||"خطای دسترسی")+" • جدول تنظیمات پس از اعمال مهاجرت فعال می‌شود.";
+      targetConfirm.disabled=true;
+      targetMessage.textContent="دریافت تارگت/فروش ممکن نشد: "+(error.message||"خطای دسترسی")+" • ثبت نهایی تا آماده‌شدن منبع دیتابیس قفل است.";
+      if(state.pendingTargetDialog&&canManageTarget){state.pendingTargetDialog=false;openTargetDialog();targetConfirm.disabled=true;targetDialogMessage.textContent="ثبت نهایی تا آماده‌شدن جدول و مجوزهای دیتابیس قفل است."}
     }
   };
   targetButton.addEventListener("click",()=>{
     if(!canManageTarget)return;
-    targetInput.value=targetSetting?.target_amount_toman||"";
-    targetPreview.classList.add("hidden");targetConfirm.disabled=true;targetDialogMessage.textContent="";
-    targetDialog.hidden=false;targetInput.focus();
+    openTargetDialog();
   });
   targetInput.addEventListener("input",()=>{targetConfirm.disabled=true;targetPreview.classList.add("hidden");targetDialogMessage.textContent="مبلغ تغییر کرده؛ ابتدا پیش‌نمایش جدید بگیر.";});
   targetPreviewButton.addEventListener("click",()=>{
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
     if(!Number.isFinite(amount)||amount<=0){targetDialogMessage.textContent="مبلغ تارگت باید بیشتر از صفر باشد.";targetConfirm.disabled=true;return;}
     targetPreview.textContent="ماه شمسی: "+month.year+"/"+month.month+"\nتارگت: "+moneyToman(amount)+"\nفروش قطعی ثبت‌شده: "+moneyToman(monthlyActual)+"\nدرصد تکمیل فعلی: "+new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.min(100,monthlyActual/amount*100))+"٪\nروز باقی‌مانده: "+month.daysRemaining+"\n\nاین مقدار فقط تارگت همین ماه و همین حساب را تغییر می‌دهد.";
-    targetPreview.classList.remove("hidden");targetConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
-    targetDialogMessage.textContent=targetConfirm.disabled?"نشست یا سازمان مجاز در دسترس نیست؛ ثبت قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
+    targetPreview.classList.remove("hidden");targetConfirm.disabled=!(!!orgId&&!!state.session?.user?.id&&state.tajSalesFeaturesReady);
+    targetDialogMessage.textContent=targetConfirm.disabled?"منبع تارگت/فروش یا نشست مجاز آماده نیست؛ ثبت نهایی قفل است.":"برای ذخیره، تأیید نهایی را بزن.";
   });
   targetConfirm.addEventListener("click",async()=>{
     const amount=parseTomanAmount(targetInput.value),month=currentJalaliMonth();
@@ -5271,6 +5362,7 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
 }
 
 async function openModule(module) {
+  setNavigationPath(module.module_key);
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
     showMessage("دسترسی این زیرماژول برای حساب فعلی مجاز نیست.");
     return;
@@ -5449,7 +5541,7 @@ async function loadDashboard({forceRefresh=false} = {}) {
   const expectedVisibleRoots=state.accessProfile==="taj_operator"?["taj"]:EXPECTED_ROOTS;
   const validRoots=roots.length===expectedVisibleRoots.length&&expectedVisibleRoots.every(k=>roots.includes(k));
   if(!validRoots) throw new Error("ساختار ریشه با چهار ماژول TAJ، ALFA، GROWTH و SMART تطبیق ندارد.");
-  renderRoots();
+  if(!restoreNavigationState()) renderRoots();
   const missionDeepLink=new URLSearchParams(window.location.search).get("mission");
   if(missionDeepLink){window.history.replaceState(null,"",window.location.pathname+window.location.hash);openMissionHub("missions",missionDeepLink);}
   if(typeof registerCurrentDeviceForActiveOrganizations === "function") {

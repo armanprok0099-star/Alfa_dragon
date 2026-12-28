@@ -14,6 +14,7 @@ SET search_path='pg_catalog','public','auth','private','pg_temp'
 AS $function$
 DECLARE
   v_rows jsonb;
+  v_related_tables jsonb := '{}'::jsonb;
   v_id uuid := gen_random_uuid();
   v_file_name text;
 BEGIN
@@ -39,6 +40,57 @@ BEGIN
   ) x;
   IF jsonb_array_length(coalesce(v_rows,'[]'::jsonb))=0 THEN RAISE EXCEPTION 'NO_VISIBLE_ROWS_TO_EXPORT'; END IF;
 
+  SELECT jsonb_build_object(
+    'cafes',coalesce((SELECT jsonb_agg(to_jsonb(c)) FROM public.cafes c
+      WHERE c.organization_id=p_organization_id AND c.id IN (
+        SELECT DISTINCT vr.cafe_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.cafe_id IS NOT NULL
+      )),'[]'::jsonb),
+    'customer_contacts',coalesce((SELECT jsonb_agg(to_jsonb(cc)) FROM public.customer_contacts cc
+      WHERE cc.organization_id=p_organization_id AND cc.cafe_id IN (
+        SELECT DISTINCT vr.cafe_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.cafe_id IS NOT NULL
+      )),'[]'::jsonb),
+    'customer_followups',coalesce((SELECT jsonb_agg(to_jsonb(cf)) FROM public.customer_followups cf
+      WHERE cf.organization_id=p_organization_id AND cf.visit_report_id IN (
+        SELECT vr.id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date
+      )),'[]'::jsonb),
+    'territories',coalesce((SELECT jsonb_agg(to_jsonb(t)) FROM public.territories t
+      WHERE t.organization_id=p_organization_id AND t.id IN (
+        SELECT DISTINCT vr.territory_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.territory_id IS NOT NULL
+      )),'[]'::jsonb),
+    'territory_neighborhoods',coalesce((SELECT jsonb_agg(to_jsonb(tn)) FROM public.territory_neighborhoods tn
+      WHERE tn.organization_id=p_organization_id AND tn.territory_id IN (
+        SELECT DISTINCT vr.territory_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.territory_id IS NOT NULL
+      )),'[]'::jsonb),
+    'daily_missions',coalesce((SELECT jsonb_agg(to_jsonb(dm)) FROM public.daily_missions dm
+      WHERE dm.organization_id=p_organization_id AND dm.id IN (
+        SELECT DISTINCT vr.mission_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.mission_id IS NOT NULL
+      )),'[]'::jsonb),
+    'mission_stops',coalesce((SELECT jsonb_agg(to_jsonb(ms)) FROM public.mission_stops ms
+      WHERE ms.organization_id=p_organization_id AND ms.id IN (
+        SELECT DISTINCT vr.mission_stop_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.mission_stop_id IS NOT NULL
+      )),'[]'::jsonb),
+    'operation_events',coalesce((SELECT jsonb_agg(to_jsonb(oe)) FROM public.operation_events oe
+      WHERE oe.organization_id=p_organization_id AND oe.operation_id IN (
+        SELECT DISTINCT vr.operation_id FROM public.visit_reports vr
+        WHERE vr.organization_id=p_organization_id AND vr.status='final'
+          AND vr.visit_date BETWEEN p_from_date AND p_to_date AND vr.operation_id IS NOT NULL
+      )),'[]'::jsonb)
+  ) INTO v_related_tables;
+
   v_file_name:='taj-crm-visits-'||to_char(p_from_date,'YYYYMMDD')||'-'||to_char(p_to_date,'YYYYMMDD')||'.pdf';
   INSERT INTO public.generated_documents(
     id,organization_id,record_type,record_id,file_name,status,created_by,report_payload
@@ -47,7 +99,7 @@ BEGIN
     jsonb_build_object(
       'title',CASE WHEN p_from_date=p_to_date THEN 'گزارش ویزیت روزانه TAJ' ELSE 'گزارش ویزیت TAJ' END,
       'module','taj.crm','table_name','visit_reports','from_date',p_from_date,'to_date',p_to_date,
-      'requested_at',now(),'requested_by',auth.uid(),'rows',v_rows
+      'requested_at',now(),'requested_by',auth.uid(),'rows',v_rows,'related_tables',v_related_tables
     )
   );
   RETURN jsonb_build_object('document_id',v_id,'status','pending','row_count',jsonb_array_length(v_rows),'file_name',v_file_name);

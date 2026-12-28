@@ -310,3 +310,11 @@ assert "function navigateBackOneLevel(" in app
 assert '$("back-home").addEventListener("click", () => navigateBackOneLevel());' in app
 assert 'backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));' in app
 assert 'if(!children.length){openModule(module).catch(error=>showMessage(' in app
+
+
+# Consolidated branch: navigation persistence and cache-busted TAJ target shortcut.
+assert "if(!restoreNavigationState()) renderRoots();" in app, "Last authenticated workspace must restore after dashboard bootstrap"
+assert "function openTajTargetWorkspace()" in app and "dashboard-target-create" in app, "Home target creation shortcut is missing"
+assert "state.accessProfile===\"taj_operator\"" in app, "TAJ operators must not receive manager target controls"
+assert "20261228-taj-operations-fix-11" in index.read_text(encoding="utf-8"), "App shell cache-bust version was not updated"
+assert 'const CACHE = "alfa-dragon-shell-v166-taj-integration-20261228"' in sw, "Service worker cache was not invalidated for the consolidated build"

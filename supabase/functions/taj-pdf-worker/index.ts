@@ -198,6 +198,27 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
         margin:[0,0,0,12]
       });
     }
+    const relatedTables=(payload.related_tables||{}) as Record<string,any[]>;
+    const relatedLabels:Record<string,string>={
+      cafes:"پروفایل‌های مشتریان مرتبط",
+      customer_contacts:"مخاطبان مشتریان",
+      customer_followups:"پیگیری‌های مرتبط",
+      territories:"محدوده‌ها و مرزهای ثبت‌شده",
+      territory_neighborhoods:"محله‌های متصل به محدوده‌ها",
+      daily_missions:"مأموریت‌های مرتبط",
+      mission_stops:"توقف‌های مأموریت",
+      operation_events:"رویدادها و سوابق اجرایی"
+    };
+    for(const [tableName,tableRows] of Object.entries(relatedTables)){
+      if(!Array.isArray(tableRows)||!tableRows.length)continue;
+      content.push({text:relatedLabels[tableName]||tableName,fontSize:13,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
+      tableRows.forEach((row:any,index:number)=>{
+        const fields=displayRows(row,["id","organization_id","created_by","updated_by","operation_id","created_at","updated_at"]);
+        if(!fields.length)return;
+        content.push({text:"رکورد مرتبط "+fa(index+1),fontSize:10,bold:true,alignment:"right",color:"#48647a",margin:[0,7,0,4]});
+        content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
+      });
+    }
     return {
       pageSize:"A4",pageMargins:[42,42,42,48],rtl:true,
       defaultStyle:{font:"Cairo",fontSize:9,lineHeight:1.3},

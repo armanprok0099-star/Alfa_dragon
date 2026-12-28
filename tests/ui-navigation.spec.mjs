@@ -47,6 +47,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaMissionCompletions = [];
           const qaSalesCommits = [];
           const qaCustomerProfiles = [];
+          const qaTargetWrites = [];
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaPdfProcesses = qaPdfProcesses;
@@ -55,6 +56,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           window.__qaMissionCompletions = qaMissionCompletions;
           window.__qaSalesCommits = qaSalesCommits;
           window.__qaCustomerProfiles = qaCustomerProfiles;
+          window.__qaTargetWrites = qaTargetWrites;
           return {
             auth: {
               getSession: async () => ({ data: { session }, error: null }),
@@ -142,7 +144,10 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             },
             from: table => {
               const query = {
+                pendingUpsert: null,
                 select() { return this; },
+                upsert(payload) { this.pendingUpsert=payload; if(table==="taj_sales_targets")qaTargetWrites.push(payload); return this; },
+                single: async function() { return { data: table==="taj_sales_targets" ? {id:"qa-target",...this.pendingUpsert} : null, error: null }; },
                 eq() { return this; },
                 not() { return this; },
                 gte() { return this; },
@@ -1845,4 +1850,48 @@ test("module navigation ignores edge taps and scroll-like touch movement", async
   await dispatchTouch("click",center);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await expect(page.locator("#module-panel")).toBeHidden();
+});
+
+
+test("TAJ home target shortcut opens one editor and saves a verified target", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  const homeCreate=page.locator(".dashboard-sales-target-card .dashboard-target-create");
+  await expect(homeCreate).toBeVisible({timeout:15000});
+  await homeCreate.click();
+  const targetDialog=page.locator(".crm-target-dialog");
+  await expect(targetDialog).toBeVisible({timeout:15000});
+  await expect(page.locator('[role="dialog"][aria-modal="true"]:visible')).toHaveCount(1);
+  const amount=targetDialog.locator(".crm-target-amount");
+  await amount.fill("650000000");
+  await targetDialog.getByRole("button",{name:"پیش‌نمایش تارگت"}).click();
+  await expect(targetDialog.locator(".crm-target-preview")).toBeVisible();
+  const confirm=targetDialog.getByRole("button",{name:"تأیید نهایی و ثبت تارگت"});
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(targetDialog).toBeHidden();
+  const writes=await page.evaluate(()=>window.__qaTargetWrites);
+  expect(writes).toHaveLength(1);
+  expect(writes[0].target_amount_toman).toBe(650000000);
+  expect(writes[0].organization_id).toBe("test-org");
+  expect(writes[0].user_id).toBe("test-user");
+});
+
+test("TAJ active CRM workspace is restored after a full page reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  await page.evaluate(()=>window.scrollTo(0,450));
+  await page.waitForTimeout(350);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("alfa-dragon-navigation-state-v1")||"null"));
+  expect(saved.path).toEqual(["taj","taj.crm"]);
+  expect(saved.scrollY).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  await expect(page.locator("#module-panel")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
 });

@@ -1,4 +1,4 @@
-const CACHE = "alfa-dragon-shell-v163-taj-workspace-fix-20261228";
+const CACHE = "alfa-dragon-shell-v166-taj-integration-20261228";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261228-ui-fix-9",

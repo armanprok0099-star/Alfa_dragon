@@ -110,6 +110,25 @@ INSERT INTO public.growth_learning_mission_steps (
    '00000000-0000-0000-0000-000000000102',
    1,'Synthetic TAJ step','Must be hidden from TAJ operator');
 
+
+-- Shared PDF storage must remain module-scoped for TAJ operator accounts.
+ALTER TABLE public.operational_missions DISABLE TRIGGER USER;
+INSERT INTO public.operational_missions (id,title,status,source_module,organization_id,assigned_to)
+VALUES
+ ('00000000-0000-0000-0000-000000000801','QA ALFA mission','planned','alfa','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102'),
+ ('00000000-0000-0000-0000-000000000802','QA TAJ mission','planned','taj','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102');
+ALTER TABLE public.operational_missions ENABLE TRIGGER USER;
+
+INSERT INTO public.generated_documents (record_type,record_id,file_name,organization_id,created_by,report_payload)
+VALUES
+ ('growth_day','00000000-0000-0000-0000-000000000901','qa-growth-day.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('visit_report','00000000-0000-0000-0000-000000000902','qa-taj-visit.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000903','qa-alfa-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"alfa.accounts"}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000904','qa-taj-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"taj.crm"}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000905','qa-taj-root-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"taj"}'::jsonb),
+ ('operational_mission','00000000-0000-0000-0000-000000000801','qa-alfa-mission.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('operational_mission','00000000-0000-0000-0000-000000000802','qa-taj-mission.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb);
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
 SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
@@ -218,6 +237,24 @@ BEGIN
   IF invoice_count<>0 OR invoice_item_count<>0 OR target_count<>0 OR pdf_document_count<>0 THEN
     RAISE EXCEPTION 'TAJ operator can access owner invoice data: invoices %, items %, targets %, PDFs %',invoice_count,invoice_item_count,target_count,pdf_document_count;
   END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-growth-day.pdf')<>0 THEN
+    RAISE EXCEPTION 'TAJ operator can read a GROWTH PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-visit.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read a TAJ visit PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-alfa-section.pdf')<>0 THEN
+    RAISE EXCEPTION 'TAJ operator can read an ALFA section PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-section.pdf')<>1
+     OR (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-root-section.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read a TAJ section/root PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-alfa-mission.pdf')<>0
+     OR (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-mission.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator PDF mission scope is incorrect';
+  END IF;
+
   BEGIN
     PERFORM public.get_taj_sales_target_progress(
       '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE+1,CURRENT_DATE
