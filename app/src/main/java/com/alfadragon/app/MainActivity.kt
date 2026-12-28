@@ -753,6 +753,7 @@ private fun EditProductNameDialog(
 ) {
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(product.optString("name")) }
+    var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     AlertDialog(
@@ -760,12 +761,15 @@ private fun EditProductNameDialog(
         title = { Text("ویرایش نام محصول") },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, label = { Text("نام محصول") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام محصول") }, modifier = Modifier.fillMaxWidth())
+                if (preview) Text("نام محصول به «$name» تغییر می‌کند؛ سابقه قیمت و فاکتورها دست‌نخورده می‌مانند.")
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            Button(enabled = !busy && name.isNotBlank() && name.trim() != product.optString("name"), onClick = {
+            if (!preview) {
+                Button(enabled = name.isNotBlank() && name.trim() != product.optString("name"), onClick = { preview = true }) { Text("پیش‌نمایش") }
+            } else Button(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
                     try {
@@ -1211,6 +1215,7 @@ private fun MissionCompletionDialog(
 ) {
     val scope = rememberCoroutineScope()
     var report by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     AlertDialog(
@@ -1220,12 +1225,21 @@ private fun MissionCompletionDialog(
             Column {
                 Text(mission.optString("title"))
                 Text("تکمیل فقط با گزارش واقعی و تأیید نهایی ثبت می‌شود. موعد آینده توسط سرور رد خواهد شد.")
-                OutlinedTextField(report, { report = it }, label = { Text("گزارش نتیجه مأموریت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                OutlinedTextField(report, { report = it; preview = false }, label = { Text("گزارش نتیجه مأموریت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (preview) Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("پیش‌نمایش تکمیل", fontWeight = FontWeight.Bold)
+                        Text(mission.optString("title"))
+                        Text(report)
+                    }
+                }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            Button(enabled = !busy && report.trim().length >= 3, onClick = {
+            if (!preview) {
+                Button(onClick = { preview = true }, enabled = report.trim().length >= 3) { Text("پیش‌نمایش") }
+            } else Button(enabled = !busy && report.trim().length >= 3, onClick = {
                 busy = true
                 scope.launch {
                     try {
