@@ -82,6 +82,46 @@ BEGIN
 END;
 $taj_actions_stage_contract$;
 
+DO $dashboard_registry_contract$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.dashboard_modules m
+    LEFT JOIN public.dashboard_workflows w
+      ON w.module_key=m.module_key AND w.is_enabled=true
+    WHERE m.is_enabled=true AND w.module_key IS NULL
+  ) THEN
+    RAISE EXCEPTION 'An enabled dashboard module has no enabled workflow';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM public.dashboard_workflows w
+    WHERE w.is_enabled=true
+      AND (
+        jsonb_typeof(w.workflow->'stages') IS DISTINCT FROM 'array'
+        OR jsonb_array_length(coalesce(w.workflow->'stages','[]'::jsonb))=0
+        OR NOT EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(coalesce(w.workflow->'stages','[]'::jsonb)) stage
+          WHERE stage->>'id'=w.workflow->>'entry_stage'
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'An enabled dashboard workflow has an invalid entry-stage contract';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM public.dashboard_workflows w
+    CROSS JOIN LATERAL unnest(coalesce(w.source_tables,array[]::text[])) source_table
+    LEFT JOIN information_schema.tables t
+      ON t.table_schema='public' AND t.table_name=source_table
+    WHERE w.is_enabled=true AND t.table_name IS NULL
+  ) THEN
+    RAISE EXCEPTION 'An enabled dashboard workflow references a missing public source table';
+  END IF;
+END;
+$dashboard_registry_contract$;
+
 INSERT INTO public.user_devices (
   id,organization_id,user_id,identity,device_type,notification_permission,push_enabled,
   permission_setup_completed,permission_setup_completed_at,background_sync_consent,
