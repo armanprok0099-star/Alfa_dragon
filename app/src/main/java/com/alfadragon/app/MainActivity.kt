@@ -399,6 +399,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     backgroundRestricted = backgroundRestricted,
                     batteryOptimizationExempt = batteryOptimizationExempt
                 )
+                // First run on each installation must present the device-specific setup prompt.
+                // A user who explicitly disabled sync is not prompted again unless they reopen settings.
+                if (!setupCompleted || (consent && backgroundRestricted)) setupDialog = true
                 val devices = device.optJSONArray("devices") ?: JSONArray()
                 if (devices.length() > 0) {
                     val device = devices.optJSONObject(0)
