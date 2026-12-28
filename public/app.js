@@ -1601,9 +1601,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const salesRemaining=make("span","","باقی‌مانده: —");
   gaugeNumbers.append(salesActual,salesRemaining);
   const targetButton=make("button","crm-sales-target-button","ثبت تارگت فروش");targetButton.type="button";
-  const pushButton=make("button","ghost crm-sales-push-button","فعال‌سازی اعلان روی این دستگاه");pushButton.type="button";
-  const targetMessage=make("p","data-meta crm-sales-target-message","");
-  gaugeWrap.append(gauge,gaugeNumbers,targetButton,pushButton,targetMessage);
+    const targetMessage=make("p","data-meta crm-sales-target-message","");
+  gaugeWrap.append(gauge,gaugeNumbers,targetButton,targetMessage);
   salesTargetSection.append(targetHead,gaugeWrap);
   document.querySelectorAll(".crm-target-dialog").forEach(node=>node.remove());
   const targetDialog=make("section","crm-target-dialog");targetDialog.hidden=true;targetDialog.setAttribute("role","dialog");targetDialog.setAttribute("aria-modal","true");
@@ -1666,7 +1665,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const memberResult=await supabase.from("organization_members").select("role").eq("organization_id",orgId).eq("user_id",state.session?.user?.id||"").eq("status","active").maybeSingle();
       if(memberResult.error)throw memberResult.error;
       canManageTarget=["owner","admin"].includes(String(memberResult.data?.role||""));
-      targetButton.hidden=!canManageTarget;pushButton.hidden=!canManageTarget;
+      targetButton.hidden=!canManageTarget;
       if(!customerProfileDialog.hidden&&currentProfileCafe)openCustomerProfile(currentProfileCafe);
       if(!canManageTarget){
         state.pendingTargetDialog=false;
@@ -1744,11 +1743,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }finally{
       targetPreviewButton.disabled=false;
     }
-  });
-  pushButton.addEventListener("click",async()=>{
-    if(!canManageTarget)return;
-    try{const result=await enablePushForCurrentDevice(pushButton);targetMessage.textContent="اعلان Push برای این دستگاه فعال شد. یادآورهای سروری پس از راه‌اندازی زمان‌بند ارسال می‌شوند.";}
-    catch(error){targetMessage.textContent=error.message||"فعال‌سازی اعلان ناموفق بود.";}
   });
   if(orgId&&state.session?.user?.id)loadSalesTarget();
   else targetMessage.textContent="برای محاسبه و ثبت تارگت، نشست احراز‌شده و سازمان مجاز لازم است.";
