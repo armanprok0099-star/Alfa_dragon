@@ -3112,6 +3112,13 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
           const items=historyInvoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
           items.forEach(item=>block.append(make("div","taj-sales-customer-invoice-line",(item.product_name_snapshot||"محصول")+" • "+faDigits(item.quantity)+" "+(item.unit||"")+" × "+Number(item.unit_price||0).toLocaleString("fa-IR")+" = "+Number(item.line_total||0).toLocaleString("fa-IR"))));
           block.append(make("strong","", "جمع فاکتور: "+Number(invoice.total||0).toLocaleString("fa-IR")+" "+(invoice.currency==="IRR"?"ریال":"تومان")));
+          if(invoice.status==="final"){
+            const pdfButton=make("button","ghost taj-sales-invoice-pdf","ساخت PDF و دانلود همین فاکتور");
+            pdfButton.type="button";
+            const pdfMessage=make("small","data-meta taj-sales-invoice-pdf-message","");
+            pdfButton.addEventListener("click",()=>generateInvoicePdf(module,invoice,pdfButton,pdfMessage));
+            block.append(pdfButton,pdfMessage);
+          }
           customerInvoiceBody.append(block);
         });
         if(!customerInvoiceDialog.open)customerInvoiceDialog.showModal();
