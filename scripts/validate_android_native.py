@@ -25,6 +25,8 @@ assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
 assert 'cancelUniqueWork' in worker
 assert 'areNotificationsEnabled()' in worker
 assert 'DeviceBackgroundState.isBackgroundRestricted(applicationContext)' in worker
+assert 'backgroundStatus = "restricted"' in worker
+assert 'return Result.failure()' in worker
 assert 'suspend fun schedule(context: Context): Boolean' in worker
 assert 'getWorkInfosForUniqueWork(WORK_NAME)' in worker
 assert 'putExtra("open_module", openModule)' in worker
@@ -47,6 +49,8 @@ assert 'store.deviceIdentity().take(8)' in activity
 assert 'DeviceBackgroundState.isBackgroundRestricted(context)' in activity
 assert 'batteryOptimizationExempt' in activity
 assert 'فعال‌کردن اعلان‌ها (اختیاری)' in activity
+assert 'if (consent && notificationGranted)' not in activity
+assert 'تنظیم همگام‌سازی این دستگاه' in activity
 assert 'val permissionGranted = notificationPermissionGranted(context)' in activity
 setup_flow = activity[activity.index('val persistDeviceSetup:'):activity.index('val notificationPermissionLauncher')]
 assert setup_flow.index('api.registerDevice(') < setup_flow.index('BackgroundSyncWorker.schedule(context)')
