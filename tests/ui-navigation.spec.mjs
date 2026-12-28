@@ -2022,3 +2022,50 @@ test("TAJ CRM reopens the exact interrupted report form and restores its latest 
   await expect(restored.locator('[name="cafe_name_0"]')).toHaveValue("X");
   await expect(restored.locator('[name="report_0"]')).toHaveValue("یادداشت ناتمام");
 });
+
+
+test("each PDF download opens a browser save picker while reusing the already generated document", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.addInitScript(() => {
+    window.__qaSavePickerCalls=[];
+    Object.defineProperty(window,"showSaveFilePicker",{configurable:true,value:async options=>{
+      window.__qaSavePickerCalls.push(options);
+      return {
+        name:options.suggestedName,
+        createWritable:async()=>({write:async()=>{},close:async()=>{}})
+      };
+    }});
+    Object.defineProperty(window,"showDirectoryPicker",{configurable:true,value:undefined});
+  });
+  await page.route("http://127.0.0.1:4173/qa-report.pdf",route=>route.fulfill({
+    status:200,contentType:"application/pdf",
+    body:"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+  }));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const workspace=stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace,true);
+  await workspace.locator(".crm-new-report-window-close").click();
+  await workspace.locator(".crm-history-launch").click();
+  const exports=workspace.locator(".crm-pdf-exports");
+  await revealAncestors(exports);
+  const button=exports.getByRole("button",{name:"ساخت PDF: گزارش‌های ویزیت"});
+  await button.click();
+  const confirmDialog=page.locator(".ad-pdf-confirm-dialog");
+  await confirmDialog.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
+  const dialog=page.locator("#ad-pdf-dialog");
+  await expect(dialog).toBeVisible({timeout:15000});
+  await dialog.locator("#ad-pdf-save").click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaSavePickerCalls.length)).toBe(1);
+  await dialog.locator("#ad-pdf-save").click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaSavePickerCalls.length)).toBe(2);
+  const names=await page.evaluate(()=>window.__qaSavePickerCalls.map(item=>item.suggestedName));
+  expect(names[0]).toMatch(/\.pdf$/i);
+  expect(names[1]).toMatch(/\.pdf$/i);
+  expect(names[0]).not.toBe(names[1]);
+  expect(await page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
+  await dialog.locator("[data-pdf-cancel]").first().click();
+});
