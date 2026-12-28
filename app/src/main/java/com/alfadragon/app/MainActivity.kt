@@ -1342,9 +1342,9 @@ private fun VisitReportDialog(
     var south by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("south_boundary").orEmpty()) }
     var east by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("east_boundary").orEmpty()) }
     var west by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("west_boundary").orEmpty()) }
-    val existingContact = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }.firstOrNull {
-        existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") && it.optBoolean("is_primary", false)
-    }
+    val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+        .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
+    val existingContact = cafeContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: cafeContacts.firstOrNull()
     var addNewContact by remember(existingCafe, existingContact) { mutableStateOf(existingCafe == null || existingContact == null) }
     var selectedContactId by remember(existingCafe, existingContact) { mutableStateOf(existingContact?.optString("id")) }
     var contactName by remember(existingCafe, existingContact) { mutableStateOf(if (existingContact != null) existingContact.optString("full_name") else "") }
