@@ -18,6 +18,43 @@ VALUES
   ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','owner','active'),
   ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active');
 
+DO $android_device_schema_check$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='user_devices' AND column_name='background_sync_consent'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='user_devices' AND column_name='permission_setup_completed'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='user_devices' AND column_name='background_sync_status'
+  ) THEN
+    RAISE EXCEPTION 'Per-device background consent columns are missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.user_devices'::regclass
+      AND conname='user_devices_device_type_check'
+      AND pg_get_constraintdef(oid) LIKE '%android_native%'
+  ) THEN
+    RAISE EXCEPTION 'Native Android device type is not allowed by the registry constraint';
+  END IF;
+END;
+$android_device_schema_check$;
+
+INSERT INTO public.user_devices (
+  id,organization_id,user_id,identity,device_type,notification_permission,push_enabled,
+  permission_setup_completed,permission_setup_completed_at,background_sync_consent,
+  background_sync_consent_at,background_sync_status,background_sync_checked_at,app_version,os_version
+) VALUES (
+  '00000000-0000-0000-0000-000000000801',
+  '00000000-0000-0000-0000-000000000201',
+  '00000000-0000-0000-0000-000000000101',
+  'qa-native-android-device-identity',
+  'android_native','granted',false,true,now(),true,now(),'scheduled',now(),'1.0.0','Android QA'
+);
+
 
 -- Invoice and target fixtures exist only in this rolled-back isolated transaction.
 INSERT INTO public.cafes (id,name,organization_id)
@@ -117,13 +154,17 @@ SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
 
 DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
-  invoice_count integer; invoice_item_count integer; target_count integer;
+  invoice_count integer; invoice_item_count integer; target_count integer; device_count integer;
   progress jsonb; pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
   invoice_delete_denied boolean:=false; item_delete_denied boolean:=false; deleted_rows integer:=0;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items WHERE id='00000000-0000-0000-0000-000000000702';
   SELECT count(*) INTO target_count FROM public.taj_sales_targets WHERE id='00000000-0000-0000-0000-000000000703';
+  SELECT count(*) INTO device_count FROM public.user_devices
+    WHERE id='00000000-0000-0000-0000-000000000801' AND device_type='android_native'
+      AND permission_setup_completed AND background_sync_consent AND background_sync_status='scheduled';
+  IF device_count<>1 THEN RAISE EXCEPTION 'Owner cannot read the registered native device consent state'; END IF;
   IF invoice_count<>1 OR invoice_item_count<>1 OR target_count<>1 THEN
     RAISE EXCEPTION 'Owner cannot read invoice, invoice item, or target: %, %, %',invoice_count,invoice_item_count,target_count;
   END IF;
@@ -193,13 +234,15 @@ DECLARE
   direct_cafe_write_denied boolean := false;
   rpc_result jsonb;
   report_count integer;
-  invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer;
+  invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer; device_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices;
   SELECT count(*) INTO invoice_item_count FROM public.invoice_items;
   SELECT count(*) INTO target_count FROM public.taj_sales_targets;
   SELECT count(*) INTO pdf_document_count FROM public.generated_documents WHERE record_type='invoice';
+  SELECT count(*) INTO device_count FROM public.user_devices WHERE id='00000000-0000-0000-0000-000000000801';
+  IF device_count<>0 THEN RAISE EXCEPTION 'TAJ operator can read another user device consent state'; END IF;
   IF invoice_count<>0 OR invoice_item_count<>0 OR target_count<>0 OR pdf_document_count<>0 THEN
     RAISE EXCEPTION 'TAJ operator can access owner invoice data: invoices %, items %, targets %, PDFs %',invoice_count,invoice_item_count,target_count,pdf_document_count;
   END IF;
