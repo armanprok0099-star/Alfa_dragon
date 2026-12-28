@@ -436,7 +436,7 @@ private fun VisitReportDialog(
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
     var report by remember { mutableStateOf("") }
-    var createProfile by remember(existingCafe) { mutableStateOf(existingCafe == null) }
+    var createProfile by remember(existingCafe) { mutableStateOf(false) }
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
