@@ -732,6 +732,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   await installSupabaseMock(page, true);
   await page.addInitScript(() => {
     Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+    Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true });
   });
   await page.route("http://127.0.0.1:4173/qa-report.pdf", route => {
     return route.fulfill({
@@ -757,6 +758,7 @@ test("TAJ CRM PDF export opens a signed preview and downloads on request", async
   const exports = crmWorkspace.locator(".crm-pdf-exports");
   await revealAncestors(exports);
   const dialog = page.locator("#ad-pdf-dialog");
+  page.on("dialog", async prompt => { expect(prompt.type()).toBe("confirm"); await prompt.accept(); });
   const reportActions = [
     ["visit_reports", "گزارش‌های ویزیت"],
     ["cafes", "پرونده مشتریان"],
@@ -799,6 +801,7 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await installSupabaseMock(page, true);
   await page.addInitScript(() => {
     Object.defineProperty(window, "showSaveFilePicker", { value: undefined, configurable: true });
+    Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true });
   });
   await page.route("http://127.0.0.1:4173/qa-report.pdf", route => route.fulfill({
     status: 200,
@@ -823,6 +826,9 @@ test("TAJ CRM PDF exposes a manual save link when the browser blocks a new tab",
   await confirmDialog.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
   const dialog=page.locator("#ad-pdf-dialog");
   await expect(dialog).toBeVisible({timeout:15000});
+  page.on("dialog", async prompt => { expect(prompt.type()).toBe("confirm"); await prompt.accept(); });
+  await dialog.locator("#ad-pdf-set-folder").click();
+  await expect(dialog.locator("#ad-pdf-permission-status")).toContainText("این مرورگر اجازه انتخاب و نگهداری مجوز یک‌باره پوشه را نمی‌دهد");
   await page.evaluate(() => { window.open = () => null; });
   await dialog.locator("#ad-pdf-save").click();
   await expect(dialog.locator("#ad-pdf-open")).toBeVisible();
