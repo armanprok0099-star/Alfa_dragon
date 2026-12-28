@@ -1703,6 +1703,7 @@ test("TAJ invoice PDF and void controls stay disabled until their production mig
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await expect(stage.locator(".crm-sales-target-button")).toBeVisible({timeout:15000});
   const customer=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
   await expect(customer).toBeVisible({timeout:15000});
   await customer.click();
