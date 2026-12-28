@@ -173,7 +173,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 qaCustomerProfiles.push({name,args});
                 return {data:{saved:true,cafe_id:"created-cafe",contact_id:args?.p_contact?"created-contact":null},error:null};
               }
-              if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf") qaPdfRequests.push({ name, args });
+              if (name.startsWith("request_pdf_") || name === "request_taj_invoice_pdf" || name === "request_taj_crm_report_pdf" || name === "request_taj_sales_report_pdf") qaPdfRequests.push({ name, args });
               if (name === "get_taj_sales_target_progress") return { data: { month_total_toman: 130000000, today_total_toman: 130000000, unsupported_currency_count: 0 }, error: null };
               if (name === "alfa_dragon_void_invoice") {
                 qaInvoiceVoids.push({name,args});
@@ -1596,6 +1596,61 @@ test("TAJ customer registration uses a separate preview-confirm dialog and atomi
   await expect.poll(()=>page.evaluate(()=>window.__qaCrmCommits.length)).toBe(0);
   await expect(dialog).not.toBeVisible();
   await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
+});
+
+test("TAJ CRM global PDF preview selects a Jalali month and sends an exact date scope", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-history-launch").click();
+  await stage.locator(".crm-history-pdf-scope-launch").click();
+  const scope=page.locator(".crm-history-pdf-scope-dialog");
+  await expect(scope).toBeVisible();
+  await scope.locator(".crm-history-pdf-scope-month").selectOption("10");
+  await scope.getByRole("button",{name:"پیش‌نمایش محدوده"}).click();
+  await expect(scope.locator(".crm-history-pdf-scope-preview")).toContainText("تا");
+  await scope.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_crm_report_pdf"))).toBe(true);
+  const request=await page.evaluate(()=>window.__qaPdfRequests.find(item=>item.name==="request_taj_crm_report_pdf"));
+  expect(request.args.p_organization_id).toBe("test-org");
+  expect(request.args.p_confirm).toBe(true);
+  expect(request.args.p_from_date).toMatch(/^2026-/);
+  expect(request.args.p_to_date).toMatch(/^2026-|^2027-/);
+  expect(request.args.p_to_date>request.args.p_from_date).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
+  await expect(page.locator("#ad-pdf-dialog")).toBeVisible({timeout:15000});
+});
+
+test("TAJ sales range PDF includes only the selected Jalali date interval", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
+  const workspace=page.locator(".taj-sales-workspace");
+  await workspace.locator(".taj-sales-open-report").click();
+  await expect(workspace.locator(".taj-sales-report-range")).toBeVisible({timeout:15000});
+  await workspace.locator('[name="sales_report_from"]').fill("1405/10/01");
+  await workspace.locator('[name="sales_report_to"]').fill("1405/10/30");
+  await workspace.locator(".taj-sales-report-range button[type=submit]").click();
+  const pdfButton=workspace.locator(".taj-sales-range-pdf");
+  await expect(pdfButton).toBeVisible({timeout:15000});
+  await pdfButton.click();
+  const confirm=page.locator(".ad-pdf-confirm-dialog");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button",{name:"تأیید نهایی و ساخت PDF"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfRequests.some(request=>request.name==="request_taj_sales_report_pdf"))).toBe(true);
+  const request=await page.evaluate(()=>window.__qaPdfRequests.find(item=>item.name==="request_taj_sales_report_pdf"));
+  expect(request.args.p_organization_id).toBe("test-org");
+  expect(request.args.p_from_date).toMatch(/^2026-/);
+  expect(request.args.p_to_date).toMatch(/^2026-|^2027-/);
+  expect(request.args.p_cafe_id).toBeNull();
+  expect(request.args.p_confirm).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.__qaPdfProcesses.length)).toBe(1);
+  await expect(page.locator("#ad-pdf-dialog")).toBeVisible({timeout:15000});
 });
 
 test("TAJ customer card photo upload persists locally across CRM reload", async ({ page }) => {
