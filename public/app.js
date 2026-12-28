@@ -2708,7 +2708,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   reportDialog.append(reportDialogHead,reportDialogBody,dialogFooter);
   reportDialogBody.append(draftList);
   reportDialog.addEventListener("click",event=>{if(event.target===reportDialog){void saveDraftSnapshot({silent:true});reportDialog.hidden=true;}});
-  newReportLaunch.addEventListener("click",()=>{void renderDraftList();reportDialog.hidden=false;reportDialog.scrollTop=0;});
+  newReportLaunch.addEventListener("click",async()=>{
+    if(!reportDialog.hidden)return;
+    if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim()){
+      await saveDraftSnapshot({silent:true});
+      resetCurrentDraftForm();
+    }
+    await renderDraftList();
+    reportDialog.hidden=false;reportDialog.scrollTop=0;
+  });
   newReportPanel.append(newReportLaunch,reportDialog);
   reportDialogBody.append(areaPanel);
 
@@ -3047,7 +3055,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       }
     }
   };
-  saveDraftButton.addEventListener("click",()=>{void saveDraftSnapshot({silent:false});});
   exportReportButton.addEventListener("click",()=>generateSectionPdf(module,"visit_reports",orgId,exportReportButton,exportReportMessage));
   const resetCurrentDraftForm=()=>{
     restoringDraft=true;
@@ -3117,7 +3124,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(payload.preview_visible&&rowStates.some(row=>rowHasData(row)))form.requestSubmit();
     updateAddRowButtons();
     restoringDraft=false;
-    reportDialog.showModal();
+    reportDialog.hidden=false;reportDialog.scrollTop=0;
     draftStatus.textContent="پیش‌نویس قبلی بازیابی شد؛ ادامه بده.";
   };
   const scheduleDraftAutosave=()=>{
@@ -3138,14 +3145,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&form.isConnected)void saveDraftSnapshot({silent:true});});
   window.addEventListener("pagehide",()=>{if(form.isConnected)void saveDraftSnapshot({silent:true});});
   saveDraftButton.addEventListener("click",()=>{void saveDraftSnapshot({silent:false});});
-  launchButton.addEventListener("click",async()=>{
-    if(reportDialog.open)return;
-    if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim()){
-      await saveDraftSnapshot({silent:true});
-      resetCurrentDraftForm();
-    }
-    reportDialog.showModal();
-  });
   void renderDraftList();
   form.addEventListener("submit", event => {
     event.preventDefault();
