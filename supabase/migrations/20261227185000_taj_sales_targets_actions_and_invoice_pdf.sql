@@ -295,6 +295,31 @@ $function$;
 revoke all on function public.request_taj_invoice_pdf(uuid) from public,anon;
 grant execute on function public.request_taj_invoice_pdf(uuid) to authenticated;
 
+-- Process queued PDFs automatically. The worker validates its private token and only reads pending document jobs.
+-- The client polls generated_documents and receives a signed URL only after the worker stores a valid PDF.
+do $schedule$
+begin
+  if not exists (
+    select 1 from cron.job where jobname='taj-pdf-worker-dispatch'
+  ) then
+    perform cron.schedule(
+      'taj-pdf-worker-dispatch',
+      '* * * * *',
+      $cmd$select net.http_post(
+        url := 'https://lfzpyxfpktkpoemsivyj.supabase.co/functions/v1/taj-pdf-worker',
+        headers := jsonb_build_object(
+          'Content-Type','application/json',
+          'apikey','sb_publishable_Fp0EjfWghuJWp9S_kbBrIA_czJOMBHZ',
+          'x-worker-token',(select worker_token from public.pdf_worker_config where singleton=true)
+        ),
+        body := '{"limit":5}'::jsonb,
+        timeout_milliseconds := 20000
+      );$cmd$
+    );
+  end if;
+end;
+$schedule$;
+
 -- Dedicated TAJ action/overdue queue; read-only by design.
 insert into public.dashboard_modules(module_key,title,is_enabled,sort_order,parent_key)
 values('taj.actions','اقدامات و پیگیری‌ها',true,6,'taj')
