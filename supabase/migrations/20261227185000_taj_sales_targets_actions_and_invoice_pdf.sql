@@ -59,17 +59,18 @@ DECLARE
   v_validation_status text;
 BEGIN
   IF COALESCE(current_setting('app.taj_crm_write',true),'') <> 'on'
-     OR NEW.status <> 'final'
+     OR NEW.status IS DISTINCT FROM 'final'
      OR NEW.territory_id IS NULL
      OR NULLIF(btrim(NEW.territory_name_snapshot),'') IS NULL THEN
     RETURN NEW;
   END IF;
 
-  IF TG_OP='UPDATE'
-     AND NEW.status IS NOT DISTINCT FROM OLD.status
-     AND NEW.territory_id IS NOT DISTINCT FROM OLD.territory_id
-     AND NEW.territory_name_snapshot IS NOT DISTINCT FROM OLD.territory_name_snapshot THEN
-    RETURN NEW;
+  IF TG_OP='UPDATE' THEN
+    IF NEW.status IS NOT DISTINCT FROM OLD.status
+       AND NEW.territory_id IS NOT DISTINCT FROM OLD.territory_id
+       AND NEW.territory_name_snapshot IS NOT DISTINCT FROM OLD.territory_name_snapshot THEN
+      RETURN NEW;
+    END IF;
   END IF;
 
   SELECT n.id,
