@@ -2822,7 +2822,91 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
   const reportRun=make("button","primary","محاسبه گزارش فروش");reportRun.type="submit";
   const reportMessage=make("p","message","");
   const reportResults=make("section","taj-sales-report-results");
-  reportForm.append(reportRun,reportMessage);reportBody.append(reportForm,reportResults);
+  reportForm.append(reportRun,reportMessage);
+  const archive=make("section","taj-sales-history");
+  archive.append(make("h5","","آرشیو فاکتورهای سال ۱۴۰۵"));
+  const monthGrid=make("div","taj-sales-month-grid");
+  const archiveDetail=make("section","taj-sales-history-detail");
+  archive.append(monthGrid,archiveDetail);
+  const customerInvoiceDialog=document.createElement("dialog");customerInvoiceDialog.className="taj-sales-dialog taj-sales-customer-invoice-dialog";customerInvoiceDialog.setAttribute("aria-label","فاکتورهای مشتری در روز انتخاب‌شده");
+  const customerInvoiceShell=make("section","taj-sales-dialog-shell");
+  const customerInvoiceHead=make("header","taj-sales-dialog-head");customerInvoiceHead.append(make("h4","","فاکتورهای مشتری"));
+  const customerInvoiceClose=make("button","ghost","بستن");customerInvoiceClose.type="button";customerInvoiceClose.addEventListener("click",()=>customerInvoiceDialog.close());
+  customerInvoiceHead.append(customerInvoiceClose);const customerInvoiceBody=make("div","taj-sales-dialog-body");
+  customerInvoiceShell.append(customerInvoiceHead,customerInvoiceBody);customerInvoiceDialog.append(customerInvoiceShell);
+  reportBody.append(reportForm,reportResults,archive,customerInvoiceDialog);
+  const salesMonthNames=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  const faDigits=value=>String(value).replace(/\\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  const invoicesForDay=iso=>invoices.filter(invoice=>invoice.status==="final"&&invoice.issue_date===iso);
+  const showSalesMonth=month=>{
+    archiveDetail.replaceChildren();
+    const back=make("button","ghost orbit-back","بازگشت به ماه‌ها");back.type="button";back.addEventListener("click",showSalesMonths);
+    archiveDetail.append(back,make("h6","",salesMonthNames[month-1]+" ۱۴۰۵"));
+    const days=make("div","taj-sales-day-grid");
+    let count=0;
+    for(let day=1;day<=31;day++){
+      const iso=jalaliInputToIso("1405/"+String(month).padStart(2,"0")+"/"+String(day).padStart(2,"0"));
+      if(!iso)break;
+      count++;
+      const dayInvoices=invoicesForDay(iso);
+      const button=make("button","taj-sales-history-day"+(dayInvoices.length?" has-orders":" no-orders"));
+      button.type="button";
+      button.append(make("b","", "روز "+faDigits(day)),make("small","",dayInvoices.length?faDigits(dayInvoices.length)+" فاکتور":"هیچ سفارشی ثبت نشده"));
+      button.addEventListener("click",()=>showSalesDay(iso,month,day));
+      days.append(button);
+    }
+    archiveDetail.append(days);
+    if(!count)archiveDetail.append(make("p","empty-state","روزهای این ماه قابل محاسبه نیستند."));
+  };
+  const showSalesMonths=()=>{
+    archiveDetail.replaceChildren();
+    salesMonthNames.forEach((name,index)=>{
+      const button=make("button","taj-sales-history-month",name);button.type="button";
+      button.addEventListener("click",()=>showSalesMonth(index+1));monthGrid.append(button);
+    });
+  };
+  const showSalesDay=(iso,month,day)=>{
+    archiveDetail.replaceChildren();
+    const back=make("button","ghost orbit-back","بازگشت به روزهای ماه");back.type="button";back.addEventListener("click",()=>showSalesMonth(month));
+    const dayInvoices=invoicesForDay(iso);
+    archiveDetail.append(back,make("h6","", "فاکتورهای "+salesMonthNames[month-1]+" "+faDigits(day)+" ۱۴۰۵"));
+    if(!dayInvoices.length){archiveDetail.append(make("p","empty-state","هیچ سفارشی ثبت نشده"));return;}
+    const totals=new Map();
+    dayInvoices.forEach(invoice=>{const currency=String(invoice.currency||"TOMAN");totals.set(currency,(totals.get(currency)||0)+Number(invoice.total||0));});
+    const summary=make("div","taj-sales-report-summary");
+    [...totals.entries()].forEach(([currency,total])=>summary.append(make("strong","", "جمع فروش روز: "+total.toLocaleString("fa-IR")+" "+(currency==="TOMAN"||currency==="IRT"?"تومان":currency==="IRR"?"ریال":currency))));
+    archiveDetail.append(summary);
+    const groups=new Map();
+    dayInvoices.forEach(invoice=>{
+      const key=invoice.cafe_id||invoice.customer_name_snapshot||invoice.id;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(invoice);
+    });
+    const customerGrid=make("div","taj-sales-day-customers");
+    groups.forEach((group,key)=>{
+      const first=group[0],cafe=cafes.find(row=>row.id===first.cafe_id);
+      const customerButton=make("button","taj-sales-day-customer",(cafe?.name||first.customer_name_snapshot||"مشتری")+" • "+faDigits(group.length)+" فاکتور");
+      customerButton.type="button";
+      customerButton.addEventListener("click",()=>{
+        customerInvoiceBody.replaceChildren(make("p","muted","مشتری: "+(cafe?.name||first.customer_name_snapshot||"مشتری")+" • "+formatPersianDate(iso,false)));
+        group.forEach(invoice=>{
+          const block=make("article","taj-sales-customer-invoice");
+          block.append(make("h6","", "فاکتور "+faDigits(invoice.invoice_number??"—")+" • "+formatPersianDate(invoice.issue_date,false)));
+          block.append(make("p","", "مدیر: "+(invoice.manager_name_snapshot||"ثبت نشده")+" • تماس: "+(invoice.phone_snapshot||"ثبت نشده")));
+          const items=invoiceItems.filter(item=>item.invoice_id===invoice.id).sort((x,y)=>Number(x.sort_order||0)-Number(y.sort_order||0));
+          items.forEach(item=>block.append(make("div","taj-sales-customer-invoice-line",(item.product_name_snapshot||"محصول")+" • "+faDigits(item.quantity)+" "+(item.unit||"")+" × "+Number(item.unit_price||0).toLocaleString("fa-IR")+" = "+Number(item.line_total||0).toLocaleString("fa-IR"))));
+          block.append(make("strong","", "جمع فاکتور: "+Number(invoice.total||0).toLocaleString("fa-IR")+" "+(invoice.currency==="IRR"?"ریال":"تومان")));
+          customerInvoiceBody.append(block);
+        });
+        if(!customerInvoiceDialog.open)customerInvoiceDialog.showModal();
+      });
+      customerGrid.append(customerButton);
+    });
+    archiveDetail.append(customerGrid);
+  };
+  const reportDateInputs=[reportFrom,reportTo];
+  reportDateInputs.forEach(input=>{input.value="";});
+  showSalesMonths();
   reportForm.addEventListener("submit",event=>{
     event.preventDefault();reportResults.replaceChildren();
     let fromIso="",toIso="";
