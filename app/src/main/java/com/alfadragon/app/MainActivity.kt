@@ -844,7 +844,7 @@ private fun ProductsNativeScreen(
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
-    var createProduct by remember { mutableStateOf(false) }
+    var createProduct by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.products") == "new_product") }
     var priceProduct by remember { mutableStateOf<JSONObject?>(null) }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
     var editProduct by remember { mutableStateOf<JSONObject?>(null) }
@@ -854,7 +854,12 @@ private fun ProductsNativeScreen(
     Column(Modifier.fillMaxSize()) {
         Text("کاتالوگ و قیمت‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
-        if (canManage) Button(onClick = { createProduct = true }, modifier = Modifier.fillMaxWidth()) { Text("افزودن محصول جدید") }
+        if (canManage) Button(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }, modifier = Modifier.fillMaxWidth()) { Text("افزودن محصول جدید") }
+        if (canManage && store.hasNativeDraft(userId, "product:new:")) {
+            TextButton(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }) {
+                Text("پیش‌نویس محصول • " + (store.nativeDraft(userId, "product:new:name")?.ifBlank { "محصول جدید" } ?: "محصول جدید"))
+            }
+        }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items((0 until products.length()).mapNotNull { products.optJSONObject(it) }) { product ->
@@ -882,13 +887,15 @@ private fun ProductsNativeScreen(
         }
     }
     priceProduct?.let { product ->
-        ProductPriceDialog(product, organizationId, api, onDismiss = { priceProduct = null }, onSaved = { priceProduct = null; onRefresh() })
+        ProductPriceDialog(product, organizationId, store, userId, api, onDismiss = { priceProduct = null }, onSaved = { priceProduct = null; onRefresh() })
     }
     editProduct?.let { product ->
-        ProductEditorDialog(product, organizationId, api, onDismiss = { editProduct = null }, onSaved = { editProduct = null; onRefresh() })
+        ProductEditorDialog(product, organizationId, store, userId, api, onDismiss = { editProduct = null }, onSaved = { editProduct = null; onRefresh() })
     }
     if (createProduct) {
-        ProductEditorDialog(null, organizationId, api, onDismiss = { createProduct = false }, onSaved = { createProduct = false; onRefresh() })
+        ProductEditorDialog(null, organizationId, store, userId, api,
+            onDismiss = { createProduct = false; store.setLastNativeDialog(userId, "taj.products", null) },
+            onSaved = { createProduct = false; store.setLastNativeDialog(userId, "taj.products", null); store.clearNativeDrafts(userId, "product:new:"); onRefresh() })
     }
     deactivateProduct?.let { product ->
         AlertDialog(
@@ -1183,7 +1190,7 @@ private fun SalesNativeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var createInvoice by remember { mutableStateOf(false) }
+    var createInvoice by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.sales") == "invoice") }
     var voidInvoice by remember { mutableStateOf<JSONObject?>(null) }
     var targetDialog by remember { mutableStateOf(false) }
     var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
@@ -1297,10 +1304,19 @@ private fun SalesNativeScreen(
             style = MaterialTheme.typography.labelSmall
         )
         Button(
-            onClick = { createInvoice = true },
+            onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") },
             enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0,
             modifier = Modifier.fillMaxWidth()
         ) { Text("ایجاد فاکتور جدید") }
+        if (canManage && store.hasNativeDraft(userId, "invoice:")) {
+            val draftCustomerId = store.nativeDraft(userId, "invoice:customer_id").orEmpty()
+            val draftCustomerName = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == draftCustomerId }?.optString("name").orEmpty()
+            val draftDate = store.nativeDraft(userId, "invoice:issue_date").orEmpty()
+            TextButton(onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") }) {
+                Text("پیش‌نویس فاکتور • " + (draftCustomerName.ifBlank { "مشتری انتخاب‌نشده" }) + (draftDate.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""))
+            }
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items((0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }) { invoice ->
                 Card(Modifier.fillMaxWidth()) {
@@ -1357,9 +1373,9 @@ private fun SalesNativeScreen(
     if (createInvoice) {
         SalesInvoiceDialog(
             cafes = cafes, products = products, prices = prices,
-            organizationId = organizationId, api = api,
-            onDismiss = { createInvoice = false },
-            onSaved = { createInvoice = false; onRefresh() }
+            organizationId = organizationId, store = store, userId = userId, api = api,
+            onDismiss = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null) },
+            onSaved = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null); store.clearNativeDrafts(userId, "invoice:"); onRefresh() }
         )
     }
     voidInvoice?.let { invoice ->
