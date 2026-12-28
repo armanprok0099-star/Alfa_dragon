@@ -112,7 +112,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
     var session by remember { mutableStateOf(store.readSession()) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var currentModule by remember { mutableStateOf(store.lastModule()) }
+    var currentModule by remember { mutableStateOf("taj") }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
     var organizationId by remember { mutableStateOf<String?>(null) }
@@ -248,7 +248,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                     error = ""
                     try {
                         session = api.signIn(email, password)
-                        currentModule = store.lastModule()
+                        currentModule = store.lastModule(userId)
                     } catch (e: Exception) {
                         error = e.message ?: "ورود ناموفق بود."
                     } finally {
@@ -300,7 +300,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 items(modules.filter { it.key.startsWith("taj.") }) { module ->
                     Card(Modifier.fillMaxWidth().clickable {
                         currentModule = module.key
-                        store.setLastModule(module.key)
+                        store.setLastModule(session?.userId.orEmpty(), module.key)
                     }) {
                         Column(Modifier.padding(16.dp)) {
                             Text(module.title, fontWeight = FontWeight.SemiBold)
@@ -311,7 +311,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = "taj"; store.setLastModule("taj") }) { Text("← بازگشت به TAJ") }
+                TextButton(onClick = { currentModule = "taj"; store.setLastModule(session?.userId.orEmpty(), "taj") }) { Text("← بازگشت به TAJ") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             when (currentModule) {
