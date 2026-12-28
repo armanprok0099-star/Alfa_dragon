@@ -45,6 +45,8 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const qaCrmCommits = [];
           const qaMissionCompletions = [];
           const qaSalesCommits = [];
+          const qaTargetWrites = [];
+          window.__qaTargetWrites = qaTargetWrites;
           window.__qaWrites = qaWrites;
           window.__qaPdfRequests = qaPdfRequests;
           window.__qaInvoiceVoids = qaInvoiceVoids;
@@ -140,6 +142,8 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 not() { return this; },
                 gte() { return this; },
                 lt() { return this; },
+                upsert(payload) { this.__upsertPayload=payload; if(table==="taj_sales_targets")qaTargetWrites.push(payload); return this; },
+                single: async function() { return {data:table==="taj_sales_targets"?{id:"test-target",...this.__upsertPayload}:null,error:null}; },
                 limit: async () => ({
                   data: table === "organization_members"
                     ? [{organization_id:"test-org",role:"owner"}]
@@ -1608,4 +1612,63 @@ test("module navigation ignores edge taps and scroll-like touch movement", async
   await dispatchTouch("click",center);
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await expect(page.locator("#module-panel")).toBeHidden();
+});
+
+
+test("TAJ home target shortcut opens one editor and saves a verified target", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  const homeCreate=page.locator(".dashboard-sales-target-card .dashboard-target-create");
+  await expect(homeCreate).toBeVisible({timeout:15000});
+  await homeCreate.click();
+  const targetDialog=page.locator(".crm-target-dialog");
+  await expect(targetDialog).toBeVisible({timeout:15000});
+  await expect(page.locator('[role="dialog"][aria-modal="true"]:visible')).toHaveCount(1);
+  const amount=targetDialog.locator(".crm-target-amount");
+  await amount.fill("650000000");
+  await targetDialog.getByRole("button",{name:"پیش‌نمایش تارگت"}).click();
+  await expect(targetDialog.locator(".crm-target-preview")).toBeVisible();
+  const confirm=targetDialog.getByRole("button",{name:"تأیید نهایی و ثبت تارگت"});
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(targetDialog).toBeHidden();
+  const writes=await page.evaluate(()=>window.__qaTargetWrites);
+  expect(writes).toHaveLength(1);
+  expect(writes[0].target_amount_toman).toBe(650000000);
+  expect(writes[0].organization_id).toBe("test-org");
+  expect(writes[0].user_id).toBe("test-user");
+});
+
+test("TAJ active CRM workspace is restored after a full page reload", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM");
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("alfa-dragon-navigation-state-v1")||"null"));
+  expect(saved.path).toEqual(["taj","taj.crm"]);
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  await expect(page.locator("#module-panel")).toBeVisible();
+});
+
+test("TAJ customer cards do not overlap their avatar, details, and action columns on mobile", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await installSupabaseMock(page,true,false,false,true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const card=stage.locator(".crm-customer-card").first();
+  await expect(card).toBeVisible({timeout:15000});
+  const geometry=await card.evaluate(node=>{
+    const rect=selector=>{const r=node.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width};};
+    return {card:node.getBoundingClientRect().width,scroll:node.scrollWidth,client:node.clientWidth,avatar:rect(".crm-customer-avatar"),main:rect(".crm-customer-card-main"),footer:rect(".crm-customer-card-footer")};
+  });
+  expect(geometry.scroll).toBeLessThanOrEqual(geometry.client+1);
+  expect(geometry.avatar.bottom).toBeLessThanOrEqual(geometry.main.top+1);
+  expect(geometry.main.bottom).toBeLessThanOrEqual(geometry.footer.top+1);
+  expect(geometry.main.width).toBeLessThanOrEqual(geometry.card+1);
 });
