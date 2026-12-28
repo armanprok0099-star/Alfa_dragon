@@ -923,6 +923,557 @@ private fun ProductEditorDialog(
 
 
 @Composable
+private fun SalesNativeScreen(
+    cafes: JSONArray,
+    products: JSONArray,
+    prices: JSONArray,
+    invoices: JSONArray,
+    organizationId: String?,
+    userId: String,
+    refreshKey: Int,
+    canManage: Boolean,
+    featuresReady: Boolean,
+    api: ApiClient,
+    onRefresh: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var createInvoice by remember { mutableStateOf(false) }
+    var voidInvoice by remember { mutableStateOf<JSONObject?>(null) }
+    var targetDialog by remember { mutableStateOf(false) }
+    var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
+    var monthlyActual by remember { mutableStateOf<Double?>(null) }
+    var targetProgressError by remember { mutableStateOf("") }
+    var pdfBusyId by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    val todayTehran = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
+    val jalaliParts = remember { JalaliCalendar.fromGregorian(todayTehran).split("/") }
+    val jalaliYear = jalaliParts[0].toInt()
+    val jalaliMonth = jalaliParts[1].toInt()
+    val monthStart = JalaliCalendar.toGregorian("%04d/%02d/01".format(jalaliYear, jalaliMonth)).toString()
+    val nextMonthYear = if (jalaliMonth == 12) jalaliYear + 1 else jalaliYear
+    val nextMonthNumber = if (jalaliMonth == 12) 1 else jalaliMonth + 1
+    val nextMonthStart = JalaliCalendar.toGregorian("%04d/%02d/01".format(nextMonthYear, nextMonthNumber)).toString()
+
+    LaunchedEffect(organizationId, userId, featuresReady, refreshKey) {
+        if (featuresReady && !organizationId.isNullOrBlank() && userId.isNotBlank()) {
+            try {
+                val rows = api.read("taj.sales", "taj_sales_targets", 1, JSONObject()
+                    .put("organization_id", organizationId).put("user_id", userId)
+                    .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth))
+                targetSetting = rows.optJSONObject(0)
+                val progress = api.rpc("get_taj_sales_target_progress", JSONObject()
+                    .put("p_organization_id", organizationId).put("p_start_date", monthStart)
+                    .put("p_next_date", nextMonthStart).put("p_today", todayTehran.toString()))
+                monthlyActual = progress.optDouble("month_total_toman", 0.0)
+                targetProgressError = ""
+            } catch (e: Exception) {
+                monthlyActual = null
+                targetProgressError = e.message ?: "محاسبه تارگت در دسترس نیست."
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
+        if (featuresReady) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("تارگت فروش ماهانه • $jalaliYear/$jalaliMonth", fontWeight = FontWeight.SemiBold)
+                    Text("فروش قطعی: ${monthlyActual?.let { moneyToman(it) } ?: "محاسبه نشده"}")
+                    val target = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0
+                    Text(
+                        if (target > 0 && monthlyActual != null)
+                            "هدف: ${moneyToman(target)} • تحقق: ${"%.1f".format(monthlyActual!! / target * 100)}٪"
+                        else if (target > 0) "هدف: ${moneyToman(target)} • درصد تحقق: —"
+                        else "برای این ماه تارگتی ثبت نشده است."
+                    )
+                    if (targetProgressError.isNotBlank()) Text(targetProgressError, style = MaterialTheme.typography.labelSmall)
+                    if (canManage) OutlinedButton(onClick = { targetDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه")
+                    }
+                }
+            }
+        } else {
+            Text("تارگت، PDF و ابطال پس از اجرای مهاجرت دیتابیس فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { createInvoice = true },
+            enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("ایجاد فاکتور جدید") }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items((0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }) { invoice ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("فاکتور شماره ${invoice.optString("invoice_number")}", fontWeight = FontWeight.SemiBold)
+                        Text(invoice.optString("customer_name_snapshot", "مشتری"))
+                        Text("مبلغ: ${invoice.optString("total")} • ${invoice.optString("currency")}")
+                        Text("تاریخ: ${invoice.optString("issue_date")} • وضعیت: ${invoice.optString("status")}", style = MaterialTheme.typography.bodySmall)
+                        if (invoice.optString("status") == "final" && featuresReady && canManage) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(enabled = pdfBusyId != invoice.optString("id"), onClick = {
+                                    val invoiceId = invoice.optString("id")
+                                    pdfBusyId = invoiceId
+                                    error = ""
+                                    scope.launch {
+                                        try {
+                                            val request = api.rpc("request_taj_invoice_pdf", JSONObject().put("p_invoice_id", invoiceId))
+                                            val documentId = request.optString("document_id").ifBlank { request.optString("id") }
+                                            if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF برنگشت.")
+                                            var document: JSONObject? = null
+                                            for (attempt in 0 until 24) {
+                                                val rows = api.read("taj.sales", "generated_documents", 1, JSONObject().put("id", documentId))
+                                                document = rows.optJSONObject(0)
+                                                when (document?.optString("status")) {
+                                                    "ready" -> break
+                                                    "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "تولید PDF ناموفق بود." } ?: "تولید PDF ناموفق بود.")
+                                                }
+                                                delay(1000)
+                                            }
+                                            if (document?.optString("status") != "ready") throw IllegalStateException("PDF هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.")
+                                            val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
+                                            val url = signed.optString("signed_url")
+                                            if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        } catch (e: Exception) { error = e.message ?: "دریافت PDF ناموفق بود." }
+                                        finally { pdfBusyId = "" }
+                                    }
+                                }) { Text(if (pdfBusyId == invoice.optString("id")) "در حال آماده‌سازی…" else "دریافت PDF") }
+                                OutlinedButton(onClick = { voidInvoice = invoice }) { Text("ابطال فاکتور") }
+                            }
+                        } else if (invoice.optString("status") == "final" && !featuresReady) {
+                            Text("PDF و ابطال پس از اجرای مهاجرت فاکتور فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+    }
+    if (createInvoice) {
+        SalesInvoiceDialog(
+            cafes = cafes, products = products, prices = prices,
+            organizationId = organizationId, api = api,
+            onDismiss = { createInvoice = false },
+            onSaved = { createInvoice = false; onRefresh() }
+        )
+    }
+    voidInvoice?.let { invoice ->
+        InvoiceVoidDialog(invoice, api, onDismiss = { voidInvoice = null }, onSaved = { voidInvoice = null; onRefresh() })
+    }
+    if (targetDialog && !organizationId.isNullOrBlank() && userId.isNotBlank()) {
+        SalesTargetDialog(
+            organizationId = organizationId, userId = userId,
+            jalaliYear = jalaliYear, jalaliMonth = jalaliMonth,
+            monthStart = monthStart, nextMonthStart = nextMonthStart,
+            currentAmount = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0,
+            api = api, onDismiss = { targetDialog = false },
+            onSaved = { targetDialog = false; onRefresh() }
+        )
+    }
+}
+
+@Composable
+private fun SalesInvoiceDialog(
+    cafes: JSONArray,
+    products: JSONArray,
+    prices: JSONArray,
+    organizationId: String?,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
+    val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
+    var cafeId by remember { mutableStateOf(cafeList.firstOrNull()?.optString("id").orEmpty()) }
+    var productId by remember { mutableStateOf(productList.firstOrNull()?.optString("id").orEmpty()) }
+    var priceId by remember { mutableStateOf(priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()) }
+    var quantity by remember { mutableStateOf("1") }
+    val todayJalali = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
+    var issueDate by remember { mutableStateOf(todayJalali) }
+    var deliveryDate by remember { mutableStateOf(todayJalali) }
+    var discount by remember { mutableStateOf("0") }
+    var tax by remember { mutableStateOf("0") }
+    var notes by remember { mutableStateOf("") }
+    var cafeMenu by remember { mutableStateOf(false) }
+    var productMenu by remember { mutableStateOf(false) }
+    var priceMenu by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val selectedCafe = cafeList.firstOrNull { it.optString("id") == cafeId }
+    val selectedProduct = productList.firstOrNull { it.optString("id") == productId }
+    val selectedPrice = priceList.firstOrNull { it.optString("id") == priceId }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ثبت فاکتور جدید TAJ") },
+        text = {
+            Column(Modifier.height(500.dp).verticalScroll(rememberScrollState())) {
+                Text("مشتری", fontWeight = FontWeight.SemiBold)
+                Box {
+                    OutlinedButton(onClick = { cafeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedCafe?.optString("name") ?: "انتخاب مشتری") }
+                    DropdownMenu(expanded = cafeMenu, onDismissRequest = { cafeMenu = false }) {
+                        cafeList.forEach { cafe -> DropdownMenuItem(text = { Text(cafe.optString("name")) }, onClick = { cafeId = cafe.optString("id"); cafeMenu = false; preview = false }) }
+                    }
+                }
+                Text("محصول", fontWeight = FontWeight.SemiBold)
+                Box {
+                    OutlinedButton(onClick = { productMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedProduct?.optString("name") ?: "انتخاب محصول") }
+                    DropdownMenu(expanded = productMenu, onDismissRequest = { productMenu = false }) {
+                        productList.forEach { product -> DropdownMenuItem(text = { Text(product.optString("name")) }, onClick = {
+                            productId = product.optString("id")
+                            priceId = priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()
+                            productMenu = false
+                            preview = false
+                        }) }
+                    }
+                }
+                Text("نسخه قیمت", fontWeight = FontWeight.SemiBold)
+                Box {
+                    OutlinedButton(onClick = { priceMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedPrice?.let { "${it.optString("price")} ${it.optString("currency")} • ${it.optString("price_label")}" } ?: "انتخاب قیمت جاری") }
+                    DropdownMenu(expanded = priceMenu, onDismissRequest = { priceMenu = false }) {
+                        priceList.filter { it.optString("product_id") == productId }.forEach { version ->
+                            DropdownMenuItem(text = { Text("${version.optString("price")} ${version.optString("currency")} • ${version.optString("price_label")}") }, onClick = { priceId = version.optString("id"); priceMenu = false; preview = false })
+                        }
+                    }
+                }
+                OutlinedTextField(quantity, { quantity = it; preview = false }, label = { Text("مقدار") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(issueDate, { issueDate = it; preview = false }, label = { Text("تاریخ صدور — شمسی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(deliveryDate, { deliveryDate = it; preview = false }, label = { Text("تاریخ تحویل — شمسی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(discount, { discount = it; preview = false }, label = { Text("تخفیف (تومان)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tax, { tax = it; preview = false }, label = { Text("مالیات (تومان)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات فاکتور") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                if (preview) Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("پیش‌نمایش فاکتور", fontWeight = FontWeight.Bold)
+                        Text("مشتری: ${selectedCafe?.optString("name")}")
+                        Text("محصول: ${selectedProduct?.optString("name")}")
+                        Text("مقدار: $quantity • قیمت: ${selectedPrice?.optString("price")}")
+                        Text("تاریخ: $issueDate • تحویل: $deliveryDate")
+                        Text("تخفیف: $discount • مالیات: $tax")
+                    }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) {
+                Button(onClick = { preview = true }, enabled = cafeId.isNotBlank() && productId.isNotBlank() && priceId.isNotBlank() && quantity.isNotBlank()) { Text("پیش‌نمایش") }
+            } else Button(enabled = !busy, onClick = {
+                val orgId = organizationId
+                if (orgId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
+                busy = true
+                scope.launch {
+                    try {
+                        val issue = JalaliCalendar.toGregorian(issueDate)
+                        val delivery = JalaliCalendar.toGregorian(deliveryDate)
+                        require(!delivery.isBefore(issue)) { "تاریخ تحویل نمی‌تواند قبل از تاریخ صدور باشد." }
+                        val qty = quantity.replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+                            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                        require(qty > java.math.BigDecimal.ZERO) { "مقدار باید بیشتر از صفر باشد." }
+                        fun money(value: String): java.math.BigDecimal = value.replace("٬","").replace(",","").replace(" ","")
+                            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+                            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                        val items = JSONArray().put(JSONObject().put("product_id", productId).put("price_version_id", priceId).put("quantity", qty))
+                        val response = api.function(
+                            JSONObject().put("action", "sales_commit_invoice").put("module_key", "taj.sales")
+                                .put("confirm_final_write", true).put("organization_id", orgId)
+                                .put("operation_id", UUID.randomUUID().toString()).put("cafe_id", cafeId)
+                                .put("issue_date", issue.toString()).put("delivery_date", delivery.toString())
+                                .put("discount", money(discount)).put("tax", money(tax)).put("notes", notes.trim()).put("items", items)
+                        )
+                        val data = response.optJSONObject("data") ?: throw IllegalStateException("پاسخ ثبت فاکتور معتبر نیست.")
+                        val invoice = data.optJSONObject("invoice") ?: throw IllegalStateException("اطلاعات فاکتور از سرور برنگشت.")
+                        val invoiceId = invoice.optString("id")
+                        if (invoiceId.isBlank()) throw IllegalStateException("شناسه فاکتور معتبر نیست.")
+                        val verified = api.read("taj.sales", "invoices", 1, JSONObject().put("id", invoiceId))
+                        if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
+                        onSaved()
+                    } catch (e: Exception) {
+                        error = e.message ?: "ثبت فاکتور ناموفق بود."
+                        preview = false
+                    } finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت فاکتور") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+    )
+}
+
+@Composable
+private fun SalesTargetDialog(
+    organizationId: String,
+    userId: String,
+    jalaliYear: Int,
+    jalaliMonth: Int,
+    monthStart: String,
+    nextMonthStart: String,
+    currentAmount: Double,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var amount by remember(currentAmount) { mutableStateOf(if (currentAmount > 0) currentAmount.toLong().toString() else "") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تارگت فروش $jalaliYear/$jalaliMonth") },
+        text = {
+            Column {
+                OutlinedTextField(amount, { amount = it; preview = false }, label = { Text("مبلغ هدف به تومان") }, modifier = Modifier.fillMaxWidth())
+                if (preview) Text("هدف ماه $jalaliYear/$jalaliMonth به مبلغ $amount تومان ثبت می‌شود. فقط رکورد همین حساب و همین ماه تغییر می‌کند.")
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) Button(onClick = { preview = true }, enabled = amount.isNotBlank()) { Text("پیش‌نمایش") }
+            else Button(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val normalized = amount.replace("٬","").replace(",","").replace(" ","")
+                            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+                            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                        require(normalized > java.math.BigDecimal.ZERO) { "مبلغ تارگت باید بیشتر از صفر باشد." }
+                        val record = JSONObject().put("organization_id", organizationId).put("user_id", userId)
+                            .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth)
+                            .put("month_start", monthStart).put("next_month_start", nextMonthStart)
+                            .put("target_amount_toman", normalized).put("is_enabled", true).put("updated_at", Instant.now().toString())
+                        api.upsert("taj_sales_targets", record, "organization_id,user_id,jalali_year,jalali_month")
+                        val verified = api.read("taj.sales", "taj_sales_targets", 1, JSONObject()
+                            .put("organization_id", organizationId).put("user_id", userId)
+                            .put("jalali_year", jalaliYear).put("jalali_month", jalaliMonth))
+                        val saved = verified.optJSONObject(0)
+                        if (saved == null || saved.optDouble("target_amount_toman", -1.0) != normalized.toDouble() || !saved.optBoolean("is_enabled")) {
+                            throw IllegalStateException("بازخوانی مستقل تارگت با مقدار تأییدشده مطابقت ندارد.")
+                        }
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "ثبت تارگت ناموفق بود."; preview = false }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت تارگت") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun InvoiceVoidDialog(
+    invoice: JSONObject,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var reason by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ابطال فاکتور شماره ${invoice.optString("invoice_number")}") },
+        text = {
+            Column {
+                Text("فاکتور حذف نمی‌شود؛ وضعیت آن ابطال می‌شود و سابقه اقلام حفظ خواهد شد.")
+                OutlinedTextField(reason, { reason = it }, label = { Text("علت ابطال (حداقل ۵ نویسه)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && reason.trim().length >= 5, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        api.rpc("alfa_dragon_void_invoice", JSONObject().put("p_invoice_id", invoice.optString("id")).put("p_reason", reason.trim()).put("p_confirm", true))
+                        val verified = api.read("taj.sales", "invoices", 1, JSONObject().put("id", invoice.optString("id")))
+                        val row = verified.optJSONObject(0)
+                        if (row?.optString("status") != "void" || row.optString("void_reason") != reason.trim()) throw IllegalStateException("بازخوانی مستقل ابطال تأیید نشد.")
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "ابطال فاکتور ناموفق بود." }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ابطال…" else "تأیید نهایی ابطال") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun MissionsNativeScreen(
+    missions: JSONArray,
+    stops: JSONArray,
+    canManage: Boolean,
+    api: ApiClient,
+    onRefresh: () -> Unit
+) {
+    var selectedMission by remember { mutableStateOf<JSONObject?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        Text("مأموریت‌ها و مسیرهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()}", style = MaterialTheme.typography.bodySmall)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }) { mission ->
+                val missionId = mission.optString("id")
+                val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
+                    .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.SemiBold)
+                        Text(mission.optString("description", ""))
+                        Text("وضعیت: ${mission.optString("status")} • موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.bodySmall)
+                        if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
+                        if (canManage && mission.optString("status") !in setOf("completed","cancelled","closed")) {
+                            OutlinedButton(onClick = { selectedMission = mission }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    selectedMission?.let { mission ->
+        MissionCompletionDialog(mission, api, onDismiss = { selectedMission = null }, onSaved = { selectedMission = null; onRefresh() })
+    }
+}
+
+@Composable
+private fun MissionCompletionDialog(
+    mission: JSONObject,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var report by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تکمیل مأموریت") },
+        text = {
+            Column {
+                Text(mission.optString("title"))
+                Text("تکمیل فقط با گزارش واقعی و تأیید نهایی ثبت می‌شود. موعد آینده توسط سرور رد خواهد شد.")
+                OutlinedTextField(report, { report = it; preview = false }, label = { Text("گزارش نتیجه مأموریت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (preview) Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("پیش‌نمایش تکمیل", fontWeight = FontWeight.Bold)
+                        Text(mission.optString("title"))
+                        Text(report)
+                    }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) Button(onClick = { preview = true }, enabled = report.trim().length >= 3) { Text("پیش‌نمایش") }
+            else Button(enabled = !busy && report.trim().length >= 3, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val missionId = mission.optString("id")
+                        api.rpc("mission_hub_complete_with_report", JSONObject().put("p_mission_id", missionId).put("p_report_text", report.trim()).put("p_confirm", true))
+                        val verified = api.read("taj.missions", "operational_missions", 1, JSONObject().put("id", missionId))
+                        if (verified.optJSONObject(0)?.optString("status") != "completed") throw IllegalStateException("بازخوانی مستقل تکمیل مأموریت تأیید نشد.")
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "تکمیل مأموریت ناموفق بود." }
+                    finally { busy = false }
+                }
+            }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی تکمیل") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray) {
+    Column(Modifier.fillMaxSize()) {
+        Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SummaryCard("مشتریان", cafes.length().toString(), Modifier.weight(1f))
+                    SummaryCard("گزارش ویزیت", reports.length().toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SummaryCard("فاکتورها", invoices.length().toString(), Modifier.weight(1f))
+                    SummaryCard("مأموریت‌ها", missions.length().toString(), Modifier.weight(1f))
+                }
+            }
+            item { Text("آخرین گزارش‌های ویزیت", fontWeight = FontWeight.SemiBold) }
+            items((0 until minOf(reports.length(), 20)).mapNotNull { reports.optJSONObject(it) }) { report ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
+                        Text(report.optString("report_text", ""))
+                        Text("${report.optString("visit_date")} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(14.dp)) {
+            Text(title, style = MaterialTheme.typography.bodySmall)
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions: JSONArray, notifications: JSONArray) {
+    Column(Modifier.fillMaxSize()) {
+        Text("اقدامات و پیگیری‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Text("پیگیری مشتریان", fontWeight = FontWeight.SemiBold) }
+            items((0 until followups.length()).mapNotNull { followups.optJSONObject(it) }) { followup ->
+                val cafe = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }.firstOrNull { it.optString("id") == followup.optString("cafe_id") }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
+                        Text(followup.optString("details").ifBlank { followup.optString("notes") })
+                        Text("موعد: ${followup.optString("due_at")} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("اعلان‌های عملیاتی", fontWeight = FontWeight.SemiBold) }
+            items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }) { notification ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.SemiBold)
+                        Text(notification.optString("body", ""))
+                        Text(notification.optString("scheduled_at"), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("مأموریت‌های باز", fontWeight = FontWeight.SemiBold) }
+            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.filter { it.optString("status") !in setOf("completed","cancelled","closed") }) { mission ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(mission.optString("title"), fontWeight = FontWeight.SemiBold)
+                        Text(mission.optString("description"))
+                        Text("موعد: ${mission.optString("deadline_at")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) {
     Column(Modifier.fillMaxSize()) {
         Text(moduleTitle(moduleKey), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
