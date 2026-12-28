@@ -303,6 +303,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
                 "taj.crm" -> CrmNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
+                    contacts = data["customer_contacts"] ?: JSONArray(),
                     api = api,
                     onNewStandalone = { selectedCafe = null; showVisitDialog = true },
                     onVisitCafe = { cafe -> selectedCafe = cafe; showVisitDialog = true }
@@ -391,6 +392,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, openSetting
             existingCafe = selectedCafe,
             organizationId = organizationId,
             territories = data["territories"] ?: JSONArray(),
+            contacts = data["customer_contacts"] ?: JSONArray(),
             api = api,
             onDismiss = { showVisitDialog = false },
             onSaved = {
@@ -435,6 +437,7 @@ private fun LoginScreen(
 private fun CrmNativeScreen(
     cafes: JSONArray,
     reports: JSONArray,
+    contacts: JSONArray,
     api: ApiClient,
     onNewStandalone: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit
@@ -496,6 +499,7 @@ private fun CrmNativeScreen(
         CustomerProfileDialog(
             cafe = cafe,
             reports = reportList,
+            contacts = contacts,
             api = api,
             onDismiss = { selectedProfile = null },
             onNewVisit = { selectedProfile = null; onVisitCafe(cafe) }
@@ -507,6 +511,7 @@ private fun CrmNativeScreen(
 private fun CustomerProfileDialog(
     cafe: JSONObject,
     reports: List<JSONObject>,
+    contacts: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
     onNewVisit: () -> Unit
@@ -515,6 +520,8 @@ private fun CustomerProfileDialog(
     var invoiceError by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val customerReports = reports.filter { it.optString("cafe_id") == cafe.optString("id") }.take(20)
+    val customerContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+        .filter { it.optString("cafe_id") == cafe.optString("id") }
     LaunchedEffect(cafe.optString("id")) {
         try {
             invoices = api.read("taj.sales", "invoices", 50, JSONObject().put("cafe_id", cafe.optString("id")))
@@ -534,6 +541,11 @@ private fun CustomerProfileDialog(
                 Text("تأمین‌کننده فعلی: ${cafe.optString("current_supplier")}")
                 Text("نیاز: ${cafe.optString("needs_summary")}")
                 Spacer(Modifier.height(8.dp))
+                Text("مخاطبان و تصمیم‌گیرندگان", fontWeight = FontWeight.Bold)
+                if (customerContacts.isEmpty()) Text("مخاطبی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
+                customerContacts.forEach { contact ->
+                    Text("${contact.optString("full_name")} • ${contact.optString("phone")} • ${contact.optString("role_title")}")
+                }
                 Text("سوابق ویزیت", fontWeight = FontWeight.Bold)
                 customerReports.forEach { report ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
@@ -1308,6 +1320,7 @@ private fun VisitReportDialog(
     existingCafe: JSONObject?,
     organizationId: String?,
     territories: JSONArray,
+    contacts: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
@@ -1329,8 +1342,13 @@ private fun VisitReportDialog(
     var south by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("south_boundary").orEmpty()) }
     var east by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("east_boundary").orEmpty()) }
     var west by remember(existingCafe, territories) { mutableStateOf(initialTerritory?.optString("west_boundary").orEmpty()) }
-    var contactName by remember { mutableStateOf("") }
-    var contactPhone by remember { mutableStateOf("") }
+    val existingContact = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }.firstOrNull {
+        existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") && it.optBoolean("is_primary", false)
+    }
+    var addNewContact by remember(existingCafe, existingContact) { mutableStateOf(existingCafe == null || existingContact == null) }
+    var selectedContactId by remember(existingCafe, existingContact) { mutableStateOf(existingContact?.optString("id")) }
+    var contactName by remember(existingCafe, existingContact) { mutableStateOf(if (existingContact != null) existingContact.optString("full_name") else "") }
+    var contactPhone by remember(existingCafe, existingContact) { mutableStateOf(if (existingContact != null) existingContact.optString("phone") else "") }
     var consumption by remember(existingCafe) { mutableStateOf(existingCafe?.optString("monthly_consumption_kg").orEmpty()) }
     var supplier by remember(existingCafe) { mutableStateOf(existingCafe?.optString("current_supplier").orEmpty()) }
     var needs by remember(existingCafe) { mutableStateOf(existingCafe?.optString("needs_summary").orEmpty()) }
@@ -1420,8 +1438,19 @@ private fun VisitReportDialog(
                 OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                 OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                 OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
-                OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth())
+                if (existingCafe != null && existingContact != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = addNewContact, onCheckedChange = {
+                            addNewContact = it
+                            if (it) { selectedContactId = null; contactName = ""; contactPhone = "" }
+                            else { selectedContactId = existingContact.optString("id"); contactName = existingContact.optString("full_name"); contactPhone = existingContact.optString("phone") }
+                            preview = false
+                        })
+                        Text("افزودن مخاطب جدید به این مشتری")
+                    }
+                }
+                OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
+                OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
@@ -1512,7 +1541,7 @@ private fun VisitReportDialog(
                                 .put("needs_summary", needs.trim())
                                 .put("neighborhood", area.trim())
                                 .put("city", "تهران")
-                            val contact = if (contactName.isNotBlank()) JSONObject()
+                            val contact = if (addNewContact && contactName.isNotBlank()) JSONObject()
                                 .put("full_name", contactName.trim())
                                 .put("phone", contactPhone.trim())
                                 .put("role_title", "مدیر / مخاطب")
@@ -1547,7 +1576,7 @@ private fun VisitReportDialog(
                                 .put("cafe_id", existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
                                 .put("create_profile", existingCafe == null && createProfile)
                                 .put("cafe", cafe)
-                                .put("contact_id", JSONObject.NULL)
+                                .put("contact_id", if (!addNewContact) selectedContactId ?: JSONObject.NULL else JSONObject.NULL)
                                 .put("contact", contact ?: JSONObject.NULL)
                                 .put("update_profile", false)
                                 .put("visit", visit)
@@ -1591,7 +1620,7 @@ private fun notificationStatus(context: android.content.Context): String =
     if (Build.VERSION.SDK_INT < 33) "unsupported" else if (notificationPermissionGranted(context)) "granted" else "denied"
 
 private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
-    "taj.crm" -> listOf("cafes", "visit_reports", "territories", "customer_followups", "taj_neighborhood_catalog")
+    "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports")
