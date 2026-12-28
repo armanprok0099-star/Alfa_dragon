@@ -1719,8 +1719,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         organization_id:orgId,user_id:state.session.user.id,jalali_year:month.year,jalali_month:month.month,
         month_start:month.start,next_month_start:month.next,target_amount_toman:amount,is_enabled:true,updated_at:new Date().toISOString()
       },{onConflict:"organization_id,user_id,jalali_year,jalali_month"}).select("id,target_amount_toman,is_enabled,jalali_year,jalali_month").single();
-      if(error||!data)throw error||new Error("رکورد تأیید نشد.");
-      targetSetting=data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ذخیره و بازخوانی شد.";
+      if(error||!data)throw error||new Error("پاسخ ثبت تارگت معتبر نبود.");
+      const verification=await supabase.from("taj_sales_targets").select("id,target_amount_toman,is_enabled,jalali_year,jalali_month")
+        .eq("organization_id",orgId).eq("user_id",state.session.user.id)
+        .eq("jalali_year",month.year).eq("jalali_month",month.month).maybeSingle();
+      if(verification.error)throw new Error("درخواست ثبت ارسال شد، اما بازخوانی مستقل برای تأیید انجام نشد: "+verification.error.message);
+      if(!verification.data||Number(verification.data.target_amount_toman)!==amount||verification.data.is_enabled!==true)
+        throw new Error("رکورد بازخوانی‌شده با مبلغ و وضعیت تأییدشده مطابقت ندارد؛ پیش‌نویس حفظ شد.");
+      targetSetting=verification.data;localStorage.removeItem("alfa-dragon-taj-target-draft");targetDialog.hidden=true;updateGauge();targetMessage.textContent="تارگت ماهانه ثبت و با بازخوانی مستقل از دیتابیس تأیید شد.";
     }catch(error){
       const missingTargetSchema=["42P01","PGRST205","PGRST204"].includes(String(error?.code||""))||/taj_sales_targets|schema cache|does not exist|not find/i.test(String(error?.message||""));
       targetDialogMessage.textContent=missingTargetSchema
