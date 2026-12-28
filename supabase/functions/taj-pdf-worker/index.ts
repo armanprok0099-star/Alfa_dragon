@@ -378,7 +378,7 @@ Deno.serve(async (req: Request) => {
       if (documentError) throw documentError;
       const dashboardRole=authData.user.app_metadata?.dashboard_role||"";
       const reportModule=document?.report_payload?.module||"";
-      if(dashboardRole==="taj_operator"&&document?.record_type==="section_report"&&!String(reportModule).startsWith("taj.")){
+      if(dashboardRole==="taj_operator"&&document?.record_type==="section_report"&&!(reportModule === "taj" || String(reportModule).startsWith("taj."))){
         return new Response(JSON.stringify({error:"Module access denied"}),{status:403,headers:{...corsHeaders,"Content-Type":"application/json"}});
       }
       const membership = (memberships || []).find((m: any) => m.organization_id === document?.organization_id);
@@ -429,7 +429,7 @@ Deno.serve(async (req: Request) => {
       }
       const dashboardRole = authData.user.app_metadata?.dashboard_role || "";
       const reportModule = document.report_payload?.module || "";
-      if (dashboardRole === "taj_operator" && document.record_type === "section_report" && !String(reportModule).startsWith("taj.")) {
+      if (dashboardRole === "taj_operator" && document.record_type === "section_report" && !(reportModule === "taj" || String(reportModule).startsWith("taj."))) {
         return new Response(JSON.stringify({ error: "Module access denied" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (document.status === "ready") {
