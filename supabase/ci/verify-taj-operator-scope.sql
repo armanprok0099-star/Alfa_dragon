@@ -31,7 +31,9 @@ values
 insert into public.notifications (source_module,record_type,record_id,title,organization_id,recipient_id)
 values
  ('alfa','ci_test_alfa','00000000-0000-4000-8000-000000000002','CI ALFA notification','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
- ('taj','ci_test_taj','00000000-0000-4000-8000-000000000002','CI TAJ notification','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+ ('taj','ci_test_taj','00000000-0000-4000-8000-000000000002','CI TAJ notification','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
+ ('alfa','operational_mission','00000000-0000-4000-8000-000000000020','CI ALFA mission notification','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
+ ('taj','operational_mission','00000000-0000-4000-8000-000000000021','CI TAJ mission notification','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
 
 insert into public.generated_documents (record_type,record_id,file_name,organization_id,created_by,report_payload)
 values
