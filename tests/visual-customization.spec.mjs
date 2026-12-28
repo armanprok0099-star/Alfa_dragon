@@ -241,3 +241,30 @@ test("customer profile photo control stores a separate local image", async ({ pa
   await expect(page.locator(".crm-customer-card").nth(0)).toHaveClass(/ad-has-user-image/);
   await expect(page.locator(".crm-customer-card").nth(1)).toHaveClass(/ad-has-user-image/);
 });
+
+
+test("customer card backgrounds remain separate from customer profile photos", async ({ page }) => {
+  await mountEditor(page);
+  const toolbar=page.locator(".crm-customer-directory .ad-card-visual-toolbar");
+  const modal=page.locator(".ad-visual-editor-modal");
+  await toolbar.getByRole("button",{name:"پس‌زمینه کارت‌های مشتری"}).click();
+  await modal.locator(".ad-visual-editor-file input[type=file]").setInputFiles(file("customer-background.png"));
+  await page.getByRole("button",{name:"ذخیره تنظیمات"}).click();
+  const saved=await page.evaluate(()=>new Promise(resolve=>{
+    const req=indexedDB.open("alfa-dragon-visual-customization");
+    req.onsuccess=()=>{
+      const store=req.result.transaction("visual-assets","readonly").objectStore("visual-assets");
+      Promise.all([
+        "image:customer:qa-customer:card",
+        "image:customer:qa-customer-2:card",
+        "image:customer:qa-customer",
+        "image:customer:qa-customer-2"
+      ].map(key=>new Promise(r=>{const q=store.get(key);q.onsuccess=()=>r(q.result||null);}))).then(resolve);
+    };
+  }));
+  expect(saved[0]?.blob).toBeTruthy();
+  expect(saved[1]?.blob).toBeTruthy();
+  expect(saved[2]).toBeNull();
+  expect(saved[3]).toBeNull();
+  await expect(page.locator(".crm-customer-card").first()).toHaveClass(/ad-has-user-image/);
+});
