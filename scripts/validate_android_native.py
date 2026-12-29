@@ -103,6 +103,10 @@ assert 'NativeAlfaAccountsCreateForm(' in workflow_workspace
 assert 'api.write("alfa.accounts", "alfa_accounts", "insert", payload)' in workflow_workspace
 assert 'تأیید نهایی و ثبت' in workflow_workspace
 assert 'api.readPage("alfa.accounts", "alfa_accounts"' in workflow_workspace
+assert 'nextActionValid' in workflow_workspace
+assert 'بازخوانی پرونده و سازمان مالک آن تأیید نشد' in workflow_workspace
+assert 'stageProbabilityValid' in workflow_workspace
+assert 'observedQuantity' in workflow_workspace and 'observedValue' in workflow_workspace
 assert 'شناسه ملی' in workflow_workspace
 assert 'NativeAlfaOpportunitiesCreateForm(' in workflow_workspace
 assert 'api.write("alfa.opportunities", "alfa_opportunities", "insert", payload)' in workflow_workspace
