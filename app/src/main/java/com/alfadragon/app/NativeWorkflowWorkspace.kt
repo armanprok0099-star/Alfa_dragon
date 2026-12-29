@@ -31,6 +31,10 @@ import org.json.JSONObject
 internal fun NativeRootPanelScreen(
     rootKey: String,
     modules: List<ModuleItem>,
+    userId: String,
+    visualPhotoRefresh: Int,
+    visualPhotoMessage: String,
+    onPickImage: (kind: String, targetId: String) -> Unit,
     onBack: () -> Unit,
     onOpenModule: (ModuleItem) -> Unit
 ) {
@@ -50,21 +54,30 @@ internal fun NativeRootPanelScreen(
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
-                Text(rootTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(description, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
+                Column(Modifier.weight(1f)) {
+                    Text(rootTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(description, style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
             }
             TextButton(onClick = onBack) { Text("بازگشت به چهار پنل") }
         }
+        if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }, key = { it.key }) { module ->
                 Card(
                     Modifier.fillMaxWidth().clickable { onOpenModule(module) }
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(module.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(module.key, style = MaterialTheme.typography.labelSmall)
+                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NativeDeviceProfileImage(userId, "submodule", module.key, visualPhotoRefresh)
+                        Column(Modifier.weight(1f)) {
+                            Text(module.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(module.key, style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = { onPickImage("submodule", module.key) }) { Text("＋ تصویر") }
                     }
                 }
             }
