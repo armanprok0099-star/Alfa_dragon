@@ -111,6 +111,11 @@ assert 'NativeAlfaRequirementsCreateForm(' in workflow_workspace
 assert 'api.write("alfa.requirements", "alfa_requirements", "insert", payload)' in workflow_workspace
 assert 'api.readPage("alfa.requirements", "alfa_requirements"' in workflow_workspace
 assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
+assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
+assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.suppliers", "alfa_suppliers"' in workflow_workspace
+assert '"roaster"' in workflow_workspace and '"importer"' in workflow_workspace
+assert '"approved"' in workflow_workspace and '"blocked"' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
