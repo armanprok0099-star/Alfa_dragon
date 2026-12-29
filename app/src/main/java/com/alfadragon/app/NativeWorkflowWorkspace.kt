@@ -309,23 +309,46 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
     var stage by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "notes")
-    val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "یادداشت پرونده")
+    val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "estimated_monthly_consumption_kg", "estimated_monthly_spend", "priority_score", "next_action_at", "notes")
+    val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "مصرف ماهانه (کیلوگرم)", "هزینه ماهانه", "امتیاز اولویت (۰ تا ۱۰۰)", "موعد اقدام بعدی (ISO 8601)", "یادداشت پرونده")
     val name = values["account_name"].orEmpty().trim()
     val nationalId = values["national_id"].orEmpty().trim()
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
         (name.isNotBlank() && it.optString("account_name").equals(name, true)) ||
-            (nationalId.isNotBlank() && it.optString("national_id") == nationalId)
+            (nationalId.isNotBlank() && it.optString("national_id") == nationalId) ||
+            (values["website"].orEmpty().isNotBlank() && it.optString("website").equals(values["website"], true))
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد پرونده سازمان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("پرونده‌های موجود: " + records.length())
-                TextButton(onClick = { values.clear(); stage = 1 }) { Text("＋ پرونده جدید") }
+                TextButton(onClick = {
+                    values.clear()
+                    values["account_type"] = "organization"
+                    values["contact_status"] = "uncontacted"
+                    values["priority_score"] = "0"
+                    stage = 1
+                }) { Text("＋ پرونده جدید") }
             } else if (stage == 1) {
+                Text("نوع حساب", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("organization", "contractor", "distributor", "hotel_group", "catering", "government", "private_company", "other")) { option ->
+                        TextButton(onClick = { values["account_type"] = option }) {
+                            Text(if (values["account_type"] == option) "✓ " + option else option)
+                        }
+                    }
+                }
                 keys.forEachIndexed { index, key ->
                     OutlinedTextField(value = values[key].orEmpty(), onValueChange = { values[key] = it }, modifier = Modifier.fillMaxWidth(), label = { Text(labels[index]) })
+                }
+                Text("وضعیت ارتباط", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("uncontacted", "identified", "contacted", "qualified", "disqualified", "active_customer")) { option ->
+                        TextButton(onClick = { values["contact_status"] = option }) {
+                            Text(if (values["contact_status"] == option) "✓ " + option else option)
+                        }
+                    }
                 }
                 if (duplicate != null) Text("رکورد مشابه: " + duplicate.optString("account_name"), color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
@@ -343,8 +366,19 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                     TextButton(onClick = {
                         busy = true
                         val payload = JSONObject().put("organization_id", organizationId).put("account_name", name)
-                            .put("account_type", "organization").put("contact_status", "uncontacted").put("priority_score", 0)
-                        keys.forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                             .put("account_type", values["account_type"] ?: "organization")
+                            .put("contact_status", values["contact_status"] ?: "uncontacted")
+                            .put("priority_score", values["priority_score"]?.toIntOrNull() ?: 0)
+                        keys.forEach { key ->
+                            val value = values[key]?.trim().orEmpty()
+                            if (value.isNotBlank()) {
+                                when (key) {
+                                    "estimated_monthly_consumption_kg", "estimated_monthly_spend" -> value.toDoubleOrNull()?.let { payload.put(key, it) }
+                                    "priority_score" -> value.toIntOrNull()?.let { payload.put(key, it) }
+                                    else -> payload.put(key, value)
+                                }
+                            }
+                        }
                         scope.launch {
                             try {
                                 val result = api.write("alfa.accounts", "alfa_accounts", "insert", payload)
