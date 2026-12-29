@@ -635,7 +635,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                         values["expected_decision_date"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("expected_decision_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی تصمیم معتبر نیست.")) }
                         values["next_action_at"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("next_action_at", nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) }
                         listOf("source_url", "source_reference", "competitor_or_incumbent", "loss_reason", "next_step", "notes").forEach { key ->
-                            values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) }
+                            values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
                         }
                         scope.launch {
                             try {
@@ -869,7 +869,7 @@ private fun NativeAlfaSuppliersCreateForm(
                     error = ""
                     val categories = values["product_categories"].orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
                     val payload = JSONObject().put("organization_id", organizationId).put("supplier_name", name).put("supplier_type", type).put("verification_status", status).put("product_categories", JSONArray(categories))
-                    listOf("province", "city", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                    listOf("province", "city", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                     scope.launch {
                         try {
                             val result = api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)
@@ -982,7 +982,7 @@ private fun NativeAlfaQuotesCreateForm(
                         .put("product_or_service", product).put("unit_price", price).put("unit", values["unit"] ?: "kg")
                         .put("currency", "TOMAN").put("quote_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("specification", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                    listOf("specification", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                     date.takeIf { it.isNotBlank() }?.let { payload.put("quote_valid_until", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی اعتبار استعلام معتبر نیست.")) }
                     minQty.toDoubleOrNull()?.let { payload.put("minimum_order_quantity", it) }
                     shipping.toDoubleOrNull()?.let { payload.put("shipping_cost", it) }
@@ -1082,7 +1082,7 @@ private fun NativeAlfaProposalsCreateForm(
                     val payload = JSONObject().put("organization_id", organizationId).put("opportunity_id", opportunityId)
                         .put("proposal_type", type).put("status", "draft").put("currency", "TOMAN")
                     listOf("proposal_code", "delivery_terms", "payment_terms", "document_ref", "notes").forEach { key ->
-                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) }
+                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
                     }
                     total.toDoubleOrNull()?.let { payload.put("total_value", it) }
                     margin.toDoubleOrNull()?.let { payload.put("gross_margin_percent", it) }
@@ -1302,7 +1302,7 @@ private fun NativeAlfaEvidenceCreateForm(
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("source_url", "document_reference", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                    listOf("source_url", "document_reference", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                     date.takeIf { it.isNotBlank() }?.let { payload.put("evidence_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی مدرک معتبر نیست.")) }
                     observedQuantity.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
                     observedValue.toDoubleOrNull()?.let { payload.put("observed_value", it) }
@@ -1464,7 +1464,7 @@ private fun NativeGrowthFitnessCreateForm(
                                 .put("exercises", JSONArray(exercises))
                             duration.toIntOrNull()?.let { payload.put("duration_minutes", it) }
                             intensity.takeIf { it.isNotBlank() }?.let { payload.put("intensity", it) }
-                            listOf("result_text", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                            listOf("result_text", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                             val result = api.write("growth.fitness", "growth_workouts", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
                             val id = saved.optString("id")
@@ -1538,7 +1538,7 @@ private fun NativeGrowthHabitsCreateForm(
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
                                 .put("name", name).put("target_per_week", target).put("starts_on", nativeJalaliDateOrNull(start)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی شروع عادت معتبر نیست."))
                                 .put("is_active", true)
-                            listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                            listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                             if (end.isNotBlank()) payload.put("ends_on", nativeJalaliDateOrNull(end)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی پایان عادت معتبر نیست."))
                             val result = api.write("growth.habits", "growth_habits", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
@@ -1696,7 +1696,7 @@ private fun NativeGrowthRoutineCreateForm(
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
                                 .put("task_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی وظیفه معتبر نیست.")).put("title", title).put("sort_order", sort)
                                 .put("is_completed", false)
-                            listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
+                            listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                             val result = api.write("growth.routine", "daily_tasks", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
                             val id = saved.optString("id")
