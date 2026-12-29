@@ -78,7 +78,7 @@ begin
     v_mission.id, v_mission.organization_id, v_actor, v_module_key,
     'operational_missions', v_mission.id, 'execution',
     case when p_outcome = 'success' then 'mission_completion_report' else 'mission_non_execution_report' end,
-    case when p_outcome = 'success' then 'succeeded' else 'needs_followup' end,
+    case when p_outcome = 'success' then 'succeeded' else 'failed' end,
     jsonb_build_object(
       'outcome', p_outcome,
       'report_text', v_report,
