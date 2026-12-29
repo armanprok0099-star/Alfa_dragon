@@ -1,4 +1,5 @@
 const CACHE = "alfa-dragon-shell-v-final-20261229-2";
+// Cache version is bumped with app.js and quality-overrides.css asset revisions.
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
