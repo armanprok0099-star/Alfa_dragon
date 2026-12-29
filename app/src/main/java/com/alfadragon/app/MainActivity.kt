@@ -408,10 +408,21 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
-    BackHandler(enabled = session != null && currentModule != "home") {
+    BackHandler(enabled = session != null && (currentModule != "home" || showVisitDialog)) {
         when {
-            currentModule.contains(".") -> { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }
-            currentModule in setOf("taj", "alfa", "growth", "smart") -> currentModule = "home"
+            showVisitDialog -> {
+                showVisitDialog = false
+                store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", null)
+            }
+            currentModule.contains(".") -> {
+                currentModule = currentModule.substringBefore(".")
+                session?.userId?.let { store.setLastModule(it, currentModule) }
+                highlightedRecordId = null
+            }
+            currentModule in setOf("taj", "alfa", "growth", "smart") -> {
+                currentModule = "home"
+                session?.userId?.let { store.setLastModule(it, "home") }
+            }
         }
     }
 
@@ -429,6 +440,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             showPasswordSetup = true
             passwordSetupMessage = "ورود ایمیلی تأیید شد. اکنون رمز اختصاصی خودت را بساز."
             currentModule = "home"
+            store.setLastModule(signedIn.userId, "home")
         } catch (e: Exception) {
             error = e.message ?: "تکمیل ورود ایمیلی ناموفق بود."
         } finally {
@@ -545,7 +557,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         accessProfile = "standard"
         data = emptyMap()
         modules = emptyList()
-        currentModule = "home"
+        if (currentSession == null) currentModule = "home"
         setupDialog = false
         if (currentSession != null) {
             busy = true
@@ -592,7 +604,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
                     api.registerDevice(true, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                 } else BackgroundSyncWorker.cancel(context)
-                currentModule = "home"
+                val savedDestination = store.lastModule(userId)
+                    .takeIf { candidate -> candidate == "home" || modules.any { it.key == candidate } }
+                    ?: "home"
+                currentModule = if (
+                    accessProfile == "taj_operator" &&
+                    savedDestination !in setOf("home", "taj") &&
+                    !savedDestination.startsWith("taj.")
+                ) "home" else savedDestination
             } catch (e: Exception) {
                 BackgroundSyncWorker.cancel(context)
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
@@ -719,6 +738,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         email = signedIn.email
                         password = ""
                         currentModule = "home"
+                        store.setLastModule(signedIn.userId, "home")
                     } catch (e: Exception) {
                         error = e.message ?: "ورود با رمز اختصاصی ناموفق بود."
                     } finally {
@@ -807,7 +827,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             NativeHomePortalScreen(
                 modules = modules,
                 accessProfile = accessProfile,
-                onSelectRoot = { key -> currentModule = key }
+                onSelectRoot = { key ->
+                currentModule = key
+                store.setLastModule(session?.userId.orEmpty(), key)
+            }
             )
         } else if (currentModule in setOf("taj", "alfa", "growth", "smart")) {
             NativeRootPanelScreen(
@@ -821,7 +844,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     visualPhotoTargetId = targetId
                     visualPhotoPicker.launch("image/*")
                 },
-                onBack = { currentModule = "home" },
+                onBack = {
+                    currentModule = "home"
+                    store.setLastModule(session?.userId.orEmpty(), "home")
+                },
                 onOpenModule = { module ->
                     currentModule = module.key
                     highlightedRecordId = null
@@ -829,9 +855,17 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             )
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }) { Text("‹") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                TextButton(onClick = {
+                    currentModule = currentModule.substringBefore(".")
+                    session?.userId?.let { store.setLastModule(it, currentModule) }
+                    highlightedRecordId = null
+                }) { Text("←") }
             }
             when (currentModule) {
                 "taj.crm" -> CrmNativeScreen(
@@ -917,7 +951,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     organizationId = organizationId,
                     onSaved = { refreshToken++ },
-                    onBack = { currentModule = currentModule.substringBefore(".") }
+                    onBack = {
+                        currentModule = currentModule.substringBefore(".")
+                        session?.userId?.let { store.setLastModule(it, currentModule) }
+                    }
                 )
             }
         }
