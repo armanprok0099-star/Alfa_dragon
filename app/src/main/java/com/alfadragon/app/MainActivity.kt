@@ -192,6 +192,18 @@ private val AlfaDragonColors = lightColorScheme(
 )
 
 @Composable
+private fun NativeDialogTitle(title: String, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = onClose) { Text("×") }
+    }
+}
+
+@Composable
 private fun AlfaDragonTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AlfaDragonColors, content = content)
 }
@@ -973,7 +985,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     if (setupDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) setupDialog = false },
-            title = { Text("تنظیمات اجرای پس‌زمینه این دستگاه") },
+            title = { NativeDialogTitle("تنظیمات اجرای پس‌زمینه این دستگاه") { if (!busy) setupDialog = false } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("دستگاه: ${Build.MANUFACTURER} ${Build.MODEL}")
@@ -1237,7 +1249,7 @@ private fun CustomerProfileDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(cafe.optString("name", "پرونده مشتری")) },
+        title = { NativeDialogTitle(cafe.optString("name", "پرونده مشتری"), onDismiss) },
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 Text("تلفن: ${cafe.optString("phone")}")
@@ -1410,7 +1422,7 @@ private fun ProductsNativeScreen(
     deactivateProduct?.let { product ->
         AlertDialog(
             onDismissRequest = { deactivateProduct = null },
-            title = { Text("غیرفعال‌سازی محصول") },
+            title = { NativeDialogTitle("غیرفعال‌سازی محصول") { deactivateProduct = null } },
             text = { Text("محصول «${product.optString("name")}» از کاتالوگ فعال خارج می‌شود. سابقه و نسخه‌های قیمت حذف نمی‌شوند.") },
             confirmButton = {
                 Button(enabled = !busy, onClick = {
@@ -1456,7 +1468,7 @@ private fun ProductPriceDialog(
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("نسخه قیمت جدید • ${product.optString("name")}") },
+        title = { NativeDialogTitle("نسخه قیمت جدید • ${product.optString("name")}", onDismiss) },
         text = {
             Column(Modifier.height(460.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(label, { label = it; preview = false }, label = { Text("عنوان قیمت") }, modifier = Modifier.fillMaxWidth())
@@ -1549,7 +1561,7 @@ private fun ProductEditorDialog(
     fun invalidate() { preview = false }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existingProduct == null) "ثبت محصول جدید" else "ویرایش مشخصات محصول") },
+        title = { NativeDialogTitle(if (existingProduct == null) "ثبت محصول جدید" else "ویرایش مشخصات محصول", onDismiss) },
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(name, { name = it; invalidate() }, label = { Text("نام محصول") }, modifier = Modifier.fillMaxWidth())
@@ -1916,7 +1928,13 @@ private fun SalesNativeScreen(
                     pdfSaveStatus = "ذخیره PDF لغو شد."
                 }
             },
-            title = { Text("تأیید دانلود PDF") },
+            title = { NativeDialogTitle("تأیید دانلود PDF") {
+                if (!pdfSaving) {
+                    showPdfSaveConfirmation = false
+                    pendingPdfDownload = null
+                    pdfSaveStatus = "ذخیره PDF لغو شد."
+                }
+            } },
             text = {
                 Text(
                     if (pdfDirectoryUri.isNullOrBlank())
@@ -2052,7 +2070,7 @@ private fun SalesInvoiceDialog(
     val selectedPrice = priceList.firstOrNull { it.optString("id") == priceId }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ثبت فاکتور جدید TAJ") },
+        title = { NativeDialogTitle("ثبت فاکتور جدید TAJ", onDismiss) },
         text = {
             Column(Modifier.height(500.dp).verticalScroll(rememberScrollState())) {
                 Text("مشتری", fontWeight = FontWeight.SemiBold)
@@ -2169,7 +2187,7 @@ private fun SalesTargetDialog(
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("تارگت فروش $jalaliYear/$jalaliMonth") },
+        title = { NativeDialogTitle("تارگت فروش $jalaliYear/$jalaliMonth", onDismiss) },
         text = {
             Column {
                 OutlinedTextField(amount, { amount = it; preview = false }, label = { Text("مبلغ هدف به تومان") }, modifier = Modifier.fillMaxWidth())
@@ -2222,7 +2240,7 @@ private fun InvoiceVoidDialog(
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ابطال فاکتور شماره ${invoice.optString("invoice_number")}") },
+        title = { NativeDialogTitle("ابطال فاکتور شماره ${invoice.optString("invoice_number")}", onDismiss) },
         text = {
             Column {
                 Text("فاکتور حذف نمی‌شود؛ وضعیت آن ابطال می‌شود و سابقه اقلام حفظ خواهد شد.")
@@ -2330,7 +2348,7 @@ private fun MissionCompletionDialog(
     var error by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("تکمیل مأموریت") },
+        title = { NativeDialogTitle("تکمیل مأموریت", onDismiss) },
         text = {
             Column {
                 Text(mission.optString("title"))
@@ -2690,7 +2708,7 @@ private fun VisitReportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}") },
+        title = { NativeDialogTitle(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}", onDismiss) },
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
