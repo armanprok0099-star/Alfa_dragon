@@ -371,7 +371,15 @@ internal fun NativeWorkflowWorkspaceScreen(
     onSaved: () -> Unit,
     onBack: () -> Unit
 ) {
-    var selectedStage by remember(moduleKey, workflow?.optInt("workflow_version", 0)) { mutableIntStateOf(0) }
+    var selectedStage by remember(moduleKey, userId, workflow?.optInt("workflow_version", 0)) {
+        mutableIntStateOf(store.lastNativeDialogPayload(userId, moduleKey)?.toIntOrNull()?.coerceAtLeast(0) ?: 0)
+    }
+    LaunchedEffect(selectedStage, moduleKey, userId) {
+        if (userId.isNotBlank()) {
+            store.setLastNativeDialog(userId, moduleKey, "workflow_stage")
+            store.setLastNativeDialogPayload(userId, moduleKey, selectedStage.toString())
+        }
+    }
     var searchQuery by remember(moduleKey) { mutableStateOf("") }
     val workflowBody = workflow?.optJSONObject("workflow") ?: JSONObject()
     val stages = workflowBody.optJSONArray("stages") ?: JSONArray()
@@ -2228,9 +2236,16 @@ private fun NativeGrowthLearningStepActions(
     steps: JSONArray, api: ApiClient, onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var selectedId by remember { mutableStateOf("") }
-    var selectedAction by remember { mutableStateOf("") }
-    var rejectionReason by remember { mutableStateOf("") }
+    val draftFormKey = "native-workflow:growth-learning-step-action"
+    val draftValues = rememberNativeWorkflowDraftValues(draftFormKey)
+    var selectedId by remember(draftFormKey) { mutableStateOf(draftValues["selected_id"].orEmpty()) }
+    var selectedAction by remember(draftFormKey) { mutableStateOf(draftValues["selected_action"].orEmpty()) }
+    var rejectionReason by remember(draftFormKey) { mutableStateOf(draftValues["rejection_reason"].orEmpty()) }
+    LaunchedEffect(selectedId, selectedAction, rejectionReason) {
+        draftValues["selected_id"] = selectedId
+        draftValues["selected_action"] = selectedAction
+        draftValues["rejection_reason"] = rejectionReason
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val stepRows = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
@@ -2588,8 +2603,14 @@ private fun NativeGrowthRoutineActionCompletion(
     actions: JSONArray, api: ApiClient, onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var selectedId by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf(false) }
+    val draftFormKey = "native-workflow:growth-routine-action-completion"
+    val draftValues = rememberNativeWorkflowDraftValues(draftFormKey)
+    var selectedId by remember(draftFormKey) { mutableStateOf(draftValues["selected_id"].orEmpty()) }
+    var preview by remember(draftFormKey) { mutableStateOf(draftValues["preview"] == "true") }
+    LaunchedEffect(selectedId, preview) {
+        draftValues["selected_id"] = selectedId
+        draftValues["preview"] = preview.toString()
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val pending = (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }
@@ -2735,8 +2756,14 @@ private fun NativeGrowthRoutineTaskActions(
     records: JSONArray, api: ApiClient, onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var selectedId by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf(false) }
+    val draftFormKey = "native-workflow:growth-routine-task-completion"
+    val draftValues = rememberNativeWorkflowDraftValues(draftFormKey)
+    var selectedId by remember(draftFormKey) { mutableStateOf(draftValues["selected_id"].orEmpty()) }
+    var preview by remember(draftFormKey) { mutableStateOf(draftValues["preview"] == "true") }
+    LaunchedEffect(selectedId, preview) {
+        draftValues["selected_id"] = selectedId
+        draftValues["preview"] = preview.toString()
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val tasks = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
