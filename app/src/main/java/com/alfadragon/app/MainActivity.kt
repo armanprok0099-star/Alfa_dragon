@@ -888,7 +888,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 )
                 else -> NativeWorkflowWorkspaceScreen(
                     moduleKey = currentModule,
-                    moduleTitle = moduleTitle(currentModule),
+                    moduleTitle = modules.firstOrNull { it.key == currentModule }?.title ?: moduleTitle(currentModule),
                     workflow = workflows[currentModule],
                     tables = data,
                     tableErrors = tableErrors,
