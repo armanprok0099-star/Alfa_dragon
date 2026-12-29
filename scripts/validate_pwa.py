@@ -147,9 +147,9 @@ for asset in (
     "./design-system.css?v=20261228-taj-operations-fix-13",
     "./professional-layout.css?v=20261228-taj-operations-fix-13",
     "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
-    "./quality-overrides.css?v=20261229-final-1",
+    "./quality-overrides.css?v=20261229-final-2",
     "./visual-customization.js?v=20261229-visual-2",
-    "./app.js?v=20261229-final-1",
+    "./app.js?v=20261229-final-2",
     "./products-mobile.js?v=20261229-products-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
