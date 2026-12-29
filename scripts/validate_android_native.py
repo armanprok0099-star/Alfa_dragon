@@ -140,6 +140,9 @@ assert 'api.write("growth.routine", "daily_tasks", "insert", payload)' in workfl
 assert 'NativeGrowthLearningCreateForm(' in workflow_workspace
 assert 'growth_learning_create_mission' in workflow_workspace
 assert 'api.readPage("growth.learning", "growth_learning_mission_steps"' in workflow_workspace
+assert 'NativeGrowthLearningStepActions(' in workflow_workspace
+assert 'growth_learning_step_action' in workflow_workspace
+assert 'step_action", selectedAction' in workflow_workspace
 assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
 assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
 assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
