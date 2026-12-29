@@ -870,3 +870,9 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-card-footer{pointer-events:none!important;position:static!important}
 #module-panel .crm-customer-status-strip{pointer-events:none!important;max-width:calc(100% - 44px)}
 #module-content .crm-customer-card .crm-customer-edit{pointer-events:auto!important;position:absolute!important;inset-block-end:8px!important;inset-inline-end:8px!important;z-index:2147483000!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;transform:translateZ(0)!important}
+
+
+/* Customer edit hit-testing: the footer is informational and must not intercept the sibling action. */
+#module-panel .crm-customer-card-footer{pointer-events:none!important}
+#module-panel .crm-customer-status-strip{pointer-events:none!important}
+#module-panel .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
