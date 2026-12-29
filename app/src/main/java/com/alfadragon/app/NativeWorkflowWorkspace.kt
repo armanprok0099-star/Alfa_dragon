@@ -279,6 +279,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.routine") {
                 item { NativeGrowthRoutineCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.routine") {
+                item { NativeGrowthRoutineTaskActions(records, api, onSaved) }
+            }
             if (moduleKey == "growth.learning") {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
             }
@@ -1975,6 +1978,78 @@ private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map
             Text("قراردادها: " + contracts.length() + " • پیگیری‌ها: " + followups.length(), style = MaterialTheme.typography.bodySmall)
             if (errors["alfa_contracts"] != null) Text("خطای خواندن قراردادها: " + errors["alfa_contracts"], color = MaterialTheme.colorScheme.error)
             if (errors["alfa_followups"] != null) Text("خطای خواندن پیگیری‌ها: " + errors["alfa_followups"], color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthRoutineTaskActions(
+    records: JSONArray, api: ApiClient, onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var selectedId by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val tasks = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+        .filter { !it.optBoolean("is_completed", false) }
+    val selected = tasks.firstOrNull { it.optString("id") == selectedId }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("اجرای چک‌لیست روزانه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("وظایف باز: " + tasks.size)
+            tasks.take(30).forEach { task ->
+                val id = task.optString("id")
+                TextButton(onClick = { selectedId = id; preview = false; error = "" }) {
+                    Text((if (selectedId == id) "✓ " else "") + task.optString("title") +
+                        " • " + nativeDisplayWorkflowValue("task_date", task.optString("task_date")))
+                }
+            }
+            if (selected != null && !preview) {
+                TextButton(onClick = { preview = true }) { Text("آماده‌سازی ثبت انجام وظیفه") }
+            }
+            if (selected != null && preview) {
+                Text("پیش‌نمایش: این وظیفه به‌عنوان انجام‌شده ثبت می‌شود.", fontWeight = FontWeight.SemiBold)
+                Text(selected.optString("title") + " • " +
+                    nativeDisplayWorkflowValue("task_date", selected.optString("task_date")))
+                Text("این تغییر فقط وضعیت همین وظیفه را به‌روزرسانی می‌کند؛ حذف یا تغییر سایر سوابق انجام نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject()
+                                .put("is_completed", true)
+                                .put("completed_at", java.time.Instant.now().toString())
+                            api.write(
+                                "growth.routine",
+                                "daily_tasks",
+                                "update",
+                                payload,
+                                JSONObject().put("id", selectedId).put("user_id", session.userId)
+                            )
+                            val reread = api.readPage("growth.routine", "daily_tasks", 5, JSONObject().put("id", selectedId))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                .firstOrNull { it.optString("id") == selectedId }
+                            if (updated?.optString("user_id") != session.userId ||
+                                !updated.optBoolean("is_completed", false) ||
+                                updated.optString("completed_at").isBlank()
+                            ) throw IllegalStateException("بازخوانی وضعیت انجام وظیفه تأیید نشد.")
+                            selectedId = ""
+                            preview = false
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "ثبت انجام وظیفه ناموفق بود."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت انجام") }
+            }
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         }
     }
 }
