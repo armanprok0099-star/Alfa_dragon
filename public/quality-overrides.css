@@ -876,3 +876,8 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-card-footer{pointer-events:none!important}
 #module-panel .crm-customer-status-strip{pointer-events:none!important}
 #module-panel .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
+#module-content .crm-customer-card{pointer-events:none!important}
+#module-content .crm-customer-card > .crm-customer-avatar,
+#module-content .crm-customer-card > .crm-customer-card-main,
+#module-content .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
+#module-content .crm-customer-card > .crm-customer-card-footer{pointer-events:none!important}
