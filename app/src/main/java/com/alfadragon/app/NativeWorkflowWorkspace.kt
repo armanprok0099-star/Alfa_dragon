@@ -743,7 +743,7 @@ private fun NativeAlfaSuppliersCreateForm(
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["supplier_name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام تأمین‌کننده *") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(listOf("manufacturer", "distributor", "wholesaler", "service_provider", "other")) { option ->
+                    items(listOf("manufacturer", "roaster", "wholesaler", "importer", "distributor", "logistics", "other")) { option ->
                         TextButton(onClick = { values["supplier_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
                     }
                 }
@@ -757,7 +757,7 @@ private fun NativeAlfaSuppliersCreateForm(
                 OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
                 OutlinedTextField(value = values["delivery_terms"].orEmpty(), onValueChange = { values["delivery_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط تحویل") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(listOf("unverified", "partially_verified", "verified", "rejected")) { option ->
+                    items(listOf("unverified", "contacted", "verified", "approved", "blocked")) { option ->
                         TextButton(onClick = { values["verification_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
                     }
                 }
