@@ -1,6 +1,8 @@
 package com.alfadragon.app
 
 import android.os.Build
+import android.net.Uri
+import java.net.URLEncoder
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,6 +27,64 @@ class ApiClient(private val store: SecureSessionStore) {
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .build()
+
+    suspend fun sendMagicLink(email: String) = withContext(Dispatchers.IO) {
+        val normalized = email.trim()
+        require(normalized.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) { "ایمیل معتبر وارد کن." }
+        val redirect = URLEncoder.encode("alfadragon://auth/callback", Charsets.UTF_8.name())
+        postJson("$BASE_URL/auth/v1/otp?redirect_to=$redirect", JSONObject().put("email", normalized).put("create_user", false), null)
+    }
+
+    suspend fun completeMagicLink(callbackUrl: String): AuthSession = withContext(Dispatchers.IO) {
+        val callback = Uri.parse(callbackUrl)
+        val fragment = callback.fragment?.let { Uri.parse("https://callback.invalid/?$it") }
+        val accessToken = fragment?.getQueryParameter("access_token") ?: callback.getQueryParameter("access_token")
+            ?: throw IOException(callback.getQueryParameter("error_description") ?: "لینک ورود معتبر نیست یا منقضی شده است.")
+        val refreshToken = fragment.getQueryParameter("refresh_token") ?: callback.getQueryParameter("refresh_token")
+            ?: throw IOException("توکن تمدید نشست در لینک ورود وجود ندارد.")
+        val expiresIn = (fragment.getQueryParameter("expires_in") ?: callback.getQueryParameter("expires_in"))?.toLongOrNull() ?: 3600L
+        val user = getJson("$BASE_URL/auth/v1/user", accessToken)
+        val userId = user.optString("id").takeIf { it.isNotBlank() } ?: throw IOException("شناسه حساب از سرور دریافت نشد.")
+        val accountEmail = user.optString("email")
+        if (accountEmail.isBlank()) throw IOException("ایمیل حساب از سرور دریافت نشد.")
+        AuthSession(accessToken, refreshToken, userId, accountEmail, System.currentTimeMillis() / 1000 + expiresIn)
+            .also(store::saveSession)
+    }
+
+    suspend fun setPassword(password: String) = withContext(Dispatchers.IO) {
+        require(password.length >= 12 && password.length <= 128) { "رمز باید بین ۱۲ تا ۱۲۸ نویسه باشد." }
+        val session = validSession()
+        val payload = JSONObject().put("password", password)
+        val request = Request.Builder()
+            .url("$BASE_URL/auth/v1/user")
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${session.accessToken}")
+            .header("Accept", "application/json")
+            .put(payload.toString().toRequestBody(JSON))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = runCatching { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } }.getOrNull()
+                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ثبت رمز اختصاصی ناموفق بود (${response.code}).")
+            }
+        }
+    }
+
+    private fun getJson(url: String, accessToken: String): JSONObject {
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer $accessToken")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("اعتبارسنجی لینک ورود ناموفق بود (${response.code}).")
+            return JSONObject(text)
+        }
+    }
 
     suspend fun signIn(email: String, password: String): AuthSession = withContext(Dispatchers.IO) {
         val payload = JSONObject().put("email", email.trim()).put("password", password)
