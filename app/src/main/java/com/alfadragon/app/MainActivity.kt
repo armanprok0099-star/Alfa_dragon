@@ -750,12 +750,17 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("پنل TAJ در نسخه Native فعال است؛ سه پنل دیگر از داشبورد کامل وب باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
-                listOf(
-                    Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
-                    Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
-                    Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
-                    Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
-                ).forEach { (key, title, description) ->
+                val rootPanels = if (accessProfile == "taj_operator") {
+                    listOf(Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"))
+                } else {
+                    listOf(
+                        Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
+                        Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
+                        Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
+                        Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
+                    )
+                }
+                rootPanels.forEach { (key, title, description) ->
                     Card(Modifier.fillMaxWidth().clickable {
                         if (key == "taj") {
                             currentModule = "taj"
