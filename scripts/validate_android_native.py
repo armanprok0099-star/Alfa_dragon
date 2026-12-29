@@ -86,6 +86,8 @@ assert 'bootstrap.optJSONArray("workflows")' in activity
 assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
 assert 'NativeDomainRecordCard(' in workflow_workspace
+assert 'NativeWorkflowDraftResumeButton' in workflow_workspace
+assert 'ادامه پیش‌نویس ذخیره‌شده' in workflow_workspace
 assert 'growth.finance' in workflow_workspace
 assert 'growth.fitness' in workflow_workspace
 assert 'growth.habits' in workflow_workspace
