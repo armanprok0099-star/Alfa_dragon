@@ -110,6 +110,21 @@ assert 'api.readPage("alfa.opportunities", "alfa_opportunities"' in workflow_wor
 assert 'NativeAlfaRequirementsCreateForm(' in workflow_workspace
 assert 'api.write("alfa.requirements", "alfa_requirements", "insert", payload)' in workflow_workspace
 assert 'api.readPage("alfa.requirements", "alfa_requirements"' in workflow_workspace
+assert 'NativeAlfaEvidenceCreateForm(' in workflow_workspace
+assert 'api.write("alfa.evidence", "alfa_evidence", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.evidence", "alfa_evidence"' in workflow_workspace
+assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
+assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.suppliers", "alfa_suppliers"' in workflow_workspace
+assert 'NativeAlfaQuotesCreateForm(' in workflow_workspace
+assert 'api.write("alfa.quotes", "alfa_supplier_quotes", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.quotes", "alfa_supplier_quotes"' in workflow_workspace
+assert 'NativeAlfaProposalsCreateForm(' in workflow_workspace
+assert 'api.write("alfa.proposals", "alfa_proposals", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.proposals", "alfa_proposals"' in workflow_workspace
+assert 'NativeAlfaFollowupsCreateForm(' in workflow_workspace
+assert 'api.write("alfa.followups", "alfa_followups", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.followups", "alfa_followups"' in workflow_workspace
 assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
 assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
 assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
