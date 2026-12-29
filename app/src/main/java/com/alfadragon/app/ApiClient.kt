@@ -211,26 +211,27 @@ class ApiClient(private val store: SecureSessionStore) {
         }
     }
 
-    suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String, backgroundRestricted: Boolean, batteryOptimizationExempt: Boolean): JSONObject {
-        val response = function(
-            JSONObject()
-                .put("action", "device_register")
-                .put("module_key", "taj.crm")
-                .put("identity", store.deviceIdentity())
-                .put("device_type", "android_native")
-                .put("device_label", "ALFA DRAGON • ${Build.MANUFACTURER} ${Build.MODEL}".take(120))
-                .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
-                .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-                .put("app_version", "1.0.0")
-                .put("notification_permission", notificationPermission)
-                .put("push_enabled", false)
-                .put("permission_setup_completed", setupCompleted)
-                .put("background_sync_consent", consent)
-                .put("background_sync_status", backgroundStatus)
-                .put("background_execution_allowed", !backgroundRestricted)
-                .put("background_restricted", backgroundRestricted)
-                .put("battery_optimization_exempt", batteryOptimizationExempt)
-        )
+    suspend fun registerDevice(consent: Boolean?, setupCompleted: Boolean, backgroundStatus: String?, notificationPermission: String, backgroundRestricted: Boolean, batteryOptimizationExempt: Boolean): JSONObject {
+        val payload = JSONObject()
+            .put("action", "device_register")
+            .put("module_key", "taj.crm")
+            .put("identity", store.deviceIdentity())
+            .put("device_type", "android_native")
+            .put("device_label", "ALFA DRAGON • \${Build.MANUFACTURER} \${Build.MODEL}".take(120))
+            .put("device_model", "\${Build.MANUFACTURER} \${Build.MODEL}".take(120))
+            .put("os_version", "Android \${Build.VERSION.RELEASE} (API \${Build.VERSION.SDK_INT})")
+            .put("app_version", "1.0.0")
+            .put("notification_permission", notificationPermission)
+            .put("push_enabled", false)
+            .put("permission_setup_completed", setupCompleted)
+            .put("background_execution_allowed", !backgroundRestricted)
+            .put("background_restricted", backgroundRestricted)
+            .put("battery_optimization_exempt", batteryOptimizationExempt)
+        // Null means "not yet known on this installation": preserve the server's
+        // prior consent/status instead of accidentally revoking it during bootstrap.
+        if (consent != null) payload.put("background_sync_consent", consent)
+        if (backgroundStatus != null) payload.put("background_sync_status", backgroundStatus)
+        val response = function(payload)
         val devices = response.optJSONArray("devices")
             ?: throw IOException("سرور ثبت دستگاه را تأیید نکرد؛ همگام‌سازی پس‌زمینه فعال نشد.")
         if (!response.optBoolean("registered") || devices.length() == 0) {
@@ -252,8 +253,15 @@ class ApiClient(private val store: SecureSessionStore) {
                 mismatches += "permission_setup_completed"
             }
         }
-        if (!device.has("background_sync_consent") || device.optBoolean("background_sync_consent") != consent) mismatches += "background_sync_consent"
-        if (device.optString("background_sync_status") != backgroundStatus) mismatches += "background_sync_status"
+        if (!device.has("background_sync_consent")) {
+            mismatches += "background_sync_consent_missing"
+        } else {
+            val serverConsent = device.optBoolean("background_sync_consent")
+            if (consent != null && serverConsent != consent) mismatches += "background_sync_consent"
+            store.readSession()?.userId?.let { store.setBackgroundConsent(it, serverConsent) }
+        }
+        if (!device.has("background_sync_status")) mismatches += "background_sync_status_missing"
+        else if (backgroundStatus != null && device.optString("background_sync_status") != backgroundStatus) mismatches += "background_sync_status"
         if (!device.has("background_execution_allowed") || device.optBoolean("background_execution_allowed") != !backgroundRestricted) mismatches += "background_execution_allowed"
         if (!device.has("background_restricted") || device.optBoolean("background_restricted") != backgroundRestricted) mismatches += "background_restricted"
         if (!device.has("battery_optimization_exempt") || device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt) mismatches += "battery_optimization_exempt"
