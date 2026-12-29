@@ -1539,7 +1539,7 @@ private fun NativeGrowthHealthCreateForm(
     val numbersValid = (energy.isBlank() || (energyValue != null && energyValue in 1..10)) &&
         (sleep.isBlank() || (sleepValue != null && sleepValue in 0.0..24.0)) &&
         (water.isBlank() || (waterValue != null && waterValue in 0..20000))
-    val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == date }
+    val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == nativeJalaliDateOrNull(date)?.toString() }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1619,7 +1619,7 @@ private fun NativeGrowthRoutineCreateForm(
     val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val sort = values["sort_order"].orEmpty().ifBlank { "0" }.toIntOrNull()
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
-        it.optString("task_date") == date && it.optString("title").equals(title, true) && title.isNotBlank()
+        it.optString("task_date") == nativeJalaliDateOrNull(date)?.toString() && it.optString("title").equals(title, true) && title.isNotBlank()
     }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1774,7 +1774,7 @@ private fun NativeGrowthHabitLogCreateForm(
     val habitRows = (0 until habits.length()).mapNotNull { habits.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val selected = habitRows.firstOrNull { it.optString("id") == habitId }
     val dateValid = nativeJalaliDateOrNull(date) != null
-    val duplicate = (0 until logs.length()).mapNotNull { logs.optJSONObject(it) }.any { it.optString("habit_id") == habitId && it.optString("log_date") == date }
+    val duplicate = (0 until logs.length()).mapNotNull { logs.optJSONObject(it) }.any { it.optString("habit_id") == habitId && it.optString("log_date") == nativeJalaliDateOrNull(date)?.toString() }
     val scope = rememberCoroutineScope()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
