@@ -6155,6 +6155,7 @@ async function openModule(module) {
     }catch(error){console.warn("Workspace draft indicator unavailable",error);}
     renderWorkspaceDraftControl(module.module_key,content,savedWorkspaceDraft);
     if(savedWorkspaceDraft){
+      // Nested action panels are lazy-mounted; restore only controls not seen in earlier stages.
       content.addEventListener("click",event=>{
         const target=event.target instanceof Element?event.target:null;
         if(!target?.closest(".workspace-action-card"))return;
