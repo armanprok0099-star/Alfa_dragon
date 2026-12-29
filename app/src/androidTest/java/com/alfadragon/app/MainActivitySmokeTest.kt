@@ -15,9 +15,12 @@ class MainActivitySmokeTest {
 
     @Test
     fun freshInstallShowsNativeLoginScreen() {
-        composeRule.onNodeWithText("ورود امن به پنل TAJ").assertIsDisplayed()
+        composeRule.onNodeWithText("ورود امن به سامانه ALFA DRAGON").assertIsDisplayed()
+        composeRule.onNodeWithText("TAJ  •  ALFA  •  GROWTH  •  SMART").assertIsDisplayed()
         composeRule.onNodeWithText("ایمیل حساب").assertIsDisplayed()
         composeRule.onNodeWithText("رمز اختصاصی").assertIsDisplayed()
+        composeRule.onNodeWithText("ارسال مجیک‌لینک").assertIsDisplayed()
+        composeRule.onNodeWithText("ورود با رمز اختصاصی").assertIsDisplayed()
     }
 
 }
