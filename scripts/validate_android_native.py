@@ -92,6 +92,12 @@ assert 'growth.habits' in workflow_workspace
 assert 'growth.health' in workflow_workspace
 assert 'growth.learning' in workflow_workspace
 assert 'growth.routine' in workflow_workspace
+assert 'moduleKey.startsWith("smart.")' in workflow_workspace
+assert 'smart.overview' in workflow_workspace
+assert 'smart.priorities' in workflow_workspace
+assert 'smart.risks' in workflow_workspace
+assert 'smart.cross_analysis' in workflow_workspace
+assert 'نمای زندهٔ داده‌های فرماندهی' in workflow_workspace
 assert 'alfa.accounts' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
