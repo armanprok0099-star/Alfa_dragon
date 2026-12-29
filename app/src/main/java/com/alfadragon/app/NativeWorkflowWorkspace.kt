@@ -235,7 +235,7 @@ internal fun NativeWorkflowWorkspaceScreen(
     val operationalContract = workflowBody.optJSONObject("operational_contract") ?: JSONObject()
     val operationalMode = operationalContract.optString("mode")
     val operationalWritePolicy = operationalContract.optString("write_policy")
-    val readOnly = policy == "read_only" || operationalMode == "read_only" || operationalWritePolicy == "read_only"
+    val readOnly = workflow == null || policy != "confirm" || operationalContract.length() == 0 || operationalMode == "read_only" || operationalWritePolicy == "read_only"
     val specialized = workflowBody.optJSONObject("specialized_flow") ?: JSONObject()
     val purpose = specialized.optString("purpose").takeIf { it.isNotBlank() }
     val execution = specialized.optJSONArray("execution_sequence") ?: JSONArray()
@@ -272,8 +272,8 @@ internal fun NativeWorkflowWorkspaceScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("ثبت نوشتنی در قرارداد سرور قفل است", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-                        Text("سیاست بالادستی این پنل confirm است، اما قرارداد عملیاتی mode/write_policy را read_only اعلام می‌کند. تا اصلاح و تأیید مستقل قرارداد سرور، هیچ نوشتنی از Native اجرا نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+                        Text("ثبت نوشتنی در این پنل قفل است", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("قرارداد عملیاتی یا سیاست نوشتن سرور صریحاً تأیید نشده یا read_only است. تا دریافت قرارداد معتبر و سازگار، هیچ نوشتنی از Native اجرا نمی‌شود.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -331,69 +331,69 @@ internal fun NativeWorkflowWorkspaceScreen(
                 .filter { row ->
                     searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
                 }
-            if (moduleKey == "alfa.accounts" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.accounts" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaAccountsCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.opportunities" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.opportunities" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaOpportunitiesCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.requirements" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.requirements" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaRequirementsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.evidence" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.evidence" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaEvidenceCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.suppliers" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.suppliers" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaSuppliersCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.quotes" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.quotes" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaQuotesCreateForm(records, tables["alfa_suppliers"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.proposals" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.proposals" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaProposalsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.followups" && requiredFailures.isEmpty()) {
+            if (moduleKey == "alfa.followups" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
             if (moduleKey == "alfa.analytics") {
                 item { NativeAlfaAnalyticsPanel(tables, tableErrors) }
             }
-            if (moduleKey == "growth.finance" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.finance" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
             }
-            if ((moduleKey == "growth.finance" || moduleKey == "growth.fitness") && requiredFailures.isEmpty()) {
+            if ((moduleKey == "growth.finance" || moduleKey == "growth.fitness") && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthGoalCreateForm(tables["growth_goals"] ?: JSONArray(), moduleKey.removePrefix("growth."), api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.fitness" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.fitness" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthFitnessCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.habits" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.habits" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthHabitsCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.habits" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.habits" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthHabitLogCreateForm(records, tables["growth_habit_logs"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.health" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.health" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthHealthCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.routine" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.routine" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineTaskActions(records, api, onSaved) }
             }
-            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.routine" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineDayCreateForm(tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
                 item { NativeGrowthRoutineActionCreateForm(tables["growth_actions"] ?: JSONArray(), tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
                 item { NativeGrowthRoutineActionCompletion(tables["growth_actions"] ?: JSONArray(), api, onSaved) }
             }
-            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.learning" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.learning" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningStepActions(tables["growth_learning_mission_steps"] ?: JSONArray(), api, onSaved) }
             }
-            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
+            if (moduleKey == "growth.learning" && !readOnly && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningSessionCreateForm(tables["growth_learning_sessions"] ?: JSONArray(), api, organizationId, onSaved) }
             }
             item {
@@ -469,13 +469,13 @@ internal fun NativeWorkflowWorkspaceScreen(
             "growth.finance", "growth.fitness", "growth.habits", "growth.health",
             "growth.learning", "growth.routine"
         )
-        if (!readOnly && (!hasNativeWriteFlow || requiredFailures.isNotEmpty())) {
+        if (readOnly || !hasNativeWriteFlow || requiredFailures.isNotEmpty()) {
             item {
                 Card {
                     Column(Modifier.padding(12.dp)) {
                         Text("حالت امن خواندن", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "فرم تخصصی ممکن است هنوز تکمیل نشده باشد یا یکی از منابع ضروری در دسترس نباشد. تا رفع مانع، هیچ عملیات نوشتنی اجرا نمی‌شود.",
+                            "قرارداد نوشتن سرور تأیید نشده، فرم تخصصی آماده نیست یا منبع ضروری در دسترس نیست. تا رفع مانع، هیچ عملیات نوشتنی اجرا نمی‌شود.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
