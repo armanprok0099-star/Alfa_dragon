@@ -37,7 +37,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - Keep accessibility, touch targets and narrow-screen layout usable.
 
 ## Completion gates (web scope)
-- [ ] Audit all 28 enabled workflows and their module metadata; map every workflow to the approved visual patterns without losing fields or actions.
+- [ ] Audit all enabled workflows; the newer repository snapshot has 29 entries (4 roots + 25 children), including `taj.actions`. Reconcile with the live registry before release.
 - [x] Remove external background-image dependencies from the stylesheet and map login, TAJ, ALFA, GROWTH, SMART and neutral workspace surfaces to bundled local SVG artwork with CSS fallbacks. Never use UI screenshots as generic backgrounds.
 - [x] Implement the responsive shared visual system: pearl/ultra-silver surfaces, chrome gradients, legible contrast, consistent cards/forms/tables, responsive touch targets, hover/press/focus states and reduced-motion behavior.
 - [x] Preserve module-specific workspace components and local visual identity for TAJ, ALFA, GROWTH and SMART; source audit confirms module art resolves to bundled assets.
@@ -63,7 +63,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 ## Cross-platform acceptance matrix (2026-12-20)
 
 ### Live registry inventory
-A read-only Supabase query confirmed 28 enabled workflow definitions, grouped as:
+A historical read-only Supabase query confirmed 28 enabled workflow definitions at that time, grouped as: (the newer repository snapshot now has 29 entries, including `taj.actions`; refresh live registry before release).
 - TAJ: 6
 - ALFA: 10
 - GROWTH: 7
