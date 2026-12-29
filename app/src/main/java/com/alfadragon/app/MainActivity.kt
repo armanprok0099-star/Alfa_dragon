@@ -676,6 +676,41 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        if (showPasswordSetup) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("ساخت رمز اختصاصی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("ورود ایمیلی تأیید شده است. رمز دلخواهت را بساز تا دفعات بعد فقط با رمز وارد شوی.", style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = newPassword, onValueChange = { newPassword = it }, label = { Text("رمز اختصاصی جدید (حداقل ۱۲ نویسه)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
+                    OutlinedTextField(value = confirmNewPassword, onValueChange = { confirmNewPassword = it }, label = { Text("تکرار رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
+                    if (passwordSetupMessage.isNotBlank()) Text(passwordSetupMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                passwordSetupMessage = ""
+                                try {
+                                    api.setPassword(newPassword)
+                                    newPassword = ""
+                                    confirmNewPassword = ""
+                                    showPasswordSetup = false
+                                    passwordSetupMessage = "رمز اختصاصی با موفقیت ثبت شد."
+                                } catch (e: Exception) {
+                                    passwordSetupMessage = e.message ?: "ثبت رمز ناموفق بود."
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = !busy && newPassword.length >= 12 && newPassword == confirmNewPassword,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (busy) "در حال ثبت…" else "ثبت رمز اختصاصی") }
+                    TextButton(onClick = { showPasswordSetup = false }) { Text("بعداً انجام می‌دهم") }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Text("ALFA DRAGON", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -922,26 +957,39 @@ private fun LoginScreen(
     password: String,
     busy: Boolean,
     error: String,
+    info: String,
+    hasSavedAccountEmail: Boolean,
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
-    onLogin: () -> Unit
+    onSendMagicLink: () -> Unit,
+    onPasswordLogin: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text("ALFA DRAGON", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("ورود امن به پنل TAJ", style = MaterialTheme.typography.titleMedium)
+        Text("ورود امن به سامانه ALFA DRAGON", style = MaterialTheme.typography.titleMedium)
+        Text("TAJ  •  ALFA  •  GROWTH  •  SMART", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(20.dp))
-        OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
+        Text("روش اول: ورود با مجیک‌لینک", fontWeight = FontWeight.SemiBold)
+        Text("ایمیل را وارد کن؛ لینک یک‌بارمصرف به همان نشانی ارسال می‌شود و با بازکردنش به همین برنامه برمی‌گردی.", style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy, textStyle = TextStyle(textDirection = TextDirection.Ltr))
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true, textStyle = TextStyle(textDirection = TextDirection.Ltr))
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = onLogin, enabled = !busy && email.contains("@") && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "در حال ورود…" else "ورود")
+        Button(onClick = onSendMagicLink, enabled = !busy && email.contains("@") && email.contains("."), modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "در حال ارسال لینک…" else "ارسال مجیک‌لینک")
+        }
+        if (info.isNotBlank()) Text(info, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+        Spacer(Modifier.height(20.dp))
+        Text("روش دوم: ورود فقط با رمز اختصاصی", fontWeight = FontWeight.SemiBold)
+        Text(if (hasSavedAccountEmail) "ایمیل حساب تأییدشده روی این دستگاه ذخیره شده است؛ برای ورود فقط رمز را وارد کن." else "برای اولین ورود روی این دستگاه، ابتدا با مجیک‌لینک وارد شو و رمز اختصاصی بساز.") 
+        OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy, textStyle = TextStyle(textDirection = TextDirection.Ltr))
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = onPasswordLogin, enabled = !busy && hasSavedAccountEmail && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "در حال ورود…" else "ورود با رمز اختصاصی")
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
-        Text("برای ورود به نسخه اندروید، ابتدا برای حساب خود رمز اختصاصی تنظیم کن.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 18.dp))
+        Text("رمز اختصاصی در حساب امن Supabase ذخیره می‌شود؛ با رمز Keystore متفاوت است.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 18.dp))
     }
 }
 
