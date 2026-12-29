@@ -355,7 +355,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                     Text(moduleTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(moduleKey, style = MaterialTheme.typography.labelSmall)
                 }
-                TextButton(onClick = onBack) { Text("بازگشت یک مرحله") }
+                TextButton(onClick = onBack) { Text("‹") }
             }
             Text(
                 "Workflow نسخه ${workflow?.optInt("workflow_version", 0) ?: 0} • ${if (readOnly) "فقط خواندنی" else "ثبت نیازمند تأیید نهایی"}",
