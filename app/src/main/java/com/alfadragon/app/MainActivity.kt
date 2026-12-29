@@ -2249,10 +2249,10 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             exportMessage = "ذخیره PDF لغو شد."
         } else {
             runCatching {
-                val output = context.contentResolver.openOutputStream(uri)
-                    ?: throw IllegalStateException("مسیر ذخیره PDF باز نشد.")
                 val pdf = buildTajReportPdf(pendingPdfText)
                 try {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: throw IllegalStateException("مسیر ذخیره PDF باز نشد.")
                     output.use { pdf.writeTo(it) }
                 } finally {
                     pdf.close()
@@ -2316,7 +2316,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
                     Column(Modifier.padding(12.dp)) {
                         Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
                         Text(report.optString("report_text", ""))
-                        Text("\${formatJalaliDate(report.optString("visit_date"))} • \${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                        Text(formatJalaliDate(report.optString("visit_date")) + " • " + cooperationLabel(report.optString("cooperation_status")), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
