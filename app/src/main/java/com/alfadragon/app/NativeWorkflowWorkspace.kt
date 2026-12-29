@@ -180,12 +180,10 @@ internal fun NativeWorkflowWorkspaceScreen(
                 else -> ""
             }
             val records = tables[primaryTable] ?: JSONArray()
-            val filteredRecords = remember(primaryTable, records, searchQuery) {
-                (0 until records.length()).mapNotNull { records.optJSONObject(it) }
-                    .filter { row ->
-                        searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
-                    }
-            }
+            val filteredRecords = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+                .filter { row ->
+                    searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
+                }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
