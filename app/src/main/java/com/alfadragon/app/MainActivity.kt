@@ -3206,7 +3206,7 @@ private fun FollowupOutcomeDialog(
                             val verified = api.read("taj.actions", "customer_followups", 1, JSONObject().put("id", followupId))
                                 .optJSONObject(0)
                             val expected = if (success) "completed" else "open"
-                            if (verified?.optString("status") != expected ||
+                            if (verified == null || verified.optString("status") != expected ||
                                 !verified.optString("details").contains(report.trim())) {
                                 throw IllegalStateException("بازخوانی مستقل گزارش پیگیری تأیید نشد.")
                             }
