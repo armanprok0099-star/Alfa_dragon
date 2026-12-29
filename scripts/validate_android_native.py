@@ -104,6 +104,13 @@ assert 'api.write("alfa.accounts", "alfa_accounts", "insert", payload)' in workf
 assert 'تأیید نهایی و ثبت' in workflow_workspace
 assert 'api.readPage("alfa.accounts", "alfa_accounts"' in workflow_workspace
 assert 'شناسه ملی' in workflow_workspace
+assert 'NativeAlfaOpportunitiesCreateForm(' in workflow_workspace
+assert 'api.write("alfa.opportunities", "alfa_opportunities", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.opportunities", "alfa_opportunities"' in workflow_workspace
+assert 'NativeAlfaRequirementsCreateForm(' in workflow_workspace
+assert 'api.write("alfa.requirements", "alfa_requirements", "insert", payload)' in workflow_workspace
+assert 'api.readPage("alfa.requirements", "alfa_requirements"' in workflow_workspace
+assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
