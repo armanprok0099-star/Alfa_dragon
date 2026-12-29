@@ -153,6 +153,15 @@ assert 'growth_learning_create_mission' in workflow_workspace
 assert 'api.readPage("growth.learning", "growth_learning_mission_steps"' in workflow_workspace
 assert 'NativeGrowthLearningStepActions(' in workflow_workspace
 assert 'growth_learning_step_action' in workflow_workspace
+assert 'NativeGrowthLearningSessionCreateForm(' in workflow_workspace
+assert 'api.write("growth.learning", "growth_learning_sessions", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthGoalCreateForm(' in workflow_workspace
+assert 'api.write(if (area == "finance") "growth.finance" else "growth.fitness", "growth_goals", "insert", payload)' in workflow_workspace
+assert '@Composable\nprivate fun NativeGrowthRoutineTaskActions(' in workflow_workspace
+assert 'NativeGrowthRoutineDayCreateForm(' in workflow_workspace
+assert 'api.write("growth.routine", "growth_days", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthRoutineActionCreateForm(' in workflow_workspace
+assert 'api.write("growth.routine", "growth_actions", "insert", payload)' in workflow_workspace
 assert 'step_action", selectedAction' in workflow_workspace
 assert 'private fun nativeJalaliDateOrNull' in workflow_workspace
 assert 'ZoneId.of("Asia/Tehran")' in workflow_workspace
