@@ -223,6 +223,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.habits") {
                 item { NativeGrowthHabitsCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.habits") {
+                item { NativeGrowthHabitLogCreateForm(records, tables["growth_habit_logs"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             if (moduleKey == "growth.health") {
                 item { NativeGrowthHealthCreateForm(records, api, organizationId, onSaved) }
             }
@@ -1730,6 +1733,83 @@ private fun NativeGrowthLearningCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && title.length in 3..180 && skill.length in 2..120 && expected.length in 5..3000 && startsValid && duration != null && duration in 1..3650 && stepsValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت مأموریت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthHabitLogCreateForm(
+    habits: JSONArray, logs: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    var habitId by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var status by remember { mutableStateOf("done") }
+    var notes by remember { mutableStateOf("") }
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val habitRows = (0 until habits.length()).mapNotNull { habits.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
+    val selected = habitRows.firstOrNull { it.optString("id") == habitId }
+    val dateValid = runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val duplicate = (0 until logs.length()).mapNotNull { logs.optJSONObject(it) }.any { it.optString("habit_id") == habitId && it.optString("log_date") == date }
+    val scope = rememberCoroutineScope()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("سوابق انجام عادت: " + logs.length())
+                TextButton(onClick = { habitId = ""; date = java.time.LocalDate.now().toString(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
+            } else if (stage == 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(habitRows, key = { it.optString("id") }) { item ->
+                        val id = item.optString("id")
+                        TextButton(onClick = { habitId = id }) { Text(if (habitId == id) "✓ " + item.optString("name") else item.optString("name")) }
+                    }
+                }
+                OutlinedTextField(value = date, onValueChange = { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("done", "partial", "skipped")) { option ->
+                        TextButton(onClick = { status = option }) { Text(if (status == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مانع یا توضیح (اختیاری)") })
+                if (selected == null) Text("یک عادت فعال انتخاب کنید.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("برای این عادت و روز قبلاً وضعیت ثبت شده است؛ ثبت تکراری قفل شد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = selected != null && dateValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("عادت: " + selected?.optString("name").orEmpty() + " • تاریخ: " + date + " • وضعیت: " + status)
+                Text(notes)
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("habit_id", habitId).put("log_date", date).put("status", status)
+                            if (notes.isNotBlank()) payload.put("notes", notes.trim())
+                            val result = api.write("growth.habits", "growth_habit_logs", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه ثبت عادت دریافت نشد.")
+                            val reread = api.readPage("growth.habits", "growth_habit_logs", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("habit_id") == habitId && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی وضعیت عادت و مالکیت آن تأیید نشد.")
+                            stage = 0; habitId = ""; notes = ""; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت وضعیت عادت ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && selected != null && dateValid && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
