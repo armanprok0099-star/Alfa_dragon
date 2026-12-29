@@ -119,7 +119,7 @@ The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `wor
 ## Verified infrastructure state — 2026-12-09
 
 - Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.
-- `dashboard_modules`: 24 rows; all 24 are enabled (4 roots + 20 children).
+- Historical infrastructure check dated 2026-12-09: `dashboard_modules` had 24 rows (4 roots + 20 children). The newer 2026-12-24 repository snapshot has 29 enabled entries (4 roots + 25 children); this is a later snapshot, not a fresh live Production query.
 - `dashboard_workflows`: 24 rows; all 24 are enabled and use in-place navigation.
 - Workflow write policies: 18 confirm / 6 read-only.
 - The shared `ui_shell` specification version 1.3.0 is registered on all four root workflows.
@@ -198,7 +198,7 @@ Every module view should contain:
 - No security weakening, unauthenticated business-data access, or service-role exposure is allowed. Business reads and writes require a caller JWT and existing RLS.
 
 ### Completion criteria for the Free path
-- Exactly 4 root panels and 20 child modules are represented.
+- Exactly 4 root panels and 25 child modules are represented in the newer registry snapshot (29 total entries).
 - Every root/module shortcut has a canonical click action.
 - Every module has a defined operation template.
 - The assistant can reconstruct the selected module from the canonical command without requiring typed navigation.
