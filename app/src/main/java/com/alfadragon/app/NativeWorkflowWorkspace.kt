@@ -18,6 +18,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +42,94 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.launch
+
+private val LocalWorkflowDraftStore = staticCompositionLocalOf<SecureSessionStore?> { null }
+private val LocalWorkflowDraftUserId = staticCompositionLocalOf { "" }
+
+@Composable
+private fun nativeWorkflowDraftExists(formKey: String): Boolean {
+    val store = LocalWorkflowDraftStore.current
+    val userId = LocalWorkflowDraftUserId.current
+    return remember(store, userId, formKey) {
+        store != null && userId.isNotBlank() && store.hasNativeDraft(userId, "$formKey:")
+    }
+}
+
+@Composable
+private fun rememberNativeWorkflowDraftValues(formKey: String): SnapshotStateMap<String, String> {
+    val store = LocalWorkflowDraftStore.current
+    val userId = LocalWorkflowDraftUserId.current
+    val values = remember(store, userId, formKey) {
+        val raw = if (store != null && userId.isNotBlank()) store.nativeDraft(userId, "$formKey:values") else null
+        val restored = runCatching { JSONObject(raw ?: "{}") }.getOrElse { JSONObject() }
+        mutableStateMapOf<String, String>().apply {
+            val iterator = restored.keys()
+            while (iterator.hasNext()) {
+                val key = iterator.next()
+                put(key, restored.optString(key))
+            }
+        }
+    }
+    fun serialize(): String = JSONObject().apply {
+        values.forEach { (key, value) -> put(key, value) }
+    }.toString()
+    LaunchedEffect(store, userId, formKey) {
+        if (store != null && userId.isNotBlank()) {
+            var firstEmission = true
+            snapshotFlow { serialize() }.collect { serialized ->
+                if (firstEmission) {
+                    firstEmission = false
+                    return@collect
+                }
+                delay(180)
+                if (serialize() == serialized) {
+                    if (values.isEmpty()) {
+                        store.clearNativeDrafts(userId, "$formKey:")
+                    } else {
+                        store.setNativeDraft(userId, "$formKey:values", serialized)
+                        store.setNativeDraft(userId, "$formKey:_touched", "true")
+                    }
+                }
+            }
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, store, userId, formKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && store != null && userId.isNotBlank()) {
+                val serialized = serialize()
+                if (values.isEmpty()) {
+                    store.clearNativeDrafts(userId, "$formKey:")
+                } else {
+                    store.setNativeDraft(userId, "$formKey:values", serialized)
+                    store.setNativeDraft(userId, "$formKey:_touched", "true")
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return values
+}
+
+@Composable
+private fun rememberNativeWorkflowDraftClearer(formKey: String): () -> Unit {
+    val store = LocalWorkflowDraftStore.current
+    val userId = LocalWorkflowDraftUserId.current
+    return remember(store, userId, formKey) {
+        {
+            if (store != null && userId.isNotBlank()) store.clearNativeDrafts(userId, "$formKey:")
+        }
+    }
+}
+
+@Composable
+private fun rememberNativeWorkflowDraftText(formKey: String, fieldKey: String, initialValue: String): MutableState<String> {
+    val store = LocalWorkflowDraftStore.current
+    val userId = LocalWorkflowDraftUserId.current
+    return if (store != null) rememberNativeDraftText(store, userId, formKey, fieldKey, initialValue)
+    else remember(userId, formKey, fieldKey) { mutableStateOf(initialValue) }
+}
 
 private fun nativeJalaliDateOrNull(value: String): java.time.LocalDate? =
     runCatching { JalaliCalendar.toGregorian(value) }.getOrNull()
@@ -129,6 +228,8 @@ internal fun NativeWorkflowWorkspaceScreen(
     tables: Map<String, JSONArray>,
     tableErrors: Map<String, String>,
     api: ApiClient,
+    store: SecureSessionStore,
+    userId: String,
     organizationId: String?,
     onSaved: () -> Unit,
     onBack: () -> Unit
@@ -150,6 +251,10 @@ internal fun NativeWorkflowWorkspaceScreen(
     val requiredFailures = (0 until required.length()).map { required.optString(it) }
         .filter { tableErrors.containsKey(it) || !tables.containsKey(it) }
 
+    CompositionLocalProvider(
+        LocalWorkflowDraftStore provides store,
+        LocalWorkflowDraftUserId provides userId
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -412,13 +517,17 @@ internal fun NativeWorkflowWorkspaceScreen(
             }
         }
     }
+    }
 }
 
 @Composable
 private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-accounts"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "estimated_monthly_consumption_kg", "estimated_monthly_spend", "priority_score", "next_action_at", "notes")
@@ -442,7 +551,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
             if (stage == 0) {
                 Text("پرونده‌های موجود: " + records.length())
                 TextButton(onClick = {
-                    values.clear()
+                    values.clear(); clearDraft()
                     values["account_type"] = "organization"
                     values["contact_status"] = "uncontacted"
                     values["priority_score"] = "0"
@@ -509,7 +618,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                                 val reread = api.readPage("alfa.accounts", "alfa_accounts", 5, JSONObject().put("id", id))
                                 val rows = reread.optJSONArray("rows") ?: JSONArray()
                                 if ((0 until rows.length()).none { rows.optJSONObject(it)?.let { row -> row.optString("id") == id && row.optString("organization_id") == organizationId } == true }) throw IllegalStateException("بازخوانی پرونده و سازمان مالک آن تأیید نشد.")
-                                values.clear()
+                                values.clear(); clearDraft()
                                 stage = 0
                                 onSaved()
                             } catch (e: Exception) { error = e.message ?: "ثبت ناموفق بود." }
@@ -531,9 +640,12 @@ private fun NativeAlfaOpportunitiesCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-opportunities"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountQuery by remember { mutableStateOf("") }
@@ -563,7 +675,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
             if (stage == 0) {
                 Text("فرصت‌های ثبت‌شده: " + records.length() + " • سازمان‌های قابل انتخاب: " + accounts.length())
                 TextButton(onClick = {
-                    values.clear()
+                    values.clear(); clearDraft()
                     values["opportunity_type"] = "supply_contract"
                     values["stage"] = "research"
                     values["probability_percent"] = "10"
@@ -667,7 +779,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                                 val rows = reread.optJSONArray("rows") ?: JSONArray()
                                 val verified = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == id && it.optString("account_id") == selectedAccountId }
                                 if (verified == null) throw IllegalStateException("بازخوانی فرصت و ارتباط سازمانی آن تأیید نشد.")
-                                values.clear()
+                                values.clear(); clearDraft()
                                 selectedAccountId = ""
                                 accountQuery = ""
                                 stage = 0
@@ -696,9 +808,12 @@ private fun NativeAlfaRequirementsCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-requirements"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var selectedOpportunityId by remember { mutableStateOf("") }
@@ -723,7 +838,7 @@ private fun NativeAlfaRequirementsCreateForm(
             if (stage == 0) {
                 Text("نیازهای ثبت‌شده: " + records.length())
                 TextButton(onClick = {
-                    values.clear()
+                    values.clear(); clearDraft()
                     values["unit"] = "kg"
                     values["certainty"] = "estimated"
                     selectedOpportunityId = ""
@@ -808,7 +923,7 @@ private fun NativeAlfaRequirementsCreateForm(
                                 it.optString("id") == id && it.optString("opportunity_id") == selectedOpportunityId
                             }
                             if (!verified) throw IllegalStateException("بازخوانی نیازسنجی و ارتباط آن با فرصت تأیید نشد.")
-                            values.clear()
+                            values.clear(); clearDraft()
                             selectedOpportunityId = ""
                             opportunityQuery = ""
                             stage = 0
@@ -835,9 +950,12 @@ private fun NativeAlfaSuppliersCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-suppliers"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val name = values["supplier_name"].orEmpty().trim()
@@ -849,7 +967,7 @@ private fun NativeAlfaSuppliersCreateForm(
             Text("ثبت تأمین‌کننده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("تأمین‌کنندگان ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["supplier_name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام تأمین‌کننده *") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -899,7 +1017,7 @@ private fun NativeAlfaSuppliersCreateForm(
                             val reread = api.readPage("alfa.suppliers", "alfa_suppliers", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id }) throw IllegalStateException("بازخوانی تأمین‌کننده تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت تأمین‌کننده ناموفق بود." }
                         finally { busy = false }
                     }
@@ -919,9 +1037,12 @@ private fun NativeAlfaQuotesCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-quotes"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var supplierId by remember { mutableStateOf("") }
@@ -947,7 +1068,7 @@ private fun NativeAlfaQuotesCreateForm(
             Text("ثبت استعلام و قیمت تأمین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("استعلام‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
             } else if (stage == 1) {
                 Text("تأمین‌کننده *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1016,7 +1137,7 @@ private fun NativeAlfaQuotesCreateForm(
                             val reread = api.readPage("alfa.quotes", "alfa_supplier_quotes", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("supplier_id") == supplierId }) throw IllegalStateException("بازخوانی استعلام و تأمین‌کننده تأیید نشد.")
-                            values.clear(); supplierId = ""; opportunityId = ""; stage = 0; onSaved()
+                            values.clear(); clearDraft(); supplierId = ""; opportunityId = ""; stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت استعلام ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1035,9 +1156,12 @@ private fun NativeAlfaProposalsCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-proposals"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var opportunityId by remember { mutableStateOf("") }
@@ -1056,7 +1180,7 @@ private fun NativeAlfaProposalsCreateForm(
             Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("پیشنهادهای ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
             } else if (stage == 1) {
                 Text("انتخاب فرصت واجد صلاحیت *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1116,7 +1240,7 @@ private fun NativeAlfaProposalsCreateForm(
                             val reread = api.readPage("alfa.proposals", "alfa_proposals", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("opportunity_id") == opportunityId && it.optString("status") == "draft" }) throw IllegalStateException("بازخوانی پیش‌نویس پیشنهاد تأیید نشد.")
-                            values.clear(); opportunityId = ""; stage = 0; onSaved()
+                            values.clear(); clearDraft(); opportunityId = ""; stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت پیش‌نویس پیشنهاد ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1136,9 +1260,12 @@ private fun NativeAlfaFollowupsCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-followups"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
@@ -1156,7 +1283,7 @@ private fun NativeAlfaFollowupsCreateForm(
             Text("ثبت پیگیری و مذاکره", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("تعاملات ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["channel"] = "call"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت تعامل جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["channel"] = "call"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت تعامل جدید") }
             } else if (stage == 1) {
                 Text("انتخاب سازمان *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1221,7 +1348,7 @@ private fun NativeAlfaFollowupsCreateForm(
                             val reread = api.readPage("alfa.followups", "alfa_followups", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("account_id") == accountId }) throw IllegalStateException("بازخوانی پیگیری و ارتباط سازمانی تأیید نشد.")
-                            values.clear(); accountId = ""; opportunityId = ""; stage = 0; onSaved()
+                            values.clear(); clearDraft(); accountId = ""; opportunityId = ""; stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت پیگیری ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1237,9 +1364,12 @@ private fun NativeAlfaEvidenceCreateForm(
     records: JSONArray, accounts: JSONArray, opportunities: JSONArray,
     api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:alfa-evidence"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
@@ -1266,7 +1396,7 @@ private fun NativeAlfaEvidenceCreateForm(
             Text("ثبت سند و شواهد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("اسناد ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(accountRows, key = { it.optString("id") }) { item ->
@@ -1335,7 +1465,7 @@ private fun NativeAlfaEvidenceCreateForm(
                             val reread = api.readPage("alfa.evidence", "alfa_evidence", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("account_id") == accountId }) throw IllegalStateException("بازخوانی مدرک و ارتباط سازمانی تأیید نشد.")
-                            values.clear(); accountId = ""; opportunityId = ""; stage = 0; onSaved()
+                            values.clear(); clearDraft(); accountId = ""; opportunityId = ""; stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت مدرک ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1353,9 +1483,12 @@ private fun NativeGrowthFinanceCreateForm(
     organizationId: String?,
     onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-finance"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val type = values["entry_type"] ?: "expense"
@@ -1369,7 +1502,7 @@ private fun NativeGrowthFinanceCreateForm(
             Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("تراکنش‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("income", "expense", "saving", "debt_payment")) { option ->
@@ -1414,7 +1547,7 @@ private fun NativeGrowthFinanceCreateForm(
                             val reread = api.readPage("growth.finance", "growth_finance_entries", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی تراکنش و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت تراکنش ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1429,9 +1562,12 @@ private fun NativeGrowthFinanceCreateForm(
 private fun NativeGrowthFitnessCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-fitness"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val type = values["workout_type"].orEmpty().trim()
@@ -1446,7 +1582,7 @@ private fun NativeGrowthFitnessCreateForm(
             Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("جلسه‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = type, onValueChange = { values["workout_type"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع تمرین *") })
                 OutlinedTextField(value = date, onValueChange = { values["workout_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
@@ -1492,7 +1628,7 @@ private fun NativeGrowthFitnessCreateForm(
                             val reread = api.readPage("growth.fitness", "growth_workouts", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی جلسه و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت جلسه تمرین ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1507,9 +1643,12 @@ private fun NativeGrowthFitnessCreateForm(
 private fun NativeGrowthHabitsCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-habits"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val name = values["name"].orEmpty().trim()
@@ -1525,7 +1664,7 @@ private fun NativeGrowthHabitsCreateForm(
             Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("عادت‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام عادت *") })
                 OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
@@ -1567,7 +1706,7 @@ private fun NativeGrowthHabitsCreateForm(
                             val reread = api.readPage("growth.habits", "growth_habits", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی عادت و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت عادت ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1582,9 +1721,12 @@ private fun NativeGrowthHabitsCreateForm(
 private fun NativeGrowthHealthCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-health"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["log_date"].orEmpty().trim()
@@ -1605,7 +1747,7 @@ private fun NativeGrowthHealthCreateForm(
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = energy, onValueChange = { values["energy_score"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("امتیاز انرژی (۱ تا ۱۰)") })
@@ -1658,7 +1800,7 @@ private fun NativeGrowthHealthCreateForm(
                             val reread = api.readPage("growth.health", "growth_health_logs", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("log_date") == date }) throw IllegalStateException("بازخوانی گزارش روزانه و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت گزارش روزانه ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1673,9 +1815,12 @@ private fun NativeGrowthHealthCreateForm(
 private fun NativeGrowthRoutineCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-routine"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -1690,7 +1835,7 @@ private fun NativeGrowthRoutineCreateForm(
             Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("وظایف ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان وظیفه *") })
                 OutlinedTextField(value = date, onValueChange = { values["task_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
@@ -1729,7 +1874,7 @@ private fun NativeGrowthRoutineCreateForm(
                             val reread = api.readPage("growth.routine", "daily_tasks", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی وظیفه و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت وظیفه ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1744,9 +1889,12 @@ private fun NativeGrowthRoutineCreateForm(
 private fun NativeGrowthLearningCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-learning"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -1764,7 +1912,7 @@ private fun NativeGrowthLearningCreateForm(
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("مأموریت‌های یادگیری ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت *") })
@@ -1813,7 +1961,7 @@ private fun NativeGrowthLearningCreateForm(
                             val stepRead = api.readPage("growth.learning", "growth_learning_mission_steps", 50, JSONObject().put("mission_id", id))
                             val savedSteps = stepRead.optJSONArray("rows") ?: JSONArray()
                             if (savedSteps.length() != stepTitles.size) throw IllegalStateException("تعداد مراحل ذخیره‌شده با پیش‌نمایش برابر نیست.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت مأموریت یادگیری ناموفق بود." }
                         finally { busy = false }
                     }
@@ -1828,11 +1976,14 @@ private fun NativeGrowthLearningCreateForm(
 private fun NativeGrowthHabitLogCreateForm(
     habits: JSONArray, logs: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    var habitId by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(nativeTodayJalali()) }
-    var status by remember { mutableStateOf("done") }
-    var notes by remember { mutableStateOf("") }
-    var stage by remember { mutableIntStateOf(0) }
+    val draftFormKey = "native-workflow:growth-habit-log"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var habitId by rememberNativeWorkflowDraftText(draftFormKey, "habitId", "")
+    var date by rememberNativeWorkflowDraftText(draftFormKey, "date", nativeTodayJalali())
+    var status by rememberNativeWorkflowDraftText(draftFormKey, "status", "done")
+    var notes by rememberNativeWorkflowDraftText(draftFormKey, "notes", "")
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val habitRows = (0 until habits.length()).mapNotNull { habits.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
@@ -1845,7 +1996,7 @@ private fun NativeGrowthHabitLogCreateForm(
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("سوابق انجام عادت: " + logs.length())
-                TextButton(onClick = { habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
+                TextButton(onClick = { clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(habitRows, key = { it.optString("id") }) { item ->
@@ -1890,7 +2041,7 @@ private fun NativeGrowthHabitLogCreateForm(
                             val reread = api.readPage("growth.habits", "growth_habit_logs", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("habit_id") == habitId && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی وضعیت عادت و مالکیت آن تأیید نشد.")
-                            stage = 0; habitId = ""; notes = ""; onSaved()
+                            stage = 0; clearDraft(); onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت وضعیت عادت ناموفق بود." }
                         finally { busy = false }
                     }
@@ -2022,9 +2173,12 @@ private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map
 private fun NativeGrowthLearningSessionCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-learning-session"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["session_date"].orEmpty().trim()
@@ -2037,7 +2191,7 @@ private fun NativeGrowthLearningSessionCreateForm(
             Text("ثبت جلسه یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("جلسه‌های یادگیری ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["session_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه مطالعه") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["session_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه مطالعه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["session_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ جلسه شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت مورد مطالعه *") })
@@ -2082,7 +2236,7 @@ private fun NativeGrowthLearningSessionCreateForm(
                             val reread = api.readPage("growth.learning", "growth_learning_sessions", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی جلسه یادگیری و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت جلسه یادگیری ناموفق بود." }
                         finally { busy = false }
                     }
@@ -2097,9 +2251,12 @@ private fun NativeGrowthLearningSessionCreateForm(
 private fun NativeGrowthGoalCreateForm(
     records: JSONArray, area: String, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-goal"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -2124,7 +2281,7 @@ private fun NativeGrowthGoalCreateForm(
             Text(if (area == "finance") "هدف مالی / پس‌انداز" else "هدف تناسب‌اندام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("هدف‌های ثبت‌شده در این حوزه: " + (0 until records.length()).count { records.optJSONObject(it)?.optString("area") == area })
-                TextButton(onClick = { values.clear(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = target, onValueChange = { values["target_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار هدف (اختیاری)") })
@@ -2168,7 +2325,7 @@ private fun NativeGrowthGoalCreateForm(
                             val reread = api.readPage(module, "growth_goals", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی هدف و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت هدف ناموفق بود." }
                         finally { busy = false }
                     }
@@ -2183,9 +2340,12 @@ private fun NativeGrowthGoalCreateForm(
 private fun NativeGrowthRoutineDayCreateForm(
     days: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-routine-day"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["growth_date"].orEmpty().trim()
@@ -2198,7 +2358,7 @@ private fun NativeGrowthRoutineDayCreateForm(
             Text("برنامه‌ریزی روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("روزهای برنامه‌ریزی‌شده: " + days.length())
-                TextButton(onClick = { values.clear(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
+                TextButton(onClick = { values.clear(); clearDraft(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["growth_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = values["title"].orEmpty(), onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان روز") })
@@ -2238,7 +2398,7 @@ private fun NativeGrowthRoutineDayCreateForm(
                             val reread = api.readPage("growth.routine", "growth_days", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("growth_date") == parsedDate.toString() }) throw IllegalStateException("بازخوانی روز برنامه و مالکیت آن تأیید نشد.")
-                            values.clear(); stage = 0; onSaved()
+                            values.clear(); clearDraft(); stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ساخت روز برنامه ناموفق بود." }
                         finally { busy = false }
                     }
@@ -2312,10 +2472,13 @@ private fun NativeGrowthRoutineActionCompletion(
 private fun NativeGrowthRoutineActionCreateForm(
     actions: JSONArray, days: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
-    val values = remember { mutableStateMapOf<String, String>() }
+    val draftFormKey = "native-workflow:growth-routine-action"
+    val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     var selectedDayId by remember { mutableStateOf("") }
-    var stage by remember { mutableIntStateOf(0) }
+    val hasDraft = nativeWorkflowDraftExists(draftFormKey)
+    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val dayRows = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
@@ -2332,7 +2495,7 @@ private fun NativeGrowthRoutineActionCreateForm(
             Text("افزودن اقدام به برنامه روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("اقدام‌های ثبت‌شده: " + actions.length())
-                TextButton(onClick = { selectedDayId = ""; values.clear(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
+                TextButton(onClick = { selectedDayId = ""; values.clear(); clearDraft(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
             } else if (stage == 1) {
                 dayRows.take(30).forEach { day ->
                     val id = day.optString("id")
@@ -2381,7 +2544,7 @@ private fun NativeGrowthRoutineActionCreateForm(
                             val reread = api.readPage("growth.routine", "growth_actions", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("growth_day_id") == selectedDayId }) throw IllegalStateException("بازخوانی اقدام و ارتباط آن با روز برنامه تأیید نشد.")
-                            values.clear(); selectedDayId = ""; stage = 0; onSaved()
+                            values.clear(); clearDraft(); selectedDayId = ""; stage = 0; onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت اقدام ناموفق بود." }
                         finally { busy = false }
                     }

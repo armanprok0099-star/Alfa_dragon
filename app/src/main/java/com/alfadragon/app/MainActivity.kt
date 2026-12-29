@@ -359,6 +359,9 @@ private fun rememberNativeDraftBoolean(
 }
 
 @Composable
+internal fun nativeNotificationDestinationAllowed(accessProfile: String, requested: String): Boolean =
+    accessProfile != "taj_operator" || requested == "taj" || requested.startsWith("taj.")
+
 private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -591,7 +594,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
     }
 
-    LaunchedEffect(notificationModule, notificationRecordType, session?.userId, modules) {
+    LaunchedEffect(notificationModule, notificationRecordType, session?.userId, modules, accessProfile) {
         val userId = session?.userId ?: return@LaunchedEffect
         val requested = notificationModule ?: when {
             notificationRecordType?.contains("mission", ignoreCase = true) == true -> "taj.missions"
@@ -599,7 +602,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             else -> null
         }
         // A TAJ-only operator must never enter another panel through a notification/deep link.
-        val roleAllowsDestination = accessProfile != "taj_operator" || requested?.startsWith("taj.") == true
+        val roleAllowsDestination = requested == null || nativeNotificationDestinationAllowed(accessProfile, requested)
         if (!roleAllowsDestination) {
             onNotificationHandled()
             return@LaunchedEffect
@@ -615,6 +618,15 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             store.setLastModule(userId, destination)
             highlightedRecordId = notificationRecordId
             onNotificationHandled()
+        }
+    }
+
+    LaunchedEffect(accessProfile, session?.userId, currentModule) {
+        if (session != null && accessProfile == "taj_operator" &&
+            currentModule !in setOf("home", "taj") && !currentModule.startsWith("taj.")
+        ) {
+            currentModule = "home"
+            highlightedRecordId = null
         }
     }
 
@@ -906,6 +918,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     tables = data,
                     tableErrors = tableErrors,
                     api = api,
+                    store = store,
+                    userId = session?.userId.orEmpty(),
                     organizationId = organizationId,
                     onSaved = { refreshToken++ },
                     onBack = { currentModule = currentModule.substringBefore(".") }

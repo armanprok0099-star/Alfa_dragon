@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,15 @@ import java.util.concurrent.TimeUnit
 class NativeDeviceStateTest {
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun tajOperatorNotificationRoutingCannotOpenOtherPanels() {
+        assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj"))
+        assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj.crm"))
+        assertFalse(nativeNotificationDestinationAllowed("taj_operator", "alfa.accounts"))
+        assertFalse(nativeNotificationDestinationAllowed("taj_operator", "growth.finance"))
+        assertTrue(nativeNotificationDestinationAllowed("standard", "alfa.accounts"))
+    }
 
     @Test
     fun backgroundConsentAndSetupAreScopedToTheSignedInUser() {
@@ -119,6 +129,27 @@ class NativeDeviceStateTest {
         restored.clearNativeDrafts(firstUser, "invoice:")
         assertNull(SecureSessionStore(context).nativeDraft(firstUser, "invoice:notes"))
         assertEquals("قهوه آزمایشی", SecureSessionStore(context).nativeDraft(firstUser, "product:new:name"))
+    }
+
+    @Test
+    fun workflowDraftPayloadIsRestoredAndClearedAsAWholeForm() {
+        val userId = "workflow-draft-" + UUID.randomUUID().toString()
+        val formKey = "native-workflow:alfa-accounts"
+        val payload = JSONObject().put("account_name", "QA draft").put("priority_score", "70").toString()
+        val store = SecureSessionStore(context)
+        store.setNativeDraft(userId, "$formKey:values", payload)
+        store.setNativeDraft(userId, "$formKey:_touched", "true")
+
+        val restored = SecureSessionStore(context)
+        assertTrue(restored.hasNativeDraft(userId, "$formKey:"))
+        val fields = JSONObject(restored.nativeDraft(userId, "$formKey:values") ?: "{}")
+        assertEquals("QA draft", fields.optString("account_name"))
+        assertEquals("70", fields.optString("priority_score"))
+
+        restored.clearNativeDrafts(userId, "$formKey:")
+        val cleared = SecureSessionStore(context)
+        assertNull(cleared.nativeDraft(userId, "$formKey:values"))
+        assertFalse(cleared.hasNativeDraft(userId, "$formKey:"))
     }
 
     @Test
