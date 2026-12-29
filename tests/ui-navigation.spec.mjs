@@ -2008,11 +2008,8 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   await expect(form.locator(".crm-customer-edit-draft")).toContainText("پیش‌نویس",{timeout:10000});
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
-  const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
-  await restoredStage.locator(".crm-customer-list-launch").click();
-  const restoredCard=restoredStage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
-  await expect(restoredCard).toBeVisible({timeout:15000});
-  await restoredCard.locator(".crm-customer-edit").click();
+  await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  // The active profile editor is restored automatically; do not open it a second time.
   form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible({timeout:15000});
   await expect(form.locator('[name="name"]')).toHaveValue("X");
