@@ -25,6 +25,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +73,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -201,6 +204,43 @@ private fun NativeDialogTitle(title: String, onClose: () -> Unit) {
         Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         TextButton(onClick = onClose) { Text("×") }
     }
+}
+
+@Composable
+private fun NativeHeaderSquare(symbol: String, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(Color(0xFF090909))
+            .border(1.dp, Color(0xFFB8C0C8), RoundedCornerShape(5.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, color = if (enabled) tint else Color.DarkGray, fontWeight = FontWeight.Black)
+    }
+}
+
+private fun missionIsDue(deadline: String): Boolean {
+    if (deadline.isBlank()) return false
+    val instant = runCatching { Instant.parse(deadline) }
+        .recoverCatching { OffsetDateTime.parse(deadline).toInstant() }
+        .recoverCatching {
+            val date = LocalDate.parse(deadline.take(10))
+            date.plusDays(1).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().minusSeconds(1)
+        }.getOrNull() ?: return false
+    return !instant.isAfter(Instant.now())
+}
+
+private fun missionCustomerId(mission: JSONObject, followups: List<JSONObject>): String {
+    val direct = mission.optString("cafe_id").ifBlank { mission.optString("customer_id") }
+    if (direct.isNotBlank() && direct != "null") return direct
+    val sourceId = mission.optString("source_record_id")
+    val sourceType = mission.optString("source_record_type")
+    if (sourceType == "customer_followups") {
+        return followups.firstOrNull { it.optString("id") == sourceId }?.optString("cafe_id").orEmpty()
+    }
+    return ""
 }
 
 @Composable
@@ -815,7 +855,48 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }) { Text("خروج") }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NativeHeaderSquare("×", Color.White, enabled = currentModule != "home") {
+                when {
+                    showVisitDialog -> {
+                        showVisitDialog = false
+                        store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", null)
+                    }
+                    currentModule.contains(".") -> {
+                        currentModule = currentModule.substringBefore(".")
+                        session?.userId?.let { store.setLastModule(it, currentModule) }
+                        highlightedRecordId = null
+                    }
+                    currentModule in setOf("taj", "alfa", "growth", "smart") -> {
+                        currentModule = "home"
+                        session?.userId?.let { store.setLastModule(it, "home") }
+                        highlightedRecordId = null
+                    }
+                }
+            }
+            Spacer(Modifier.size(7.dp))
+            NativeHeaderSquare("🔔", Color(0xFFFFD166)) {
+                if (modules.any { it.key == "taj.actions" }) {
+                    currentModule = "taj.actions"
+                    session?.userId?.let { store.setLastModule(it, "taj.actions") }
+                    highlightedRecordId = null
+                }
+            }
+            Spacer(Modifier.size(7.dp))
+            NativeHeaderSquare("◎", Color(0xFFFF3030)) {
+                if (modules.any { it.key == "taj.missions" }) {
+                    currentModule = "taj.missions"
+                    session?.userId?.let { store.setLastModule(it, "taj.missions") }
+                    highlightedRecordId = null
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         if (store.backgroundConsent(session?.userId.orEmpty()) && backgroundRestricted) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -938,6 +1019,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 "taj.missions" -> MissionsNativeScreen(
                     missions = data["operational_missions"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
+                    cafes = data["cafes"] ?: JSONArray(),
+                    contacts = data["customer_contacts"] ?: JSONArray(),
+                    followups = data["customer_followups"] ?: JSONArray(),
+                    events = data["operation_events"] ?: JSONArray(),
                     highlightMissionId = highlightedRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     store = store,
@@ -2340,6 +2425,10 @@ private fun InvoiceVoidDialog(
 private fun MissionsNativeScreen(
     missions: JSONArray,
     stops: JSONArray,
+    cafes: JSONArray,
+    contacts: JSONArray,
+    followups: JSONArray,
+    events: JSONArray,
     highlightMissionId: String?,
     canManage: Boolean,
     store: SecureSessionStore,
@@ -2347,44 +2436,139 @@ private fun MissionsNativeScreen(
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
+    val missionRows = remember(missions) { (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.sortedBy { it.optString("deadline_at") } }
+    val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
+    val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
     var selectedMission by remember(userId, missions) {
         mutableStateOf(
-            if (store.lastNativeDialog(userId, "taj.missions") == "complete") {
+            if (store.lastNativeDialog(userId, "taj.missions") in setOf("complete_success", "complete_failure")) {
                 val id = store.lastNativeDialogPayload(userId, "taj.missions")
-                (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+                missionRows.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
+    var selectedOutcome by remember(userId) {
+        mutableStateOf(store.lastNativeDialog(userId, "taj.missions").removePrefix("complete_").takeIf { it in setOf("success", "failure") } ?: "success")
+    }
+    var detailMission by remember(userId, missions) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.missions") == "detail") {
+                val id = store.lastNativeDialogPayload(userId, "taj.missions")
+                missionRows.firstOrNull { it.optString("id") == id }
             } else null
         )
     }
     Column(Modifier.fillMaxSize()) {
-        Text("مأموریت‌ها و مسیرهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()}", style = MaterialTheme.typography.bodySmall)
+        Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }) { mission ->
+            items(missionRows) { mission ->
                 val missionId = mission.optString("id")
-                val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
-                    .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.SemiBold)
-                        if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                        Text(mission.optString("description", ""))
-                        Text("وضعیت: ${mission.optString("status")} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.bodySmall)
-                        if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
-                        if (canManage && mission.optString("status") !in setOf("completed","cancelled","closed")) {
-                            OutlinedButton(onClick = {
-                                selectedMission = mission
-                                store.setLastNativeDialog(userId, "taj.missions", "complete")
-                                store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
-                            }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
+                val cafeId = missionCustomerId(mission, followupRows)
+                val cafe = cafeRows.firstOrNull { it.optString("id") == cafeId }
+                val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                    .filter { it.optString("cafe_id") == cafeId }
+                val manager = cafeContacts.firstOrNull { it.optBoolean("is_primary") } ?: cafeContacts.firstOrNull()
+                val isFinal = mission.optString("status") in setOf("completed", "cancelled", "closed")
+                val due = missionIsDue(mission.optString("deadline_at"))
+                val eventRows = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
+                    .filter { it.optString("operation_id") == missionId || it.optString("entity_id") == missionId }
+                Card(Modifier.fillMaxWidth().clickable {
+                    detailMission = mission
+                    store.setLastNativeDialog(userId, "taj.missions", "detail")
+                    store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                }) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title", "مأموریت بدون عنوان") }, fontWeight = FontWeight.Bold)
+                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", style = MaterialTheme.typography.bodySmall)
+                            val address = cafe?.optString("address").orEmpty().split(Regex("\\s+")).take(3).joinToString(" ")
+                            val area = cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() }
+                            Text("نشانی: ${listOf(area, address).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                            val lines = cafe?.optString("coffee_lines").orEmpty().ifBlank { cafe?.optString("consumption_line").orEmpty() }.ifBlank { cafe?.optString("product_lines").orEmpty() }
+                            Text("لاین: ${lines.ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("ثبت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
+                            Text("وضعیت: ${mission.optString("status")} • ${if (due && !isFinal) "موعد رسیده/گذشته" else if (isFinal) "تعیین تکلیف شده" else "در انتظار موعد"}", style = MaterialTheme.typography.labelSmall)
+                            if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("مشاهده گزارش دقیق مأموریت", modifier = Modifier.fillMaxWidth().padding(top = 5.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (canManage && due && !isFinal) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Button(
+                                    onClick = {
+                                        selectedMission = mission
+                                        selectedOutcome = "success"
+                                        store.setLastNativeDialog(userId, "taj.missions", "complete_success")
+                                        store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                    },
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF159447))
+                                ) { Text("انجام شد") }
+                                Button(
+                                    onClick = {
+                                        selectedMission = mission
+                                        selectedOutcome = "failure"
+                                        store.setLastNativeDialog(userId, "taj.missions", "complete_failure")
+                                        store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                    },
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                                ) { Text("انجام نشد") }
+                            }
                         }
                     }
                 }
             }
         }
     }
+    detailMission?.let { mission ->
+        val missionId = mission.optString("id")
+        val relatedEvents = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
+            .filter { it.optString("operation_id") == missionId || it.optString("entity_id") == missionId }
+        AlertDialog(
+            onDismissRequest = {
+                detailMission = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+            },
+            title = { NativeDialogTitle("گزارش دقیق مأموریت", onDismiss = {
+                detailMission = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+            }) },
+            text = {
+                Column(Modifier.height(460.dp).verticalScroll(rememberScrollState())) {
+                    listOf("عنوان" to "title", "هدف و توضیحات" to "description", "ماژول مبدأ" to "source_module", "زیرماژول مبدأ" to "source_submodule", "نوع رکورد مبدأ" to "source_record_type", "شناسه رکورد مبدأ" to "source_record_id", "تاریخ ثبت" to "created_at", "موعد اجرا" to "deadline_at", "وضعیت" to "status", "گزارش نتیجه" to "result_text", "موارد انجام‌شده" to "achieved_items", "موارد باقی‌مانده" to "remaining_items", "یادداشت مسیر" to "route_notes").forEach { (label, key) ->
+                        val value = mission.optString(key)
+                        if (value.isNotBlank() && value != "null") Text("$label: ${if (key.endsWith("_at")) formatJalaliDate(value) else value}", modifier = Modifier.padding(vertical = 2.dp))
+                    }
+                    Text("رویدادها و گزارش‌های ثبت‌شده", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    if (relatedEvents.isEmpty()) Text("رویداد جزئی دیگری برای این مأموریت در دسترس نیست.")
+                    relatedEvents.forEach { event ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Column(Modifier.padding(8.dp)) {
+                                Text("${event.optString("event_type")} • ${event.optString("result_status")}", fontWeight = FontWeight.SemiBold)
+                                Text(formatJalaliDate(event.optString("created_at")), style = MaterialTheme.typography.labelSmall)
+                                Text(event.optJSONObject("payload")?.toString(2).orEmpty())
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                detailMission = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+            }) { Text("بستن") } }
+        )
+    }
     selectedMission?.let { mission ->
         MissionCompletionDialog(
-            mission, store, userId, api,
+            mission = mission, store = store, userId = userId, api = api, outcome = selectedOutcome,
             onDismiss = {
                 selectedMission = null
                 store.setLastNativeDialog(userId, "taj.missions", null)
@@ -2407,6 +2591,7 @@ private fun MissionCompletionDialog(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    outcome: String,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
@@ -2415,18 +2600,24 @@ private fun MissionCompletionDialog(
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    val success = outcome == "success"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { NativeDialogTitle("تکمیل مأموریت", onDismiss) },
+        title = { NativeDialogTitle(if (success) "ثبت انجام مأموریت" else "ثبت عدم اجرا و ارجاع", onDismiss) },
         text = {
             Column {
                 Text(mission.optString("title"))
-                Text("تکمیل فقط با گزارش واقعی و تأیید نهایی ثبت می‌شود. موعد آینده توسط سرور رد خواهد شد.")
-                OutlinedTextField(report, { report = it; preview = false }, label = { Text("گزارش نتیجه مأموریت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Text(if (success) "گزارش اجرای واقعی را وارد کن." else "علت عدم اجرا، مانع و اقدام بعدی را ثبت کن. مأموریت به وضعیت نیازمند پیگیری می‌رود.")
+                OutlinedTextField(
+                    report, { report = it; preview = false },
+                    label = { Text(if (success) "گزارش نتیجه اجرا" else "علت عدم اجرا و گزارش ارجاع") },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3
+                )
                 if (preview) Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp)) {
-                        Text("پیش‌نمایش تکمیل", fontWeight = FontWeight.Bold)
+                        Text("پیش‌نمایش گزارش", fontWeight = FontWeight.Bold)
                         Text(mission.optString("title"))
+                        Text(if (success) "نتیجه: انجام شد" else "نتیجه: انجام نشد / نیازمند پیگیری")
                         Text(report)
                     }
                 }
@@ -2435,19 +2626,30 @@ private fun MissionCompletionDialog(
         },
         confirmButton = {
             if (!preview) Button(onClick = { preview = true }, enabled = report.trim().length >= 3) { Text("پیش‌نمایش") }
-            else Button(enabled = !busy && report.trim().length >= 3, onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        val missionId = mission.optString("id")
-                        api.rpc("mission_hub_complete_with_report", JSONObject().put("p_mission_id", missionId).put("p_report_text", report.trim()).put("p_confirm", true))
-                        val verified = api.read("taj.missions", "operational_missions", 1, JSONObject().put("id", missionId))
-                        if (verified.optJSONObject(0)?.optString("status") != "completed") throw IllegalStateException("بازخوانی مستقل تکمیل مأموریت تأیید نشد.")
-                        onSaved()
-                    } catch (e: Exception) { error = e.message ?: "تکمیل مأموریت ناموفق بود." }
-                    finally { busy = false }
+            else Button(
+                enabled = !busy && report.trim().length >= 3,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (success) Color(0xFF159447) else Color(0xFFC62828)),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val missionId = mission.optString("id")
+                            api.rpc(
+                                "mission_hub_record_outcome",
+                                JSONObject().put("p_mission_id", missionId).put("p_outcome", outcome)
+                                    .put("p_explanation", report.trim()).put("p_confirm", true)
+                            )
+                            val verified = api.read("taj.missions", "operational_missions", 1, JSONObject().put("id", missionId))
+                            val expected = if (success) "completed" else "needs_followup"
+                            if (verified.optJSONObject(0)?.optString("status") != expected) {
+                                throw IllegalStateException("بازخوانی مستقل وضعیت نهایی مأموریت تأیید نشد.")
+                            }
+                            onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت گزارش مأموریت ناموفق بود." }
+                        finally { busy = false }
+                    }
                 }
-            }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی تکمیل") }
+            ) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی گزارش") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
@@ -3021,7 +3223,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
-    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports")
+    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
     else -> listOf("organizations")
