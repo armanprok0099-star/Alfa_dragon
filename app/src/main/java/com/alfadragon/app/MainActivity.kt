@@ -1038,10 +1038,16 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 )
                 "taj.actions" -> ActionsNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
+                    contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
                     notifications = data["notifications"] ?: JSONArray(),
-                    highlightRecordId = highlightedRecordId
+                    highlightRecordId = highlightedRecordId,
+                    onOpenMission = { missionId ->
+                        currentModule = "taj.missions"
+                        highlightedRecordId = missionId
+                        session?.userId?.let { store.setLastModule(it, "taj.missions") }
+                    }
                 )
                 else -> NativeWorkflowWorkspaceScreen(
                     moduleKey = currentModule,
@@ -2813,40 +2819,57 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 }
 
 @Composable
-private fun ActionsNativeScreen(cafes: JSONArray, followups: JSONArray, missions: JSONArray, notifications: JSONArray, highlightRecordId: String?) {
+private fun ActionsNativeScreen(
+    cafes: JSONArray,
+    contacts: JSONArray,
+    followups: JSONArray,
+    missions: JSONArray,
+    notifications: JSONArray,
+    highlightRecordId: String?,
+    onOpenMission: (String) -> Unit
+) {
+    val cafeRows = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    val contactRows = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+    val followupRows = (0 until followups.length()).mapNotNull { followups.optJSONObject(it) }
+    val missionRows = (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }
     Column(Modifier.fillMaxSize()) {
-        Text("اقدامات و پیگیری‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("مرکز اعلان‌ها و یادآوری‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("پیگیری مشتریان", fontWeight = FontWeight.SemiBold) }
-            items((0 until followups.length()).mapNotNull { followups.optJSONObject(it) }) { followup ->
-                val cafe = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }.firstOrNull { it.optString("id") == followup.optString("cafe_id") }
+            item { Text("اعلان‌ها و یادآوری‌های مأموریت", fontWeight = FontWeight.SemiBold) }
+            items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }.sortedByDescending { it.optString("scheduled_at") }) { notification ->
+                val missionId = notification.optString("record_id")
+                val mission = missionRows.firstOrNull { it.optString("id") == missionId }
+                val cafeId = mission?.let { missionCustomerId(it, followupRows) }.orEmpty()
+                val cafe = cafeRows.firstOrNull { it.optString("id") == cafeId }
+                val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafeId && it.optBoolean("is_primary") }
+                    ?: contactRows.firstOrNull { it.optString("cafe_id") == cafeId }
+                Card(Modifier.fillMaxWidth().clickable { if (mission != null) onOpenMission(missionId) }) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.Bold)
+                        Text(notification.optString("body", ""))
+                        if (mission != null) {
+                            Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title") }, fontWeight = FontWeight.SemiBold)
+                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }} • تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", style = MaterialTheme.typography.bodySmall)
+                            val area = cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() }
+                            val address = cafe?.optString("address").orEmpty().split(Regex("\\s+")).take(3).joinToString(" ")
+                            Text("محدوده/نشانی: ${listOf(area, address).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("موعد مأموریت: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده مأموریت") }
+                        }
+                        Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${notification.optString("notification_type")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("پیگیری‌های مشتریان", fontWeight = FontWeight.SemiBold) }
+            items(followupRows) { followup ->
+                val cafe = cafeRows.firstOrNull { it.optString("id") == followup.optString("cafe_id") }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
                         Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
                         if (followup.optString("id") == highlightRecordId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         Text(followup.optString("details").ifBlank { followup.optString("notes") })
                         Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-            item { Text("اعلان‌های عملیاتی", fontWeight = FontWeight.SemiBold) }
-            items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }) { notification ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.SemiBold)
-                        Text(notification.optString("body", ""))
-                        Text(formatJalaliDate(notification.optString("scheduled_at")), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-            item { Text("مأموریت‌های باز", fontWeight = FontWeight.SemiBold) }
-            items((0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.filter { it.optString("status") !in setOf("completed","cancelled","closed") }) { mission ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(mission.optString("title"), fontWeight = FontWeight.SemiBold)
-                        Text(mission.optString("description"))
-                        Text("موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -3225,7 +3248,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
-    "taj.actions" -> listOf("cafes", "customer_followups", "operational_missions", "notifications")
+    "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "notifications", "operation_events")
     else -> listOf("organizations")
 }
 
