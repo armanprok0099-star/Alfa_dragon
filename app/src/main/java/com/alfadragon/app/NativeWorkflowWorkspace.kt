@@ -220,6 +220,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.fitness") {
                 item { NativeGrowthFitnessCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.habits") {
+                item { NativeGrowthHabitsCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1402,6 +1405,81 @@ private fun NativeGrowthFitnessCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && type.length >= 2 && dateValid && durationValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthHabitsCreateForm(
+    records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val name = values["name"].orEmpty().trim()
+    val target = values["target_per_week"].orEmpty().ifBlank { "7" }.toIntOrNull()
+    val start = values["starts_on"].orEmpty().trim()
+    val end = values["ends_on"].orEmpty().trim()
+    val startDate = runCatching { java.time.LocalDate.parse(start) }.getOrNull()
+    val endDate = if (end.isBlank()) null else runCatching { java.time.LocalDate.parse(end) }.getOrNull()
+    val datesValid = startDate != null && (end.isBlank() || (endDate != null && !endDate.isBefore(startDate)))
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any { it.optString("name").equals(name, true) && it.optBoolean("is_active", true) && name.isNotBlank() }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("عادت‌های ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["target_per_week"] = "7"; values["starts_on"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = name, onValueChange = { values["name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام عادت *") })
+                OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
+                OutlinedTextField(value = values["target_per_week"].orEmpty(), onValueChange = { values["target_per_week"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("هدف دفعات در هفته (۱ تا ۷)") })
+                OutlinedTextField(value = start, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شروع YYYY-MM-DD *") })
+                OutlinedTextField(value = end, onValueChange = { values["ends_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پایان YYYY-MM-DD (اختیاری)") })
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محرک، زمان یا معیار انجام") })
+                if (name.length < 2) Text("نام عادت الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (target == null || target !in 1..7) Text("هدف هفتگی باید بین ۱ تا ۷ باشد.", color = MaterialTheme.colorScheme.error)
+                if (!datesValid) Text("بازه تاریخ معتبر نیست؛ پایان نباید قبل از شروع باشد.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("عادت فعالی با همین نام وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && target != null && target in 1..7 && datesValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("عادت: " + name + " • هدف هفتگی: " + target)
+                Text("شروع: " + start + " • پایان: " + end)
+                Text(values["notes"].orEmpty())
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("name", name).put("target_per_week", target).put("starts_on", start)
+                                .put("is_active", true)
+                            listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            if (end.isNotBlank()) payload.put("ends_on", end)
+                            val result = api.write("growth.habits", "growth_habits", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه عادت دریافت نشد.")
+                            val reread = api.readPage("growth.habits", "growth_habits", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی عادت و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت عادت ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && name.length >= 2 && target != null && target in 1..7 && datesValid && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
