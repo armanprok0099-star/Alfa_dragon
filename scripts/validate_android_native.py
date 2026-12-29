@@ -13,6 +13,7 @@ gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encoding="utf-8")
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
+workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
@@ -73,10 +74,22 @@ assert 'response.optBoolean("registered")' in api
 assert 'device.optString("device_type") != "android_native"' in api
 assert 'device.has("background_sync_consent")' in api
 assert 'device.has("permission_setup_completed")' in api
-assert 'device.optString("background_sync_status") != backgroundStatus' in api
+assert 'backgroundStatus != null && device.optString("background_sync_status") != backgroundStatus' in api
+assert 'consent: Boolean?' in api
+assert 'if (consent != null) payload.put("background_sync_consent", consent)' in api
+assert 'if (backgroundStatus != null) payload.put("background_sync_status", backgroundStatus)' in api
+assert 'serverSetupCompleted' in api
 resume_flow = activity[activity.index('DisposableEffect(lifecycleOwner, activeSession)'):activity.index('LaunchedEffect(session?.userId)')]
-assert resume_flow.index('api.registerDevice(consent') < resume_flow.index('BackgroundSyncWorker.schedule(context)')
+assert resume_flow.index('api.registerDevice(if (completed) consent else null') < resume_flow.index('BackgroundSyncWorker.schedule(context)')
 assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
+assert 'bootstrap.optJSONArray("workflows")' in activity
+assert 'NativeRootPanelScreen(' in activity
+assert 'NativeWorkflowWorkspaceScreen(' in activity
+assert 'currentModule.contains(".")' in activity
+assert 'Intent.ACTION_VIEW' not in activity
+assert 'workflow.optJSONArray("source_tables")' in workflow_workspace
+assert 'final_confirmation' in workflow_workspace
+assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'background_sync_consent' in edge
 assert 'permission_setup_completed' in edge
 assert 'android_native' in edge
