@@ -235,7 +235,7 @@ internal fun NativeWorkflowWorkspaceScreen(
     val operationalContract = workflowBody.optJSONObject("operational_contract") ?: JSONObject()
     val operationalMode = operationalContract.optString("mode")
     val operationalWritePolicy = operationalContract.optString("write_policy")
-    val readOnly = workflow == null || policy != "confirm" || operationalContract.length() == 0 || operationalMode == "read_only" || operationalWritePolicy == "read_only"
+    val readOnly = workflow == null || policy != "confirm" || operationalContract.length() == 0 || operationalMode != "confirm_write" || operationalWritePolicy == "read_only"
     val specialized = workflowBody.optJSONObject("specialized_flow") ?: JSONObject()
     val purpose = specialized.optString("purpose").takeIf { it.isNotBlank() }
     val execution = specialized.optJSONArray("execution_sequence") ?: JSONArray()
