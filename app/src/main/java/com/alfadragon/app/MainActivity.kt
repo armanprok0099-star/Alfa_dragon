@@ -1742,8 +1742,17 @@ private fun SalesNativeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var createInvoice by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.sales") == "invoice") }
-    var voidInvoice by remember { mutableStateOf<JSONObject?>(null) }
-    var targetDialog by remember { mutableStateOf(false) }
+    var voidInvoice by remember(userId, invoices) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.sales") == "void_invoice") {
+                val id = store.lastNativeDialogPayload(userId, "taj.sales")
+                (0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
+    var targetDialog by remember(userId) {
+        mutableStateOf(store.lastNativeDialog(userId, "taj.sales") == "sales_target")
+    }
     var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
     var monthlyActual by remember { mutableStateOf<Double?>(null) }
     var targetProgressError by remember { mutableStateOf("") }
@@ -1834,7 +1843,10 @@ private fun SalesNativeScreen(
                         else "برای این ماه تارگتی ثبت نشده است."
                     )
                     if (targetProgressError.isNotBlank()) Text(targetProgressError, style = MaterialTheme.typography.labelSmall)
-                    if (canManage) OutlinedButton(onClick = { targetDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    if (canManage) OutlinedButton(onClick = {
+                        targetDialog = true
+                        store.setLastNativeDialog(userId, "taj.sales", "sales_target")
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه")
                     }
                 }
@@ -1910,7 +1922,11 @@ private fun SalesNativeScreen(
                                         finally { pdfBusyId = "" }
                                     }
                                 }) { Text(if (pdfBusyId == invoice.optString("id")) "در حال آماده‌سازی…" else "دریافت PDF") }
-                                OutlinedButton(onClick = { voidInvoice = invoice }) { Text("ابطال فاکتور") }
+                                OutlinedButton(onClick = {
+                                voidInvoice = invoice
+                                store.setLastNativeDialog(userId, "taj.sales", "void_invoice")
+                                store.setLastNativeDialogPayload(userId, "taj.sales", invoice.optString("id"))
+                            }) { Text("ابطال فاکتور") }
                             }
                         } else if (invoice.optString("status") == "final" && !featuresReady) {
                             Text("PDF و ابطال پس از اجرای مهاجرت فاکتور فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
@@ -1930,16 +1946,39 @@ private fun SalesNativeScreen(
         )
     }
     voidInvoice?.let { invoice ->
-        InvoiceVoidDialog(invoice, api, onDismiss = { voidInvoice = null }, onSaved = { voidInvoice = null; onRefresh() })
+        InvoiceVoidDialog(
+            invoice, store, userId, api,
+            onDismiss = {
+                voidInvoice = null
+                store.setLastNativeDialog(userId, "taj.sales", null)
+                store.setLastNativeDialogPayload(userId, "taj.sales", null)
+            },
+            onSaved = {
+                voidInvoice = null
+                store.setLastNativeDialog(userId, "taj.sales", null)
+                store.setLastNativeDialogPayload(userId, "taj.sales", null)
+                store.clearNativeDrafts(userId, "invoice-void:${invoice.optString("id")}:")
+                onRefresh()
+            }
+        )
     }
     if (targetDialog && !organizationId.isNullOrBlank() && userId.isNotBlank()) {
         SalesTargetDialog(
-            organizationId = organizationId, userId = userId,
+            organizationId = organizationId, userId = userId, store = store,
             jalaliYear = jalaliYear, jalaliMonth = jalaliMonth,
             monthStart = monthStart, nextMonthStart = nextMonthStart,
             currentAmount = targetSetting?.optDouble("target_amount_toman", 0.0) ?: 0.0,
-            api = api, onDismiss = { targetDialog = false },
-            onSaved = { targetDialog = false; onRefresh() }
+            api = api,
+            onDismiss = {
+                targetDialog = false
+                store.setLastNativeDialog(userId, "taj.sales", null)
+            },
+            onSaved = {
+                targetDialog = false
+                store.setLastNativeDialog(userId, "taj.sales", null)
+                store.clearNativeDrafts(userId, "sales-target:$jalaliYear:$jalaliMonth:")
+                onRefresh()
+            }
         )
     }
     if (showPdfSaveConfirmation && pendingPdfDownload != null) {
@@ -2195,6 +2234,7 @@ private fun SalesInvoiceDialog(
 private fun SalesTargetDialog(
     organizationId: String,
     userId: String,
+    store: SecureSessionStore,
     jalaliYear: Int,
     jalaliMonth: Int,
     monthStart: String,
@@ -2205,7 +2245,10 @@ private fun SalesTargetDialog(
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var amount by remember(currentAmount) { mutableStateOf(if (currentAmount > 0) currentAmount.toLong().toString() else "") }
+    var amount by rememberNativeDraftText(
+        store, userId, "sales-target:$jalaliYear:$jalaliMonth", "amount",
+        if (currentAmount > 0) currentAmount.toLong().toString() else ""
+    )
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -2254,12 +2297,14 @@ private fun SalesTargetDialog(
 @Composable
 private fun InvoiceVoidDialog(
     invoice: JSONObject,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var reason by remember { mutableStateOf("") }
+    var reason by rememberNativeDraftText(store, userId, "invoice-void:${invoice.optString("id")}", "reason", "")
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     AlertDialog(
