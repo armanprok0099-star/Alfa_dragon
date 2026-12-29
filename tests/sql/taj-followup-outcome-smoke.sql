@@ -103,7 +103,7 @@ begin
     'CI success: customer answered and requested the current price list.',
     true
   );
-  if v_success->>'status' <> 'completed' or v_success->>'outcome' <> 'success' then
+  if v_success->>'status' <> 'done' or v_success->>'outcome' <> 'success' then
     raise exception 'TAJ_FOLLOWUP_SUCCESS_RPC_INVALID: %',v_success;
   end if;
 
@@ -137,7 +137,7 @@ begin
   if not exists (
     select 1 from public.customer_followups
     where id='00000000-0000-4000-8000-000000000965'
-      and status='completed'
+      and status='done'
       and details like '%CI success:%'
   ) then raise exception 'TAJ_FOLLOWUP_SUCCESS_STATE_NOT_PERSISTED'; end if;
 
