@@ -152,6 +152,9 @@ assert 'private fun nativeJalaliDateOrNull' in workflow_workspace
 assert 'ZoneId.of("Asia/Tehran")' in workflow_workspace
 assert 'nativeTodayJalali()' in workflow_workspace
 assert 'nativeDisplayWorkflowValue' in workflow_workspace
+assert 'nativeJalaliDateTimeToInstantOrNull' in workflow_workspace
+assert 'HH:mm، تهران' in workflow_workspace
+assert 'ISO 8601' not in workflow_workspace
 assert 'YYYY-MM-DD' not in workflow_workspace
 assert workflow_workspace.count('if (moduleKey == "alfa.followups")') == 1
 assert 'product_or_service' in workflow_workspace
