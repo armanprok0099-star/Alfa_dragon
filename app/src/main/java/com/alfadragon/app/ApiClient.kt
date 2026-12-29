@@ -238,20 +238,27 @@ class ApiClient(private val store: SecureSessionStore) {
         }
         val device = devices.optJSONObject(0)
             ?: throw IOException("پاسخ ثبت دستگاه معتبر نیست.")
-        if (device.optString("device_type") != "android_native" ||
-            !device.has("permission_setup_completed") ||
-            device.optBoolean("permission_setup_completed") != setupCompleted ||
-            !device.has("background_sync_consent") ||
-            device.optBoolean("background_sync_consent") != consent ||
-            device.optString("background_sync_status") != backgroundStatus ||
-            !device.has("background_execution_allowed") ||
-            device.optBoolean("background_execution_allowed") != !backgroundRestricted ||
-            !device.has("background_restricted") ||
-            device.optBoolean("background_restricted") != backgroundRestricted ||
-            !device.has("battery_optimization_exempt") ||
-            device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt
-        ) {
-            throw IOException("نسخه API سرور با ثبت رضایت Native Android هماهنگ نیست؛ همگام‌سازی پس‌زمینه فعال نشد.")
+        val mismatches = mutableListOf<String>()
+        if (device.optString("device_type") != "android_native") mismatches += "device_type"
+        if (!device.has("permission_setup_completed")) {
+            mismatches += "permission_setup_completed_missing"
+        } else {
+            val serverSetupCompleted = device.optBoolean("permission_setup_completed")
+            // Server setup completion is monotonic. A reinstall may lose local preferences;
+            // the authenticated server record is authoritative and must not trigger a false mismatch.
+            if (serverSetupCompleted) {
+                store.readSession()?.userId?.let { store.setSetupCompleted(it, true) }
+            } else if (setupCompleted) {
+                mismatches += "permission_setup_completed"
+            }
+        }
+        if (!device.has("background_sync_consent") || device.optBoolean("background_sync_consent") != consent) mismatches += "background_sync_consent"
+        if (device.optString("background_sync_status") != backgroundStatus) mismatches += "background_sync_status"
+        if (!device.has("background_execution_allowed") || device.optBoolean("background_execution_allowed") != !backgroundRestricted) mismatches += "background_execution_allowed"
+        if (!device.has("background_restricted") || device.optBoolean("background_restricted") != backgroundRestricted) mismatches += "background_restricted"
+        if (!device.has("battery_optimization_exempt") || device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt) mismatches += "battery_optimization_exempt"
+        if (mismatches.isNotEmpty()) {
+            throw IOException("تطبیق ثبت دستگاه ناموفق بود (\${mismatches.joinToString("، ")}). پاسخ سرور و نسخه Native باید هم‌قرارداد باشند؛ همگام‌سازی فعال نشد.")
         }
         return response
     }
