@@ -85,6 +85,10 @@ assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
 assert 'bootstrap.optJSONArray("workflows")' in activity
 assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
+assert 'NativeAlfaRecordCard(' in workflow_workspace
+assert 'alfa.accounts' in workflow_workspace
+assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
+assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
 assert 'Intent.ACTION_VIEW' not in activity
 assert 'optJSONArray("source_tables")' in workflow_workspace
