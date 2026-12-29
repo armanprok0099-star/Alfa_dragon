@@ -190,6 +190,9 @@ internal fun NativeWorkflowWorkspaceScreen(
                 .filter { row ->
                     searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
                 }
+            if (moduleKey == "alfa.accounts") {
+                item { NativeAlfaAccountsCreateForm(records, api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -298,6 +301,74 @@ internal fun NativeWorkflowWorkspaceScreen(
         }
     }
 }
+
+@Composable
+private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "notes")
+    val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "یادداشت پرونده")
+    val name = values["account_name"].orEmpty().trim()
+    val nationalId = values["national_id"].orEmpty().trim()
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
+        (name.isNotBlank() && it.optString("account_name").equals(name, true)) ||
+            (nationalId.isNotBlank() && it.optString("national_id") == nationalId)
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ایجاد پرونده سازمان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("پرونده‌های موجود: " + records.length())
+                TextButton(onClick = { values.clear(); stage = 1 }) { Text("＋ پرونده جدید") }
+            } else if (stage == 1) {
+                keys.forEachIndexed { index, key ->
+                    OutlinedTextField(value = values[key].orEmpty(), onValueChange = { values[key] = it }, modifier = Modifier.fillMaxWidth(), label = { Text(labels[index]) })
+                }
+                if (duplicate != null) Text("رکورد مشابه: " + duplicate.optString("account_name"), color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی")
+                Text("نام سازمان: " + name)
+                keys.forEachIndexed { index, key -> values[key]?.takeIf { it.isNotBlank() }?.let { Text(labels[index] + ": " + it) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                    TextButton(onClick = {
+                        busy = true
+                        val payload = JSONObject().put("organization_id", organizationId).put("account_name", name)
+                            .put("account_type", "organization").put("contact_status", "uncontacted").put("priority_score", 0)
+                        keys.forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                        scope.launch {
+                            try {
+                                val result = api.write("alfa.accounts", "alfa_accounts", "insert", payload)
+                                val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0)
+                                    ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                                val id = saved.optString("id")
+                                if (id.isBlank()) throw IllegalStateException("شناسه پرونده دریافت نشد.")
+                                val reread = api.readPage("alfa.accounts", "alfa_accounts", 5, JSONObject().put("id", id))
+                                val rows = reread.optJSONArray("rows") ?: JSONArray()
+                                if ((0 until rows.length()).none { rows.optJSONObject(it)?.optString("id") == id }) throw IllegalStateException("بازخوانی پرونده ثبت‌شده تأیید نشد.")
+                                values.clear()
+                                stage = 0
+                                onSaved()
+                            } catch (e: Exception) { error = e.message ?: "ثبت ناموفق بود." }
+                            finally { busy = false }
+                        }
+                    }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
 @Composable
 private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
     var expanded by remember(record.optString("id")) { mutableStateOf(false) }
