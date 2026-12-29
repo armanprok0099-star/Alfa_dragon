@@ -943,24 +943,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             )
         } else {
-            if (currentModule in setOf("taj.crm", "taj.products", "taj.sales", "taj.missions", "taj.reports", "taj.actions")) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        modules.firstOrNull { it.key == currentModule }?.title ?: currentModule,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = {
-                        currentModule = currentModule.substringBefore(".")
-                        session?.userId?.let { store.setLastModule(it, currentModule) }
-                        highlightedRecordId = null
-                    }) { Text("←") }
-                }
-            }
             when (currentModule) {
                 "taj.crm" -> CrmNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
@@ -2499,23 +2481,28 @@ private fun MissionsNativeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (cafe != null) NativeDeviceProfileImage(userId, "customer", cafeId, 0)
                                 Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title", "مأموریت بدون عنوان") }, fontWeight = FontWeight.Bold)
                             }
-                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
-                            Text("تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", style = MaterialTheme.typography.bodySmall)
-                            val address = cafe?.optString("address").orEmpty().split(Regex("\\s+")).take(3).joinToString(" ")
                             val area = cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() }
-                            Text("نشانی: ${listOf(area, address).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
-                            val lines = cafe?.optString("coffee_lines").orEmpty().ifBlank { cafe?.optString("consumption_line").orEmpty() }.ifBlank { cafe?.optString("product_lines").orEmpty() }
-                            Text("لاین: ${lines.ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
-                            Text("ثبت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
+                            val lines = cafe?.optString("coffee_lines").orEmpty()
+                                .ifBlank { cafe?.optString("consumption_line").orEmpty() }
+                                .ifBlank { cafe?.optString("product_lines").orEmpty() }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Text("تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Text("محدوده: ${area.ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Text("لاین: ${lines.ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("ثبت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                                Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            }
                             Text("وضعیت: ${mission.optString("status")} • ${if (due && !isFinal) "موعد رسیده/گذشته" else if (isFinal) "تعیین تکلیف شده" else "در انتظار موعد"}", style = MaterialTheme.typography.labelSmall)
                             if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                            Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
-                            Text("مشاهده گزارش دقیق مأموریت", modifier = Modifier.fillMaxWidth().padding(top = 5.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                            Text("مشاهده گزارش دقیق مأموریت", modifier = Modifier.fillMaxWidth().padding(top = 3.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold)
                         }
                         if (canManage && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !isFinal) {
                             TextButton(onClick = {
