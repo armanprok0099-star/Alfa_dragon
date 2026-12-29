@@ -856,3 +856,9 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 /* The status strip is informational; it must never cover the customer edit control. */
 #module-panel .crm-customer-status-strip{pointer-events:none;flex:1 1 0;max-width:calc(100% - 44px)}
 #module-panel .crm-customer-edit{position:relative;z-index:2;flex:0 0 34px;pointer-events:auto}
+
+
+/* The footer is a visual status row; the edit action remains the only interactive target. */
+#module-panel .crm-customer-card-footer{pointer-events:none!important}
+#module-panel .crm-customer-status-strip{pointer-events:none!important}
+#module-panel .crm-customer-edit{pointer-events:auto!important;position:relative;z-index:9999!important;flex:0 0 34px}
