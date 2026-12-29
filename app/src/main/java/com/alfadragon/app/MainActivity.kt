@@ -695,6 +695,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             currentModule = destination
             store.setLastModule(userId, destination)
             highlightedRecordId = notificationRecordId
+            if (destination == "taj.missions" && !notificationRecordId.isNullOrBlank()) {
+                store.setLastNativeDialog(userId, "taj.missions", "detail")
+                store.setLastNativeDialogPayload(userId, "taj.missions", notificationRecordId)
+            }
             onNotificationHandled()
         }
     }
