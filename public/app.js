@@ -2250,11 +2250,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
     const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
     if(activeCafe){
-      setTimeout(()=>{
-        if(!customerListDialog.isConnected)return;
+      let restoreAttempts=0;
+      const restoreActiveCustomerEditor=()=>{
+        if(!customerListDialog.isConnected){
+          if(restoreAttempts++<40)setTimeout(restoreActiveCustomerEditor,50);
+          return;
+        }
         if(!customerListDialog.open)customerListDialog.showModal();
         openCustomerIdentityEditor(activeCafe);
-      },0);
+      };
+      setTimeout(restoreActiveCustomerEditor,0);
     }else{
       try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
     }
