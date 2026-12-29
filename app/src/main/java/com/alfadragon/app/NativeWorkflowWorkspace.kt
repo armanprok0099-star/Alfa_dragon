@@ -313,6 +313,10 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
     val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "مصرف ماهانه (کیلوگرم)", "هزینه ماهانه", "امتیاز اولویت (۰ تا ۱۰۰)", "موعد اقدام بعدی (ISO 8601)", "یادداشت پرونده")
     val name = values["account_name"].orEmpty().trim()
     val nationalId = values["national_id"].orEmpty().trim()
+    val numericValid = listOf("estimated_monthly_consumption_kg", "estimated_monthly_spend").all { key ->
+        values[key].isNullOrBlank() || values[key]?.toDoubleOrNull()?.let { it >= 0 } == true
+    }
+    val priorityValid = values["priority_score"].isNullOrBlank() || values["priority_score"]?.toIntOrNull()?.let { it in 0..100 } == true
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
         (name.isNotBlank() && it.optString("account_name").equals(name, true)) ||
             (nationalId.isNotBlank() && it.optString("national_id") == nationalId) ||
@@ -355,7 +359,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی")
@@ -395,7 +399,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                             } catch (e: Exception) { error = e.message ?: "ثبت ناموفق بود." }
                             finally { busy = false }
                         }
-                    }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                    }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
