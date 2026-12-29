@@ -125,6 +125,21 @@ assert 'api.readPage("alfa.proposals", "alfa_proposals"' in workflow_workspace
 assert 'NativeAlfaFollowupsCreateForm(' in workflow_workspace
 assert 'api.write("alfa.followups", "alfa_followups", "insert", payload)' in workflow_workspace
 assert 'api.readPage("alfa.followups", "alfa_followups"' in workflow_workspace
+assert 'NativeGrowthFinanceCreateForm(' in workflow_workspace
+assert 'api.write("growth.finance", "growth_finance_entries", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthFitnessCreateForm(' in workflow_workspace
+assert 'api.write("growth.fitness", "growth_workouts", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthHabitsCreateForm(' in workflow_workspace
+assert 'api.write("growth.habits", "growth_habits", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthHabitLogCreateForm(' in workflow_workspace
+assert 'api.write("growth.habits", "growth_habit_logs", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthHealthCreateForm(' in workflow_workspace
+assert 'api.write("growth.health", "growth_health_logs", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthRoutineCreateForm(' in workflow_workspace
+assert 'api.write("growth.routine", "daily_tasks", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthLearningCreateForm(' in workflow_workspace
+assert 'growth_learning_create_mission' in workflow_workspace
+assert 'api.readPage("growth.learning", "growth_learning_mission_steps"' in workflow_workspace
 assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
 assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
 assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
