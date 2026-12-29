@@ -223,6 +223,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.habits") {
                 item { NativeGrowthHabitsCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.health") {
+                item { NativeGrowthHealthCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1480,6 +1483,92 @@ private fun NativeGrowthHabitsCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && name.length >= 2 && target != null && target in 1..7 && datesValid && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthHealthCreateForm(
+    records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val date = values["log_date"].orEmpty().trim()
+    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val energy = values["energy_score"].orEmpty().trim()
+    val sleep = values["sleep_hours"].orEmpty().trim()
+    val water = values["water_ml"].orEmpty().trim()
+    val energyValue = if (energy.isBlank()) null else energy.toIntOrNull()
+    val sleepValue = if (sleep.isBlank()) null else sleep.toDoubleOrNull()
+    val waterValue = if (water.isBlank()) null else water.toIntOrNull()
+    val numbersValid = (energy.isBlank() || energyValue in 1..10) &&
+        (sleep.isBlank() || (sleepValue != null && sleepValue in 0.0..24.0)) &&
+        (water.isBlank() || (waterValue != null && waterValue in 0..20000))
+    val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == date }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["log_date"] = java.time.LocalDate.now().toString(); values["morning_mobility_done"] = "false"; values["exercise_done"] = "false"; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = energy, onValueChange = { values["energy_score"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("امتیاز انرژی (۱ تا ۱۰)") })
+                OutlinedTextField(value = sleep, onValueChange = { values["sleep_hours"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت خواب (ساعت، ۰ تا ۲۴)") })
+                OutlinedTextField(value = water, onValueChange = { values["water_ml"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("آب مصرفی (میلی‌لیتر)") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("morning_mobility_done", "exercise_done")) { key ->
+                        val label = if (key == "morning_mobility_done") "تحرک صبحگاهی" else "تمرین"
+                        TextButton(onClick = { values[key] = if (values[key] == "true") "false" else "true" }) {
+                            Text((if (values[key] == "true") "✓ " else "○ ") + label)
+                        }
+                    }
+                }
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت عوامل مؤثر") })
+                if (!dateValid) Text("تاریخ معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!numbersValid) Text("مقادیر انرژی، خواب یا آب خارج از محدوده مجاز است.", color = MaterialTheme.colorScheme.error)
+                if (existing != null) Text("برای این روز گزارشی از قبل ثبت شده است؛ برای جلوگیری از بازنویسی، ثبت جدید قفل شد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = dateValid && numbersValid && existing == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("تاریخ: " + date + " • انرژی: " + energy + " • خواب: " + sleep + " • آب: " + water)
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("log_date", date)
+                                .put("morning_mobility_done", values["morning_mobility_done"] == "true")
+                                .put("exercise_done", values["exercise_done"] == "true")
+                            energyValue?.let { payload.put("energy_score", it) }
+                            sleepValue?.let { payload.put("sleep_hours", it) }
+                            waterValue?.let { payload.put("water_ml", it) }
+                            values["notes"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("notes", it) }
+                            val result = api.write("growth.health", "growth_health_logs", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه گزارش روزانه دریافت نشد.")
+                            val reread = api.readPage("growth.health", "growth_health_logs", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("log_date") == date }) throw IllegalStateException("بازخوانی گزارش روزانه و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت گزارش روزانه ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && dateValid && numbersValid && existing == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
