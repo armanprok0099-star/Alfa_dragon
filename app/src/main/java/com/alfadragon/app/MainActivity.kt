@@ -924,6 +924,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     stops = data["mission_stops"] ?: JSONArray(),
                     highlightMissionId = highlightedRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    store = store,
+                    userId = session?.userId.orEmpty(),
                     api = api,
                     onRefresh = { refreshToken++ }
                 )
@@ -2253,10 +2255,19 @@ private fun MissionsNativeScreen(
     stops: JSONArray,
     highlightMissionId: String?,
     canManage: Boolean,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
-    var selectedMission by remember { mutableStateOf<JSONObject?>(null) }
+    var selectedMission by remember(userId, missions) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.missions") == "complete") {
+                val id = store.lastNativeDialogPayload(userId, "taj.missions")
+                (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
     Column(Modifier.fillMaxSize()) {
         Text("مأموریت‌ها و مسیرهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()}", style = MaterialTheme.typography.bodySmall)
@@ -2273,7 +2284,11 @@ private fun MissionsNativeScreen(
                         Text("وضعیت: ${mission.optString("status")} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.bodySmall)
                         if (missionStops.isNotEmpty()) Text("توقف‌های مسیر: ${missionStops.size}", style = MaterialTheme.typography.labelSmall)
                         if (canManage && mission.optString("status") !in setOf("completed","cancelled","closed")) {
-                            OutlinedButton(onClick = { selectedMission = mission }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
+                            OutlinedButton(onClick = {
+                                selectedMission = mission
+                                store.setLastNativeDialog(userId, "taj.missions", "complete")
+                                store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                            }, modifier = Modifier.fillMaxWidth()) { Text("ثبت تکمیل همراه گزارش") }
                         }
                     }
                 }
@@ -2281,19 +2296,35 @@ private fun MissionsNativeScreen(
         }
     }
     selectedMission?.let { mission ->
-        MissionCompletionDialog(mission, api, onDismiss = { selectedMission = null }, onSaved = { selectedMission = null; onRefresh() })
+        MissionCompletionDialog(
+            mission, store, userId, api,
+            onDismiss = {
+                selectedMission = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+            },
+            onSaved = {
+                selectedMission = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+                store.clearNativeDrafts(userId, "mission-completion:${mission.optString("id")}:")
+                onRefresh()
+            }
+        )
     }
 }
 
 @Composable
 private fun MissionCompletionDialog(
     mission: JSONObject,
+    store: SecureSessionStore,
+    userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    var report by remember { mutableStateOf("") }
+    var report by rememberNativeDraftText(store, userId, "mission-completion:${mission.optString("id")}", "report", "")
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
