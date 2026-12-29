@@ -4,6 +4,13 @@ import android.Manifest
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import android.content.Intent
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -2234,8 +2241,62 @@ private fun MissionCompletionDialog(
 
 @Composable
 private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray) {
+    val context = LocalContext.current
+    var pendingPdfText by remember { mutableStateOf("") }
+    var exportMessage by remember { mutableStateOf("") }
+    val createPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri == null) {
+            exportMessage = "ذخیره PDF لغو شد."
+        } else {
+            runCatching {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("مسیر ذخیره PDF باز نشد.")
+                val pdf = buildTajReportPdf(pendingPdfText)
+                try {
+                    output.use { pdf.writeTo(it) }
+                } finally {
+                    pdf.close()
+                }
+            }.onSuccess {
+                exportMessage = "گزارش PDF ذخیره شد."
+            }.onFailure {
+                exportMessage = "ذخیره PDF ناموفق بود: " + (it.message ?: "خطای نامشخص")
+            }
+        }
+    }
+    val reportText = remember(cafes, reports, invoices, missions) {
+        buildString {
+            appendLine("گزارش مدیریتی TAJ")
+            appendLine("تاریخ تولید: " + JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))))
+            appendLine("")
+            appendLine("خلاصه")
+            appendLine("مشتریان: " + cafes.length())
+            appendLine("گزارش‌های ویزیت: " + reports.length())
+            appendLine("فاکتورها: " + invoices.length())
+            appendLine("مأموریت‌ها: " + missions.length())
+            appendLine("")
+            appendLine("آخرین گزارش‌های ویزیت")
+            (0 until minOf(reports.length(), 20)).mapNotNull { reports.optJSONObject(it) }.forEachIndexed { index, report ->
+                appendLine("")
+                appendLine((index + 1).toString() + ". " + report.optString("cafe_name_snapshot", "گزارش مستقل"))
+                appendLine("تاریخ: " + formatJalaliDate(report.optString("visit_date")) +
+                    " • وضعیت همکاری: " + cooperationLabel(report.optString("cooperation_status")))
+                report.optString("report_text").takeIf { it.isNotBlank() }?.let { appendLine(it) }
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("خروجی شامل خلاصه و حداکثر ۲۰ گزارش آخر ویزیت است.", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                pendingPdfText = reportText
+                exportMessage = ""
+                val fileDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))).replace('/', '-')
+                createPdfLauncher.launch("TAJ-Report-$fileDate.pdf")
+            }) { Text("ذخیره PDF") }
+        }
+        if (exportMessage.isNotBlank()) Text(exportMessage, style = MaterialTheme.typography.bodySmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2255,13 +2316,75 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
                     Column(Modifier.padding(12.dp)) {
                         Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
                         Text(report.optString("report_text", ""))
-                        Text("${formatJalaliDate(report.optString("visit_date"))} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
+                        Text("\${formatJalaliDate(report.optString("visit_date"))} • \${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
     }
 }
+
+private fun buildTajReportPdf(text: String): PdfDocument {
+    val pdf = PdfDocument()
+    val pageWidth = 595
+    val pageHeight = 842
+    val margin = 42f
+    val contentWidth = pageWidth - margin.toInt() * 2
+    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(25, 30, 34)
+        textSize = 11f
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    }
+    val layout = StaticLayout.Builder.obtain(text, 0, text.length, bodyPaint, contentWidth)
+        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+        .setTextDirection(TextDirectionHeuristics.RTL)
+        .setLineSpacing(3f, 1f)
+        .setIncludePad(true)
+        .build()
+    val top = 48f
+    val bottom = 792f
+    val availableHeight = (bottom - top).toInt()
+    var startLine = 0
+    var pageNumber = 1
+    while (startLine < layout.lineCount) {
+        val startY = layout.getLineTop(startLine)
+        var endLine = layout.getLineForVertical(startY + availableHeight)
+        if (endLine <= startLine) endLine = (startLine + 1).coerceAtMost(layout.lineCount)
+        if (endLine > layout.lineCount) endLine = layout.lineCount
+        val endY = if (endLine < layout.lineCount) layout.getLineTop(endLine) else layout.height
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
+        val canvas = page.canvas
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(0, 130, 155)
+            textSize = 12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("ALFA DRAGON • TAJ", pageWidth - margin, 28f, headerPaint)
+        canvas.save()
+        canvas.translate(margin, top - startY)
+        canvas.clipRect(0f, startY.toFloat(), contentWidth.toFloat(), endY.toFloat())
+        layout.draw(canvas)
+        canvas.restore()
+        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.DKGRAY
+            textSize = 9f
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText("صفحه $pageNumber", pageWidth / 2f, 820f, footerPaint)
+        pdf.finishPage(page)
+        startLine = endLine
+        pageNumber++
+    }
+    if (pageNumber == 1) {
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
+        page.canvas.drawColor(android.graphics.Color.WHITE)
+        pdf.finishPage(page)
+    }
+    return pdf
+}
+
 
 @Composable
 private fun SummaryCard(title: String, value: String, modifier: Modifier = Modifier) {
