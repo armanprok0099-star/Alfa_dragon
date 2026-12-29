@@ -85,7 +85,13 @@ assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
 assert 'bootstrap.optJSONArray("workflows")' in activity
 assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
-assert 'NativeAlfaRecordCard(' in workflow_workspace
+assert 'NativeDomainRecordCard(' in workflow_workspace
+assert 'growth.finance' in workflow_workspace
+assert 'growth.fitness' in workflow_workspace
+assert 'growth.habits' in workflow_workspace
+assert 'growth.health' in workflow_workspace
+assert 'growth.learning' in workflow_workspace
+assert 'growth.routine' in workflow_workspace
 assert 'alfa.accounts' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
