@@ -1618,7 +1618,7 @@ private fun NativeGrowthHealthCreateForm(
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("تاریخ: " + date + " • انرژی: " + energy + " • خواب: " + sleep + " • آب: " + water)
-                Text("تحرک صبحگاهی: " + if (values["morning_mobility_done"] == "true") "انجام شد" else "انجام نشد" + " • تمرین: " + if (values["exercise_done"] == "true") "انجام شد" else "انجام نشد")
+                Text("تحرک صبحگاهی: " + (if (values["morning_mobility_done"] == "true") "انجام شد" else "انجام نشد") + " • تمرین: " + (if (values["exercise_done"] == "true") "انجام شد" else "انجام نشد"))
                 TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
                 TextButton(onClick = {
                     busy = true
