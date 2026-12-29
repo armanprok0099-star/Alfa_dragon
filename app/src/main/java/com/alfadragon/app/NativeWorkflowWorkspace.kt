@@ -2019,7 +2019,6 @@ private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map
 }
 
 @Composable
-@Composable
 private fun NativeGrowthLearningSessionCreateForm(
     records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
