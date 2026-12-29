@@ -202,6 +202,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.suppliers") {
                 item { NativeAlfaSuppliersCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.quotes") {
+                item { NativeAlfaQuotesCreateForm(records, tables["alfa_suppliers"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -794,6 +797,122 @@ private fun NativeAlfaSuppliersCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaQuotesCreateForm(
+    records: JSONArray,
+    suppliers: JSONArray,
+    opportunities: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var supplierId by remember { mutableStateOf("") }
+    var opportunityId by remember { mutableStateOf("") }
+    val supplierRows = (0 until suppliers.length()).mapNotNull { suppliers.optJSONObject(it) }
+    val opportunityRows = (0 until opportunities.length()).mapNotNull { opportunities.optJSONObject(it) }
+    val supplier = supplierRows.firstOrNull { it.optString("id") == supplierId }
+    val opportunity = opportunityRows.firstOrNull { it.optString("id") == opportunityId }
+    val product = values["product_or_service"].orEmpty().trim()
+    val price = values["unit_price"].orEmpty().trim().toDoubleOrNull()
+    val minQty = values["minimum_order_quantity"].orEmpty().trim()
+    val shipping = values["shipping_cost"].orEmpty().trim()
+    val lead = values["lead_time_days"].orEmpty().trim()
+    val validNumbers = price != null && price >= 0 &&
+        (minQty.isBlank() || minQty.toDoubleOrNull()?.let { it >= 0 } == true) &&
+        (shipping.isBlank() || shipping.toDoubleOrNull()?.let { it >= 0 } == true) &&
+        (lead.isBlank() || lead.toIntOrNull()?.let { it >= 0 } == true)
+    val date = values["quote_valid_until"].orEmpty().trim()
+    val dateValid = date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val status = values["quote_status"] ?: "received"
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت استعلام و قیمت تأمین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("استعلام‌های ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
+            } else if (stage == 1) {
+                Text("تأمین‌کننده *", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(supplierRows, key = { it.optString("id") }) { item ->
+                        val id = item.optString("id")
+                        TextButton(onClick = { supplierId = id }) { Text(if (supplierId == id) "✓ " + item.optString("supplier_name") else item.optString("supplier_name")) }
+                    }
+                }
+                Text("فرصت مرتبط (اختیاری)", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(opportunityRows, key = { it.optString("id") }) { item ->
+                        val id = item.optString("id")
+                        TextButton(onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                    }
+                }
+                OutlinedTextField(value = product, onValueChange = { values["product_or_service"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محصول یا خدمت *") })
+                OutlinedTextField(value = values["specification"].orEmpty(), onValueChange = { values["specification"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مشخصات و مبنای مقایسه") })
+                OutlinedTextField(value = price?.toString() ?: values["unit_price"].orEmpty(), onValueChange = { values["unit_price"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("قیمت واحد *") })
+                OutlinedTextField(value = minQty, onValueChange = { values["minimum_order_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("حداقل مقدار سفارش") })
+                OutlinedTextField(value = shipping, onValueChange = { values["shipping_cost"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("هزینه حمل") })
+                OutlinedTextField(value = lead, onValueChange = { values["lead_time_days"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان تأمین (روز)") })
+                OutlinedTextField(value = date, onValueChange = { values["quote_valid_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار قیمت تا (YYYY-MM-DD)") })
+                OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
+                OutlinedTextField(value = values["source_reference"].orEmpty(), onValueChange = { values["source_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مرجع واقعی استعلام / سند") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("requested", "received", "under_review", "approved", "rejected", "expired")) { option ->
+                        TextButton(onClick = { values["quote_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
+                if (supplier == null) Text("انتخاب تأمین‌کننده معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (price == null || !validNumbers) Text("قیمت واحد اجباری و تمام مقادیر عددی باید غیرمنفی باشند.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ اعتبار باید YYYY-MM-DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (values["source_reference"].isNullOrBlank()) Text("مرجع واقعی قیمت دریافتی را ثبت کنید.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = supplier != null && product.length >= 2 && validNumbers && dateValid && !organizationId.isNullOrBlank() && !values["source_reference"].isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("تأمین‌کننده: " + supplier?.optString("supplier_name").orEmpty())
+                Text("فرصت: " + opportunity?.optString("title").orEmpty())
+                Text("محصول: " + product + " • قیمت واحد: " + price)
+                Text("وضعیت: " + status + " • اعتبار: " + date)
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val payload = JSONObject().put("organization_id", organizationId).put("supplier_id", supplierId)
+                        .put("product_or_service", product).put("unit_price", price).put("unit", values["unit"] ?: "kg")
+                        .put("currency", "TOMAN").put("quote_status", status)
+                    if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
+                    listOf("specification", "quote_valid_until", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    minQty.toDoubleOrNull()?.let { payload.put("minimum_order_quantity", it) }
+                    shipping.toDoubleOrNull()?.let { payload.put("shipping_cost", it) }
+                    lead.toIntOrNull()?.let { payload.put("lead_time_days", it) }
+                    scope.launch {
+                        try {
+                            val result = api.write("alfa.quotes", "alfa_supplier_quotes", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه استعلام دریافت نشد.")
+                            val reread = api.readPage("alfa.quotes", "alfa_supplier_quotes", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("supplier_id") == supplierId }) throw IllegalStateException("بازخوانی استعلام و تأمین‌کننده تأیید نشد.")
+                            values.clear(); supplierId = ""; opportunityId = ""; stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت استعلام ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && supplier != null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
