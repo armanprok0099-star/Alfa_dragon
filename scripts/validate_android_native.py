@@ -217,6 +217,9 @@ assert 'NativeHeaderSquare("reticle", Color(0xFFFF3030))' in activity
 assert 'مرکز مأموریت‌ها' in activity
 assert 'missionIsDue(mission.optString("deadline_at"))' in activity
 assert 'mission_hub_record_outcome' in activity
+assert 'taj_crm_record_followup_outcome' in activity
+assert 'followup_notifications' in activity
+assert 'followup-outcome:' in activity
 assert 'complete_failure' in activity
 assert 'گزارش دقیق مأموریت' in activity
 assert 'operation_events' in activity
