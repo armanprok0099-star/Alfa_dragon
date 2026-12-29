@@ -185,11 +185,15 @@ assert 'nativeJalaliDateTimeToInstantOrNull' in workflow_workspace
 assert 'HH:mm، تهران' in workflow_workspace
 assert 'ISO 8601' not in workflow_workspace
 assert 'operationalMode == "read_only"' in workflow_workspace
-assert 'ثبت نوشتنی در قرارداد سرور قفل است' in workflow_workspace
+assert 'workflow == null || policy != "confirm"' in workflow_workspace
+assert 'operationalContract.length() == 0' in workflow_workspace
+assert '&& !readOnly && requiredFailures.isEmpty()' in workflow_workspace
+assert 'if (moduleKey == "alfa.analytics")' in workflow_workspace
+assert 'ثبت نوشتنی در این پنل قفل است' in workflow_workspace
 assert 'hasNativeWriteFlow' in workflow_workspace
 assert '"growth.learning", "growth.routine"' in workflow_workspace
 assert 'YYYY-MM-DD' not in workflow_workspace
-assert workflow_workspace.count('if (moduleKey == "alfa.followups")') == 1
+assert workflow_workspace.count('if (moduleKey == "alfa.followups" && !readOnly && requiredFailures.isEmpty())') == 1
 assert 'product_or_service' in workflow_workspace
 assert 'quote_valid_until' in workflow_workspace
 assert 'growth_habit_logs' in workflow_workspace
@@ -200,7 +204,7 @@ assert 'api.readPage("alfa.suppliers", "alfa_suppliers"' in workflow_workspace
 assert '"roaster"' in workflow_workspace and '"importer"' in workflow_workspace
 assert '"approved"' in workflow_workspace and '"blocked"' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
-assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
+assert 'قرارداد نوشتن سرور تأیید نشده، فرم تخصصی آماده نیست یا منبع ضروری در دسترس نیست' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
 assert 'Intent.ACTION_VIEW' not in activity
 assert 'CreateDocument("application/pdf")' in activity
@@ -208,7 +212,7 @@ assert 'buildTajReportPdf' in activity
 assert 'PdfDocument' in activity
 assert 'optJSONArray("source_tables")' in workflow_workspace
 assert 'final_confirmation' in workflow_workspace
-assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
+assert 'قرارداد نوشتن سرور تأیید نشده، فرم تخصصی آماده نیست یا منبع ضروری در دسترس نیست' in workflow_workspace
 assert 'background_sync_consent' in edge
 assert 'permission_setup_completed' in edge
 assert 'android_native' in edge
