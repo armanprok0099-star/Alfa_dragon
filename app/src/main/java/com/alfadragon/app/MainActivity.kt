@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class ModuleItem(val key: String, val title: String, val parent: String?)
+internal data class ModuleItem(val key: String, val title: String, val parent: String?, val sortOrder: Int = 0)
 private data class VisitDraft(
     val organizationId: String,
     val cafeId: String?,
@@ -382,7 +382,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var currentModule by remember { mutableStateOf("home") }
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
+    var workflows by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
     var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
+    var tableErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var organizationId by remember { mutableStateOf<String?>(null) }
     var organizationRole by remember { mutableStateOf("member") }
     var accessProfile by remember { mutableStateOf("standard") }
@@ -534,8 +536,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 modules = (0 until rawModules.length()).mapNotNull { index ->
                     val item = rawModules.optJSONObject(index) ?: return@mapNotNull null
                     val key = item.optString("module_key")
-                    ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" })
+                    ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" }, item.optInt("sort_order", 0))
                 }
+                val rawWorkflows = bootstrap.optJSONArray("workflows") ?: JSONArray()
+                workflows = (0 until rawWorkflows.length()).mapNotNull { index ->
+                    val item = rawWorkflows.optJSONObject(index) ?: return@mapNotNull null
+                    val key = item.optString("module_key")
+                    key.takeIf { it.isNotBlank() }?.let { it to item }
+                }.toMap()
                 val userId = currentSession.userId
                 val consent = store.backgroundConsent(userId)
                 val setupCompleted = store.setupCompleted(userId)
@@ -594,11 +602,17 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
 
     LaunchedEffect(session?.userId, currentModule, refreshToken) {
         val currentSession = session
-        if (currentSession != null && currentModule.startsWith("taj.")) {
+        if (currentSession != null && currentModule.contains(".")) {
             busy = true
             error = ""
+            data = emptyMap()
+            tableErrors = emptyMap()
+            val loadedErrors = linkedMapOf<String, String>()
             try {
-                val tables = tablesFor(currentModule)
+                val tables = if (currentModule.startsWith("taj.")) tablesFor(currentModule) else {
+                    val sourceTables = workflows[currentModule]?.optJSONArray("source_tables") ?: JSONArray()
+                    (0 until sourceTables.length()).map { sourceTables.optString(it) }.filter { it.isNotBlank() }
+                }
                 val loaded = linkedMapOf<String, JSONArray>()
                 for (table in tables) {
                     val result = runCatching {
@@ -609,9 +623,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         }
                     }
                     result.onSuccess { loaded[table] = it }
-                        .onFailure { if (table == tables.first()) throw it }
+                        .onFailure {
+                            loadedErrors[table] = it.message ?: "خواندن جدول ناموفق بود."
+                            if (table == tables.first()) throw it
+                        }
                 }
                 data = loaded
+                tableErrors = loadedErrors.toMap()
                 if (currentModule == "taj.crm" && store.lastNativeDialog(currentSession.userId, "taj.crm") == "visit") {
                     val savedCafeId = store.lastNativeDialogPayload(currentSession.userId, "taj.crm").orEmpty()
                     selectedCafe = loaded["cafes"]?.let { rows ->
@@ -620,6 +638,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     showVisitDialog = true
                 }
             } catch (e: Exception) {
+                tableErrors = loadedErrors.toMap()
                 error = e.message ?: "خواندن اطلاعات این بخش ناموفق بود."
             } finally {
                 busy = false
@@ -749,67 +768,36 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         if (currentModule == "home") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("پنل TAJ در نسخه Native فعال است؛ سه پنل دیگر از داشبورد کامل وب باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
-                val rootPanels = if (accessProfile == "taj_operator" || modules.none { it.key == "alfa" }) {
-                    listOf(Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"))
-                } else {
-                    listOf(
-                        Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
-                        Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
-                        Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
-                        Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
-                    )
-                }
+                Text("هر چهار پنل و زیرماژول‌های مجاز در محیط Native باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
+                val rootPanels = listOf(
+                    Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
+                    Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
+                    Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
+                    Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
+                ).filter { panel -> modules.any { it.key == panel.first && it.parent == null } && (accessProfile != "taj_operator" || panel.first == "taj") }
                 rootPanels.forEach { (key, title, description) ->
-                    Card(Modifier.fillMaxWidth().clickable {
-                        if (key == "taj") {
-                            currentModule = "taj"
-                        } else {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://armanprok0099-star.github.io/Alfa_dragon/")))
-                            }.onFailure { error = "بازکردن داشبورد وب ناموفق بود." }
-                        }
-                    }) {
+                    Card(Modifier.fillMaxWidth().clickable { currentModule = key }) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(description, style = MaterialTheme.typography.bodySmall)
-                            if (key != "taj") Text("بازکردن نسخه کامل وب", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
             }
-        } else if (currentModule == "taj") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NativeDeviceProfileImage(session?.userId.orEmpty(), "module", "taj", visualPhotoRefresh)
-                Column(Modifier.weight(1f)) {
-                    Text("پنل عملیات TAJ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("ماژول موردنظر را انتخاب کن.", style = MaterialTheme.typography.bodyMedium)
+        } else if (currentModule in setOf("taj", "alfa", "growth", "smart")) {
+            NativeRootPanelScreen(
+                rootKey = currentModule,
+                modules = modules,
+                onBack = { currentModule = "home" },
+                onOpenModule = { module ->
+                    currentModule = module.key
+                    highlightedRecordId = null
+                    store.setLastModule(session?.userId.orEmpty(), module.key)
                 }
-                TextButton(onClick = { visualPhotoKind = "module"; visualPhotoTargetId = "taj"; visualPhotoPicker.launch("image/*") }) { Text("＋ تصویر") }
-            }
-            if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.height(10.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(modules.filter { it.key.startsWith("taj.") }) { module ->
-                    Card(Modifier.fillMaxWidth().clickable {
-                        currentModule = module.key
-                        highlightedRecordId = null
-                        store.setLastModule(session?.userId.orEmpty(), module.key)
-                    }) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            NativeDeviceProfileImage(session?.userId.orEmpty(), "submodule", module.key, visualPhotoRefresh)
-                            Column(Modifier.weight(1f)) {
-                                Text(module.title, fontWeight = FontWeight.SemiBold)
-                                Text(module.key, style = MaterialTheme.typography.labelSmall)
-                            }
-                            TextButton(onClick = { visualPhotoKind = "submodule"; visualPhotoTargetId = module.key; visualPhotoPicker.launch("image/*") }) { Text("＋ تصویر") }
-                        }
-                    }
-                }
-            }
+            )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = "home"; highlightedRecordId = null }) { Text("← بازگشت به چهار پنل") }
+                TextButton(onClick = { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }) { Text("← بازگشت به پنل مادر") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             when (currentModule) {
@@ -885,7 +873,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     notifications = data["notifications"] ?: JSONArray(),
                     highlightRecordId = highlightedRecordId
                 )
-                else -> NativeDataScreen(moduleKey = currentModule, tables = data)
+                else -> NativeWorkflowWorkspaceScreen(
+                    moduleKey = currentModule,
+                    moduleTitle = moduleTitle(currentModule),
+                    workflow = workflows[currentModule],
+                    tables = data,
+                    tableErrors = tableErrors,
+                    onBack = { currentModule = currentModule.substringBefore(".") }
+                )
             }
         }
         }
