@@ -123,6 +123,7 @@ assert 'NativeAlfaProposalsCreateForm(' in workflow_workspace
 assert 'api.write("alfa.proposals", "alfa_proposals", "insert", payload)' in workflow_workspace
 assert 'api.readPage("alfa.proposals", "alfa_proposals"' in workflow_workspace
 assert 'NativeAlfaFollowupsCreateForm(' in workflow_workspace
+assert 'NativeAlfaAnalyticsPanel(' in workflow_workspace
 assert 'api.write("alfa.followups", "alfa_followups", "insert", payload)' in workflow_workspace
 assert 'api.readPage("alfa.followups", "alfa_followups"' in workflow_workspace
 assert 'NativeGrowthFinanceCreateForm(' in workflow_workspace
