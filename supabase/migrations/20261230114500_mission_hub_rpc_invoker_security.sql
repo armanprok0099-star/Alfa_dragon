@@ -1,8 +1,39 @@
 -- Replace the exposed SECURITY DEFINER mission-completion RPC with a
 -- SECURITY INVOKER implementation. Keep the same web API and explicit
 -- manager/final-confirmation checks while granting narrowly scoped event
--- insertion only inside this transaction.
+-- insertion and mission update only inside this transaction.
 -- Branch-only until a separately approved production release.
+
+alter policy operational_missions_org_update
+on public.operational_missions
+using (
+  private.can_write_org(organization_id)
+  or (
+    coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
+    and exists (
+      select 1
+      from public.organization_members om
+      where om.organization_id = operational_missions.organization_id
+        and om.user_id = (select auth.uid())
+        and om.status = 'active'
+        and om.role in ('owner','admin','manager')
+    )
+  )
+)
+with check (
+  private.can_write_org(organization_id)
+  or (
+    coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
+    and exists (
+      select 1
+      from public.organization_members om
+      where om.organization_id = operational_missions.organization_id
+        and om.user_id = (select auth.uid())
+        and om.status = 'active'
+        and om.role in ('owner','admin','manager')
+    )
+  )
+);
 
 alter policy operation_events_org_insert
 on public.operation_events
@@ -12,7 +43,14 @@ with check (
     private.can_write_taj_crm_org(organization_id)
     or (
       coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-      and private.can_manage_org(organization_id)
+      and exists (
+        select 1
+        from public.organization_members om
+        where om.organization_id = operation_events.organization_id
+          and om.user_id = (select auth.uid())
+          and om.status = 'active'
+          and om.role in ('owner','admin','manager')
+      )
     )
   )
 );
