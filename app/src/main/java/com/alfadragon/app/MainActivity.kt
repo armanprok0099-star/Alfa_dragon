@@ -495,17 +495,19 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     val userId = activeSession.userId
                     val consent = store.backgroundConsent(userId)
                     val completed = store.setupCompleted(userId)
-                    val status = when { !consent -> if (completed) "disabled" else "not_configured"; restricted -> "restricted"; else -> "not_configured" }
+                    val status = when { restricted -> "restricted"; !completed -> null; !consent -> "disabled"; else -> "not_configured" }
                     try {
-                        api.registerDevice(consent, completed, status, notificationStatus(context), restricted, batteryExempt)
-                        if (consent && completed && !restricted) {
+                        api.registerDevice(if (completed) consent else null, completed, status, notificationStatus(context), restricted, batteryExempt)
+                        val effectiveConsent = store.backgroundConsent(userId)
+                        val effectiveCompleted = store.setupCompleted(userId)
+                        if (effectiveConsent && effectiveCompleted && !restricted) {
                             if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
-                            api.registerDevice(consent, completed, "scheduled", notificationStatus(context), false, batteryExempt)
+                            api.registerDevice(true, true, "scheduled", notificationStatus(context), false, batteryExempt)
                             if (setupDialog) setupDialog = false
                             if (error.contains("محدودیت") || error.contains("مجوز اعلان")) error = ""
                         } else {
                             BackgroundSyncWorker.cancel(context)
-                            if (consent && restricted) error = "اندروید اجرای پس‌زمینه این دستگاه را محدود کرده است؛ از تنظیمات برنامه آن را رفع کن."
+                            if (effectiveConsent && restricted) error = "اندروید اجرای پس‌زمینه این دستگاه را محدود کرده است؛ از تنظیمات برنامه آن را رفع کن."
                         }
                     } catch (e: Exception) {
                         BackgroundSyncWorker.cancel(context)
@@ -547,17 +549,20 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val userId = currentSession.userId
                 val consent = store.backgroundConsent(userId)
                 val setupCompleted = store.setupCompleted(userId)
+                val initialStatus = when { backgroundRestricted -> "restricted"; !setupCompleted -> null; !consent -> "disabled"; else -> "not_configured" }
                 val device = api.registerDevice(
-                    consent = consent,
+                    consent = if (setupCompleted) consent else null,
                     setupCompleted = setupCompleted,
-                    backgroundStatus = when { !consent -> if (setupCompleted) "disabled" else "not_configured"; backgroundRestricted -> "restricted"; else -> "not_configured" },
+                    backgroundStatus = initialStatus,
                     notificationPermission = notificationStatus(context),
                     backgroundRestricted = backgroundRestricted,
                     batteryOptimizationExempt = batteryOptimizationExempt
                 )
+                val effectiveSetupCompleted = store.setupCompleted(userId)
+                val effectiveConsent = store.backgroundConsent(userId)
                 // First run on each installation must present the device-specific setup prompt.
-                // A user who explicitly disabled sync is not prompted again unless they reopen settings.
-                if (!setupCompleted || (consent && backgroundRestricted)) setupDialog = true
+                // A prior server-side choice is restored if local preferences were lost.
+                if (!effectiveSetupCompleted || (effectiveConsent && backgroundRestricted)) setupDialog = true
                 val devices = device.optJSONArray("devices") ?: JSONArray()
                 if (devices.length() > 0) {
                     val device = devices.optJSONObject(0)
@@ -565,9 +570,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     organizationRole = device?.optString("membership_role", "member") ?: "member"
                     accessProfile = device?.optString("access_profile", "standard") ?: "standard"
                 }
-                if (consent && !backgroundRestricted && setupCompleted) {
+                if (effectiveConsent && !backgroundRestricted && effectiveSetupCompleted) {
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
-                    api.registerDevice(consent, setupCompleted, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
+                    api.registerDevice(true, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                 } else BackgroundSyncWorker.cancel(context)
                 currentModule = "home"
             } catch (e: Exception) {
