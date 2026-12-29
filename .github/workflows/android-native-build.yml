@@ -131,13 +131,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2
           disable-animations: true
           script: |
-            set -euo pipefail
-            trap 'adb logcat -d -v threadtime -t 3000 | tail -n 500 || true' ERR
+            set -eu
             adb install app/build/outputs/apk/release/app-release.apk
             adb shell am force-stop com.alfadragon.app
             adb shell monkey -p com.alfadragon.app 1
             sleep 5
-            adb shell pidof com.alfadragon.app
+            if ! adb shell pidof com.alfadragon.app; then
+              adb logcat -d -v threadtime -t 3000 | tail -n 500 || true
+              exit 1
+            fi
             adb shell dumpsys package com.alfadragon.app | grep -E 'versionName=1.0.0|versionCode=1'
       - name: Upload signed private-distribution APK
         if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
