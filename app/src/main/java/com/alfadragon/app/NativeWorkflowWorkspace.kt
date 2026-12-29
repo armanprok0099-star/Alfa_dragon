@@ -288,6 +288,7 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.routine") {
                 item { NativeGrowthRoutineDayCreateForm(tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
                 item { NativeGrowthRoutineActionCreateForm(tables["growth_actions"] ?: JSONArray(), tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
+                item { NativeGrowthRoutineActionCompletion(tables["growth_actions"] ?: JSONArray(), api, onSaved) }
             }
             if (moduleKey == "growth.learning") {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
@@ -2239,6 +2240,65 @@ private fun NativeGrowthRoutineDayCreateForm(
                 }, enabled = !busy && parsedDate != null && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ساخت روز") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthRoutineActionCompletion(
+    actions: JSONArray, api: ApiClient, onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var selectedId by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val pending = (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }
+        .filter { !it.optBoolean("is_completed", false) }
+    val selected = pending.firstOrNull { it.optString("id") == selectedId }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("تکمیل اقدام‌های برنامه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("اقدام‌های باز: " + pending.size)
+            pending.take(30).forEach { action ->
+                val id = action.optString("id")
+                TextButton(onClick = { selectedId = id; preview = false; error = "" }) {
+                    Text((if (selectedId == id) "✓ " else "") + action.optString("title"))
+                }
+            }
+            if (selected != null && !preview) {
+                TextButton(onClick = { preview = true }) { Text("آماده‌سازی تکمیل اقدام") }
+            }
+            if (selected != null && preview) {
+                Text("پیش‌نمایش: وضعیت اقدام به انجام‌شده تغییر می‌کند.", fontWeight = FontWeight.SemiBold)
+                Text(selected.optString("title"))
+                TextButton(onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("is_completed", true)
+                                .put("completed_at", java.time.Instant.now().toString())
+                            api.write("growth.routine", "growth_actions", "update", payload,
+                                JSONObject().put("id", selectedId).put("user_id", session.userId))
+                            val reread = api.readPage("growth.routine", "growth_actions", 5, JSONObject().put("id", selectedId))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                .firstOrNull { it.optString("id") == selectedId }
+                                ?: throw IllegalStateException("اقدام پس از ثبت در بازخوانی پیدا نشد.")
+                            if (updated.optString("user_id") != session.userId ||
+                                !updated.optBoolean("is_completed", false) ||
+                                updated.optString("completed_at").isBlank()
+                            ) throw IllegalStateException("بازخوانی تکمیل اقدام تأیید نشد.")
+                            selectedId = ""; preview = false; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "تکمیل اقدام ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی تکمیل اقدام") }
+            }
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         }
     }
 }
