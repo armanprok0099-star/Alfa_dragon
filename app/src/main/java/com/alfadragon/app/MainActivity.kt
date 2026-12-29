@@ -742,13 +742,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
                 data = loaded
                 tableErrors = loadedErrors.toMap()
-                if (currentModule == "taj.crm" && store.lastNativeDialog(currentSession.userId, "taj.crm") == "visit") {
-                    val savedCafeId = store.lastNativeDialogPayload(currentSession.userId, "taj.crm").orEmpty()
-                    selectedCafe = loaded["cafes"]?.let { rows ->
-                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == savedCafeId }
-                    }
-                    showVisitDialog = true
-                }
             } catch (e: Exception) {
                 tableErrors = loadedErrors.toMap()
                 error = e.message ?: "خواندن اطلاعات این بخش ناموفق بود."
@@ -1439,24 +1432,10 @@ private fun ProductsNativeScreen(
         }
         photoTargetId = ""
     }
-    var createProduct by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.products") == "new_product") }
-    var priceProduct by remember(userId) {
-        mutableStateOf(
-            if (store.lastNativeDialog(userId, "taj.products") == "price") {
-                val id = store.lastNativeDialogPayload(userId, "taj.products")
-                (0 until products.length()).mapNotNull { products.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
-            } else null
-        )
-    }
+    var createProduct by remember(userId) { mutableStateOf(false) }
+    var priceProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
-    var editProduct by remember(userId) {
-        mutableStateOf(
-            if (store.lastNativeDialog(userId, "taj.products") == "edit_product") {
-                val id = store.lastNativeDialogPayload(userId, "taj.products")
-                (0 until products.length()).mapNotNull { products.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
-            } else null
-        )
-    }
+    var editProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -1503,6 +1482,20 @@ private fun ProductsNativeScreen(
                                     store.setLastNativeDialogPayload(userId, "taj.products", id)
                                 }) { Text("ویرایش نام") }
                                 OutlinedButton(onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
+                            }
+                            if (canManage && store.hasNativeDraft(userId, "price:$id:")) {
+                                TextButton(onClick = {
+                                    priceProduct = product
+                                    store.setLastNativeDialog(userId, "taj.products", "price")
+                                    store.setLastNativeDialogPayload(userId, "taj.products", id)
+                                }) { Text("ادامه پیش‌نویس قیمت") }
+                            }
+                            if (canManage && store.hasNativeDraft(userId, "product:$id:")) {
+                                TextButton(onClick = {
+                                    editProduct = product
+                                    store.setLastNativeDialog(userId, "taj.products", "edit_product")
+                                    store.setLastNativeDialogPayload(userId, "taj.products", id)
+                                }) { Text("ادامه پیش‌نویس ویرایش محصول") }
                             }
                         } else Text("دسترسی این حساب به کاتالوگ فقط خواندنی است.", style = MaterialTheme.typography.labelSmall)
                     }
@@ -1841,18 +1834,9 @@ private fun SalesNativeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var createInvoice by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.sales") == "invoice") }
-    var voidInvoice by remember(userId, invoices) {
-        mutableStateOf(
-            if (store.lastNativeDialog(userId, "taj.sales") == "void_invoice") {
-                val id = store.lastNativeDialogPayload(userId, "taj.sales")
-                (0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
-            } else null
-        )
-    }
-    var targetDialog by remember(userId) {
-        mutableStateOf(store.lastNativeDialog(userId, "taj.sales") == "sales_target")
-    }
+    var createInvoice by remember(userId) { mutableStateOf(false) }
+    var voidInvoice by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var targetDialog by remember(userId) { mutableStateOf(false) }
     var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
     var monthlyActual by remember { mutableStateOf<Double?>(null) }
     var targetProgressError by remember { mutableStateOf("") }
@@ -1949,6 +1933,12 @@ private fun SalesNativeScreen(
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه")
                     }
+                    if (canManage && store.hasNativeDraft(userId, "sales-target:$jalaliYear:$jalaliMonth:")) {
+                        TextButton(onClick = {
+                            targetDialog = true
+                            store.setLastNativeDialog(userId, "taj.sales", "sales_target")
+                        }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس تارگت ماه") }
+                    }
                 }
             }
         } else {
@@ -2027,6 +2017,13 @@ private fun SalesNativeScreen(
                                 store.setLastNativeDialog(userId, "taj.sales", "void_invoice")
                                 store.setLastNativeDialogPayload(userId, "taj.sales", invoice.optString("id"))
                             }) { Text("ابطال فاکتور") }
+                            }
+                            if (canManage && store.hasNativeDraft(userId, "invoice-void:${invoice.optString("id")}:")) {
+                                TextButton(onClick = {
+                                    voidInvoice = invoice
+                                    store.setLastNativeDialog(userId, "taj.sales", "void_invoice")
+                                    store.setLastNativeDialogPayload(userId, "taj.sales", invoice.optString("id"))
+                                }) { Text("ادامه پیش‌نویس گزارش ابطال") }
                             }
                         } else if (invoice.optString("status") == "final" && !featuresReady) {
                             Text("PDF و ابطال پس از اجرای مهاجرت فاکتور فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
@@ -2461,14 +2458,7 @@ private fun MissionsNativeScreen(
     val missionRows = remember(missions) { (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.sortedBy { it.optString("deadline_at") } }
     val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
-    var selectedMission by remember(userId, missions) {
-        mutableStateOf(
-            if (store.lastNativeDialog(userId, "taj.missions") in setOf("complete_success", "complete_failure")) {
-                val id = store.lastNativeDialogPayload(userId, "taj.missions")
-                missionRows.firstOrNull { it.optString("id") == id }
-            } else null
-        )
-    }
+    var selectedMission by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var selectedOutcome by remember(userId) {
         mutableStateOf(store.lastNativeDialog(userId, "taj.missions").removePrefix("complete_").takeIf { it in setOf("success", "failure") } ?: "success")
     }
@@ -2526,6 +2516,14 @@ private fun MissionsNativeScreen(
                             if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                             Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                             Text("مشاهده گزارش دقیق مأموریت", modifier = Modifier.fillMaxWidth().padding(top = 5.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (canManage && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !isFinal) {
+                            TextButton(onClick = {
+                                selectedMission = mission
+                                selectedOutcome = store.nativeDraft(userId, "mission-completion:$missionId:outcome") ?: "success"
+                                store.setLastNativeDialog(userId, "taj.missions", "complete_${selectedOutcome}")
+                                store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                            }) { Text("ادامه پیش‌نویس گزارش مأموریت") }
                         }
                         if (canManage && due && !isFinal) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -2661,6 +2659,8 @@ private fun MissionCompletionDialog(
 ) {
     val scope = rememberCoroutineScope()
     var report by rememberNativeDraftText(store, userId, "mission-completion:${mission.optString("id")}", "report", "")
+    var savedOutcome by rememberNativeDraftText(store, userId, "mission-completion:${mission.optString("id")}", "outcome", outcome)
+    LaunchedEffect(outcome) { savedOutcome = outcome }
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
