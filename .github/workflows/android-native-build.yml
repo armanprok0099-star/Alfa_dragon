@@ -29,7 +29,7 @@ on:
 
 concurrency:
   group: alfa-dragon-native-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
