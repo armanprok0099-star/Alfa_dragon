@@ -142,6 +142,9 @@ assert 'NativeGrowthHealthCreateForm(' in workflow_workspace
 assert 'api.write("growth.health", "growth_health_logs", "insert", payload)' in workflow_workspace
 assert 'NativeGrowthRoutineCreateForm(' in workflow_workspace
 assert 'api.write("growth.routine", "daily_tasks", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthRoutineTaskActions(' in workflow_workspace
+assert 'api.write(' in workflow_workspace and '"daily_tasks"' in workflow_workspace and '"update"' in workflow_workspace
+assert 'بازخوانی وضعیت انجام وظیفه تأیید نشد' in workflow_workspace
 assert 'NativeGrowthLearningCreateForm(' in workflow_workspace
 assert 'growth_learning_create_mission' in workflow_workspace
 assert 'api.readPage("growth.learning", "growth_learning_mission_steps"' in workflow_workspace
