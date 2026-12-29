@@ -217,9 +217,9 @@ class ApiClient(private val store: SecureSessionStore) {
             .put("module_key", "taj.crm")
             .put("identity", store.deviceIdentity())
             .put("device_type", "android_native")
-            .put("device_label", "ALFA DRAGON • \${Build.MANUFACTURER} \${Build.MODEL}".take(120))
-            .put("device_model", "\${Build.MANUFACTURER} \${Build.MODEL}".take(120))
-            .put("os_version", "Android \${Build.VERSION.RELEASE} (API \${Build.VERSION.SDK_INT})")
+            .put("device_label", "ALFA DRAGON • ${Build.MANUFACTURER} ${Build.MODEL}".take(120))
+            .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
+            .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             .put("app_version", "1.0.0")
             .put("notification_permission", notificationPermission)
             .put("push_enabled", false)
@@ -266,7 +266,7 @@ class ApiClient(private val store: SecureSessionStore) {
         if (!device.has("background_restricted") || device.optBoolean("background_restricted") != backgroundRestricted) mismatches += "background_restricted"
         if (!device.has("battery_optimization_exempt") || device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt) mismatches += "battery_optimization_exempt"
         if (mismatches.isNotEmpty()) {
-            throw IOException("تطبیق ثبت دستگاه ناموفق بود (\${mismatches.joinToString("، ")}). پاسخ سرور و نسخه Native باید هم‌قرارداد باشند؛ همگام‌سازی فعال نشد.")
+            throw IOException("تطبیق ثبت دستگاه ناموفق بود (${mismatches.joinToString("، ")}). پاسخ سرور و نسخه Native باید هم‌قرارداد باشند؛ همگام‌سازی فعال نشد.")
         }
         return response
     }
