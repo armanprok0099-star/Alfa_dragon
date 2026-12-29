@@ -3111,7 +3111,7 @@ private fun ActionsNativeScreen(
             items((0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) }
                 .filter { reminder ->
                     followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
-                        ?.optString("status") !in setOf("completed", "cancelled", "closed")
+                        ?.optString("status") !in setOf("done", "completed", "cancelled", "closed")
                 }.sortedBy { it.optString("scheduled_for") }) { reminder ->
                 val followup = followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
@@ -3142,7 +3142,7 @@ private fun ActionsNativeScreen(
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
                     ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
                 val due = missionIsDue(followup.optString("due_at"))
-                val isFinal = followup.optString("status") in setOf("completed", "cancelled", "closed")
+                val isFinal = followup.optString("status") in setOf("done", "completed", "cancelled", "closed")
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -3296,7 +3296,7 @@ private fun FollowupOutcomeDialog(
                             )
                             val verified = api.read("taj.actions", "customer_followups", 1, JSONObject().put("id", followupId))
                                 .optJSONObject(0)
-                            val expected = if (success) "completed" else "open"
+                            val expected = if (success) "done" else "open"
                             if (verified == null || verified.optString("status") != expected ||
                                 !verified.optString("details").contains(report.trim())) {
                                 throw IllegalStateException("بازخوانی مستقل گزارش پیگیری تأیید نشد.")
