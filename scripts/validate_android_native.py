@@ -140,6 +140,9 @@ assert 'NativeGrowthHabitLogCreateForm(' in workflow_workspace
 assert 'api.write("growth.habits", "growth_habit_logs", "insert", payload)' in workflow_workspace
 assert 'NativeGrowthHealthCreateForm(' in workflow_workspace
 assert 'api.write("growth.health", "growth_health_logs", "insert", payload)' in workflow_workspace
+assert 'checkinsValid' in workflow_workspace
+assert 'وضعیت تحرک صبحگاهی و تمرین را صریحاً' in workflow_workspace
+assert 'stepTitles.zip(stepCriteria).all { it.first.length in 2..240 && it.second.length in 3..2000 }' in workflow_workspace
 assert 'NativeGrowthRoutineCreateForm(' in workflow_workspace
 assert 'api.write("growth.routine", "daily_tasks", "insert", payload)' in workflow_workspace
 assert 'NativeGrowthRoutineTaskActions(' in workflow_workspace
