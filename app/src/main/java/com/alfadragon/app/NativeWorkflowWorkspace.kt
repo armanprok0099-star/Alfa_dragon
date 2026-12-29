@@ -161,7 +161,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 )
             }
         }
-        if (moduleKey.startsWith("alfa.") && moduleKey != "alfa.analytics") {
+        if ((moduleKey.startsWith("alfa.") && moduleKey != "alfa.analytics") || moduleKey.startsWith("growth.")) {
             val primaryTable = when (moduleKey) {
                 "alfa.accounts" -> "alfa_accounts"
                 "alfa.opportunities" -> "alfa_opportunities"
@@ -171,6 +171,12 @@ internal fun NativeWorkflowWorkspaceScreen(
                 "alfa.quotes" -> "alfa_supplier_quotes"
                 "alfa.proposals" -> "alfa_proposals"
                 "alfa.followups" -> "alfa_followups"
+                "growth.finance" -> "growth_finance_entries"
+                "growth.fitness" -> "growth_workouts"
+                "growth.habits" -> "growth_habits"
+                "growth.health" -> "growth_health_logs"
+                "growth.learning" -> "growth_learning_missions"
+                "growth.routine" -> "daily_tasks"
                 else -> ""
             }
             val records = tables[primaryTable] ?: JSONArray()
@@ -192,7 +198,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 )
             }
             items(filteredRecords, key = { it.optString("id") }) { record ->
-                NativeAlfaRecordCard(moduleKey = moduleKey, record = record)
+                NativeDomainRecordCard(moduleKey = moduleKey, record = record)
             }
         }
         if (execution.length() > 0) {
@@ -256,7 +262,7 @@ internal fun NativeWorkflowWorkspaceScreen(
     }
 }
 @Composable
-private fun NativeAlfaRecordCard(moduleKey: String, record: JSONObject) {
+private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
     var expanded by remember(record.optString("id")) { mutableStateOf(false) }
     val title = when (moduleKey) {
         "alfa.accounts" -> record.optString("account_name")
@@ -267,6 +273,12 @@ private fun NativeAlfaRecordCard(moduleKey: String, record: JSONObject) {
         "alfa.quotes" -> record.optString("quote_title", record.optString("supplier_name"))
         "alfa.proposals" -> record.optString("proposal_title", record.optString("title"))
         "alfa.followups" -> record.optString("next_action", record.optString("contact_name"))
+        "growth.finance" -> record.optString("description", record.optString("category"))
+        "growth.fitness" -> record.optString("workout_type")
+        "growth.habits" -> record.optString("name")
+        "growth.health" -> record.optString("log_date")
+        "growth.learning" -> record.optString("title")
+        "growth.routine" -> record.optString("title")
         else -> record.optString("title")
     }.ifBlank { "پرونده بدون عنوان" }
     val fields = when (moduleKey) {
@@ -278,6 +290,12 @@ private fun NativeAlfaRecordCard(moduleKey: String, record: JSONObject) {
         "alfa.quotes" -> listOf("status", "currency", "total_amount", "valid_until", "delivery_days", "payment_terms", "notes")
         "alfa.proposals" -> listOf("status", "version", "currency", "total_value", "valid_until", "commercial_terms", "notes")
         "alfa.followups" -> listOf("contact_name", "contact_role", "channel", "interaction_at", "outcome", "objection", "commitment", "next_action_at")
+        "growth.finance" -> listOf("entry_date", "entry_type", "category", "amount", "currency", "description")
+        "growth.fitness" -> listOf("workout_date", "workout_type", "duration_minutes", "intensity", "result_text", "notes")
+        "growth.habits" -> listOf("category", "target_per_week", "is_active", "starts_on", "ends_on", "notes")
+        "growth.health" -> listOf("log_date", "energy_score", "sleep_hours", "water_ml", "morning_mobility_done", "exercise_done")
+        "growth.learning" -> listOf("skill", "current_level", "expected_result", "starts_on", "duration_days", "deadline_on", "status")
+        "growth.routine" -> listOf("task_date", "category", "description", "is_completed", "sort_order")
         else -> emptyList()
     }
     val visible = fields.mapNotNull { key ->
