@@ -452,7 +452,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             showPasswordSetup = true
             passwordSetupMessage = "ورود ایمیلی تأیید شد. اکنون رمز اختصاصی خودت را بساز."
             currentModule = "home"
-            store.setLastModule(signedIn.userId, "home")
         } catch (e: Exception) {
             error = e.message ?: "تکمیل ورود ایمیلی ناموفق بود."
         } finally {
@@ -750,7 +749,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         email = signedIn.email
                         password = ""
                         currentModule = "home"
-                        store.setLastModule(signedIn.userId, "home")
                     } catch (e: Exception) {
                         error = e.message ?: "ورود با رمز اختصاصی ناموفق بود."
                     } finally {
