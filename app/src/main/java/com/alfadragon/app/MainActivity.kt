@@ -598,6 +598,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             notificationRecordType?.contains("follow", ignoreCase = true) == true -> "taj.actions"
             else -> null
         }
+        // A TAJ-only operator must never enter another panel through a notification/deep link.
+        val roleAllowsDestination = accessProfile != "taj_operator" || requested?.startsWith("taj.") == true
+        if (!roleAllowsDestination) {
+            onNotificationHandled()
+            return@LaunchedEffect
+        }
         val destination = when {
             requested != null && modules.any { it.key == requested } -> requested
             requested == "taj.actions" && modules.any { it.key == "taj.crm" } -> "taj.crm"
