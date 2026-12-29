@@ -210,6 +210,17 @@ assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'قرارداد نوشتن سرور تأیید نشده، فرم تخصصی آماده نیست یا منبع ضروری در دسترس نیست' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
 assert 'Intent.ACTION_VIEW' not in activity
+assert 'NativeHeaderSquare("🔔", Color(0xFFFFD166))' in activity
+assert 'NativeHeaderSquare("⌖", Color(0xFFFF3030))' in activity
+assert 'مرکز مأموریت‌ها' in activity
+assert 'missionIsDue(mission.optString("deadline_at"))' in activity
+assert 'mission_hub_record_outcome' in activity
+assert 'complete_failure' in activity
+assert 'گزارش دقیق مأموریت' in activity
+assert 'operation_events' in activity
+assert 'customer_contacts' in activity
+assert 'area' in activity and 'محدوده: ' in activity
+assert 'NativeDialogTitle("گزارش دقیق مأموریت", onClose' in activity
 assert 'CreateDocument("application/pdf")' in activity
 assert 'buildTajReportPdf' in activity
 assert 'PdfDocument' in activity
