@@ -148,6 +148,15 @@ assert 'api.readPage("growth.learning", "growth_learning_mission_steps"' in work
 assert 'NativeGrowthLearningStepActions(' in workflow_workspace
 assert 'growth_learning_step_action' in workflow_workspace
 assert 'step_action", selectedAction' in workflow_workspace
+assert 'private fun nativeJalaliDateOrNull' in workflow_workspace
+assert 'ZoneId.of("Asia/Tehran")' in workflow_workspace
+assert 'nativeTodayJalali()' in workflow_workspace
+assert 'nativeDisplayWorkflowValue' in workflow_workspace
+assert 'YYYY-MM-DD' not in workflow_workspace
+assert workflow_workspace.count('if (moduleKey == "alfa.followups")') == 1
+assert 'product_or_service' in workflow_workspace
+assert 'quote_valid_until' in workflow_workspace
+assert 'growth_habit_logs' in workflow_workspace
 assert 'منبع اعداد / مبنای برآورد' in workflow_workspace
 assert 'NativeAlfaSuppliersCreateForm(' in workflow_workspace
 assert 'api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)' in workflow_workspace
