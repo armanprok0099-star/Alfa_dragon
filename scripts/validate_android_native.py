@@ -184,7 +184,7 @@ assert 'nativeDisplayWorkflowValue' in workflow_workspace
 assert 'nativeJalaliDateTimeToInstantOrNull' in workflow_workspace
 assert 'HH:mm، تهران' in workflow_workspace
 assert 'ISO 8601' not in workflow_workspace
-assert 'operationalMode == "read_only"' in workflow_workspace
+assert 'operationalMode != "confirm_write"' in workflow_workspace
 assert 'workflow == null || policy != "confirm"' in workflow_workspace
 assert 'operationalContract.length() == 0' in workflow_workspace
 assert '&& !readOnly && requiredFailures.isEmpty()' in workflow_workspace
