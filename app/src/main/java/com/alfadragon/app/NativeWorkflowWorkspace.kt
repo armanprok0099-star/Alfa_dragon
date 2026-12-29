@@ -361,7 +361,7 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.finance" && requiredFailures.isEmpty()) {
                 item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.finance" || moduleKey == "growth.fitness") {
+            if ((moduleKey == "growth.finance" || moduleKey == "growth.fitness") && requiredFailures.isEmpty()) {
                 item { NativeGrowthGoalCreateForm(tables["growth_goals"] ?: JSONArray(), moduleKey.removePrefix("growth."), api, organizationId, onSaved) }
             }
             if (moduleKey == "growth.fitness" && requiredFailures.isEmpty()) {
@@ -475,7 +475,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                     Column(Modifier.padding(12.dp)) {
                         Text("حالت امن خواندن", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است. تا تکمیل و آزمون آن، هیچ فرم عمومی یا عملیات نوشتنی جایگزین نمی‌شود.",
+                            "فرم تخصصی ممکن است هنوز تکمیل نشده باشد یا یکی از منابع ضروری در دسترس نباشد. تا رفع مانع، هیچ عملیات نوشتنی اجرا نمی‌شود.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
