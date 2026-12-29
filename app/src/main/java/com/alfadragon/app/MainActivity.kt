@@ -219,7 +219,7 @@ internal fun loadNativeProfileImage(context: Context, userId: String, kind: Stri
 }
 
 @Composable
-private fun NativeDeviceProfileImage(userId: String, kind: String, recordId: String, refreshKey: Int) {
+internal fun NativeDeviceProfileImage(userId: String, kind: String, recordId: String, refreshKey: Int) {
     val context = LocalContext.current
     val bitmap = remember(userId, kind, recordId, refreshKey) {
         runCatching { loadNativeProfileImage(context, userId, kind, recordId) }.getOrNull()
@@ -788,6 +788,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             NativeRootPanelScreen(
                 rootKey = currentModule,
                 modules = modules,
+                userId = session?.userId.orEmpty(),
+                visualPhotoRefresh = visualPhotoRefresh,
+                visualPhotoMessage = visualPhotoMessage,
+                onPickImage = { kind, targetId ->
+                    visualPhotoKind = kind
+                    visualPhotoTargetId = targetId
+                    visualPhotoPicker.launch("image/*")
+                },
                 onBack = { currentModule = "home" },
                 onOpenModule = { module ->
                     currentModule = module.key
