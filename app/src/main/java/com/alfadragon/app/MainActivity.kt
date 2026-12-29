@@ -821,7 +821,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     visualPhotoTargetId = targetId
                     visualPhotoPicker.launch("image/*")
                 },
-                onBack = { currentModule = "home"; rootPickerExpanded = true },
+                onBack = { currentModule = "home" },
                 onOpenModule = { module ->
                     currentModule = module.key
                     highlightedRecordId = null
