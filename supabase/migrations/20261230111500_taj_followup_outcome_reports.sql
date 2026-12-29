@@ -31,7 +31,7 @@ begin
   for update;
 
   if not found then raise exception 'FOLLOWUP_NOT_FOUND' using errcode='P0002'; end if;
-  if v_followup.status = 'completed' then raise exception 'FOLLOWUP_ALREADY_COMPLETED' using errcode='22023'; end if;
+  if v_followup.status in ('done','completed','cancelled') then raise exception 'FOLLOWUP_ALREADY_COMPLETED' using errcode='22023'; end if;
   if v_followup.due_at is not null and v_followup.due_at > pg_catalog.now() then
     raise exception 'FOLLOWUP_NOT_DUE_YET' using errcode='22023';
   end if;
@@ -42,7 +42,7 @@ begin
     raise exception 'TAJ_CRM_WRITE_PERMISSION_REQUIRED' using errcode='42501';
   end if;
 
-  v_next_status := case when p_outcome = 'success' then 'completed' else 'open' end;
+  v_next_status := case when p_outcome = 'success' then 'done' else 'open' end;
   select id into v_operation_id
   from public.operational_missions
   where source_record_type = 'customer_followups'
