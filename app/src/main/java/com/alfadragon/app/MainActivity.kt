@@ -888,7 +888,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             }
             Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("◎", Color(0xFFFF3030)) {
+            NativeHeaderSquare("⌖", Color(0xFFFF3030)) {
                 if (modules.any { it.key == "taj.missions" }) {
                     currentModule = "taj.missions"
                     session?.userId?.let { store.setLastModule(it, "taj.missions") }
@@ -1046,7 +1046,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     onOpenMission = { missionId ->
                         currentModule = "taj.missions"
                         highlightedRecordId = missionId
-                        session?.userId?.let { store.setLastModule(it, "taj.missions") }
+                        session?.userId?.let {
+                            store.setLastModule(it, "taj.missions")
+                            store.setLastNativeDialog(it, "taj.missions", "detail")
+                            store.setLastNativeDialogPayload(it, "taj.missions", missionId)
+                        }
                     }
                 )
                 else -> NativeWorkflowWorkspaceScreen(
@@ -1288,7 +1292,7 @@ private fun CrmNativeScreen(
                         Column(Modifier.weight(1f)) {
                             Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
                             Text(cafe.optString("phone", "تلفن ثبت نشده"))
-                            Text(cafe.optString("neighborhood", "محدوده ثبت نشده"), style = MaterialTheme.typography.bodySmall)
+                            Text("محدوده: " + cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }, style = MaterialTheme.typography.bodySmall)
                             Text("مشاهده پرونده و سوابق", style = MaterialTheme.typography.labelSmall)
                         }
                         TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
@@ -1368,8 +1372,8 @@ private fun CustomerProfileDialog(
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 Text("تلفن: ${cafe.optString("phone")}")
+                Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }}")
                 Text("نشانی: ${cafe.optString("address")}")
-                Text("محله: ${cafe.optString("neighborhood")}")
                 Text("مصرف ماهانه: ${cafe.optString("monthly_consumption_kg")}")
                 Text("تأمین‌کننده فعلی: ${cafe.optString("current_supplier")}")
                 Text("نیاز: ${cafe.optString("needs_summary")}")
@@ -3007,7 +3011,6 @@ private fun VisitReportDialog(
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth())
                 Box {
                     OutlinedTextField(area, {
                         val newArea = it
@@ -3048,6 +3051,7 @@ private fun VisitReportDialog(
                         }
                     }
                 }
+                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی کافه") }, modifier = Modifier.fillMaxWidth())
                 Text(if (selectedTerritoryId != null) "مرزهای محدوده ثبت‌شده" else "مرزهای محدوده جدید (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                 OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                 OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
