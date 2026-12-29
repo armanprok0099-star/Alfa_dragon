@@ -635,18 +635,37 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             password = password,
             busy = busy,
             error = error,
-            onEmail = { email = it },
+            info = magicLinkMessage,
+            hasSavedAccountEmail = savedAccountEmail.isNotBlank(),
+            onEmail = { email = it; magicLinkMessage = "" },
             onPassword = { password = it },
-            onLogin = {
+            onSendMagicLink = {
+                scope.launch {
+                    busy = true
+                    error = ""
+                    magicLinkMessage = ""
+                    try {
+                        api.sendMagicLink(email)
+                        magicLinkMessage = "لینک ورود به $email ارسال شد. همان لینک را روی همین گوشی باز کن تا برنامه ادامه ورود را انجام دهد."
+                    } catch (e: Exception) {
+                        error = e.message ?: "ارسال مجیک‌لینک ناموفق بود."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onPasswordLogin = {
                 scope.launch {
                     busy = true
                     error = ""
                     try {
-                        val signedIn = api.signIn(email, password)
+                        val signedIn = api.signIn(savedAccountEmail, password)
                         session = signedIn
+                        email = signedIn.email
+                        password = ""
                         currentModule = store.lastModule(signedIn.userId)
                     } catch (e: Exception) {
-                        error = e.message ?: "ورود ناموفق بود."
+                        error = e.message ?: "ورود با رمز اختصاصی ناموفق بود."
                     } finally {
                         busy = false
                     }
