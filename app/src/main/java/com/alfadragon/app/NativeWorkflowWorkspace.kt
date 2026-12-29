@@ -214,6 +214,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.analytics") {
+                item { NativeAlfaAnalyticsPanel(tables, tableErrors) }
+            }
             if (moduleKey == "growth.finance") {
                 item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
             }
@@ -1879,6 +1882,45 @@ private fun NativeGrowthLearningStepActions(
                 }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی اقدام") }
             }
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map<String, String>) {
+    val pipeline = tables["alfa_pipeline_summary"] ?: JSONArray()
+    val priorities = tables["alfa_priority_accounts"] ?: JSONArray()
+    val contracts = tables["alfa_contracts"] ?: JSONArray()
+    val followups = tables["alfa_followups"] ?: JSONArray()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("تحلیل زنده قیف و حساب‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("این پنل فقط نماهای زنده و داده‌های منبع را نمایش می‌دهد؛ رتبه یا نرخ تبدیل جدیدی حدس زده نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+            Text("ردیف‌های خلاصه قیف: " + pipeline.length() + " • حساب‌های اولویت: " + priorities.length())
+            if (errors["alfa_pipeline_summary"] != null) Text("خطای خواندن قیف: " + errors["alfa_pipeline_summary"], color = MaterialTheme.colorScheme.error)
+            else (0 until pipeline.length()).forEach { index ->
+                val row = pipeline.optJSONObject(index) ?: return@forEach
+                Text(
+                    row.optString("stage") + " • فرصت: " + row.optString("opportunity_count") +
+                        " • ارزش: " + row.optString("pipeline_value") +
+                        " • ارزش وزنی: " + row.optString("weighted_pipeline_value"),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text("حساب‌های اولویت‌دار", fontWeight = FontWeight.SemiBold)
+            if (errors["alfa_priority_accounts"] != null) Text("خطای خواندن حساب‌ها: " + errors["alfa_priority_accounts"], color = MaterialTheme.colorScheme.error)
+            else (0 until minOf(priorities.length(), 12)).forEach { index ->
+                val row = priorities.optJSONObject(index) ?: return@forEach
+                Text(
+                    row.optString("account_name") + " • امتیاز: " + row.optString("priority_score") +
+                        " • وضعیت: " + row.optString("contact_status") +
+                        " • مصرف تخمینی: " + row.optString("estimated_monthly_consumption_kg") + " kg",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text("قراردادها: " + contracts.length() + " • پیگیری‌ها: " + followups.length(), style = MaterialTheme.typography.bodySmall)
+            if (errors["alfa_contracts"] != null) Text("خطای خواندن قراردادها: " + errors["alfa_contracts"], color = MaterialTheme.colorScheme.error)
+            if (errors["alfa_followups"] != null) Text("خطای خواندن پیگیری‌ها: " + errors["alfa_followups"], color = MaterialTheme.colorScheme.error)
         }
     }
 }
