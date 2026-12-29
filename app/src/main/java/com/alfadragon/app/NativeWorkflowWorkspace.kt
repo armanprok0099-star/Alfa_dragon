@@ -171,11 +171,8 @@ private fun nativeTodayJalali(): String =
 
 @Composable
 internal fun NativeHomePortalScreen(
-    expanded: Boolean,
     modules: List<ModuleItem>,
     accessProfile: String,
-    onExpand: () -> Unit,
-    onBack: () -> Unit,
     onSelectRoot: (String) -> Unit
 ) {
     val roots = listOf(
@@ -201,7 +198,6 @@ internal fun NativeHomePortalScreen(
                 Text("ALFA DRAGON", fontWeight = FontWeight.Black, color = Color(0xFF111111), style = MaterialTheme.typography.headlineSmall)
                 Text("مرکز فرماندهی عملیاتی", color = Color(0xFF38525B), style = MaterialTheme.typography.bodySmall)
             }
-            if (expanded) TextButton(onClick = onBack) { Text("بازگشت") }
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
