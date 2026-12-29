@@ -308,7 +308,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 )
             }
         }
-        if ((moduleKey.startsWith("alfa.") && moduleKey != "alfa.analytics") || moduleKey.startsWith("growth.")) {
+        if (moduleKey.startsWith("alfa.") || moduleKey.startsWith("growth.")) {
             val primaryTable = when (moduleKey) {
                 "alfa.accounts" -> "alfa_accounts"
                 "alfa.opportunities" -> "alfa_opportunities"
