@@ -892,6 +892,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     workflow = workflows[currentModule],
                     tables = data,
                     tableErrors = tableErrors,
+                    api = api,
+                    organizationId = organizationId,
+                    onSaved = { refreshToken++ },
                     onBack = { currentModule = currentModule.substringBefore(".") }
                 )
             }
