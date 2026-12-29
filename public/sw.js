@@ -1,8 +1,8 @@
-const CACHE = "alfa-dragon-shell-v-final-20261229-1";
+const CACHE = "alfa-dragon-shell-v-final-20261229-2";
 const VERSIONED_SHELL = [
   "./",
   "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
-  "./quality-overrides.css?v=20261229-final-1",
+  "./quality-overrides.css?v=20261229-final-2",
   "./visual-customization.css?v=20261228-taj-operations-fix-13",
   "./visual-customization.js?v=20261229-visual-2",
   "./index.html",
@@ -11,7 +11,7 @@ const VERSIONED_SHELL = [
   "./visual-system.css?v=20261228-taj-operations-fix-13",
   "./design-system.css?v=20261228-taj-operations-fix-13",
   "./professional-layout.css?v=20261228-taj-operations-fix-13",
-  "./app.js?v=20261229-final-1",
+  "./app.js?v=20261229-final-2",
   "./products-mobile.js?v=20261229-products-1",
   "./manifest.webmanifest",
   "./icon.svg",
