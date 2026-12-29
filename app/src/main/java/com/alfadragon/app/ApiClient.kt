@@ -37,12 +37,12 @@ class ApiClient(private val store: SecureSessionStore) {
 
     suspend fun completeMagicLink(callbackUrl: String): AuthSession = withContext(Dispatchers.IO) {
         val callback = Uri.parse(callbackUrl)
-        val fragment = callback.fragment?.let { Uri.parse("https://callback.invalid/?$it") }
-        val accessToken = fragment?.getQueryParameter("access_token") ?: callback.getQueryParameter("access_token")
-            ?: throw IOException(callback.getQueryParameter("error_description") ?: "لینک ورود معتبر نیست یا منقضی شده است.")
-        val refreshToken = fragment.getQueryParameter("refresh_token") ?: callback.getQueryParameter("refresh_token")
+        val params = callback.fragment?.let { Uri.parse("https://callback.invalid/?$it") } ?: callback
+        val accessToken = params.getQueryParameter("access_token")
+            ?: throw IOException(params.getQueryParameter("error_description") ?: "لینک ورود معتبر نیست یا منقضی شده است.")
+        val refreshToken = params.getQueryParameter("refresh_token")
             ?: throw IOException("توکن تمدید نشست در لینک ورود وجود ندارد.")
-        val expiresIn = (fragment.getQueryParameter("expires_in") ?: callback.getQueryParameter("expires_in"))?.toLongOrNull() ?: 3600L
+        val expiresIn = params.getQueryParameter("expires_in")?.toLongOrNull() ?: 3600L
         val user = getJson("$BASE_URL/auth/v1/user", accessToken)
         val userId = user.optString("id").takeIf { it.isNotBlank() } ?: throw IOException("شناسه حساب از سرور دریافت نشد.")
         val accountEmail = user.optString("email")
