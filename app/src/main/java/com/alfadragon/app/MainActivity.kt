@@ -20,6 +20,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -174,18 +175,18 @@ private data class VisitDraft(
 )
 
 private val AlfaDragonColors = lightColorScheme(
-    primary = Color(0xFF159DB8),
-    onPrimary = Color.White,
-    secondary = Color(0xFF8DAFB8),
-    onSecondary = Color(0xFF102A33),
-    tertiary = Color(0xFF8FCDBB),
-    onTertiary = Color(0xFF102A33),
-    background = Color(0xFFF7FAFB),
-    onBackground = Color(0xFF142B33),
-    surface = Color.White,
-    onSurface = Color(0xFF142B33),
-    surfaceVariant = Color(0xFFEAF2F4),
-    onSurfaceVariant = Color(0xFF38525B),
+    primary = Color(0xFF65CFF2),
+    onPrimary = Color(0xFF111111),
+    secondary = Color(0xFFC5CDD5),
+    onSecondary = Color(0xFF111111),
+    tertiary = Color(0xFF55D6A4),
+    onTertiary = Color(0xFF111111),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF111111),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFF1F6F8),
+    onSurfaceVariant = Color(0xFF293C43),
     error = Color(0xFFC43D3D),
     onError = Color.White
 )
@@ -390,6 +391,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("home") }
+    var rootPickerExpanded by remember { mutableStateOf(false) }
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var workflows by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
@@ -407,6 +409,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
+    BackHandler(enabled = session != null && (currentModule != "home" || rootPickerExpanded)) {
+        when {
+            currentModule.contains(".") -> { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }
+            currentModule in setOf("taj", "alfa", "growth", "smart") -> { currentModule = "home"; rootPickerExpanded = true }
+            else -> rootPickerExpanded = false
+        }
+    }
+
 
     LaunchedEffect(authCallbackUrl) {
         val callback = authCallbackUrl ?: return@LaunchedEffect
@@ -796,24 +806,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         if (currentModule == "home") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("هر چهار پنل و زیرماژول‌های مجاز در محیط Native باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
-                val rootPanels = listOf(
-                    Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
-                    Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
-                    Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
-                    Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
-                ).filter { panel -> modules.any { it.key == panel.first && it.parent == null } && (accessProfile != "taj_operator" || panel.first == "taj") }
-                rootPanels.forEach { (key, title, description) ->
-                    Card(Modifier.fillMaxWidth().clickable { currentModule = key }) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(description, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
+            NativeHomePortalScreen(
+                expanded = rootPickerExpanded,
+                modules = modules,
+                accessProfile = accessProfile,
+                onExpand = { rootPickerExpanded = true },
+                onBack = { rootPickerExpanded = false },
+                onSelectRoot = { key -> currentModule = key }
+            )
         } else if (currentModule in setOf("taj", "alfa", "growth", "smart")) {
             NativeRootPanelScreen(
                 rootKey = currentModule,
@@ -826,7 +826,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     visualPhotoTargetId = targetId
                     visualPhotoPicker.launch("image/*")
                 },
-                onBack = { currentModule = "home" },
+                onBack = { currentModule = "home"; rootPickerExpanded = true },
                 onOpenModule = { module ->
                     currentModule = module.key
                     highlightedRecordId = null
@@ -835,7 +835,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }) { Text("← بازگشت به پنل مادر") }
+                TextButton(onClick = { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }) { Text("‹") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             when (currentModule) {
