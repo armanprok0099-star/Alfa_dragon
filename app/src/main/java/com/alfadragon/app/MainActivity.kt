@@ -98,6 +98,14 @@ class MainActivity : ComponentActivity() {
     private val notificationModule = mutableStateOf<String?>(null)
     private val notificationRecordType = mutableStateOf<String?>(null)
     private val notificationRecordId = mutableStateOf<String?>(null)
+    private val authCallbackUrl = mutableStateOf<String?>(null)
+
+    private fun consumeAuthIntent(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme == "alfadragon" && uri.host == "auth" && uri.path == "/callback") {
+            authCallbackUrl.value = uri.toString()
+        }
+    }
 
     private fun consumeNotificationIntent(intent: Intent?) {
         if (intent == null) return
@@ -110,11 +118,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeNotificationIntent(intent)
+        consumeAuthIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         consumeNotificationIntent(intent)
+        consumeAuthIntent(intent)
         val store = SecureSessionStore(applicationContext)
         val api = ApiClient(store)
         setContent {
@@ -127,6 +137,8 @@ class MainActivity : ComponentActivity() {
                             notificationModule = notificationModule.value,
                             notificationRecordType = notificationRecordType.value,
                             notificationRecordId = notificationRecordId.value,
+                            authCallbackUrl = authCallbackUrl.value,
+                            onAuthCallbackHandled = { authCallbackUrl.value = null },
                             onNotificationHandled = {
                                 notificationModule.value = null
                                 notificationRecordType.value = null
@@ -340,7 +352,7 @@ private fun rememberNativeDraftBoolean(
 }
 
 @Composable
-private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
+private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
