@@ -13,16 +13,16 @@
 ## ساختار زندهٔ ثبت‌شده
 | ریشه | زیرماژول‌ها |
 |---|---|
-| TAJ | `taj.products`, `taj.crm`, `taj.sales`, `taj.missions`, `taj.reports` |
+| TAJ | `taj.products`, `taj.crm`, `taj.sales`, `taj.missions`, `taj.reports`, `taj.actions` |
 | ALFA | `alfa.accounts`, `alfa.opportunities`, `alfa.requirements`, `alfa.evidence`, `alfa.suppliers`, `alfa.quotes`, `alfa.proposals`, `alfa.followups`, `alfa.analytics` |
 | GROWTH | `growth.health`, `growth.fitness`, `growth.routine`, `growth.finance`, `growth.learning`, `growth.habits` |
 | SMART | `smart.overview`, `smart.cross_analysis`, `smart.risks`, `smart.priorities` |
 
-شمار زنده: ۲۸ ماژول فعال = ۴ ریشه + ۲۴ زیرماژول؛ ۲۸ گردش‌کار فعال.
+شمار snapshot جدیدتر شاخه: ۲۹ ماژول فعال = ۴ ریشه + ۲۵ زیرماژول؛ ۲۹ گردش‌کار فعال. زیرماژول `taj.actions` در migration بعدی اضافه شده است.
 
 ## سیاست دسترسی و نوشتن
 - ۱۸ گردش‌کار زیرماژول با سیاست `confirm`: عملیات فقط با پیش‌نمایش، تأیید نهایی صریح، JWT کاربر و RLS موجود مجاز است.
-- ۶ گردش‌کار زیرماژول فقط‌خواندنی‌اند: `alfa.analytics`, چهار زیرماژول SMART و `taj.reports`.
+- ۷ گردش‌کار زیرماژول فقط‌خواندنی‌اند: `alfa.analytics`, چهار زیرماژول SMART، `taj.reports` و `taj.actions`.
 - چهار گردش‌کار ریشه صرفاً پوسته/نمای کلی هستند و مجوز نوشتن مستقل ایجاد نمی‌کنند.
 - حذف در همهٔ ماژول‌ها غیرفعال است.
 - SMART فقط داده‌های TAJ، ALFA و GROWTH را تحلیل می‌کند؛ جدول عملیاتی مستقل یا نسخهٔ تکراری از داده‌های این سه ماژول ندارد.
@@ -48,4 +48,4 @@
 - بازیابی خودکار ممنوع است؛ فقط پس از اعتبارسنجی manifest/hash، پیش‌نمایش دامنهٔ بازیابی و تأیید صریح.
 
 ## مرز انتشار
-migration رجیستری با نسخهٔ `20261218194122` و migration گردش‌کار تخصصی با نسخهٔ `20261218194126` در دیتابیس زنده اعمال شده‌اند؛ شمارش زندهٔ فعلی ۲۸ ماژول فعال و ۲۸ گردش‌کار فعال است. این قرارداد، نگاشت چهار ریشه canonical و محدودیت‌های دسترسی/نوشتن را مستند می‌کند. هر migration جدید، تغییر RLS یا جایگزینی Edge Function فعال، تغییر production محسوب می‌شود و فقط پس از پیش‌نمایش و تأیید مستقل انجام خواهد شد.
+migration رجیستری با نسخهٔ `20261218194122` و migration گردش‌کار تخصصی با نسخهٔ `20261218194126` در دیتابیس زنده اعمال شده‌اند؛ snapshot جدیدتر شاخه ۲۹ ماژول فعال و ۲۹ گردش‌کار فعال را نشان می‌دهد؛ پیش از انتشار باید با رجیستری زندهٔ Production دوباره تطبیق شود. این قرارداد، نگاشت چهار ریشه canonical و محدودیت‌های دسترسی/نوشتن را مستند می‌کند. هر migration جدید، تغییر RLS یا جایگزینی Edge Function فعال، تغییر production محسوب می‌شود و فقط پس از پیش‌نمایش و تأیید مستقل انجام خواهد شد.
