@@ -1058,6 +1058,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 )
                 "taj.actions" -> ActionsNativeScreen(
                     userId = session?.userId.orEmpty(),
+                    store = store,
+                    api = api,
+                    canManageFollowups = accessProfile == "taj_operator" || organizationRole in setOf("owner", "admin", "manager"),
+                    onRefresh = { refreshToken++ },
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
@@ -2958,6 +2962,10 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 @Composable
 private fun ActionsNativeScreen(
     userId: String,
+    store: SecureSessionStore,
+    api: ApiClient,
+    canManageFollowups: Boolean,
+    onRefresh: () -> Unit,
     cafes: JSONArray,
     contacts: JSONArray,
     followups: JSONArray,
@@ -2973,9 +2981,19 @@ private fun ActionsNativeScreen(
     val followupRows = (0 until followups.length()).mapNotNull { followups.optJSONObject(it) }
     val missionRows = (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }
     val stopRows = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
+    var selectedFollowup by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var selectedFollowupOutcome by remember(userId) { mutableStateOf("success") }
+    var clockTick by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            clockTick = System.currentTimeMillis()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Text("مرکز اعلان‌ها و یادآوری‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
+        if (clockTick > 0L) Text("موعد پیگیری‌ها به‌صورت لحظه‌ای بررسی می‌شود", style = MaterialTheme.typography.labelSmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("اعلان‌ها و یادآوری‌های مأموریت", fontWeight = FontWeight.SemiBold) }
             items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }.sortedByDescending { it.optString("scheduled_at") }) { notification ->
@@ -3045,18 +3063,170 @@ private fun ActionsNativeScreen(
             }
             item { Text("پیگیری‌های مشتریان", fontWeight = FontWeight.SemiBold) }
             items(followupRows) { followup ->
+                val followupId = followup.optString("id")
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup.optString("cafe_id") }
+                val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
+                    ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
+                val due = missionIsDue(followup.optString("due_at"))
+                val isFinal = followup.optString("status") in setOf("completed", "cancelled", "closed")
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
-                        if (followup.optString("id") == highlightRecordId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                        Text(followup.optString("details").ifBlank { followup.optString("notes") })
-                        Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(followup.optString("title").ifBlank { "پیگیری • ${cafe?.optString("name") ?: "مشتری"}" }, fontWeight = FontWeight.SemiBold)
+                                if (cafe != null) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), 0)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(cafe.optString("name"), fontWeight = FontWeight.SemiBold)
+                                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }} • تماس: ${manager?.optString("phone").orEmpty().ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                                            Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood") }} • لاین/نیاز: ${cafe.optString("needs_summary")}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                if (followupId == highlightRecordId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                Text(followup.optString("details").ifBlank { followup.optString("notes") }, style = MaterialTheme.typography.bodySmall)
+                                Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                            }
+                            if (canManageFollowups && due && !isFinal) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Button(
+                                        onClick = {
+                                            selectedFollowup = followup
+                                            selectedFollowupOutcome = "success"
+                                            store.setLastNativeDialog(userId, "taj.actions", "followup_success")
+                                            store.setLastNativeDialogPayload(userId, "taj.actions", followupId)
+                                        },
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF159447))
+                                    ) { Text("انجام شد") }
+                                    Button(
+                                        onClick = {
+                                            selectedFollowup = followup
+                                            selectedFollowupOutcome = "failure"
+                                            store.setLastNativeDialog(userId, "taj.actions", "followup_failure")
+                                            store.setLastNativeDialogPayload(userId, "taj.actions", followupId)
+                                        },
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                                    ) { Text("انجام نشد") }
+                                }
+                            }
+                        }
+                        if (canManageFollowups && store.hasNativeDraft(userId, "followup-outcome:$followupId:") && !isFinal) {
+                            TextButton(onClick = {
+                                selectedFollowup = followup
+                                selectedFollowupOutcome = store.nativeDraft(userId, "followup-outcome:$followupId:outcome") ?: "success"
+                                store.setLastNativeDialog(userId, "taj.actions", "followup_${selectedFollowupOutcome}")
+                                store.setLastNativeDialogPayload(userId, "taj.actions", followupId)
+                            }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس گزارش پیگیری") }
+                        }
                     }
                 }
             }
         }
     }
+    selectedFollowup?.let { followup ->
+        FollowupOutcomeDialog(
+            followup = followup,
+            store = store,
+            userId = userId,
+            api = api,
+            outcome = selectedFollowupOutcome,
+            onDismiss = {
+                selectedFollowup = null
+                store.setLastNativeDialog(userId, "taj.actions", null)
+                store.setLastNativeDialogPayload(userId, "taj.actions", null)
+            },
+            onSaved = {
+                selectedFollowup = null
+                store.setLastNativeDialog(userId, "taj.actions", null)
+                store.setLastNativeDialogPayload(userId, "taj.actions", null)
+                store.clearNativeDrafts(userId, "followup-outcome:${followup.optString("id")}:")
+                onRefresh()
+            }
+        )
+    }
+}
+
+@Composable
+private fun FollowupOutcomeDialog(
+    followup: JSONObject,
+    store: SecureSessionStore,
+    userId: String,
+    api: ApiClient,
+    outcome: String,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val formKey = "followup-outcome:${followup.optString("id")}"
+    var report by rememberNativeDraftText(store, userId, formKey, "report", "")
+    var savedOutcome by rememberNativeDraftText(store, userId, formKey, "outcome", outcome)
+    LaunchedEffect(outcome) { savedOutcome = outcome }
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val success = outcome == "success"
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { NativeDialogTitle(if (success) "ثبت انجام پیگیری" else "ثبت عدم اجرا و ارجاع پیگیری", onDismiss) },
+        text = {
+            Column {
+                Text(followup.optString("title", "پیگیری مشتری"))
+                Text(if (success) "گزارش انجام واقعی پیگیری را ثبت کن." else "علت عدم اجرا و اقدام بعدی را ثبت کن؛ پیگیری باز می‌ماند.")
+                OutlinedTextField(
+                    report, { report = it; preview = false },
+                    label = { Text(if (success) "گزارش انجام پیگیری" else "علت عدم اجرا و گزارش ارجاع") },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3
+                )
+                if (preview) Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("پیش‌نمایش گزارش", fontWeight = FontWeight.Bold)
+                        Text(if (success) "نتیجه: انجام شد" else "نتیجه: انجام نشد / پیگیری باز می‌ماند")
+                        Text(report)
+                    }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            if (!preview) Button(onClick = { preview = true }, enabled = report.trim().length >= 3) { Text("پیش‌نمایش") }
+            else Button(
+                enabled = !busy && report.trim().length >= 3,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (success) Color(0xFF159447) else Color(0xFFC62828)),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val followupId = followup.optString("id")
+                            api.rpc(
+                                "taj_crm_record_followup_outcome",
+                                JSONObject().put("p_followup_id", followupId).put("p_outcome", outcome)
+                                    .put("p_report_text", report.trim()).put("p_confirm", true)
+                            )
+                            val verified = api.read("taj.actions", "customer_followups", 1, JSONObject().put("id", followupId))
+                                .optJSONObject(0)
+                            val expected = if (success) "completed" else "open"
+                            if (verified?.optString("status") != expected ||
+                                !verified.optString("details").contains(report.trim())) {
+                                throw IllegalStateException("بازخوانی مستقل گزارش پیگیری تأیید نشد.")
+                            }
+                            val events = api.read("taj.actions", "operation_events", 5, JSONObject().put("entity_id", followupId))
+                            if ((0 until events.length()).mapNotNull { events.optJSONObject(it) }
+                                    .none { it.optString("event_type") in setOf("customer_followup_completed", "customer_followup_non_execution_report") }) {
+                                throw IllegalStateException("رویداد ممیزی گزارش پیگیری تأیید نشد.")
+                            }
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "ثبت گزارش پیگیری ناموفق بود."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            ) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی گزارش") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
 
 @Composable
