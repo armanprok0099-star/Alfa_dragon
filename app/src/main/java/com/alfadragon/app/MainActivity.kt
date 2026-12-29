@@ -1041,6 +1041,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
+                    stops = data["mission_stops"] ?: JSONArray(),
                     notifications = data["notifications"] ?: JSONArray(),
                     highlightRecordId = highlightedRecordId,
                     onOpenMission = { missionId ->
@@ -2869,6 +2870,7 @@ private fun ActionsNativeScreen(
     contacts: JSONArray,
     followups: JSONArray,
     missions: JSONArray,
+    stops: JSONArray,
     notifications: JSONArray,
     highlightRecordId: String?,
     onOpenMission: (String) -> Unit
@@ -2877,6 +2879,7 @@ private fun ActionsNativeScreen(
     val contactRows = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
     val followupRows = (0 until followups.length()).mapNotNull { followups.optJSONObject(it) }
     val missionRows = (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }
+    val stopRows = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
     Column(Modifier.fillMaxSize()) {
         Text("مرکز اعلان‌ها و یادآوری‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
@@ -2885,7 +2888,12 @@ private fun ActionsNativeScreen(
             items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }.sortedByDescending { it.optString("scheduled_at") }) { notification ->
                 val missionId = notification.optString("record_id")
                 val mission = missionRows.firstOrNull { it.optString("id") == missionId }
-                val cafeId = mission?.let { missionCustomerId(it, followupRows) }.orEmpty()
+                val cafeId = mission?.let { current ->
+                    missionCustomerId(current, followupRows).ifBlank {
+                        stopRows.firstOrNull { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+                            ?.optString("cafe_id").orEmpty()
+                    }
+                }.orEmpty()
                 val cafe = cafeRows.firstOrNull { it.optString("id") == cafeId }
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafeId && it.optBoolean("is_primary") }
                     ?: contactRows.firstOrNull { it.optString("cafe_id") == cafeId }
@@ -3293,7 +3301,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
-    "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "notifications", "operation_events")
+    "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "operation_events")
     else -> listOf("organizations")
 }
 
