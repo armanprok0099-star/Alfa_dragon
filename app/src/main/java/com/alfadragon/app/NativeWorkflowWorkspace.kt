@@ -1192,6 +1192,9 @@ private fun NativeAlfaEvidenceCreateForm(
     val date = values["evidence_date"].orEmpty().trim()
     val dateOk = date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess
     val summary = values["evidence_summary"].orEmpty().trim()
+    val observedQuantity = values["observed_quantity"].orEmpty().trim()
+    val observedValue = values["observed_value"].orEmpty().trim()
+    val numericValid = listOf(observedQuantity, observedValue).all { it.isBlank() || it.toDoubleOrNull()?.let { n -> n >= 0 } == true }
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
         it.optString("account_id") == accountId && it.optString("title").equals(title, true) && title.isNotBlank()
     }
@@ -1238,12 +1241,13 @@ private fun NativeAlfaEvidenceCreateForm(
                 if (account == null) Text("انتخاب سازمان الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (url.isBlank() && ref.isBlank()) Text("پیوند منبع یا شناسه سند الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (!dateOk) Text("تاریخ مدرک معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (!numericValid) Text("مقدار و ارزش مشاهده‌شده باید عددی غیرمنفی باشند.", color = MaterialTheme.colorScheme.error)
                 if (status == "verified" && summary.isBlank()) Text("برای تأیید، مبنای بررسی را شرح دهید.", color = MaterialTheme.colorScheme.error)
                 if (duplicate) Text("مدرک مشابه در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && account != null && !organizationId.isNullOrBlank() && (url.isNotBlank() || ref.isNotBlank()) && dateOk && (status != "verified" || summary.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && account != null && !organizationId.isNullOrBlank() && (url.isNotBlank() || ref.isNotBlank()) && dateOk && numericValid && (status != "verified" || summary.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1256,8 +1260,8 @@ private fun NativeAlfaEvidenceCreateForm(
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
                     listOf("source_url", "document_reference", "evidence_date", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
-                    values["observed_quantity"]?.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
-                    values["observed_value"]?.toDoubleOrNull()?.let { payload.put("observed_value", it) }
+                    observedQuantity.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
+                    observedValue.toDoubleOrNull()?.let { payload.put("observed_value", it) }
                     scope.launch {
                         try {
                             val result = api.write("alfa.evidence", "alfa_evidence", "insert", payload)
