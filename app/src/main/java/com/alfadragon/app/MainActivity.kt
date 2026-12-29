@@ -24,6 +24,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +70,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
@@ -208,16 +214,44 @@ private fun NativeDialogTitle(title: String, onClose: () -> Unit) {
 
 @Composable
 private fun NativeHeaderSquare(symbol: String, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    val iconColor = if (enabled) tint else Color.DarkGray
     Box(
         modifier = Modifier
             .size(38.dp)
             .clip(RoundedCornerShape(5.dp))
-            .background(Color(0xFF090909))
+            .background(Brush.verticalGradient(listOf(Color(0xFF292929), Color(0xFF050505))))
             .border(1.dp, Color(0xFFB8C0C8), RoundedCornerShape(5.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(symbol, color = if (enabled) tint else Color.DarkGray, fontWeight = FontWeight.Black)
+        when (symbol) {
+            "bell" -> Canvas(Modifier.size(22.dp)) {
+                val w = size.width
+                val h = size.height
+                val path = Path().apply {
+                    moveTo(w * 0.22f, h * 0.72f)
+                    cubicTo(w * 0.31f, h * 0.64f, w * 0.28f, h * 0.43f, w * 0.36f, h * 0.27f)
+                    cubicTo(w * 0.43f, h * 0.13f, w * 0.57f, h * 0.13f, w * 0.64f, h * 0.27f)
+                    cubicTo(w * 0.72f, h * 0.43f, w * 0.69f, h * 0.64f, w * 0.78f, h * 0.72f)
+                }
+                drawPath(path, iconColor, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                drawLine(iconColor, Offset(w * 0.2f, h * 0.75f), Offset(w * 0.8f, h * 0.75f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(iconColor, radius = 1.5.dp.toPx(), center = Offset(w * 0.5f, h * 0.87f))
+            }
+            "reticle" -> Canvas(Modifier.size(22.dp)) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = 8.dp.toPx()
+                val gap = 2.5.dp.toPx()
+                val stroke = 1.7.dp.toPx()
+                drawCircle(iconColor, radius = radius, center = center, style = Stroke(width = stroke))
+                drawLine(iconColor, Offset(center.x - radius - 2.dp.toPx(), center.y), Offset(center.x - gap, center.y), strokeWidth = stroke)
+                drawLine(iconColor, Offset(center.x + gap, center.y), Offset(center.x + radius + 2.dp.toPx(), center.y), strokeWidth = stroke)
+                drawLine(iconColor, Offset(center.x, center.y - radius - 2.dp.toPx()), Offset(center.x, center.y - gap), strokeWidth = stroke)
+                drawLine(iconColor, Offset(center.x, center.y + gap), Offset(center.x, center.y + radius + 2.dp.toPx()), strokeWidth = stroke)
+                drawCircle(iconColor, radius = 1.4.dp.toPx(), center = center)
+            }
+            else -> Text("×", color = iconColor, fontWeight = FontWeight.Black)
+        }
     }
 }
 
@@ -861,7 +895,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NativeHeaderSquare("🔔", Color(0xFFFFD166)) {
+            NativeHeaderSquare("bell", Color(0xFFFFD166)) {
                 if (modules.any { it.key == "taj.actions" }) {
                     currentModule = "taj.actions"
                     session?.userId?.let { store.setLastModule(it, "taj.actions") }
@@ -869,7 +903,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             }
             Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("⌖", Color(0xFFFF3030)) {
+            NativeHeaderSquare("reticle", Color(0xFFFF3030)) {
                 if (modules.any { it.key == "taj.missions" }) {
                     currentModule = "taj.missions"
                     session?.userId?.let { store.setLastModule(it, "taj.missions") }
@@ -2527,7 +2561,14 @@ private fun MissionsNativeScreen(
                             }
                             Text("وضعیت: ${mission.optString("status")} • ${if (due && !isFinal) "موعد رسیده/گذشته" else if (isFinal) "تعیین تکلیف شده" else "در انتظار موعد"}", style = MaterialTheme.typography.labelSmall)
                             if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                            Text("مشاهده گزارش دقیق مأموریت", modifier = Modifier.fillMaxWidth().padding(top = 3.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                            TextButton(
+                                onClick = {
+                                    detailMission = mission
+                                    store.setLastNativeDialog(userId, "taj.missions", "detail")
+                                    store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("مشاهده گزارش دقیق مأموریت") }
                         }
                         if (canManage && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !isFinal) {
                             TextButton(onClick = {
