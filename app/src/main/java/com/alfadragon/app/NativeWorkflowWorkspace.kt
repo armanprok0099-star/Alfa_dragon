@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun NativeRootPanelScreen(
@@ -94,6 +97,9 @@ internal fun NativeWorkflowWorkspaceScreen(
     workflow: JSONObject?,
     tables: Map<String, JSONArray>,
     tableErrors: Map<String, String>,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit,
     onBack: () -> Unit
 ) {
     var selectedStage by remember(moduleKey, workflow?.optInt("workflow_version", 0)) { mutableIntStateOf(0) }
