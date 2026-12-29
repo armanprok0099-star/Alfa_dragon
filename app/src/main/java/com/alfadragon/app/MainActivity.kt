@@ -750,7 +750,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("پنل TAJ در نسخه Native فعال است؛ سه پنل دیگر از داشبورد کامل وب باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
-                val rootPanels = if (accessProfile == "taj_operator") {
+                val rootPanels = if (accessProfile == "taj_operator" || modules.none { it.key == "alfa" }) {
                     listOf(Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"))
                 } else {
                     listOf(
