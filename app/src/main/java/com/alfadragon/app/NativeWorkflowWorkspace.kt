@@ -1506,7 +1506,7 @@ private fun NativeGrowthHealthCreateForm(
     val energyValue = if (energy.isBlank()) null else energy.toIntOrNull()
     val sleepValue = if (sleep.isBlank()) null else sleep.toDoubleOrNull()
     val waterValue = if (water.isBlank()) null else water.toIntOrNull()
-    val numbersValid = (energy.isBlank() || energyValue in 1..10) &&
+    val numbersValid = (energy.isBlank() || (energyValue != null && energyValue in 1..10)) &&
         (sleep.isBlank() || (sleepValue != null && sleepValue in 0.0..24.0)) &&
         (water.isBlank() || (waterValue != null && waterValue in 0..20000))
     val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == date }
