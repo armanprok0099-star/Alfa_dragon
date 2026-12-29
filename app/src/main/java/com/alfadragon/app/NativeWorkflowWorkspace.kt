@@ -217,6 +217,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.finance") {
                 item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.fitness") {
+                item { NativeGrowthFitnessCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1321,6 +1324,84 @@ private fun NativeGrowthFinanceCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && amount != null && amount > 0 && category.length >= 2 && dateValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthFitnessCreateForm(
+    records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val type = values["workout_type"].orEmpty().trim()
+    val date = values["workout_date"].orEmpty().trim()
+    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val duration = values["duration_minutes"].orEmpty().trim()
+    val durationValid = duration.isBlank() || duration.toIntOrNull()?.let { it > 0 } == true
+    val intensity = values["intensity"].orEmpty()
+    val exercises = values["exercises"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("جلسه‌های ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["workout_date"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = type, onValueChange = { values["workout_type"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع تمرین *") })
+                OutlinedTextField(value = date, onValueChange = { values["workout_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = duration, onValueChange = { values["duration_minutes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت (دقیقه)") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("light", "moderate", "high")) { option ->
+                        TextButton(onClick = { values["intensity"] = option }) { Text(if (intensity == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["exercises"].orEmpty(), onValueChange = { values["exercises"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("حرکات انجام‌شده؛ هر حرکت در یک خط") })
+                OutlinedTextField(value = values["result_text"].orEmpty(), onValueChange = { values["result_text"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نتیجه واقعی جلسه") })
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
+                if (type.length < 2) Text("نوع تمرین الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid || !durationValid) Text("تاریخ یا مدت تمرین معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = type.length >= 2 && dateValid && durationValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("تمرین: " + type + " • تاریخ: " + date + " • مدت: " + duration)
+                Text("شدت: " + intensity + " • حرکات: " + exercises.size)
+                Text(values["result_text"].orEmpty())
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("workout_date", date).put("workout_type", type)
+                                .put("exercises", JSONArray(exercises))
+                            duration.toIntOrNull()?.let { payload.put("duration_minutes", it) }
+                            intensity.takeIf { it.isNotBlank() }?.let { payload.put("intensity", it) }
+                            listOf("result_text", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            val result = api.write("growth.fitness", "growth_workouts", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه جلسه تمرین دریافت نشد.")
+                            val reread = api.readPage("growth.fitness", "growth_workouts", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی جلسه و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت جلسه تمرین ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && type.length >= 2 && dateValid && durationValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
