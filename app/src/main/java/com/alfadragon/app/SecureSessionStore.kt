@@ -66,7 +66,10 @@ class SecureSessionStore(context: Context) {
             .put("email", session.email)
             .put("expires_at", session.expiresAt)
         putSecret("session", json.toString())
+        putSecretSync("last_auth_email", session.email)
     }
+
+    fun lastAuthEmail(): String = getSecret("last_auth_email").orEmpty()
 
     fun readSession(): AuthSession? = runCatching {
         val raw = getSecret("session") ?: return null
