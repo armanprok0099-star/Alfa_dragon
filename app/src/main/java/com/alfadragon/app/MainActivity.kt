@@ -741,7 +741,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
         if (currentModule == "home") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("پنل TAJ در نسخه Native فعال است؛ سه پنل دیگر از داشبورد کامل وب باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
                 listOf(
@@ -990,7 +990,7 @@ private fun LoginScreen(
     onPasswordLogin: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
         Text("ALFA DRAGON", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
