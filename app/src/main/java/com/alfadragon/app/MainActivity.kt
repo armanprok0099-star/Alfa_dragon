@@ -1280,6 +1280,7 @@ private fun CrmNativeScreen(
                             Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
                             Text(cafe.optString("phone", "تلفن ثبت نشده"))
                             Text("محدوده: " + cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }, style = MaterialTheme.typography.bodySmall)
+                            Text("لاین/نیاز: " + cafe.optString("needs_summary", "ثبت نشده"), style = MaterialTheme.typography.bodySmall)
                             Text("مشاهده پرونده و سوابق", style = MaterialTheme.typography.labelSmall)
                         }
                         TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
@@ -1363,7 +1364,7 @@ private fun CustomerProfileDialog(
                 Text("نشانی: ${cafe.optString("address")}")
                 Text("مصرف ماهانه: ${cafe.optString("monthly_consumption_kg")}")
                 Text("تأمین‌کننده فعلی: ${cafe.optString("current_supplier")}")
-                Text("نیاز: ${cafe.optString("needs_summary")}")
+                Text("نیاز / لاین مصرفی: ${cafe.optString("needs_summary")}")
                 Spacer(Modifier.height(8.dp))
                 Text("مخاطبان و تصمیم‌گیرندگان", fontWeight = FontWeight.Bold)
                 if (customerContacts.isEmpty()) Text("مخاطبی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
@@ -2502,7 +2503,7 @@ private fun MissionsNativeScreen(
                                         .filter { it.optString("cafe_id") == customer.optString("id") }
                                     val manager = customerContacts.firstOrNull { it.optBoolean("is_primary") } ?: customerContacts.firstOrNull()
                                     val area = customer.optString("area").ifBlank { customer.optString("neighborhood") }
-                                    val lines = customer.optString("coffee_lines").ifBlank { customer.optString("consumption_line") }.ifBlank { customer.optString("product_lines") }
+                                    val lines = customer.optString("coffee_lines").ifBlank { customer.optString("consumption_line") }.ifBlank { customer.optString("product_lines") }.ifBlank { customer.optString("needs_summary") }
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         NativeDeviceProfileImage(userId, "customer", customer.optString("id"), 0)
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
