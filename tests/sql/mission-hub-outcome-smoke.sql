@@ -49,6 +49,15 @@ insert into public.operational_missions (
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000951',
   now() - interval '1 minute'
+),
+(
+  '00000000-0000-4000-8000-000000000955',
+  'CI legacy mission success outcome',
+  'Synthetic legacy SECURITY INVOKER RPC test',
+  'planned','smart','smart.priorities',
+  '00000000-0000-4000-8000-000000000952',
+  '00000000-0000-4000-8000-000000000951',
+  now() - interval '1 minute'
 );
 alter table public.operational_missions enable trigger user;
 
@@ -64,6 +73,7 @@ do $mission_outcome_check$
 declare
   v_success jsonb;
   v_failure jsonb;
+  v_legacy jsonb;
 begin
   v_success := public.mission_hub_record_outcome(
     '00000000-0000-4000-8000-000000000953',
@@ -89,6 +99,17 @@ begin
     raise exception 'MISSION_FAILURE_OUTCOME_RPC_INVALID: %', v_failure;
   end if;
 
+  v_legacy := public.mission_hub_complete_with_report(
+    '00000000-0000-4000-8000-000000000955',
+    'CI legacy success: mission report saved through SECURITY INVOKER RPC.',
+    true
+  );
+  if v_legacy->>'saved' <> 'true'
+     or v_legacy->>'status' <> 'completed'
+     or coalesce((v_legacy->>'event_id')::uuid, null) is null then
+    raise exception 'LEGACY_MISSION_COMPLETION_RPC_INVALID: %', v_legacy;
+  end if;
+
   if not exists (
     select 1 from public.operational_missions
     where id='00000000-0000-4000-8000-000000000953'
@@ -105,12 +126,21 @@ begin
       and remaining_items like 'CI failure:%'
   ) then raise exception 'MISSION_FAILURE_STATE_NOT_PERSISTED'; end if;
 
+  if not exists (
+    select 1 from public.operational_missions
+    where id='00000000-0000-4000-8000-000000000955'
+      and status='completed'
+      and completion_outcome='success'
+      and result_text like 'CI legacy success:%'
+  ) then raise exception 'LEGACY_MISSION_SUCCESS_STATE_NOT_PERSISTED'; end if;
+
   if (select count(*) from public.operation_events
       where operation_id in (
         '00000000-0000-4000-8000-000000000953',
-        '00000000-0000-4000-8000-000000000954'
+        '00000000-0000-4000-8000-000000000954',
+        '00000000-0000-4000-8000-000000000955'
       )
-      and event_type in ('mission_completion_report','mission_non_execution_report')) <> 2 then
+      and event_type in ('mission_completion_report','mission_non_execution_report')) <> 3 then
     raise exception 'MISSION_OUTCOME_AUDIT_EVENTS_MISSING';
   end if;
 
