@@ -153,6 +153,34 @@ class NativeDeviceStateTest {
     }
 
     @Test
+    fun missionCompletionDraftAndOpenDialogRestoreForSameUserOnly() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "mission-user-a-$suffix"
+        val userB = "mission-user-b-$suffix"
+        val missionId = "mission-$suffix"
+        val formKey = "mission-completion:$missionId"
+
+        val store = SecureSessionStore(context)
+        store.setNativeDraft(userA, "$formKey:report", "گزارش تکمیل آزمایشی")
+        store.setNativeDraft(userA, "$formKey:_touched", "true")
+        store.setLastNativeDialog(userA, "taj.missions", "complete")
+        store.setLastNativeDialogPayload(userA, "taj.missions", missionId)
+
+        val restored = SecureSessionStore(context)
+        assertEquals("گزارش تکمیل آزمایشی", restored.nativeDraft(userA, "$formKey:report"))
+        assertTrue(restored.hasNativeDraft(userA, "$formKey:"))
+        assertEquals("complete", restored.lastNativeDialog(userA, "taj.missions"))
+        assertEquals(missionId, restored.lastNativeDialogPayload(userA, "taj.missions"))
+        assertNull(restored.nativeDraft(userB, "$formKey:report"))
+        assertNull(restored.lastNativeDialog(userB, "taj.missions"))
+        assertNull(restored.lastNativeDialogPayload(userB, "taj.missions"))
+
+        restored.setLastNativeDialog(userA, "taj.missions", null)
+        restored.setLastNativeDialogPayload(userA, "taj.missions", null)
+        assertEquals("گزارش تکمیل آزمایشی", SecureSessionStore(context).nativeDraft(userA, "$formKey:report"))
+    }
+
+    @Test
     fun customerAndProductGalleryImagesPersistLocallyPerDeviceAndUser() {
         val suffix = UUID.randomUUID().toString()
         val userA = "image-user-a-$suffix"
