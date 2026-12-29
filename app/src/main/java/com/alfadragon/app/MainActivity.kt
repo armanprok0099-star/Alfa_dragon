@@ -241,7 +241,7 @@ internal fun NativeDeviceProfileImage(userId: String, kind: String, recordId: St
 }
 
 @Composable
-internal fun rememberNativeDraftText(
+private fun rememberNativeDraftText(
     store: SecureSessionStore,
     userId: String,
     formKey: String,
@@ -358,10 +358,10 @@ private fun rememberNativeDraftBoolean(
     return state
 }
 
-@Composable
 internal fun nativeNotificationDestinationAllowed(accessProfile: String, requested: String): Boolean =
     accessProfile != "taj_operator" || requested == "taj" || requested.startsWith("taj.")
 
+@Composable
 private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

@@ -25,7 +25,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -123,13 +122,6 @@ private fun rememberNativeWorkflowDraftClearer(formKey: String): () -> Unit {
     }
 }
 
-@Composable
-private fun rememberNativeWorkflowDraftText(formKey: String, fieldKey: String, initialValue: String): MutableState<String> {
-    val store = LocalWorkflowDraftStore.current
-    val userId = LocalWorkflowDraftUserId.current
-    return if (store != null) rememberNativeDraftText(store, userId, formKey, fieldKey, initialValue)
-    else remember(userId, formKey, fieldKey) { mutableStateOf(initialValue) }
-}
 
 private fun nativeJalaliDateOrNull(value: String): java.time.LocalDate? =
     runCatching { JalaliCalendar.toGregorian(value) }.getOrNull()
@@ -1978,12 +1970,22 @@ private fun NativeGrowthHabitLogCreateForm(
 ) {
     val draftFormKey = "native-workflow:growth-habit-log"
     val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
+    val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var habitId by rememberNativeWorkflowDraftText(draftFormKey, "habitId", "")
-    var date by rememberNativeWorkflowDraftText(draftFormKey, "date", nativeTodayJalali())
-    var status by rememberNativeWorkflowDraftText(draftFormKey, "status", "done")
-    var notes by rememberNativeWorkflowDraftText(draftFormKey, "notes", "")
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    val draftUserId = LocalWorkflowDraftUserId.current
+    var habitId by remember(draftFormKey, draftUserId) { mutableStateOf(values["habitId"].orEmpty()) }
+    var date by remember(draftFormKey, draftUserId) { mutableStateOf(values["date"] ?: nativeTodayJalali()) }
+    var status by remember(draftFormKey, draftUserId) { mutableStateOf(values["status"] ?: "done") }
+    var notes by remember(draftFormKey, draftUserId) { mutableStateOf(values["notes"].orEmpty()) }
+    var stage by remember(draftFormKey, draftUserId, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    LaunchedEffect(habitId, date, status, notes, stage, draftUserId) {
+        if (stage > 0 && draftUserId.isNotBlank()) {
+            values["habitId"] = habitId
+            values["date"] = date
+            values["status"] = status
+            values["notes"] = notes
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val habitRows = (0 until habits.length()).mapNotNull { habits.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
@@ -1996,7 +1998,7 @@ private fun NativeGrowthHabitLogCreateForm(
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("سوابق انجام عادت: " + logs.length())
-                TextButton(onClick = { clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
+                TextButton(onClick = { values.clear(); clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(habitRows, key = { it.optString("id") }) { item ->
@@ -2041,7 +2043,7 @@ private fun NativeGrowthHabitLogCreateForm(
                             val reread = api.readPage("growth.habits", "growth_habit_logs", 5, JSONObject().put("id", id))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("habit_id") == habitId && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی وضعیت عادت و مالکیت آن تأیید نشد.")
-                            stage = 0; clearDraft(); onSaved()
+                            stage = 0; values.clear(); clearDraft(); onSaved()
                         } catch (e: Exception) { error = e.message ?: "ثبت وضعیت عادت ناموفق بود." }
                         finally { busy = false }
                     }
