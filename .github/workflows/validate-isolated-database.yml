@@ -9,12 +9,14 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
+      - "supabase/ci/**"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
+      - "supabase/ci/**"
       - "tests/sql/**"
       - ".github/workflows/validate-isolated-database.yml"
   workflow_dispatch:
@@ -38,6 +40,14 @@ jobs:
       - name: Verify Supabase CLI version
         run: supabase --version
 
+      - name: Ensure local-only baseline is excluded from production migrations
+        run: |
+          test ! -f supabase/migrations/20261217000000_initial_schema_baseline.sql
+          test -s supabase/ci/fixtures/20261217000000_initial_schema_baseline.sql
+
+      - name: Stage local-only baseline for clean database replay
+        run: cp supabase/ci/fixtures/20261217000000_initial_schema_baseline.sql supabase/migrations/20261217000000_initial_schema_baseline.sql
+
       - name: Start isolated local Supabase stack
         run: supabase start
 
@@ -50,6 +60,27 @@ jobs:
           test -n "$DB_CONTAINER"
           echo "Running isolated RLS smoke test in $DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/rls-smoke.sql
+
+      - name: Verify TAJ operator module isolation with synthetic identities
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running TAJ operator module-scope regression test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-taj-operator-scope.sql
+
+      - name: Verify TAJ CRM RPC and generated-document security
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running TAJ CRM RPC and document-scope regression test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-taj-crm-rpc-and-documents.sql
+
+      - name: Verify PDF generation is strictly on demand
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Checking for automatic PDF triggers and cron jobs in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-pdf-on-demand-only.sql
 
       - name: Verify local database status
         run: |

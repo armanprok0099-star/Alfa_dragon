@@ -1,0 +1,162 @@
+package com.alfadragon.app
+
+import android.graphics.Bitmap
+import android.net.Uri
+import java.io.FileOutputStream
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+@RunWith(AndroidJUnit4::class)
+class NativeDeviceStateTest {
+    private val context
+        get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun backgroundConsentAndSetupAreScopedToTheSignedInUser() {
+        val store = SecureSessionStore(context)
+        val suffix = UUID.randomUUID().toString()
+        val firstUser = "qa-user-a-$suffix"
+        val secondUser = "qa-user-b-$suffix"
+
+        assertFalse(store.backgroundConsent(firstUser))
+        assertFalse(store.setupCompleted(firstUser))
+        assertFalse(store.backgroundConsent(secondUser))
+        assertFalse(store.setupCompleted(secondUser))
+
+        store.setSetupCompleted(firstUser, true)
+        store.setBackgroundConsent(firstUser, true)
+
+        store.setLastModule(firstUser, "taj.crm")
+        val restoredStore = SecureSessionStore(context)
+        assertTrue(restoredStore.setupCompleted(firstUser))
+        assertTrue(restoredStore.backgroundConsent(firstUser))
+        assertEquals("taj.crm", restoredStore.lastModule(firstUser))
+        assertFalse(restoredStore.setupCompleted(secondUser))
+        assertFalse(restoredStore.backgroundConsent(secondUser))
+        assertEquals("taj", restoredStore.lastModule(secondUser))
+    }
+
+    @Test
+    fun deviceIdentityIsStableAndBackgroundWorkerCanBeScheduledAndCancelled() = runBlocking {
+        val firstIdentity = SecureSessionStore(context).deviceIdentity()
+        val secondIdentity = SecureSessionStore(context).deviceIdentity()
+        assertEquals(firstIdentity, secondIdentity)
+
+        // Read actual Android restriction state; do not assume permissions are granted.
+        DeviceBackgroundState.isBackgroundRestricted(context)
+        DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
+
+        val workManager = WorkManager.getInstance(context)
+        val uniqueName = "alfa-dragon-native-background-sync"
+        workManager.cancelUniqueWork(uniqueName).result.get(10, TimeUnit.SECONDS)
+        assertTrue("WorkManager did not confirm an enqueued periodic request", BackgroundSyncWorker.schedule(context))
+
+        val scheduled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
+        val active = scheduled.filter { it.state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED) }
+        assertEquals(1, active.size)
+
+        BackgroundSyncWorker.cancel(context)
+        val cancelled = workManager.getWorkInfosForUniqueWork(uniqueName).get(10, TimeUnit.SECONDS)
+        assertTrue(cancelled.isEmpty() || cancelled.all { it.state == WorkInfo.State.CANCELLED })
+    }
+    @Test
+    fun pdfFolderGrantIsEncryptedAndScopedToEachUserOnThisDevice() {
+        val suffix = UUID.randomUUID().toString()
+        val firstUser = "pdf-user-a-$suffix"
+        val secondUser = "pdf-user-b-$suffix"
+        val folderUri = "content://com.android.externalstorage.documents/tree/primary%3ADownload"
+
+        val store = SecureSessionStore(context)
+        assertNull(store.pdfDirectoryUri(firstUser))
+        assertNull(store.pdfDirectoryUri(secondUser))
+
+        store.setPdfDirectoryUri(firstUser, folderUri)
+        val restored = SecureSessionStore(context)
+        assertEquals(folderUri, restored.pdfDirectoryUri(firstUser))
+        assertNull(restored.pdfDirectoryUri(secondUser))
+
+        restored.setPdfDirectoryUri(firstUser, null)
+        assertNull(SecureSessionStore(context).pdfDirectoryUri(firstUser))
+    }
+
+    @Test
+    fun nativeFormDraftsAndOpenDialogsPersistEncryptedAndAreUserScoped() {
+        val suffix = UUID.randomUUID().toString()
+        val firstUser = "draft-user-a-$suffix"
+        val secondUser = "draft-user-b-$suffix"
+        val store = SecureSessionStore(context)
+
+        assertNull(store.nativeDraft(firstUser, "invoice:notes"))
+        assertFalse(store.hasNativeDraft(firstUser, "invoice:"))
+        store.setNativeDraft(firstUser, "invoice:notes", "X")
+        store.setNativeDraft(firstUser, "invoice:_touched", "true")
+        assertTrue(store.hasNativeDraft(firstUser, "invoice:"))
+        store.setNativeDraft(firstUser, "product:new:name", "قهوه آزمایشی")
+        store.setLastNativeDialog(firstUser, "taj.sales", "invoice")
+        store.setLastNativeDialogPayload(firstUser, "taj.crm", "new")
+
+        val restored = SecureSessionStore(context)
+        assertEquals("X", restored.nativeDraft(firstUser, "invoice:notes"))
+        assertEquals("قهوه آزمایشی", restored.nativeDraft(firstUser, "product:new:name"))
+        assertEquals("invoice", restored.lastNativeDialog(firstUser, "taj.sales"))
+        assertEquals("new", restored.lastNativeDialogPayload(firstUser, "taj.crm"))
+        assertNull(restored.nativeDraft(secondUser, "invoice:notes"))
+        assertNull(restored.lastNativeDialog(secondUser, "taj.sales"))
+
+        restored.clearNativeDrafts(firstUser, "invoice:")
+        assertNull(SecureSessionStore(context).nativeDraft(firstUser, "invoice:notes"))
+        assertEquals("قهوه آزمایشی", SecureSessionStore(context).nativeDraft(firstUser, "product:new:name"))
+    }
+
+    @Test
+    fun customerAndProductGalleryImagesPersistLocallyPerDeviceAndUser() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "image-user-a-$suffix"
+        val userB = "image-user-b-$suffix"
+        val recordId = "record-$suffix"
+        val source = java.io.File(context.cacheDir, "gallery-source-$suffix.jpg")
+        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        FileOutputStream(source).use { output ->
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output))
+        }
+        bitmap.recycle()
+
+        saveNativeProfileImage(context, userA, "customer", recordId, Uri.fromFile(source))
+        val saved = nativeProfileImageFile(context, userA, "customer", recordId)
+        assertTrue(saved.isFile)
+        assertTrue(saved.length() > 0L)
+        val restored = loadNativeProfileImage(context, userA, "customer", recordId)
+        assertTrue(restored != null && restored.width > 0 && restored.height > 0)
+        restored?.recycle()
+
+        assertNull(loadNativeProfileImage(context, userB, "customer", recordId))
+        assertNull(loadNativeProfileImage(context, userA, "product", recordId))
+        saveNativeProfileImage(context, userA, "product", recordId, Uri.fromFile(source))
+        val productImage = loadNativeProfileImage(context, userA, "product", recordId)
+        assertNotNull(productImage)
+        productImage?.recycle()
+        saveNativeProfileImage(context, userA, "module", "taj", Uri.fromFile(source))
+        saveNativeProfileImage(context, userA, "submodule", "taj.crm", Uri.fromFile(source))
+        assertNotNull(loadNativeProfileImage(context, userA, "module", "taj"))
+        assertNotNull(loadNativeProfileImage(context, userA, "submodule", "taj.crm"))
+        nativeProfileImageFile(context, userA, "product", recordId).delete()
+        nativeProfileImageFile(context, userA, "module", "taj").delete()
+        nativeProfileImageFile(context, userA, "submodule", "taj.crm").delete()
+        saved.delete()
+        source.delete()
+    }
+
+}
