@@ -1,6 +1,21 @@
 package com.alfadragon.app
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -155,6 +170,71 @@ private fun nativeTodayJalali(): String =
     JalaliCalendar.fromGregorian(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")))
 
 @Composable
+internal fun NativeHomePortalScreen(
+    expanded: Boolean,
+    modules: List<ModuleItem>,
+    accessProfile: String,
+    onExpand: () -> Unit,
+    onBack: () -> Unit,
+    onSelectRoot: (String) -> Unit
+) {
+    val roots = listOf(
+        Triple("taj", "TAJ", "فروش و مشتریان"),
+        Triple("alfa", "ALFA", "کسب‌وکار و قراردادها"),
+        Triple("growth", "GROWTH", "رشد و توسعه"),
+        Triple("smart", "SMART", "مرکز فرماندهی")
+    ).filter { item -> modules.any { it.key == item.first && it.parent == null } && (accessProfile != "taj_operator" || item.first == "taj") }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        if (expanded) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                TextButton(onClick = onBack) { Text("‹ بازگشت") }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(350.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(if (expanded) 116.dp else 150.dp)
+                    .background(Brush.linearGradient(listOf(Color(0xFFC5CDD5), Color(0xFFE5D9C2), Color(0xFFD8B477), Color(0xFFC5CDD5))), CircleShape)
+                    .border(2.dp, Color(0xFF111111), CircleShape)
+                    .clickable { if (!expanded) onExpand() },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("ALFA", fontWeight = FontWeight.Black, color = Color(0xFF111111), style = MaterialTheme.typography.titleLarge)
+                    Text("DRAGON", fontWeight = FontWeight.Bold, color = Color(0xFF111111), style = MaterialTheme.typography.titleMedium)
+                    if (!expanded) Text("ورود به مرکز", style = MaterialTheme.typography.labelSmall, color = Color(0xFF29434D))
+                }
+            }
+            if (expanded) {
+                roots.forEachIndexed { index, item ->
+                    val scale by animateFloatAsState(1f, animationSpec = tween(420 + index * 75), label = "root-portal")
+                    val x = if (index % 2 == 0) (-78).dp else 78.dp
+                    val y = if (index < 2) (-78).dp else 78.dp
+                    Box(
+                        Modifier.align(Alignment.Center).offset(x, y).size(92.dp)
+                            .graphicsLayer(scaleX = scale, scaleY = scale)
+                            .background(Brush.linearGradient(listOf(Color(0xFFE7EDF1), Color(0xFFB8E5F4), Color(0xFFD8B477))), CircleShape)
+                            .border(1.5.dp, Color(0xFF111111), CircleShape)
+                            .clickable { onSelectRoot(item.first) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black)
+                            Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
+        if (!expanded) {
+            Text("مرکز فرماندهی عملیاتی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("برای نمایش چهار پنل اصلی، دایره مرکزی را لمس کن.", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text("یکی از چهار پنل را انتخاب کن", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
 internal fun NativeRootPanelScreen(
     rootKey: String,
     modules: List<ModuleItem>,
@@ -179,33 +259,51 @@ internal fun NativeRootPanelScreen(
         "smart" -> "تحلیل یکپارچه، اولویت‌ها و ریسک‌ها"
         else -> "زیرماژول‌های فعال"
     }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
-                Column(Modifier.weight(1f)) {
-                    Text(rootTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(description, style = MaterialTheme.typography.bodySmall)
-                }
-                TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
-            }
-            TextButton(onClick = onBack) { Text("بازگشت به چهار پنل") }
+    val children = modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹") }
+            Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+            TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋") }
         }
+        Text(description, style = MaterialTheme.typography.bodySmall)
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }, key = { it.key }) { module ->
-                Card(
-                    Modifier.fillMaxWidth().clickable { onOpenModule(module) }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier.size(112.dp)
+                .background(Brush.linearGradient(listOf(Color(0xFFC5CDD5), Color(0xFFE5D9C2), Color(0xFFD8B477), Color(0xFFC5CDD5))), CircleShape)
+                .border(2.dp, Color(0xFF111111), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
+        }
+        Text("زیرماژول‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(children, key = { it.key }) { child ->
+                val scale by animateFloatAsState(1f, animationSpec = tween(380), label = "child-portal")
+                Column(
+                    Modifier.fillMaxWidth().graphicsLayer(scaleX = scale, scaleY = scale),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        NativeDeviceProfileImage(userId, "submodule", module.key, visualPhotoRefresh)
-                        Column(Modifier.weight(1f)) {
-                            Text(module.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(module.key, style = MaterialTheme.typography.labelSmall)
+                    Box(
+                        Modifier.size(94.dp)
+                            .background(Brush.linearGradient(listOf(Color(0xFFE7EDF1), Color(0xFFB8E5F4), Color(0xFFD8B477))), CircleShape)
+                            .border(1.2.dp, Color(0xFF111111), CircleShape)
+                            .clickable { onOpenModule(child) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                            Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
                         }
-                        TextButton(onClick = { onPickImage("submodule", module.key) }) { Text("＋ تصویر") }
                     }
+                    TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
                 }
             }
         }
