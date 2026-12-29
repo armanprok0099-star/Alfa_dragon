@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
@@ -62,6 +63,41 @@ private fun nativeWorkflowDraftExists(formKey: String): Boolean {
     return remember(store, userId, formKey) {
         store != null && userId.isNotBlank() && store.hasNativeDraft(userId, "$formKey:")
     }
+}
+
+@Composable
+private fun rememberNativeWorkflowDraftStage(formKey: String, hasDraft: Boolean): MutableState<Int> {
+    val store = LocalWorkflowDraftStore.current
+    val userId = LocalWorkflowDraftUserId.current
+    val stage = remember(store, userId, formKey) {
+        mutableStateOf(
+            if (store != null && userId.isNotBlank()) {
+                store.nativeDraft(userId, "$formKey:stage")?.toIntOrNull() ?: if (hasDraft) 1 else 0
+            } else if (hasDraft) 1 else 0
+        )
+    }
+    LaunchedEffect(store, userId, formKey, stage.value) {
+        if (store != null && userId.isNotBlank()) {
+            val value = stage.value
+            delay(180)
+            if (stage.value == value) {
+                store.setNativeDraft(userId, "$formKey:stage", value.toString())
+                store.setNativeDraft(userId, "$formKey:_touched", "true")
+            }
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, store, userId, formKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && store != null && userId.isNotBlank()) {
+                store.setNativeDraft(userId, "$formKey:stage", stage.value.toString())
+                store.setNativeDraft(userId, "$formKey:_touched", "true")
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return stage
 }
 
 @Composable
@@ -619,7 +655,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "estimated_monthly_consumption_kg", "estimated_monthly_spend", "priority_score", "next_action_at", "notes")
@@ -737,7 +773,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountQuery by remember { mutableStateOf("") }
@@ -905,7 +941,7 @@ private fun NativeAlfaRequirementsCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var selectedOpportunityId by remember { mutableStateOf("") }
@@ -1047,7 +1083,7 @@ private fun NativeAlfaSuppliersCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val name = values["supplier_name"].orEmpty().trim()
@@ -1134,7 +1170,7 @@ private fun NativeAlfaQuotesCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var supplierId by remember { mutableStateOf("") }
@@ -1253,7 +1289,7 @@ private fun NativeAlfaProposalsCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var opportunityId by remember { mutableStateOf("") }
@@ -1357,7 +1393,7 @@ private fun NativeAlfaFollowupsCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
@@ -1461,7 +1497,7 @@ private fun NativeAlfaEvidenceCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf("") }
@@ -1580,7 +1616,7 @@ private fun NativeGrowthFinanceCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val type = values["entry_type"] ?: "expense"
@@ -1659,7 +1695,7 @@ private fun NativeGrowthFitnessCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val type = values["workout_type"].orEmpty().trim()
@@ -1740,7 +1776,7 @@ private fun NativeGrowthHabitsCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val name = values["name"].orEmpty().trim()
@@ -1818,7 +1854,7 @@ private fun NativeGrowthHealthCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["log_date"].orEmpty().trim()
@@ -1912,7 +1948,7 @@ private fun NativeGrowthRoutineCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -1986,7 +2022,7 @@ private fun NativeGrowthLearningCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -2280,7 +2316,7 @@ private fun NativeGrowthLearningSessionCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["session_date"].orEmpty().trim()
@@ -2358,7 +2394,7 @@ private fun NativeGrowthGoalCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
@@ -2447,7 +2483,7 @@ private fun NativeGrowthRoutineDayCreateForm(
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["growth_date"].orEmpty().trim()
@@ -2580,7 +2616,7 @@ private fun NativeGrowthRoutineActionCreateForm(
     val scope = rememberCoroutineScope()
     var selectedDayId by remember { mutableStateOf("") }
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
-    var stage by remember(draftFormKey, hasDraft) { mutableIntStateOf(if (hasDraft) 1 else 0) }
+    var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val dayRows = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
