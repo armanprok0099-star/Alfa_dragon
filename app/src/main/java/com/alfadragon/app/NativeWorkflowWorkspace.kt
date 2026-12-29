@@ -139,7 +139,10 @@ internal fun NativeWorkflowWorkspaceScreen(
     val stages = workflowBody.optJSONArray("stages") ?: JSONArray()
     val sourceTables = workflow?.optJSONArray("source_tables") ?: JSONArray()
     val policy = workflow?.optString("write_policy", "unknown") ?: "unavailable"
-    val readOnly = policy == "read_only"
+    val operationalContract = workflowBody.optJSONObject("operational_contract") ?: JSONObject()
+    val operationalMode = operationalContract.optString("mode")
+    val operationalWritePolicy = operationalContract.optString("write_policy")
+    val readOnly = policy == "read_only" || operationalMode == "read_only" || operationalWritePolicy == "read_only"
     val specialized = workflowBody.optJSONObject("specialized_flow") ?: JSONObject()
     val purpose = specialized.optString("purpose").takeIf { it.isNotBlank() }
     val execution = specialized.optJSONArray("execution_sequence") ?: JSONArray()
@@ -166,6 +169,16 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (!purpose.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(purpose, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (policy == "confirm" && readOnly) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("ثبت نوشتنی در قرارداد سرور قفل است", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("سیاست بالادستی این پنل confirm است، اما قرارداد عملیاتی mode/write_policy را read_only اعلام می‌کند. تا اصلاح و تأیید مستقل قرارداد سرور، هیچ نوشتنی از Native اجرا نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
         if (stages.length() > 0) {
