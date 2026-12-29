@@ -394,7 +394,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                             Text("${rows.length()} رکورد قابل مشاهده با نشست فعلی", style = MaterialTheme.typography.bodySmall)
                             for (rowIndex in 0 until minOf(rows.length(), 8)) {
                                 val row = rows.optJSONObject(rowIndex) ?: continue
-                                val summary = listOf("title", "name", "skill", "topic", "growth_date", "session_date", "jalali_date", "account_name", "cafe_name_snapshot", "full_name", "status", "stage", "id")
+                                val summary = listOf("title", "name", "skill", "topic", "growth_date", "session_date", "scheduled_at", "jalali_date", "account_name", "cafe_name_snapshot", "full_name", "status", "stage", "id")
                                     .firstNotNullOfOrNull { key -> row.optString(key).takeIf { it.isNotBlank() && it != "null" } }
                                     ?: "رکورد بدون عنوان"
                                 Text(summary, modifier = Modifier.padding(top = 5.dp), style = MaterialTheme.typography.bodySmall)
@@ -2398,7 +2398,7 @@ private fun nativeDisplayWorkflowValue(key: String, value: String): String {
     }
     val timestampKeys = setOf(
         "next_action_at", "interaction_at", "sent_at", "created_at", "updated_at",
-        "submitted_at", "reviewed_at", "completed_at"
+        "submitted_at", "reviewed_at", "completed_at", "scheduled_at"
     )
     if (key in timestampKeys) {
         val instant = runCatching { java.time.Instant.parse(value) }
