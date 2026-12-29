@@ -10,7 +10,7 @@ on:
       - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/native-four-panel-parity-20261229]
     paths:
       - "public/**"
       - "tests/**"
