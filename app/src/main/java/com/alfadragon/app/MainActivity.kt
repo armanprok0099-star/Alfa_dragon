@@ -861,6 +861,22 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            NativeHeaderSquare("🔔", Color(0xFFFFD166)) {
+                if (modules.any { it.key == "taj.actions" }) {
+                    currentModule = "taj.actions"
+                    session?.userId?.let { store.setLastModule(it, "taj.actions") }
+                    highlightedRecordId = null
+                }
+            }
+            Spacer(Modifier.size(7.dp))
+            NativeHeaderSquare("⌖", Color(0xFFFF3030)) {
+                if (modules.any { it.key == "taj.missions" }) {
+                    currentModule = "taj.missions"
+                    session?.userId?.let { store.setLastModule(it, "taj.missions") }
+                    highlightedRecordId = null
+                }
+            }
+            Spacer(Modifier.size(7.dp))
             NativeHeaderSquare("×", Color.White, enabled = currentModule != "home") {
                 when {
                     showVisitDialog -> {
@@ -877,22 +893,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         session?.userId?.let { store.setLastModule(it, "home") }
                         highlightedRecordId = null
                     }
-                }
-            }
-            Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("🔔", Color(0xFFFFD166)) {
-                if (modules.any { it.key == "taj.actions" }) {
-                    currentModule = "taj.actions"
-                    session?.userId?.let { store.setLastModule(it, "taj.actions") }
-                    highlightedRecordId = null
-                }
-            }
-            Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("⌖", Color(0xFFFF3030)) {
-                if (modules.any { it.key == "taj.missions" }) {
-                    currentModule = "taj.missions"
-                    session?.userId?.let { store.setLastModule(it, "taj.missions") }
-                    highlightedRecordId = null
                 }
             }
         }
