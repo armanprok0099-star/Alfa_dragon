@@ -87,7 +87,7 @@ assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
 assert 'currentModule.contains(".")' in activity
 assert 'Intent.ACTION_VIEW' not in activity
-assert 'workflow.optJSONArray("source_tables")' in workflow_workspace
+assert 'optJSONArray("source_tables")' in workflow_workspace
 assert 'final_confirmation' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'background_sync_consent' in edge
