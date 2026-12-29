@@ -135,16 +135,20 @@ class NativeDeviceStateTest {
     fun workflowDraftPayloadIsRestoredAndClearedAsAWholeForm() {
         val userId = "workflow-draft-" + UUID.randomUUID().toString()
         val formKey = "native-workflow:alfa-accounts"
-        val payload = JSONObject().put("account_name", "QA draft").put("priority_score", "70").toString()
+        val payload = JSONObject().put("account_name", "QA draft").put("account_id", "account-qa-123")
+            .put("priority_score", "70").toString()
         val store = SecureSessionStore(context)
         store.setNativeDraft(userId, "$formKey:values", payload)
+        store.setNativeDraft(userId, "$formKey:stage", "2")
         store.setNativeDraft(userId, "$formKey:_touched", "true")
 
         val restored = SecureSessionStore(context)
         assertTrue(restored.hasNativeDraft(userId, "$formKey:"))
         val fields = JSONObject(restored.nativeDraft(userId, "$formKey:values") ?: "{}")
         assertEquals("QA draft", fields.optString("account_name"))
+        assertEquals("account-qa-123", fields.optString("account_id"))
         assertEquals("70", fields.optString("priority_score"))
+        assertEquals("2", restored.nativeDraft(userId, "$formKey:stage"))
 
         restored.clearNativeDrafts(userId, "$formKey:")
         val cleared = SecureSessionStore(context)
