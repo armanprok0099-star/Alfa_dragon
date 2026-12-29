@@ -714,13 +714,19 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Text("ALFA DRAGON", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(session?.email.orEmpty(), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = {
-                store.clearSession()
-                BackgroundSyncWorker.cancel(context)
-                session = null
-                modules = emptyList()
-                data = emptyMap()
-            }) { Text("خروج") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
+                    showPasswordSetup = true
+                }) { Text("تنظیم رمز") }
+                TextButton(onClick = {
+                    store.clearSession()
+                    BackgroundSyncWorker.cancel(context)
+                    session = null
+                    modules = emptyList()
+                    data = emptyMap()
+                }) { Text("خروج") }
+            }
         }
         Spacer(Modifier.height(12.dp))
         if (store.backgroundConsent(session?.userId.orEmpty()) && backgroundRestricted) {
