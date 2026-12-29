@@ -2608,6 +2608,32 @@ private fun MissionsNativeScreen(
                     }
                 }
             }
+            item { Text("گزارش‌های ثبت‌شده مأموریت‌ها", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+            items((0 until events.length()).mapNotNull { events.optJSONObject(it) }
+                .filter { it.optString("event_type") in setOf(
+                    "mission_completion_report",
+                    "mission_non_execution_report",
+                    "customer_followup_completed",
+                    "customer_followup_non_execution_report"
+                ) }
+                .sortedByDescending { it.optString("created_at") }) { event ->
+                val mission = missionRows.firstOrNull { it.optString("id") == event.optString("operation_id") }
+                val followup = followupRows.firstOrNull {
+                    it.optString("id") == event.optString("entity_id") || it.optString("id") == event.optString("operation_id")
+                }
+                val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
+                val reportText = event.optJSONObject("payload")?.optString("report_text").orEmpty()
+                    .ifBlank { followup?.optString("details").orEmpty() }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(mission?.optString("title").orEmpty().ifBlank { followup?.optString("title").orEmpty().ifBlank { "گزارش مأموریت" } }, fontWeight = FontWeight.SemiBold)
+                        if (cafe != null) Text("مشتری: ${cafe.optString("name")}", style = MaterialTheme.typography.bodySmall)
+                        Text("نوع گزارش: ${event.optString("event_type")} • نتیجه: ${event.optString("result_status")}", style = MaterialTheme.typography.labelSmall)
+                        Text("زمان ثبت: ${formatJalaliDate(event.optString("created_at"))}", style = MaterialTheme.typography.labelSmall)
+                        Text(reportText.ifBlank { "متن گزارش در رکورد رویداد موجود نیست." })
+                    }
+                }
+            }
         }
     }
     detailMission?.let { mission ->
