@@ -229,6 +229,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.routine") {
                 item { NativeGrowthRoutineCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.learning") {
+                item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1643,6 +1646,90 @@ private fun NativeGrowthRoutineCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && title.length >= 2 && dateValid && sort != null && sort >= 0 && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthLearningCreateForm(
+    records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val title = values["title"].orEmpty().trim()
+    val skill = values["skill"].orEmpty().trim()
+    val expected = values["expected_result"].orEmpty().trim()
+    val starts = values["starts_on"].orEmpty().trim()
+    val duration = values["duration_days"].orEmpty().trim().toIntOrNull()
+    val startsValid = starts.isNotBlank() && runCatching { java.time.LocalDate.parse(starts) }.isSuccess
+    val stepTitles = values["step_titles"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
+    val stepCriteria = values["step_criteria"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
+    val stepsValid = stepTitles.isNotEmpty() && stepTitles.size == stepCriteria.size && stepTitles.size <= 40 &&
+        stepTitles.zip(stepCriteria).all { it.first.length >= 2 && it.second.length >= 3 }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("مأموریت‌های یادگیری ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["starts_on"] = java.time.LocalDate.now().toString(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
+                OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت *") })
+                OutlinedTextField(value = values["current_level"].orEmpty(), onValueChange = { values["current_level"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سطح فعلی") })
+                OutlinedTextField(value = expected, onValueChange = { values["expected_result"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, label = { Text("خروجی قابل ارزیابی *") })
+                OutlinedTextField(value = starts, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شروع YYYY-MM-DD *") })
+                OutlinedTextField(value = values["duration_days"].orEmpty(), onValueChange = { values["duration_days"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت روز (۱ تا ۳۶۵۰) *") })
+                OutlinedTextField(value = values["step_titles"].orEmpty(), onValueChange = { values["step_titles"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("مراحل؛ هر عنوان در یک خط (حداقل ۱)") })
+                OutlinedTextField(value = values["step_criteria"].orEmpty(), onValueChange = { values["step_criteria"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("معیار پذیرش هر مرحله؛ به همان ترتیب، هرکدام در یک خط") })
+                if (title.length !in 3..180) Text("عنوان باید ۳ تا ۱۸۰ نویسه باشد.", color = MaterialTheme.colorScheme.error)
+                if (skill.length !in 2..120) Text("نام مهارت باید ۲ تا ۱۲۰ نویسه باشد.", color = MaterialTheme.colorScheme.error)
+                if (expected.length !in 5..3000) Text("خروجی مورد انتظار باید ۵ تا ۳۰۰۰ نویسه باشد.", color = MaterialTheme.colorScheme.error)
+                if (!startsValid || duration == null || duration !in 1..3650) Text("تاریخ شروع یا مدت مأموریت معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (!stepsValid) Text("برای هر مرحله یک معیار پذیرش متناظر وارد کنید؛ تعداد ۱ تا ۴۰ مرحله.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length in 3..180 && skill.length in 2..120 && expected.length in 5..3000 && startsValid && duration != null && duration in 1..3650 && stepsValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ مأموریت و مراحل هنوز ثبت نشده‌اند.", fontWeight = FontWeight.SemiBold)
+                Text("هدف: " + title + " • مهارت: " + skill)
+                Text("شروع: " + starts + " • مدت: " + duration + " روز • مراحل: " + stepTitles.size)
+                Text("خروجی: " + expected)
+                stepTitles.zip(stepCriteria).forEachIndexed { index, pair -> Text((index + 1).toString() + ". " + pair.first + " — " + pair.second, style = MaterialTheme.typography.bodySmall) }
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val steps = JSONArray()
+                    stepTitles.zip(stepCriteria).forEach { pair -> steps.put(JSONObject().put("title", pair.first).put("acceptance_criteria", pair.second)) }
+                    scope.launch {
+                        try {
+                            val result = api.function(JSONObject().put("action", "growth_learning_create_mission")
+                                .put("module_key", "growth.learning").put("organization_id", organizationId)
+                                .put("title", title).put("skill", skill)
+                                .put("current_level", values["current_level"]?.trim()?.takeIf { it.isNotBlank() })
+                                .put("expected_result", expected).put("starts_on", starts)
+                                .put("duration_days", duration).put("steps", steps).put("confirm_final_write", true))
+                            val id = result.optString("mission_id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه مأموریت یادگیری از RPC دریافت نشد.")
+                            val reread = api.readPage("growth.learning", "growth_learning_missions", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id }) throw IllegalStateException("بازخوانی مأموریت یادگیری تأیید نشد.")
+                            val stepRead = api.readPage("growth.learning", "growth_learning_mission_steps", 50, JSONObject().put("mission_id", id))
+                            val savedSteps = stepRead.optJSONArray("rows") ?: JSONArray()
+                            if (savedSteps.length() != stepTitles.size) throw IllegalStateException("تعداد مراحل ذخیره‌شده با پیش‌نمایش برابر نیست.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت مأموریت یادگیری ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && title.length in 3..180 && skill.length in 2..120 && expected.length in 5..3000 && startsValid && duration != null && duration in 1..3650 && stepsValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت مأموریت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
