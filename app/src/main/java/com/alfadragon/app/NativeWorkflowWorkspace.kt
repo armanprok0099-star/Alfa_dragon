@@ -253,9 +253,9 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) { Text("‹ بازگشت") }
-            Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
+            Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+            TextButton(onClick = onBack) { Text("← بازگشت") }
         }
         Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Row(
@@ -348,12 +348,16 @@ internal fun NativeWorkflowWorkspaceScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(moduleTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(moduleKey, style = MaterialTheme.typography.labelSmall)
                 }
-                TextButton(onClick = onBack) { Text("‹") }
+                TextButton(onClick = onBack) { Text("←") }
             }
             Text(
                 "Workflow نسخه ${workflow?.optInt("workflow_version", 0) ?: 0} • ${if (readOnly) "فقط خواندنی" else "ثبت نیازمند تأیید نهایی"}",
