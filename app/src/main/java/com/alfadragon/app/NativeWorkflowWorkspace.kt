@@ -179,57 +179,53 @@ internal fun NativeHomePortalScreen(
     onSelectRoot: (String) -> Unit
 ) {
     val roots = listOf(
-        Triple("taj", "TAJ", "فروش و مشتریان"),
-        Triple("alfa", "ALFA", "کسب‌وکار و قراردادها"),
-        Triple("growth", "GROWTH", "رشد و توسعه"),
-        Triple("smart", "SMART", "مرکز فرماندهی")
-    ).filter { item -> modules.any { it.key == item.first && it.parent == null } && (accessProfile != "taj_operator" || item.first == "taj") }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        if (expanded) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                TextButton(onClick = onBack) { Text("‹ بازگشت") }
+        Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
+        Triple("alfa", "ALFA", "کسب‌وکار، سازمان‌ها و قراردادها"),
+        Triple("growth", "GROWTH", "رشد، اهداف و توسعه فردی"),
+        Triple("smart", "SMART", "تحلیل یکپارچه و مرکز فرماندهی")
+    ).filter { item ->
+        modules.any { it.key == item.first && it.parent == null } &&
+            (accessProfile != "taj_operator" || item.first == "taj")
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("ALFA DRAGON", fontWeight = FontWeight.Black, color = Color(0xFF111111), style = MaterialTheme.typography.headlineSmall)
+                Text("مرکز فرماندهی عملیاتی", color = Color(0xFF38525B), style = MaterialTheme.typography.bodySmall)
             }
+            if (expanded) TextButton(onClick = onBack) { Text("بازگشت") }
         }
-        Box(Modifier.fillMaxWidth().height(350.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(if (expanded) 116.dp else 150.dp)
-                    .background(Brush.linearGradient(listOf(Color(0xFFC5CDD5), Color(0xFFE5D9C2), Color(0xFFD8B477), Color(0xFFC5CDD5))), CircleShape)
-                    .border(2.dp, Color(0xFF111111), CircleShape)
-                    .clickable { if (!expanded) onExpand() },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("ALFA", fontWeight = FontWeight.Black, color = Color(0xFF111111), style = MaterialTheme.typography.titleLarge)
-                    Text("DRAGON", fontWeight = FontWeight.Bold, color = Color(0xFF111111), style = MaterialTheme.typography.titleMedium)
-                    if (!expanded) Text("ورود به مرکز", style = MaterialTheme.typography.labelSmall, color = Color(0xFF29434D))
-                }
-            }
-            if (expanded) {
-                roots.forEachIndexed { index, item ->
-                    val scale by animateFloatAsState(1f, animationSpec = tween(420 + index * 75), label = "root-portal")
-                    val x = if (index % 2 == 0) (-78).dp else 78.dp
-                    val y = if (index < 2) (-78).dp else 78.dp
-                    Box(
-                        Modifier.align(Alignment.Center).offset(x, y).size(92.dp)
-                            .graphicsLayer(scaleX = scale, scaleY = scale)
-                            .background(Brush.linearGradient(listOf(Color(0xFFE7EDF1), Color(0xFFB8E5F4), Color(0xFFD8B477))), CircleShape)
-                            .border(1.5.dp, Color(0xFF111111), CircleShape)
-                            .clickable { onSelectRoot(item.first) },
-                        contentAlignment = Alignment.Center
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(roots, key = { it.first }) { item ->
+                Card(
+                    Modifier.fillMaxWidth().height(154.dp).clickable { onSelectRoot(item.first) }
+                ) {
+                    Column(
+                        Modifier.fillMaxSize()
+                            .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
+                            .border(1.dp, Color(0xFF111111))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black)
-                            Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
+                        Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                        Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
+                        Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
-        }
-        if (!expanded) {
-            Text("مرکز فرماندهی عملیاتی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("برای نمایش چهار پنل اصلی، دایره مرکزی را لمس کن.", style = MaterialTheme.typography.bodySmall)
-        } else {
-            Text("یکی از چهار پنل را انتخاب کن", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -260,50 +256,56 @@ internal fun NativeRootPanelScreen(
         else -> "زیرماژول‌های فعال"
     }
     val children = modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹") }
-            Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋") }
-        }
-        Text(description, style = MaterialTheme.typography.bodySmall)
-        if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier.size(112.dp)
-                .background(Brush.linearGradient(listOf(Color(0xFFC5CDD5), Color(0xFFE5D9C2), Color(0xFFD8B477), Color(0xFFC5CDD5))), CircleShape)
-                .border(2.dp, Color(0xFF111111), CircleShape),
-            contentAlignment = Alignment.Center
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
+            TextButton(onClick = onBack) { Text("‹ بازگشت") }
+            Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+            TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
         }
-        Text("زیرماژول‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
+                    .border(1.dp, Color(0xFF111111))
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(description, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
+                    Text("${children.size} زیرماژول فعال", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                }
+                NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
+            }
+        }
+        if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
+        Text("زیرماژول‌ها", modifier = Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Fixed(2),
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(children, key = { it.key }) { child ->
-                val scale by animateFloatAsState(1f, animationSpec = tween(380), label = "child-portal")
-                Column(
-                    Modifier.fillMaxWidth().graphicsLayer(scaleX = scale, scaleY = scale),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Box(
-                        Modifier.size(94.dp)
-                            .background(Brush.linearGradient(listOf(Color(0xFFE7EDF1), Color(0xFFB8E5F4), Color(0xFFD8B477))), CircleShape)
-                            .border(1.2.dp, Color(0xFF111111), CircleShape)
-                            .clickable { onOpenModule(child) },
-                        contentAlignment = Alignment.Center
+                Card(Modifier.fillMaxWidth().height(126.dp).clickable { onOpenModule(child) }) {
+                    Column(
+                        Modifier.fillMaxSize()
+                            .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
+                            .border(1.dp, Color(0xFF111111))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-                            Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
+                        Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                            TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
                         }
                     }
-                    TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
                 }
             }
         }
