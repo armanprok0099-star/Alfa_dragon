@@ -2476,10 +2476,9 @@ private fun MissionsNativeScreen(
                     .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
                 val cafeId = missionCustomerId(mission, followupRows)
                     .ifBlank { missionStops.firstOrNull()?.optString("cafe_id").orEmpty() }
-                val cafe = cafeRows.firstOrNull { it.optString("id") == cafeId }
-                val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
-                    .filter { it.optString("cafe_id") == cafeId }
-                val manager = cafeContacts.firstOrNull { it.optBoolean("is_primary") } ?: cafeContacts.firstOrNull()
+                val missionCafeIds = (listOf(cafeId) + missionStops.map { it.optString("cafe_id") })
+                    .filter { it.isNotBlank() }.distinct()
+                val missionCustomerRows = missionCafeIds.mapNotNull { id -> cafeRows.firstOrNull { it.optString("id") == id } }
                 val isFinal = mission.optString("status") in setOf("completed", "cancelled", "closed")
                 val due = missionIsDue(mission.optString("deadline_at"))
                 val eventRows = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
@@ -2495,19 +2494,27 @@ private fun MissionsNativeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (cafe != null) NativeDeviceProfileImage(userId, "customer", cafeId, 0)
-                                Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title", "مأموریت بدون عنوان") }, fontWeight = FontWeight.Bold)
-                            }
-                            val area = cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() }
-                            val lines = cafe?.optString("coffee_lines").orEmpty()
-                                .ifBlank { cafe?.optString("consumption_line").orEmpty() }
-                                .ifBlank { cafe?.optString("product_lines").orEmpty() }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                Text("تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                Text("محدوده: ${area.ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                Text("لاین: ${lines.ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            if (missionCustomerRows.isEmpty()) {
+                                Text(mission.optString("title", "مأموریت بدون عنوان"), fontWeight = FontWeight.Bold)
+                            } else {
+                                missionCustomerRows.forEach { customer ->
+                                    val customerContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                                        .filter { it.optString("cafe_id") == customer.optString("id") }
+                                    val manager = customerContacts.firstOrNull { it.optBoolean("is_primary") } ?: customerContacts.firstOrNull()
+                                    val area = customer.optString("area").ifBlank { customer.optString("neighborhood") }
+                                    val lines = customer.optString("coffee_lines").ifBlank { customer.optString("consumption_line") }.ifBlank { customer.optString("product_lines") }
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        NativeDeviceProfileImage(userId, "customer", customer.optString("id"), 0)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(customer.optString("name"), fontWeight = FontWeight.Bold)
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                                Text("تماس: ${manager?.optString("phone").orEmpty().ifBlank { customer.optString("phone").ifBlank { "ثبت نشده" } }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Text("محدوده: ${area.ifBlank { "ثبت نشده" }} • لاین: ${lines.ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("ثبت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
