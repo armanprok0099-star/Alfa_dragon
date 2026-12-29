@@ -2085,6 +2085,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         item.setAttribute("aria-label","وضعیت "+label+(status.key===key?"، وضعیت فعلی مشتری":""));
         statusStrip.append(item);
       });
+      // Keep edit independent of the clipped footer/status row for reliable taps.
       const edit=make("button","crm-customer-edit","✎");edit.type="button";edit.title="ویرایش اطلاعات هویتی مشتری";edit.setAttribute("aria-label","ویرایش اطلاعات "+(cafe.name||"مشتری"));
       edit.addEventListener("click",event=>{event.stopPropagation();openCustomerIdentityEditor(cafe);});
       footer.append(statusStrip);card.append(avatar,main,footer,edit);
