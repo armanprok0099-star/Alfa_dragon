@@ -2545,7 +2545,7 @@ private fun MissionsNativeScreen(
                 store.setLastNativeDialog(userId, "taj.missions", null)
                 store.setLastNativeDialogPayload(userId, "taj.missions", null)
             },
-            title = { NativeDialogTitle("گزارش دقیق مأموریت", onDismiss = {
+            title = { NativeDialogTitle("گزارش دقیق مأموریت", onClose = {
                 detailMission = null
                 store.setLastNativeDialog(userId, "taj.missions", null)
                 store.setLastNativeDialogPayload(userId, "taj.missions", null)
