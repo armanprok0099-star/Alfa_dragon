@@ -3082,7 +3082,11 @@ private fun ActionsNativeScreen(
                 }
             }
             item { Text("یادآوری‌های زمان‌بندی‌شده پیگیری", fontWeight = FontWeight.SemiBold) }
-            items((0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) }.sortedBy { it.optString("scheduled_for") }) { reminder ->
+            items((0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) }
+                .filter { reminder ->
+                    followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
+                        ?.optString("status") !in setOf("completed", "cancelled", "closed")
+                }.sortedBy { it.optString("scheduled_for") }) { reminder ->
                 val followup = followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
