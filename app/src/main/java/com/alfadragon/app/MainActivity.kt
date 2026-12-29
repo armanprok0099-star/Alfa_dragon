@@ -2460,7 +2460,7 @@ private fun MissionsNativeScreen(
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
     var selectedMission by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var selectedOutcome by remember(userId) {
-        mutableStateOf(store.lastNativeDialog(userId, "taj.missions").removePrefix("complete_").takeIf { it in setOf("success", "failure") } ?: "success")
+        mutableStateOf(store.lastNativeDialog(userId, "taj.missions").orEmpty().removePrefix("complete_").takeIf { it in setOf("success", "failure") } ?: "success")
     }
     var detailMission by remember(userId, missions) {
         mutableStateOf(
