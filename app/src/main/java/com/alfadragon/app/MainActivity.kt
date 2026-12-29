@@ -1215,6 +1215,8 @@ private fun LoginScreen(
         modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center
     ) {
+        NativeArtwork("login-future.svg", Modifier.fillMaxWidth().height(150.dp))
+        Spacer(Modifier.height(8.dp))
         Text("ALFA DRAGON", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("ورود امن به سامانه ALFA DRAGON", style = MaterialTheme.typography.titleMedium)
         Text("TAJ  •  ALFA  •  GROWTH  •  SMART", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))

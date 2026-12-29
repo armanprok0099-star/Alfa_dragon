@@ -258,16 +258,19 @@ internal fun NativeHomePortalScreen(
                 Card(
                     Modifier.fillMaxWidth().height(154.dp).clickable { onSelectRoot(item.first) }
                 ) {
-                    Column(
-                        Modifier.fillMaxSize()
-                            .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
-                            .border(1.dp, Color(0xFF111111))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                        Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
-                        Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    Box(Modifier.fillMaxSize()) {
+                        NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
+                        Column(
+                            Modifier.fillMaxSize()
+                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.88f))))
+                                .border(1.dp, Color(0xFF111111))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                            Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
+                            Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
@@ -312,19 +315,22 @@ internal fun NativeRootPanelScreen(
             TextButton(onClick = onBack) { Text("← بازگشت") }
         }
         Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
-                    .border(1.dp, Color(0xFF111111))
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(description, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
-                    Text("${children.size} زیرماژول فعال", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            Box(Modifier.fillMaxWidth().height(132.dp)) {
+                NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
+                Row(
+                    Modifier.fillMaxSize()
+                        .background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.88f), Color.White.copy(alpha = 0.48f))))
+                        .border(1.dp, Color(0xFF111111))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(description, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
+                        Text("${children.size} زیرماژول فعال", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    }
+                    NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
                 }
-                NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
             }
         }
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
@@ -337,18 +343,21 @@ internal fun NativeRootPanelScreen(
         ) {
             items(children, key = { it.key }) { child ->
                 Card(Modifier.fillMaxWidth().height(126.dp).clickable { onOpenModule(child) }) {
-                    Column(
-                        Modifier.fillMaxSize()
-                            .background(Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFE7F7FC), Color(0xFFE5D9C2))))
-                            .border(1.dp, Color(0xFF111111))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                            TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
+                    Box(Modifier.fillMaxSize()) {
+                        NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
+                        Column(
+                            Modifier.fillMaxSize()
+                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.90f))))
+                                .border(1.dp, Color(0xFF111111))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
+                            }
                         }
                     }
                 }

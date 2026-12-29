@@ -26,6 +26,13 @@ class NativeDeviceStateTest {
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun allNativeModuleArtworkAssetsAreBundledAndDecodable() {
+        NATIVE_ARTWORK_ASSETS.forEach { asset ->
+            assertNotNull("Missing or unreadable local artwork: $asset", loadNativeArtworkBitmap(context, asset))
+        }
+    }
+
+    @Test
     fun tajOperatorNotificationRoutingCannotOpenOtherPanels() {
         assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj"))
         assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj.crm"))
