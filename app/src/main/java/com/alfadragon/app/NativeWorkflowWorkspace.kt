@@ -1901,6 +1901,7 @@ private fun NativeGrowthLearningStepActions(
     val scope = rememberCoroutineScope()
     var selectedId by remember { mutableStateOf("") }
     var selectedAction by remember { mutableStateOf("") }
+    var rejectionReason by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val stepRows = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
@@ -1908,6 +1909,7 @@ private fun NativeGrowthLearningStepActions(
     val allowedAction = when (selected?.optString("status")) {
         "pending", "rejected" -> "start"
         "in_progress" -> "submit"
+        "submitted" -> "review"
         else -> ""
     }
     Card(Modifier.fillMaxWidth()) {
@@ -1916,42 +1918,54 @@ private fun NativeGrowthLearningStepActions(
             Text("مراحل قابل مشاهده: " + stepRows.size)
             stepRows.forEach { step ->
                 val id = step.optString("id")
-                TextButton(onClick = { selectedId = id; selectedAction = ""; error = "" }) {
+                TextButton(onClick = { selectedId = id; selectedAction = ""; rejectionReason = ""; error = "" }) {
                     Text((if (selectedId == id) "✓ " else "") + step.optString("step_order") + ". " + step.optString("title") + " • " + step.optString("status"))
                 }
             }
             if (selected != null) {
                 Text(selected.optString("acceptance_criteria"), style = MaterialTheme.typography.bodySmall)
-                if (allowedAction.isNotBlank()) {
+                if (allowedAction == "review") {
+                    Text("این مرحله برای بازبینی ارسال شده است.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { selectedAction = "accept"; rejectionReason = "" }) { Text("پذیرش مرحله") }
+                        TextButton(onClick = { selectedAction = "reject"; rejectionReason = "" }) { Text("درخواست اصلاح") }
+                    }
+                } else if (allowedAction.isNotBlank()) {
                     Text("اقدام بعدی: " + if (allowedAction == "start") "شروع مرحله" else "ارسال برای بررسی")
-                    TextButton(onClick = { selectedAction = allowedAction }) { Text("آماده‌سازی اقدام") }
+                    TextButton(onClick = { selectedAction = allowedAction; rejectionReason = "" }) { Text("آماده‌سازی اقدام") }
                 } else {
                     Text("این مرحله در وضعیت فعلی اقدام مستقیم ندارد.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (selectedAction.isNotBlank()) {
                 Text("پیش‌نمایش اقدام: " + selectedAction + " برای " + selected?.optString("title").orEmpty())
+                if (selectedAction == "reject") {
+                    OutlinedTextField(value = rejectionReason, onValueChange = { rejectionReason = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دلیل درخواست اصلاح (حداقل ۳ نویسه) *") })
+                }
                 Text("این اقدام فقط وضعیت مرحله را تغییر می‌دهد؛ هیچ محتوای یادگیری یا نتیجه‌ای به‌صورت خودکار تولید نمی‌شود.", style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = {
                     busy = true
                     error = ""
                     scope.launch {
                         try {
-                            val result = api.function(JSONObject().put("action", "growth_learning_step_action")
+                            val request = JSONObject().put("action", "growth_learning_step_action")
                                 .put("module_key", "growth.learning").put("step_id", selectedId)
-                                .put("step_action", selectedAction).put("confirm_final_write", true))
+                                .put("step_action", selectedAction).put("confirm_final_write", true)
+                            if (selectedAction == "reject") request.put("rejection_reason", rejectionReason.trim())
+                            val result = api.function(request)
                             if (!result.optBoolean("saved")) throw IllegalStateException("تأیید ذخیره مرحله از سرور دریافت نشد.")
                             val reread = api.readPage("growth.learning", "growth_learning_mission_steps", 5, JSONObject().put("id", selectedId))
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == selectedId }
-                            val expected = if (selectedAction == "start") "in_progress" else "submitted"
+                            val expected = when (selectedAction) { "start" -> "in_progress"; "submit" -> "submitted"; "accept" -> "accepted"; "reject" -> "rejected"; else -> "" }
                             if (updated?.optString("status") != expected) throw IllegalStateException("وضعیت جدید مرحله در بازخوانی تأیید نشد.")
                             selectedAction = ""
+                            rejectionReason = ""
                             onSaved()
                         } catch (e: Exception) { error = e.message ?: "تغییر وضعیت مرحله ناموفق بود." }
                         finally { busy = false }
                     }
-                }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی اقدام") }
+                }, enabled = !busy && (selectedAction != "reject" || rejectionReason.trim().length >= 3)) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی اقدام") }
             }
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         }
