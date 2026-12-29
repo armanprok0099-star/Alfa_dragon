@@ -161,6 +161,9 @@ assert 'NativeGrowthRoutineDayCreateForm(' in workflow_workspace
 assert 'api.write("growth.routine", "growth_days", "insert", payload)' in workflow_workspace
 assert 'NativeGrowthRoutineActionCreateForm(' in workflow_workspace
 assert 'api.write("growth.routine", "growth_actions", "insert", payload)' in workflow_workspace
+assert 'NativeGrowthRoutineActionCompletion(' in workflow_workspace
+assert 'api.write("growth.routine", "growth_actions", "update", payload' in workflow_workspace
+assert 'بازخوانی تکمیل اقدام تأیید نشد' in workflow_workspace
 assert '@Composable\nprivate fun NativeGrowthRoutineTaskActions(' in workflow_workspace
 assert 'NativeGrowthGoalCreateForm(' in workflow_workspace
 assert 'api.write(if (area == "finance") "growth.finance" else "growth.fitness", "growth_goals", "insert", payload)' in workflow_workspace
