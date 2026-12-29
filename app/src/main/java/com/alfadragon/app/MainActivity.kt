@@ -2523,6 +2523,16 @@ private fun MissionsNativeScreen(
                 val missionCafeIds = (listOf(cafeId) + missionStops.map { it.optString("cafe_id") })
                     .filter { it.isNotBlank() }.distinct()
                 val missionCustomerRows = missionCafeIds.mapNotNull { id -> cafeRows.firstOrNull { it.optString("id") == id } }
+                val missionStatusLabel = when (mission.optString("status")) {
+                    "planned" -> "در انتظار اجرا"
+                    "in_progress" -> "در حال اجرا"
+                    "awaiting_review" -> "در انتظار بازبینی"
+                    "completed" -> "تکمیل‌شده"
+                    "needs_followup" -> "نیازمند پیگیری"
+                    "cancelled", "closed" -> "لغوشده"
+                    "failed" -> "ناموفق"
+                    else -> mission.optString("status").ifBlank { "نامشخص" }
+                }
                 val isFinal = mission.optString("status") in setOf("completed", "cancelled", "closed")
                 val due = missionIsDue(mission.optString("deadline_at"))
                 val eventRows = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
@@ -2564,7 +2574,7 @@ private fun MissionsNativeScreen(
                                 Text("ثبت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
                                 Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                             }
-                            Text("وضعیت: ${mission.optString("status")} • ${if (due && !isFinal) "موعد رسیده/گذشته" else if (isFinal) "تعیین تکلیف شده" else "در انتظار موعد"}", style = MaterialTheme.typography.labelSmall)
+                            Text("وضعیت: $missionStatusLabel • ${if (due && !isFinal) "موعد رسیده/گذشته" else if (isFinal) "تعیین تکلیف شده" else "در انتظار موعد"}", style = MaterialTheme.typography.labelSmall)
                             if (missionId == highlightMissionId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                             TextButton(
                                 onClick = {
@@ -2628,7 +2638,7 @@ private fun MissionsNativeScreen(
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(mission?.optString("title").orEmpty().ifBlank { followup?.optString("title").orEmpty().ifBlank { "گزارش مأموریت" } }, fontWeight = FontWeight.SemiBold)
                         if (cafe != null) Text("مشتری: ${cafe.optString("name")}", style = MaterialTheme.typography.bodySmall)
-                        Text("نوع گزارش: ${event.optString("event_type")} • نتیجه: ${event.optString("result_status")}", style = MaterialTheme.typography.labelSmall)
+                        Text("نوع گزارش: ${when (event.optString("event_type")) { "mission_completion_report" -> "گزارش انجام مأموریت"; "mission_non_execution_report" -> "گزارش عدم اجرای مأموریت"; "customer_followup_completed" -> "گزارش انجام پیگیری"; else -> "گزارش عدم اجرای پیگیری" }} • نتیجه: ${if (event.optString("result_status") == "succeeded") "موفق" else "ناموفق"}", style = MaterialTheme.typography.labelSmall)
                         Text("زمان ثبت: ${formatJalaliDate(event.optString("created_at"))}", style = MaterialTheme.typography.labelSmall)
                         Text(reportText.ifBlank { "متن گزارش در رکورد رویداد موجود نیست." })
                     }
@@ -3103,7 +3113,7 @@ private fun ActionsNativeScreen(
                                 }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس گزارش مأموریت") }
                             }
                         }
-                        Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${notification.optString("notification_type")}", style = MaterialTheme.typography.labelSmall)
+                        Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${when (notification.optString("notification_type")) { "success" -> "موفقیت"; "reminder" -> "یادآوری"; "warning" -> "هشدار"; else -> "اعلان" }}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -3142,6 +3152,11 @@ private fun ActionsNativeScreen(
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
                     ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
                 val due = missionIsDue(followup.optString("due_at"))
+                val followupStatusLabel = when (followup.optString("status")) {
+                    "done", "completed" -> "تکمیل‌شده"
+                    "cancelled", "closed" -> "لغوشده"
+                    else -> "باز"
+                }
                 val isFinal = followup.optString("status") in setOf("done", "completed", "cancelled", "closed")
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -3160,7 +3175,7 @@ private fun ActionsNativeScreen(
                                 }
                                 if (followupId == highlightRecordId) Text("از اعلان باز شده", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                 Text(followup.optString("details").ifBlank { followup.optString("notes") }, style = MaterialTheme.typography.bodySmall)
-                                Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: ${followup.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                                Text("موعد: ${formatJalaliDate(followup.optString("due_at"))} • وضعیت: $followupStatusLabel", style = MaterialTheme.typography.labelSmall)
                             }
                             if (canManageFollowups && due && !isFinal) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
