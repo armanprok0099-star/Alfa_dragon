@@ -2633,7 +2633,14 @@ private fun MissionsNativeScreen(
                 relatedStops.any { it.optString("id") == report.optString("mission_stop_id") }
         }
         val relatedEvents = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
-            .filter { it.optString("operation_id") == missionId || it.optString("entity_id") == missionId }
+            .filter {
+                it.optString("operation_id") == missionId ||
+                    it.optString("entity_id") == missionId ||
+                    (sourceFollowup != null && (
+                        it.optString("operation_id") == sourceFollowup.optString("id") ||
+                            it.optString("entity_id") == sourceFollowup.optString("id")
+                    ))
+            }
         AlertDialog(
             onDismissRequest = {
                 detailMission = null
