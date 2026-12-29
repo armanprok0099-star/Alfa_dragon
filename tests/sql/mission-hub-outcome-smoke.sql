@@ -23,7 +23,7 @@ insert into public.organization_members (organization_id,user_id,role,status)
 values (
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000951',
-  'manager',
+  'admin',
   'active'
 );
 
