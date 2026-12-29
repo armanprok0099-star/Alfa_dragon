@@ -41,6 +41,17 @@ values (
   '00000000-0000-4000-8000-000000000962'
 );
 
+do $constraint_debug$
+declare v_definition text;
+begin
+  select pg_catalog.pg_get_constraintdef(oid) into v_definition
+  from pg_catalog.pg_constraint
+  where conrelid = 'public.customer_followups'::regclass
+    and conname = 'customer_followups_status_check';
+  raise notice 'CUSTOMER_FOLLOWUPS_STATUS_CONSTRAINT=%',v_definition;
+end;
+$constraint_debug$;
+
 insert into public.customer_followups (
   id,cafe_id,due_at,title,details,status,organization_id,created_by,updated_by
 ) values
