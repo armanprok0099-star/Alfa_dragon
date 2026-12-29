@@ -226,6 +226,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.health") {
                 item { NativeGrowthHealthCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.routine") {
+                item { NativeGrowthRoutineCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1569,6 +1572,77 @@ private fun NativeGrowthHealthCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && dateValid && numbersValid && existing == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthRoutineCreateForm(
+    records: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val title = values["title"].orEmpty().trim()
+    val date = values["task_date"].orEmpty().trim()
+    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val sort = values["sort_order"].orEmpty().ifBlank { "0" }.toIntOrNull()
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
+        it.optString("task_date") == date && it.optString("title").equals(title, true) && title.isNotBlank()
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("وظایف ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["task_date"] = java.time.LocalDate.now().toString(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان وظیفه *") })
+                OutlinedTextField(value = date, onValueChange = { values["task_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = values["description"].orEmpty(), onValueChange = { values["description"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرح وظیفه") })
+                OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
+                OutlinedTextField(value = values["sort_order"].orEmpty(), onValueChange = { values["sort_order"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ترتیب نمایش (عدد صحیح صفر یا بیشتر)") })
+                if (title.length < 2) Text("عنوان وظیفه الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (sort == null || sort < 0) Text("ترتیب نمایش باید عدد صحیح غیرمنفی باشد.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("وظیفه‌ای با همین عنوان برای این روز در داده‌های بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && dateValid && sort != null && sort >= 0 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("وظیفه: " + title + " • تاریخ: " + date + " • ترتیب: " + sort)
+                Text(values["description"].orEmpty())
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("task_date", date).put("title", title).put("sort_order", sort)
+                                .put("is_completed", false)
+                            listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            val result = api.write("growth.routine", "daily_tasks", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه وظیفه دریافت نشد.")
+                            val reread = api.readPage("growth.routine", "daily_tasks", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی وظیفه و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت وظیفه ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && title.length >= 2 && dateValid && sort != null && sort >= 0 && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
