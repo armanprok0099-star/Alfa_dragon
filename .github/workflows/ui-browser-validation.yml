@@ -2,7 +2,7 @@ name: ALFA DRAGON UI browser validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/taj-crm-qa-complete-20261228-v3]
     paths:
       - "public/**"
       - "tests/**"
