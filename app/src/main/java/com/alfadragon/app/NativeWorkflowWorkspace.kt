@@ -331,69 +331,69 @@ internal fun NativeWorkflowWorkspaceScreen(
                 .filter { row ->
                     searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
                 }
-            if (moduleKey == "alfa.accounts") {
+            if (moduleKey == "alfa.accounts" && requiredFailures.isEmpty()) {
                 item { NativeAlfaAccountsCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.opportunities") {
+            if (moduleKey == "alfa.opportunities" && requiredFailures.isEmpty()) {
                 item { NativeAlfaOpportunitiesCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.requirements") {
+            if (moduleKey == "alfa.requirements" && requiredFailures.isEmpty()) {
                 item { NativeAlfaRequirementsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.evidence") {
+            if (moduleKey == "alfa.evidence" && requiredFailures.isEmpty()) {
                 item { NativeAlfaEvidenceCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.suppliers") {
+            if (moduleKey == "alfa.suppliers" && requiredFailures.isEmpty()) {
                 item { NativeAlfaSuppliersCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.quotes") {
+            if (moduleKey == "alfa.quotes" && requiredFailures.isEmpty()) {
                 item { NativeAlfaQuotesCreateForm(records, tables["alfa_suppliers"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.proposals") {
+            if (moduleKey == "alfa.proposals" && requiredFailures.isEmpty()) {
                 item { NativeAlfaProposalsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "alfa.followups") {
+            if (moduleKey == "alfa.followups" && requiredFailures.isEmpty()) {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
             if (moduleKey == "alfa.analytics") {
                 item { NativeAlfaAnalyticsPanel(tables, tableErrors) }
             }
-            if (moduleKey == "growth.finance") {
+            if (moduleKey == "growth.finance" && requiredFailures.isEmpty()) {
                 item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
             }
             if (moduleKey == "growth.finance" || moduleKey == "growth.fitness") {
                 item { NativeGrowthGoalCreateForm(tables["growth_goals"] ?: JSONArray(), moduleKey.removePrefix("growth."), api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.fitness") {
+            if (moduleKey == "growth.fitness" && requiredFailures.isEmpty()) {
                 item { NativeGrowthFitnessCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.habits") {
+            if (moduleKey == "growth.habits" && requiredFailures.isEmpty()) {
                 item { NativeGrowthHabitsCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.habits") {
+            if (moduleKey == "growth.habits" && requiredFailures.isEmpty()) {
                 item { NativeGrowthHabitLogCreateForm(records, tables["growth_habit_logs"] ?: JSONArray(), api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.health") {
+            if (moduleKey == "growth.health" && requiredFailures.isEmpty()) {
                 item { NativeGrowthHealthCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.routine") {
+            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.routine") {
+            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineTaskActions(records, api, onSaved) }
             }
-            if (moduleKey == "growth.routine") {
+            if (moduleKey == "growth.routine" && requiredFailures.isEmpty()) {
                 item { NativeGrowthRoutineDayCreateForm(tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
                 item { NativeGrowthRoutineActionCreateForm(tables["growth_actions"] ?: JSONArray(), tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
                 item { NativeGrowthRoutineActionCompletion(tables["growth_actions"] ?: JSONArray(), api, onSaved) }
             }
-            if (moduleKey == "growth.learning") {
+            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
             }
-            if (moduleKey == "growth.learning") {
+            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningStepActions(tables["growth_learning_mission_steps"] ?: JSONArray(), api, onSaved) }
             }
-            if (moduleKey == "growth.learning") {
+            if (moduleKey == "growth.learning" && requiredFailures.isEmpty()) {
                 item { NativeGrowthLearningSessionCreateForm(tables["growth_learning_sessions"] ?: JSONArray(), api, organizationId, onSaved) }
             }
             item {
@@ -469,7 +469,7 @@ internal fun NativeWorkflowWorkspaceScreen(
             "growth.finance", "growth.fitness", "growth.habits", "growth.health",
             "growth.learning", "growth.routine"
         )
-        if (!readOnly && !hasNativeWriteFlow) {
+        if (!readOnly && (!hasNativeWriteFlow || requiredFailures.isNotEmpty())) {
             item {
                 Card {
                     Column(Modifier.padding(12.dp)) {
