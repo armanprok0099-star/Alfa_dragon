@@ -22,6 +22,7 @@ Exactly four root panels are approved:
 - `taj.sales` — فروش و سفارش
 - `taj.missions` — مأموریت و ویزیت روزانه
 - `taj.reports` — گزارش مدیریتی
+- `taj.actions` — اقدامات و پیگیری‌ها
 
 ### ALFA (9)
 - `alfa.accounts` — سازمان‌ها و پیمانکاران
@@ -42,7 +43,7 @@ Exactly four root panels are approved:
 - `growth.learning` — یادگیری و توسعه مهارت
 - `growth.habits` — عادت‌ها و پیگیری پیشرفت
 
-Total: 4 root panels + 20 child modules = 24 navigation entries.
+Total in the newer registry snapshot: 4 root panels + 25 child modules = 29 navigation entries.
 
 ### ANALYSIS (1)
 - `smart` — تحلیل یکپارچه، KPI بین‌ماژولی، ریسک‌ها، فرصت‌ها، اولویت‌بندی و مأموریت بعدی؛ فقط خواندنی و مستند به ردیف‌های منبع.
@@ -64,7 +65,7 @@ Total: 4 root panels + 20 child modules = 24 navigation entries.
 
 The dashboard must not render a data-dependent operational view until a fresh bootstrap read has completed.
 
-1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly four root keys (`taj`, `alfa`, `growth`, `smart`) and the expected 20 child module keys.
+1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly four root keys (`taj`, `alfa`, `growth`, `smart`) and the expected 25 child module keys.
 2. Read all enabled rows from `dashboard_workflows`; require one workflow for every enabled module, validate `module_key`, `navigation_mode`, `write_policy`, `entry_stage`, `stages`, and `source_tables`.
 3. Resolve the selected root panel and its enabled children from the database registry; do not reconstruct a stale hard-coded navigation list when the live registry is available.
 4. On module entry, read only the module's declared `source_tables` through the authenticated user-scoped client. RLS must remain in force. Never use service-role access to return customer/business rows to the UI.
@@ -90,12 +91,14 @@ The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `wor
 
 ## Visual system
 
-- Mood: cinematic dark executive workspace.
-- Palette: royal blue `#142B55`, charcoal `#17191D`, graphite `#34383F`, matte bronze `#A47C45`, warm ivory `#E8E1D5`.
-- Materials: dark marble, dark wood, brushed matte metal.
-- Lighting: controlled cinematic low-key lighting.
-- Typography: clean, legible Persian.
-- Layout: one consistent shell with panel-specific content.
+- Mood: premium pearl-white executive workspace with restrained cinematic local artwork.
+- Base: white `#FFFFFF`; primary text/icons `#111111`.
+- Accent lines/surfaces: sky-cyan `#65CFF2` to `#B5E8F7` with silver reflection.
+- Premium cards: continuous silver/champagne gradient `#C5CDD5`, `#DED2B9`, `#D8B477`, `#E5D9C2`.
+- Mint success accents: `#55D6A4` to `#9BE8C7`; red only for serious warnings/risk.
+- Materials: controlled ceramic gloss, brushed silver depth and black borders; avoid a dominant navy/dark canvas.
+- Typography: clean, high-contrast Persian RTL.
+- Layout: one consistent shell with panel-specific content and circular radial navigation.
 
 ### Panel art direction
 
