@@ -2447,6 +2447,13 @@ private fun MissionsNativeScreen(
     api: ApiClient,
     onRefresh: () -> Unit
 ) {
+    var clockTick by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000)
+            clockTick = System.currentTimeMillis()
+        }
+    }
     val missionRows = remember(missions) { (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.sortedBy { it.optString("deadline_at") } }
     val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
@@ -2472,6 +2479,7 @@ private fun MissionsNativeScreen(
     Column(Modifier.fillMaxSize()) {
         Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
+        if (clockTick > 0L) Text("بررسی موعدها به‌صورت لحظه‌ای فعال است", style = MaterialTheme.typography.labelSmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(missionRows) { mission ->
                 val missionId = mission.optString("id")
