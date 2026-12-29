@@ -222,6 +222,7 @@ assert 'followup_notifications' in activity
 assert 'followup-outcome:' in activity
 assert 'complete_failure' in activity
 assert 'گزارش دقیق مأموریت' in activity
+assert 'گزارش‌های ثبت‌شده مأموریت‌ها' in activity
 assert 'operation_events' in activity
 assert 'customer_contacts' in activity
 assert 'area' in activity and 'محدوده: ' in activity
