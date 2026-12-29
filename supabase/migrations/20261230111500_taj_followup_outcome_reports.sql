@@ -17,6 +17,7 @@ declare
   v_followup public.customer_followups%rowtype;
   v_report text := btrim(coalesce(p_report_text, ''));
   v_event_id uuid;
+  v_operation_id uuid;
   v_next_status text;
 begin
   if v_actor is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
@@ -42,6 +43,12 @@ begin
   end if;
 
   v_next_status := case when p_outcome = 'success' then 'completed' else 'open' end;
+  select id into v_operation_id
+  from public.operational_missions
+  where source_record_type = 'customer_followups'
+    and source_record_id = v_followup.id
+  order by created_at desc
+  limit 1;
 
   update public.customer_followups
   set status = v_next_status,
@@ -58,7 +65,7 @@ begin
     operation_id,organization_id,actor_id,module_key,entity_table,entity_id,
     stage_key,event_type,result_status,payload,timezone
   ) values (
-    v_followup.id,v_followup.organization_id,v_actor,'taj.crm',
+    coalesce(v_operation_id,v_followup.id),v_followup.organization_id,v_actor,'taj.crm',
     'customer_followups',v_followup.id,'followup_execution',
     case when p_outcome = 'success' then 'customer_followup_completed' else 'customer_followup_non_execution_report' end,
     case when p_outcome = 'success' then 'succeeded' else 'failed' end,
