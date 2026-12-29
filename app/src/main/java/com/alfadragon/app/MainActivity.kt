@@ -241,7 +241,7 @@ internal fun NativeDeviceProfileImage(userId: String, kind: String, recordId: St
 }
 
 @Composable
-private fun rememberNativeDraftText(
+internal fun rememberNativeDraftText(
     store: SecureSessionStore,
     userId: String,
     formKey: String,
