@@ -3120,10 +3120,10 @@ private fun ActionsNativeScreen(
             item { Text("یادآوری‌های زمان‌بندی‌شده پیگیری", fontWeight = FontWeight.SemiBold) }
             items((0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) }
                 .filter { reminder ->
-                    followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
+                    followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id").ifBlank { reminder.optString("record_id") } }
                         ?.optString("status") !in setOf("done", "completed", "cancelled", "closed")
-                }.sortedBy { it.optString("scheduled_for") }) { reminder ->
-                val followup = followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
+                }.sortedBy { reminder -> reminder.optString("scheduled_for").ifBlank { reminder.optString("scheduled_at") } }) { reminder ->
+                val followup = followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id").ifBlank { reminder.optString("record_id") } }
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
                     ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
@@ -3141,7 +3141,7 @@ private fun ActionsNativeScreen(
                             }
                         }
                         Text(followup?.optString("details").orEmpty().ifBlank { reminder.optJSONObject("payload")?.toString(2).orEmpty() }, style = MaterialTheme.typography.bodySmall)
-                        Text("موعد یادآوری: ${formatJalaliDate(reminder.optString("scheduled_for"))}", style = MaterialTheme.typography.labelSmall)
+                        Text("موعد یادآوری: ${formatJalaliDate(reminder.optString("scheduled_for").ifBlank { reminder.optString("scheduled_at") })}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
