@@ -2034,7 +2034,8 @@ private fun NativeGrowthRoutineTaskActions(
                             val rows = reread.optJSONArray("rows") ?: JSONArray()
                             val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
                                 .firstOrNull { it.optString("id") == selectedId }
-                            if (updated?.optString("user_id") != session.userId ||
+                                ?: throw IllegalStateException("وظیفه پس از ثبت در بازخوانی پیدا نشد.")
+                            if (updated.optString("user_id") != session.userId ||
                                 !updated.optBoolean("is_completed", false) ||
                                 updated.optString("completed_at").isBlank()
                             ) throw IllegalStateException("بازخوانی وضعیت انجام وظیفه تأیید نشد.")
