@@ -366,7 +366,13 @@ internal fun NativeWorkflowWorkspaceScreen(
                 }
             }
         }
-        if (!readOnly) {
+        val hasNativeWriteFlow = moduleKey in setOf(
+            "alfa.accounts", "alfa.opportunities", "alfa.requirements", "alfa.evidence",
+            "alfa.suppliers", "alfa.quotes", "alfa.proposals", "alfa.followups",
+            "growth.finance", "growth.fitness", "growth.habits", "growth.health",
+            "growth.learning", "growth.routine"
+        )
+        if (!readOnly && !hasNativeWriteFlow) {
             item {
                 Card {
                     Column(Modifier.padding(12.dp)) {
