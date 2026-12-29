@@ -205,6 +205,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.quotes") {
                 item { NativeAlfaQuotesCreateForm(records, tables["alfa_suppliers"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.proposals") {
+                item { NativeAlfaProposalsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -913,6 +916,106 @@ private fun NativeAlfaQuotesCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && supplier != null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaProposalsCreateForm(
+    records: JSONArray,
+    opportunities: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var opportunityId by remember { mutableStateOf("") }
+    val opportunityRows = (0 until opportunities.length()).mapNotNull { opportunities.optJSONObject(it) }
+    val opportunity = opportunityRows.firstOrNull { it.optString("id") == opportunityId }
+    val type = values["proposal_type"] ?: "commercial"
+    val status = values["status"] ?: "draft"
+    val total = values["total_value"].orEmpty().trim()
+    val margin = values["gross_margin_percent"].orEmpty().trim()
+    val validity = values["validity_until"].orEmpty().trim()
+    val numbersValid = (total.isBlank() || total.toDoubleOrNull()?.let { it >= 0 } == true) &&
+        (margin.isBlank() || margin.toDoubleOrNull()?.let { it in 0.0..100.0 } == true)
+    val dateValid = validity.isBlank() || runCatching { java.time.LocalDate.parse(validity) }.isSuccess
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("پیشنهادهای ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
+            } else if (stage == 1) {
+                Text("انتخاب فرصت واجد صلاحیت *", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(opportunityRows, key = { it.optString("id") }) { item ->
+                        val id = item.optString("id")
+                        TextButton(onClick = { opportunityId = id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                    }
+                }
+                OutlinedTextField(value = values["proposal_code"].orEmpty(), onValueChange = { values["proposal_code"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کد نسخه پیشنهاد") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("commercial", "technical", "final_offer", "contract_draft")) { option ->
+                        TextButton(onClick = { values["proposal_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = total, onValueChange = { values["total_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش کل پیشنهاد (تومان)") })
+                OutlinedTextField(value = margin, onValueChange = { values["gross_margin_percent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("حاشیه سود ناخالص (۰ تا ۱۰۰٪)") })
+                OutlinedTextField(value = validity, onValueChange = { values["validity_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار پیشنهاد تا (YYYY-MM-DD)") })
+                OutlinedTextField(value = values["delivery_terms"].orEmpty(), onValueChange = { values["delivery_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط و زمان‌بندی تحویل") })
+                OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
+                OutlinedTextField(value = values["document_ref"].orEmpty(), onValueChange = { values["document_ref"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مرجع سند / فایل پیشنهاد") })
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دامنه، تعهدات، استثناها و یادداشت‌ها") })
+                Text("وضعیت اولیه فقط پیش‌نویس است؛ ارسال بیرونی از این فرم انجام نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+                if (opportunity == null) Text("اتصال به فرصت معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!numbersValid) Text("ارزش باید غیرمنفی و حاشیه سود بین ۰ تا ۱۰۰ باشد.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ اعتبار معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = opportunity != null && !organizationId.isNullOrBlank() && numbersValid && dateValid) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("فرصت: " + opportunity?.optString("title").orEmpty())
+                Text("نوع: " + type + " • وضعیت: draft")
+                listOf("proposal_code", "total_value", "gross_margin_percent", "validity_until", "delivery_terms", "payment_terms", "document_ref", "notes").forEach { key ->
+                    values[key]?.takeIf { it.isNotBlank() }?.let { Text(key + ": " + it, style = MaterialTheme.typography.bodySmall) }
+                }
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val payload = JSONObject().put("organization_id", organizationId).put("opportunity_id", opportunityId)
+                        .put("proposal_type", type).put("status", "draft").put("currency", "TOMAN")
+                    listOf("proposal_code", "delivery_terms", "payment_terms", "document_ref", "notes").forEach { key ->
+                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                    }
+                    total.toDoubleOrNull()?.let { payload.put("total_value", it) }
+                    margin.toDoubleOrNull()?.let { payload.put("gross_margin_percent", it) }
+                    validity.takeIf { it.isNotBlank() }?.let { payload.put("validity_until", it) }
+                    scope.launch {
+                        try {
+                            val result = api.write("alfa.proposals", "alfa_proposals", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه پیشنهاد دریافت نشد.")
+                            val reread = api.readPage("alfa.proposals", "alfa_proposals", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("opportunity_id") == opportunityId && it.optString("status") == "draft" }) throw IllegalStateException("بازخوانی پیش‌نویس پیشنهاد تأیید نشد.")
+                            values.clear(); opportunityId = ""; stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت پیش‌نویس پیشنهاد ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && opportunity != null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت پیش‌نویس") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
