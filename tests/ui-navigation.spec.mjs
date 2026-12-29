@@ -1103,9 +1103,10 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(refreshedCard).toBeVisible();
   await refreshedCard.locator(".taj-products-card-actions button").click();
   // Scope the editor to the selected product card, not hidden editors from other records.
-  const disableForm=refreshedCard.locator(".operational-editor form");
+  const disableForm=page.locator(".taj-products-active-view .operational-editor form:visible").last();
   await expect(disableForm).toBeVisible();
-  const activeCheckbox=disableForm.locator('input[name="is_active"]');
+  const activeCheckbox=disableForm.locator('input[name="is_active"]:visible');
+  await expect(activeCheckbox).toBeVisible();
   await expect(activeCheckbox).toBeChecked();
   const activeField=activeCheckbox.locator("xpath=..");
   await expect(activeField).toBeVisible();

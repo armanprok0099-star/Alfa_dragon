@@ -2087,7 +2087,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       });
       const edit=make("button","crm-customer-edit","✎");edit.type="button";edit.title="ویرایش اطلاعات هویتی مشتری";edit.setAttribute("aria-label","ویرایش اطلاعات "+(cafe.name||"مشتری"));
       edit.addEventListener("click",event=>{event.stopPropagation();openCustomerIdentityEditor(cafe);});
-      footer.append(statusStrip,edit);card.append(avatar,main,footer);
+      footer.append(statusStrip);card.append(avatar,main,footer,edit);
       card.addEventListener("click",event=>{if(!event.target.closest("button"))openCustomerProfile(cafe);});
       customerGrid.append(card);
     });
