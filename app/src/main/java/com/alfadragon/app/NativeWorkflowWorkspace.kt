@@ -196,6 +196,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.opportunities") {
                 item { NativeAlfaOpportunitiesCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.requirements") {
+                item { NativeAlfaRequirementsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -565,6 +568,146 @@ private fun NativeAlfaOpportunitiesCreateForm(
                     }, enabled = !busy && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null) {
                         Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت")
                     }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaRequirementsCreateForm(
+    records: JSONArray,
+    opportunities: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var selectedOpportunityId by remember { mutableStateOf("") }
+    var opportunityQuery by remember { mutableStateOf("") }
+    val rows = (0 until opportunities.length()).mapNotNull { opportunities.optJSONObject(it) }
+    val selected = rows.firstOrNull { it.optString("id") == selectedOpportunityId }
+    val category = values["product_category"].orEmpty().trim()
+    val quantity = values["estimated_monthly_quantity"].orEmpty().trim()
+    val unitPrice = values["estimated_unit_price"].orEmpty().trim()
+    val targetPrice = values["target_unit_price"].orEmpty().trim()
+    val numericValid = listOf(quantity, unitPrice, targetPrice).all { it.isBlank() || it.toDoubleOrNull()?.let { n -> n >= 0 } == true }
+    val hasEstimate = quantity.isNotBlank() || unitPrice.isNotBlank() || targetPrice.isNotBlank()
+    val source = values["source_note"].orEmpty().trim()
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
+        it.optString("opportunity_id") == selectedOpportunityId &&
+            it.optString("product_category").equals(category, true) && category.isNotBlank()
+    }
+    val filtered = rows.filter { opportunityQuery.isBlank() || it.optString("title").contains(opportunityQuery, true) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("نیازسنجی فرصت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("نیازهای ثبت‌شده: " + records.length())
+                TextButton(onClick = {
+                    values.clear()
+                    values["unit"] = "kg"
+                    values["certainty"] = "estimated"
+                    selectedOpportunityId = ""
+                    opportunityQuery = ""
+                    error = ""
+                    stage = 1
+                }) { Text("＋ ثبت نیاز جدید") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = opportunityQuery, onValueChange = { opportunityQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("جست‌وجوی فرصت") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(filtered, key = { it.optString("id") }) { item ->
+                        TextButton(onClick = { selectedOpportunityId = item.optString("id") }) {
+                            Text(if (selectedOpportunityId == item.optString("id")) "✓ " + item.optString("title") else item.optString("title"))
+                        }
+                    }
+                }
+                OutlinedTextField(value = category, onValueChange = { values["product_category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته محصول / خدمت *") })
+                OutlinedTextField(value = values["product_specification"].orEmpty(), onValueChange = { values["product_specification"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مشخصات فنی") })
+                OutlinedTextField(value = quantity, onValueChange = { values["estimated_monthly_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار ماهانه برآوردی") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("kg", "unit", "liter", "ton", "box", "service", "other")) { unit ->
+                        TextButton(onClick = { values["unit"] = unit }) { Text(if ((values["unit"] ?: "kg") == unit) "✓ " + unit else unit) }
+                    }
+                }
+                OutlinedTextField(value = unitPrice, onValueChange = { values["estimated_unit_price"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("قیمت واحد برآوردی (تومان)") })
+                OutlinedTextField(value = targetPrice, onValueChange = { values["target_unit_price"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("قیمت واحد هدف (تومان)") })
+                OutlinedTextField(value = values["delivery_frequency"].orEmpty(), onValueChange = { values["delivery_frequency"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تناوب تحویل") })
+                OutlinedTextField(value = values["packaging_requirements"].orEmpty(), onValueChange = { values["packaging_requirements"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الزامات بسته‌بندی") })
+                OutlinedTextField(value = values["quality_or_brand_requirements"].orEmpty(), onValueChange = { values["quality_or_brand_requirements"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کیفیت / برند / استاندارد") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("estimated", "customer_stated", "documented", "confirmed")) { certainty ->
+                        TextButton(onClick = { values["certainty"] = certainty }) { Text(if ((values["certainty"] ?: "estimated") == certainty) "✓ " + certainty else certainty) }
+                    }
+                }
+                OutlinedTextField(value = source, onValueChange = { values["source_note"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (hasEstimate) "منبع اعداد / مبنای برآورد *" else "منبع یا توضیح") })
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها و فرضیات") })
+                if (selected == null) Text("انتخاب فرصت معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (!numericValid) Text("مقدار و قیمت باید عددی غیرمنفی باشند.", color = MaterialTheme.colorScheme.error)
+                if (hasEstimate && source.isBlank()) Text("برای اعداد برآوردی، منبع یا مبنا را وارد کنید.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("نیاز مشابه برای این فرصت در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = category.length >= 2 && selected != null && !organizationId.isNullOrBlank() && numericValid && (!hasEstimate || source.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("فرصت: " + selected?.optString("title").orEmpty())
+                Text("دسته: " + category)
+                listOf("product_specification", "estimated_monthly_quantity", "unit", "estimated_unit_price", "target_unit_price", "delivery_frequency", "packaging_requirements", "quality_or_brand_requirements", "certainty").forEach { key ->
+                    values[key]?.takeIf { it.isNotBlank() }?.let { Text(key + ": " + it, style = MaterialTheme.typography.bodySmall) }
+                }
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val notes = listOf(source.takeIf { it.isNotBlank() }?.let { "منبع/مبنای اعداد: " + it }, values["notes"]?.takeIf { it.isNotBlank() }).filterNotNull().joinToString("\n")
+                    val payload = JSONObject()
+                        .put("organization_id", organizationId)
+                        .put("opportunity_id", selectedOpportunityId)
+                        .put("product_category", category)
+                        .put("unit", values["unit"] ?: "kg")
+                        .put("certainty", values["certainty"] ?: "estimated")
+                    values["product_specification"]?.takeIf { it.isNotBlank() }?.let { payload.put("product_specification", it) }
+                    quantity.toDoubleOrNull()?.let { payload.put("estimated_monthly_quantity", it) }
+                    unitPrice.toDoubleOrNull()?.let { payload.put("estimated_unit_price", it) }
+                    targetPrice.toDoubleOrNull()?.let { payload.put("target_unit_price", it) }
+                    listOf("delivery_frequency", "packaging_requirements", "quality_or_brand_requirements").forEach { key ->
+                        values[key]?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                    }
+                    if (notes.isNotBlank()) payload.put("notes", notes)
+                    scope.launch {
+                        try {
+                            val result = api.write("alfa.requirements", "alfa_requirements", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه نیازسنجی دریافت نشد.")
+                            val reread = api.readPage("alfa.requirements", "alfa_requirements", 5, JSONObject().put("id", id))
+                            val rereadRows = reread.optJSONArray("rows") ?: JSONArray()
+                            val verified = (0 until rereadRows.length()).mapNotNull { rereadRows.optJSONObject(it) }.any {
+                                it.optString("id") == id && it.optString("opportunity_id") == selectedOpportunityId
+                            }
+                            if (!verified) throw IllegalStateException("بازخوانی نیازسنجی و ارتباط آن با فرصت تأیید نشد.")
+                            values.clear()
+                            selectedOpportunityId = ""
+                            opportunityQuery = ""
+                            stage = 0
+                            onSaved()
+                        } catch (e: Exception) {
+                            error = e.message ?: "ثبت نیازسنجی ناموفق بود."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }, enabled = !busy && selected != null && !organizationId.isNullOrBlank() && !duplicate) {
+                    Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت")
                 }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
