@@ -16,7 +16,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -95,6 +99,7 @@ internal fun NativeWorkflowWorkspaceScreen(
     onBack: () -> Unit
 ) {
     var selectedStage by remember(moduleKey, workflow?.optInt("workflow_version", 0)) { mutableIntStateOf(0) }
+    var searchQuery by remember(moduleKey) { mutableStateOf("") }
     val workflowBody = workflow?.optJSONObject("workflow") ?: JSONObject()
     val stages = workflowBody.optJSONArray("stages") ?: JSONArray()
     val sourceTables = workflow?.optJSONArray("source_tables") ?: JSONArray()
@@ -158,6 +163,40 @@ internal fun NativeWorkflowWorkspaceScreen(
                 )
             }
         }
+        if (moduleKey.startsWith("alfa.") && moduleKey != "alfa.analytics") {
+            val primaryTable = when (moduleKey) {
+                "alfa.accounts" -> "alfa_accounts"
+                "alfa.opportunities" -> "alfa_opportunities"
+                "alfa.requirements" -> "alfa_requirements"
+                "alfa.evidence" -> "alfa_evidence"
+                "alfa.suppliers" -> "alfa_suppliers"
+                "alfa.quotes" -> "alfa_supplier_quotes"
+                "alfa.proposals" -> "alfa_proposals"
+                "alfa.followups" -> "alfa_followups"
+                else -> ""
+            }
+            val records = tables[primaryTable] ?: JSONArray()
+            val filteredRecords = remember(primaryTable, records, searchQuery) {
+                (0 until records.length()).mapNotNull { records.optJSONObject(it) }
+                    .filter { row ->
+                        searchQuery.isBlank() || row.toString().contains(searchQuery.trim(), ignoreCase = true)
+                    }
+            }
+            item {
+                Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("جست‌وجو در پرونده‌ها") }
+                )
+            }
+            items(filteredRecords, key = { it.optString("id") }) { record ->
+                NativeAlfaRecordCard(moduleKey = moduleKey, record = record)
+            }
+        }
         if (execution.length() > 0) {
             item {
                 Text("توالی اجرایی تعریف‌شده", fontWeight = FontWeight.SemiBold)
@@ -218,3 +257,50 @@ internal fun NativeWorkflowWorkspaceScreen(
         }
     }
 }
+@Composable
+private fun NativeAlfaRecordCard(moduleKey: String, record: JSONObject) {
+    var expanded by remember(record.optString("id")) { mutableStateOf(false) }
+    val title = when (moduleKey) {
+        "alfa.accounts" -> record.optString("account_name")
+        "alfa.opportunities" -> record.optString("title")
+        "alfa.requirements" -> record.optString("requirement_title", record.optString("title"))
+        "alfa.evidence" -> record.optString("title")
+        "alfa.suppliers" -> record.optString("supplier_name", record.optString("name"))
+        "alfa.quotes" -> record.optString("quote_title", record.optString("supplier_name"))
+        "alfa.proposals" -> record.optString("proposal_title", record.optString("title"))
+        "alfa.followups" -> record.optString("next_action", record.optString("contact_name"))
+        else -> record.optString("title")
+    }.ifBlank { "پرونده بدون عنوان" }
+    val fields = when (moduleKey) {
+        "alfa.accounts" -> listOf("account_type", "industry", "province", "city", "contact_status", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "estimated_monthly_consumption_kg", "priority_score", "next_action_at", "notes")
+        "alfa.opportunities" -> listOf("stage", "opportunity_type", "probability_percent", "estimated_invoice_value", "currency", "expected_decision_date", "evidence_quality")
+        "alfa.requirements" -> listOf("requirement_type", "description", "quantity", "unit", "priority", "status", "needed_by")
+        "alfa.evidence" -> listOf("evidence_type", "verification_status", "evidence_date", "observed_supplier", "observed_products", "observed_quantity", "observed_value", "currency", "evidence_summary", "source_url")
+        "alfa.suppliers" -> listOf("supplier_type", "category", "country", "city", "status", "verification_status", "primary_contact_name", "primary_contact_phone", "website", "notes")
+        "alfa.quotes" -> listOf("status", "currency", "total_amount", "valid_until", "delivery_days", "payment_terms", "notes")
+        "alfa.proposals" -> listOf("status", "version", "currency", "total_value", "valid_until", "commercial_terms", "notes")
+        "alfa.followups" -> listOf("contact_name", "contact_role", "channel", "interaction_at", "outcome", "objection", "commitment", "next_action_at")
+        else -> emptyList()
+    }
+    val visible = fields.mapNotNull { key ->
+        val value = record.opt(key)
+        if (value == null || value == JSONObject.NULL || value.toString().isBlank() || value.toString() == "null") null
+        else key to value.toString()
+    }
+    Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            visible.take(3).forEach { (key, value) ->
+                Text("$key: $value", style = MaterialTheme.typography.bodySmall)
+            }
+            Text(if (expanded) "بستن جزئیات" else "مشاهده جزئیات", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            if (expanded) {
+                visible.drop(3).forEach { (key, value) ->
+                    Text("$key: $value", style = MaterialTheme.typography.bodySmall)
+                }
+                Text("شناسه: ${record.optString("id")}", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
