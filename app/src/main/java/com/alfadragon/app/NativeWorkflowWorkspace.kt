@@ -32,6 +32,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.launch
 
+private fun nativeJalaliDateOrNull(value: String): java.time.LocalDate? =
+    runCatching { JalaliCalendar.toGregorian(value) }.getOrNull()
+
+private fun nativeTodayJalali(): String =
+    JalaliCalendar.fromGregorian(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")))
+
 @Composable
 internal fun NativeRootPanelScreen(
     rootKey: String,
@@ -482,7 +488,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
     val valueValid = values["estimated_invoice_value"].isNullOrBlank() ||
         values["estimated_invoice_value"]?.toDoubleOrNull()?.let { it >= 0 } == true
     val decisionDate = values["expected_decision_date"].orEmpty().trim()
-    val decisionDateValid = decisionDate.isBlank() || runCatching { java.time.LocalDate.parse(decisionDate) }.isSuccess
+    val decisionDateValid = decisionDate.isBlank() || nativeJalaliDateOrNull(decisionDate) != null
     val nextActionAt = values["next_action_at"].orEmpty().trim()
     val nextActionValid = nextActionAt.isBlank() || runCatching { java.time.Instant.parse(nextActionAt) }.isSuccess
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
@@ -535,7 +541,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 }
                 OutlinedTextField(value = values["estimated_invoice_value"].orEmpty(), onValueChange = { values["estimated_invoice_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش تخمینی فاکتور (تومان)") })
                 OutlinedTextField(value = values["probability_percent"].orEmpty(), onValueChange = { values["probability_percent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("احتمال موفقیت (۰ تا ۱۰۰)") })
-                OutlinedTextField(value = decisionDate, onValueChange = { values["expected_decision_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تصمیم مورد انتظار (YYYY-MM-DD)") })
+                OutlinedTextField(value = decisionDate, onValueChange = { values["expected_decision_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تصمیم مورد انتظار (شمسی YYYY/MM/DD)") })
                 OutlinedTextField(value = values["source_url"].orEmpty(), onValueChange = { values["source_url"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیوند منبع فرصت") })
                 OutlinedTextField(value = values["source_reference"].orEmpty(), onValueChange = { values["source_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شناسه/مرجع منبع") })
                 Text("کیفیت شواهد", fontWeight = FontWeight.SemiBold)
@@ -554,7 +560,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (!valueValid) Text("ارزش تخمینی باید عددی غیرمنفی باشد.", color = MaterialTheme.colorScheme.error)
                 if (probability == null || probability !in 0..100) Text("احتمال موفقیت باید عدد صحیح بین ۰ تا ۱۰۰ باشد.", color = MaterialTheme.colorScheme.error)
                 if (!stageProbabilityValid) Text("مرحله نهایی و احتمال موفقیت باید هم‌خوان باشند؛ برد=۱۰۰٪ و باخت=۰٪.", color = MaterialTheme.colorScheme.error)
-                if (!decisionDateValid) Text("تاریخ تصمیم باید با قالب YYYY-MM-DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
+                if (!decisionDateValid) Text("تاریخ تصمیم باید با قالب شمسی YYYY/MM/DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
                 if (!nextActionValid) Text("زمان اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -587,7 +593,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                             .put("probability_percent", probability ?: 10)
                             .put("evidence_quality", values["evidence_quality"] ?: "unverified")
                         values["estimated_invoice_value"]?.trim()?.takeIf { it.isNotBlank() }?.toDoubleOrNull()?.let { payload.put("estimated_invoice_value", it) }
-                        values["expected_decision_date"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("expected_decision_date", it) }
+                        values["expected_decision_date"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("expected_decision_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی تصمیم معتبر نیست.")) }
                         values["next_action_at"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("next_action_at", it) }
                         listOf("source_url", "source_reference", "competitor_or_incumbent", "loss_reason", "next_step", "notes").forEach { key ->
                             values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
@@ -875,7 +881,7 @@ private fun NativeAlfaQuotesCreateForm(
         (shipping.isBlank() || shipping.toDoubleOrNull()?.let { it >= 0 } == true) &&
         (lead.isBlank() || lead.toIntOrNull()?.let { it >= 0 } == true)
     val date = values["quote_valid_until"].orEmpty().trim()
-    val dateValid = date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = date.isBlank() || nativeJalaliDateOrNull(date) != null
     val status = values["quote_status"] ?: "received"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -904,7 +910,7 @@ private fun NativeAlfaQuotesCreateForm(
                 OutlinedTextField(value = minQty, onValueChange = { values["minimum_order_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("حداقل مقدار سفارش") })
                 OutlinedTextField(value = shipping, onValueChange = { values["shipping_cost"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("هزینه حمل") })
                 OutlinedTextField(value = lead, onValueChange = { values["lead_time_days"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان تأمین (روز)") })
-                OutlinedTextField(value = date, onValueChange = { values["quote_valid_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار قیمت تا (YYYY-MM-DD)") })
+                OutlinedTextField(value = date, onValueChange = { values["quote_valid_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار قیمت تا (شمسی YYYY/MM/DD)") })
                 OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
                 OutlinedTextField(value = values["source_reference"].orEmpty(), onValueChange = { values["source_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مرجع واقعی استعلام / سند") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -915,7 +921,7 @@ private fun NativeAlfaQuotesCreateForm(
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
                 if (supplier == null) Text("انتخاب تأمین‌کننده معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (price == null || !validNumbers) Text("قیمت واحد اجباری و تمام مقادیر عددی باید غیرمنفی باشند.", color = MaterialTheme.colorScheme.error)
-                if (!dateValid) Text("تاریخ اعتبار باید YYYY-MM-DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ اعتبار باید شمسی YYYY/MM/DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (values["source_reference"].isNullOrBlank()) Text("مرجع واقعی قیمت دریافتی را ثبت کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -937,7 +943,8 @@ private fun NativeAlfaQuotesCreateForm(
                         .put("product_or_service", product).put("unit_price", price).put("unit", values["unit"] ?: "kg")
                         .put("currency", "TOMAN").put("quote_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("specification", "quote_valid_until", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    listOf("specification", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    date.takeIf { it.isNotBlank() }?.let { payload.put("quote_valid_until", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی اعتبار استعلام معتبر نیست.")) }
                     minQty.toDoubleOrNull()?.let { payload.put("minimum_order_quantity", it) }
                     shipping.toDoubleOrNull()?.let { payload.put("shipping_cost", it) }
                     lead.toIntOrNull()?.let { payload.put("lead_time_days", it) }
@@ -984,7 +991,7 @@ private fun NativeAlfaProposalsCreateForm(
     val validity = values["validity_until"].orEmpty().trim()
     val numbersValid = (total.isBlank() || total.toDoubleOrNull()?.let { it >= 0 } == true) &&
         (margin.isBlank() || margin.toDoubleOrNull()?.let { it in 0.0..100.0 } == true)
-    val dateValid = validity.isBlank() || runCatching { java.time.LocalDate.parse(validity) }.isSuccess
+    val dateValid = validity.isBlank() || nativeJalaliDateOrNull(validity) != null
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1007,7 +1014,7 @@ private fun NativeAlfaProposalsCreateForm(
                 }
                 OutlinedTextField(value = total, onValueChange = { values["total_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش کل پیشنهاد (تومان)") })
                 OutlinedTextField(value = margin, onValueChange = { values["gross_margin_percent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("حاشیه سود ناخالص (۰ تا ۱۰۰٪)") })
-                OutlinedTextField(value = validity, onValueChange = { values["validity_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار پیشنهاد تا (YYYY-MM-DD)") })
+                OutlinedTextField(value = validity, onValueChange = { values["validity_until"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اعتبار پیشنهاد تا (شمسی YYYY/MM/DD)") })
                 OutlinedTextField(value = values["delivery_terms"].orEmpty(), onValueChange = { values["delivery_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط و زمان‌بندی تحویل") })
                 OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
                 OutlinedTextField(value = values["document_ref"].orEmpty(), onValueChange = { values["document_ref"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مرجع سند / فایل پیشنهاد") })
@@ -1040,7 +1047,7 @@ private fun NativeAlfaProposalsCreateForm(
                     }
                     total.toDoubleOrNull()?.let { payload.put("total_value", it) }
                     margin.toDoubleOrNull()?.let { payload.put("gross_margin_percent", it) }
-                    validity.takeIf { it.isNotBlank() }?.let { payload.put("validity_until", it) }
+                    validity.takeIf { it.isNotBlank() }?.let { payload.put("validity_until", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی اعتبار پیشنهاد معتبر نیست.")) }
                     scope.launch {
                         try {
                             val result = api.write("alfa.proposals", "alfa_proposals", "insert", payload)
@@ -1187,7 +1194,7 @@ private fun NativeAlfaEvidenceCreateForm(
     val kind = values["evidence_type"] ?: "other"
     val status = values["verification_status"] ?: "unverified"
     val date = values["evidence_date"].orEmpty().trim()
-    val dateOk = date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateOk = date.isBlank() || nativeJalaliDateOrNull(date) != null
     val summary = values["evidence_summary"].orEmpty().trim()
     val observedQuantity = values["observed_quantity"].orEmpty().trim()
     val observedValue = values["observed_value"].orEmpty().trim()
@@ -1224,7 +1231,7 @@ private fun NativeAlfaEvidenceCreateForm(
                 }
                 OutlinedTextField(value = url, onValueChange = { values["source_url"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیوند منبع") })
                 OutlinedTextField(value = ref, onValueChange = { values["document_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شناسه سند / محل نگهداری") })
-                OutlinedTextField(value = date, onValueChange = { values["evidence_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ مدرک YYYY-MM-DD") })
+                OutlinedTextField(value = date, onValueChange = { values["evidence_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ مدرک شمسی YYYY/MM/DD") })
                 OutlinedTextField(value = values["observed_products"].orEmpty(), onValueChange = { values["observed_products"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محصولات مشاهده‌شده") })
                 OutlinedTextField(value = values["observed_supplier"].orEmpty(), onValueChange = { values["observed_supplier"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تأمین‌کننده مشاهده‌شده") })
                 OutlinedTextField(value = values["observed_quantity"].orEmpty(), onValueChange = { values["observed_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار مشاهده‌شده") })
@@ -1256,7 +1263,8 @@ private fun NativeAlfaEvidenceCreateForm(
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("source_url", "document_reference", "evidence_date", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    listOf("source_url", "document_reference", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    date.takeIf { it.isNotBlank() }?.let { payload.put("evidence_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی مدرک معتبر نیست.")) }
                     observedQuantity.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
                     observedValue.toDoubleOrNull()?.let { payload.put("observed_value", it) }
                     scope.launch {
@@ -1294,7 +1302,7 @@ private fun NativeGrowthFinanceCreateForm(
     val type = values["entry_type"] ?: "expense"
     val amount = values["amount"].orEmpty().trim().toDoubleOrNull()
     val date = values["entry_date"].orEmpty().trim()
-    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val category = values["category"].orEmpty().trim()
     val currency = values["currency"].orEmpty().trim().ifBlank { "TOMAN" }
     Card(Modifier.fillMaxWidth()) {
@@ -1302,7 +1310,7 @@ private fun NativeGrowthFinanceCreateForm(
             Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("تراکنش‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
+                TextButton(onClick = { values.clear(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("income", "expense", "saving", "debt_payment")) { option ->
@@ -1312,7 +1320,7 @@ private fun NativeGrowthFinanceCreateForm(
                 OutlinedTextField(value = category, onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی *") })
                 OutlinedTextField(value = values["amount"].orEmpty(), onValueChange = { values["amount"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مبلغ مثبت *") })
                 OutlinedTextField(value = currency, onValueChange = { values["currency"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("واحد پول *") })
-                OutlinedTextField(value = date, onValueChange = { values["entry_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = date, onValueChange = { values["entry_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = values["description"].orEmpty(), onValueChange = { values["description"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرح / توضیح") })
                 if (amount == null || amount <= 0) Text("مبلغ باید عددی بزرگ‌تر از صفر باشد.", color = MaterialTheme.colorScheme.error)
                 if (category.length < 2) Text("دسته‌بندی الزامی است.", color = MaterialTheme.colorScheme.error)
@@ -1337,7 +1345,7 @@ private fun NativeGrowthFinanceCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("entry_date", date).put("entry_type", type).put("category", category)
+                                .put("entry_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی ثبت مالی معتبر نیست.")).put("entry_type", type).put("category", category)
                                 .put("amount", amount).put("currency", currency)
                             values["description"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("description", it) }
                             val result = api.write("growth.finance", "growth_finance_entries", "insert", payload)
@@ -1369,7 +1377,7 @@ private fun NativeGrowthFitnessCreateForm(
     var error by remember { mutableStateOf("") }
     val type = values["workout_type"].orEmpty().trim()
     val date = values["workout_date"].orEmpty().trim()
-    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val duration = values["duration_minutes"].orEmpty().trim()
     val durationValid = duration.isBlank() || duration.toIntOrNull()?.let { it > 0 } == true
     val intensity = values["intensity"].orEmpty()
@@ -1379,10 +1387,10 @@ private fun NativeGrowthFitnessCreateForm(
             Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("جلسه‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["workout_date"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
+                TextButton(onClick = { values.clear(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = type, onValueChange = { values["workout_type"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع تمرین *") })
-                OutlinedTextField(value = date, onValueChange = { values["workout_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = date, onValueChange = { values["workout_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = duration, onValueChange = { values["duration_minutes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت (دقیقه)") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("light", "moderate", "high")) { option ->
@@ -1413,7 +1421,7 @@ private fun NativeGrowthFitnessCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("workout_date", date).put("workout_type", type)
+                                .put("workout_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی تمرین معتبر نیست.")).put("workout_type", type)
                                 .put("exercises", JSONArray(exercises))
                             duration.toIntOrNull()?.let { payload.put("duration_minutes", it) }
                             intensity.takeIf { it.isNotBlank() }?.let { payload.put("intensity", it) }
@@ -1449,8 +1457,8 @@ private fun NativeGrowthHabitsCreateForm(
     val target = values["target_per_week"].orEmpty().ifBlank { "7" }.toIntOrNull()
     val start = values["starts_on"].orEmpty().trim()
     val end = values["ends_on"].orEmpty().trim()
-    val startDate = runCatching { java.time.LocalDate.parse(start) }.getOrNull()
-    val endDate = if (end.isBlank()) null else runCatching { java.time.LocalDate.parse(end) }.getOrNull()
+    val startDate = nativeJalaliDateOrNull(start)
+    val endDate = if (end.isBlank()) null else nativeJalaliDateOrNull(end)
     val datesValid = startDate != null && (end.isBlank() || (endDate != null && !endDate.isBefore(startDate)))
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any { it.optString("name").equals(name, true) && it.optBoolean("is_active", true) && name.isNotBlank() }
     Card(Modifier.fillMaxWidth()) {
@@ -1458,13 +1466,13 @@ private fun NativeGrowthHabitsCreateForm(
             Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("عادت‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["target_per_week"] = "7"; values["starts_on"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
+                TextButton(onClick = { values.clear(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام عادت *") })
                 OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
                 OutlinedTextField(value = values["target_per_week"].orEmpty(), onValueChange = { values["target_per_week"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("هدف دفعات در هفته (۱ تا ۷)") })
-                OutlinedTextField(value = start, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شروع YYYY-MM-DD *") })
-                OutlinedTextField(value = end, onValueChange = { values["ends_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پایان YYYY-MM-DD (اختیاری)") })
+                OutlinedTextField(value = start, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شروع شمسی YYYY/MM/DD *") })
+                OutlinedTextField(value = end, onValueChange = { values["ends_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پایان شمسی YYYY/MM/DD (اختیاری)") })
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محرک، زمان یا معیار انجام") })
                 if (name.length < 2) Text("نام عادت الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (target == null || target !in 1..7) Text("هدف هفتگی باید بین ۱ تا ۷ باشد.", color = MaterialTheme.colorScheme.error)
@@ -1489,10 +1497,10 @@ private fun NativeGrowthHabitsCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("name", name).put("target_per_week", target).put("starts_on", start)
+                                .put("name", name).put("target_per_week", target).put("starts_on", nativeJalaliDateOrNull(start)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی شروع عادت معتبر نیست."))
                                 .put("is_active", true)
                             listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
-                            if (end.isNotBlank()) payload.put("ends_on", end)
+                            if (end.isNotBlank()) payload.put("ends_on", nativeJalaliDateOrNull(end)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی پایان عادت معتبر نیست."))
                             val result = api.write("growth.habits", "growth_habits", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
                             val id = saved.optString("id")
@@ -1521,7 +1529,7 @@ private fun NativeGrowthHealthCreateForm(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val date = values["log_date"].orEmpty().trim()
-    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val energy = values["energy_score"].orEmpty().trim()
     val sleep = values["sleep_hours"].orEmpty().trim()
     val water = values["water_ml"].orEmpty().trim()
@@ -1537,9 +1545,9 @@ private fun NativeGrowthHealthCreateForm(
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["log_date"] = java.time.LocalDate.now().toString(); values["morning_mobility_done"] = "false"; values["exercise_done"] = "false"; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
+                TextButton(onClick = { values.clear(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = "false"; values["exercise_done"] = "false"; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
             } else if (stage == 1) {
-                OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = energy, onValueChange = { values["energy_score"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("امتیاز انرژی (۱ تا ۱۰)") })
                 OutlinedTextField(value = sleep, onValueChange = { values["sleep_hours"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت خواب (ساعت، ۰ تا ۲۴)") })
                 OutlinedTextField(value = water, onValueChange = { values["water_ml"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("آب مصرفی (میلی‌لیتر)") })
@@ -1572,7 +1580,7 @@ private fun NativeGrowthHealthCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("log_date", date)
+                                .put("log_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی گزارش سلامت معتبر نیست."))
                                 .put("morning_mobility_done", values["morning_mobility_done"] == "true")
                                 .put("exercise_done", values["exercise_done"] == "true")
                             energyValue?.let { payload.put("energy_score", it) }
@@ -1608,7 +1616,7 @@ private fun NativeGrowthRoutineCreateForm(
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
     val date = values["task_date"].orEmpty().trim()
-    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val sort = values["sort_order"].orEmpty().ifBlank { "0" }.toIntOrNull()
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
         it.optString("task_date") == date && it.optString("title").equals(title, true) && title.isNotBlank()
@@ -1618,10 +1626,10 @@ private fun NativeGrowthRoutineCreateForm(
             Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("وظایف ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["task_date"] = java.time.LocalDate.now().toString(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
+                TextButton(onClick = { values.clear(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان وظیفه *") })
-                OutlinedTextField(value = date, onValueChange = { values["task_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = date, onValueChange = { values["task_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = values["description"].orEmpty(), onValueChange = { values["description"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرح وظیفه") })
                 OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
                 OutlinedTextField(value = values["sort_order"].orEmpty(), onValueChange = { values["sort_order"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ترتیب نمایش (عدد صحیح صفر یا بیشتر)") })
@@ -1647,7 +1655,7 @@ private fun NativeGrowthRoutineCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("task_date", date).put("title", title).put("sort_order", sort)
+                                .put("task_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی وظیفه معتبر نیست.")).put("title", title).put("sort_order", sort)
                                 .put("is_completed", false)
                             listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
                             val result = api.write("growth.routine", "daily_tasks", "insert", payload)
@@ -1682,7 +1690,7 @@ private fun NativeGrowthLearningCreateForm(
     val expected = values["expected_result"].orEmpty().trim()
     val starts = values["starts_on"].orEmpty().trim()
     val duration = values["duration_days"].orEmpty().trim().toIntOrNull()
-    val startsValid = starts.isNotBlank() && runCatching { java.time.LocalDate.parse(starts) }.isSuccess
+    val startsValid = starts.isNotBlank() && nativeJalaliDateOrNull(starts) != null
     val stepTitles = values["step_titles"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
     val stepCriteria = values["step_criteria"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
     val stepsValid = stepTitles.isNotEmpty() && stepTitles.size == stepCriteria.size && stepTitles.size <= 40 &&
@@ -1692,13 +1700,13 @@ private fun NativeGrowthLearningCreateForm(
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("مأموریت‌های یادگیری ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["starts_on"] = java.time.LocalDate.now().toString(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
+                TextButton(onClick = { values.clear(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت *") })
                 OutlinedTextField(value = values["current_level"].orEmpty(), onValueChange = { values["current_level"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سطح فعلی") })
                 OutlinedTextField(value = expected, onValueChange = { values["expected_result"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, label = { Text("خروجی قابل ارزیابی *") })
-                OutlinedTextField(value = starts, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شروع YYYY-MM-DD *") })
+                OutlinedTextField(value = starts, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شروع شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = values["duration_days"].orEmpty(), onValueChange = { values["duration_days"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت روز (۱ تا ۳۶۵۰) *") })
                 OutlinedTextField(value = values["step_titles"].orEmpty(), onValueChange = { values["step_titles"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("مراحل؛ هر عنوان در یک خط (حداقل ۱)") })
                 OutlinedTextField(value = values["step_criteria"].orEmpty(), onValueChange = { values["step_criteria"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("معیار پذیرش هر مرحله؛ به همان ترتیب، هرکدام در یک خط") })
@@ -1731,7 +1739,7 @@ private fun NativeGrowthLearningCreateForm(
                                 .put("module_key", "growth.learning").put("organization_id", organizationId)
                                 .put("title", title).put("skill", skill)
                                 .put("current_level", values["current_level"]?.trim()?.takeIf { it.isNotBlank() })
-                                .put("expected_result", expected).put("starts_on", starts)
+                                .put("expected_result", expected).put("starts_on", nativeJalaliDateOrNull(starts)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی شروع مأموریت معتبر نیست."))
                                 .put("duration_days", duration).put("steps", steps).put("confirm_final_write", true))
                             val id = result.optString("mission_id")
                             if (id.isBlank()) throw IllegalStateException("شناسه مأموریت یادگیری از RPC دریافت نشد.")
@@ -1757,7 +1765,7 @@ private fun NativeGrowthHabitLogCreateForm(
     habits: JSONArray, logs: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
 ) {
     var habitId by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var date by remember { mutableStateOf(nativeTodayJalali()) }
     var status by remember { mutableStateOf("done") }
     var notes by remember { mutableStateOf("") }
     var stage by remember { mutableIntStateOf(0) }
@@ -1765,7 +1773,7 @@ private fun NativeGrowthHabitLogCreateForm(
     var error by remember { mutableStateOf("") }
     val habitRows = (0 until habits.length()).mapNotNull { habits.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val selected = habitRows.firstOrNull { it.optString("id") == habitId }
-    val dateValid = runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val dateValid = nativeJalaliDateOrNull(date) != null
     val duplicate = (0 until logs.length()).mapNotNull { logs.optJSONObject(it) }.any { it.optString("habit_id") == habitId && it.optString("log_date") == date }
     val scope = rememberCoroutineScope()
     Card(Modifier.fillMaxWidth()) {
@@ -1773,7 +1781,7 @@ private fun NativeGrowthHabitLogCreateForm(
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("سوابق انجام عادت: " + logs.length())
-                TextButton(onClick = { habitId = ""; date = java.time.LocalDate.now().toString(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
+                TextButton(onClick = { habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(habitRows, key = { it.optString("id") }) { item ->
@@ -1781,7 +1789,7 @@ private fun NativeGrowthHabitLogCreateForm(
                         TextButton(onClick = { habitId = id }) { Text(if (habitId == id) "✓ " + item.optString("name") else item.optString("name")) }
                     }
                 }
-                OutlinedTextField(value = date, onValueChange = { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD") })
+                OutlinedTextField(value = date, onValueChange = { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("done", "partial", "skipped")) { option ->
                         TextButton(onClick = { status = option }) { Text(if (status == option) "✓ " + option else option) }
@@ -1809,7 +1817,7 @@ private fun NativeGrowthHabitLogCreateForm(
                         try {
                             val session = api.validSession()
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
-                                .put("habit_id", habitId).put("log_date", date).put("status", status)
+                                .put("habit_id", habitId).put("log_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی ثبت عادت معتبر نیست.")).put("status", status)
                             if (notes.isNotBlank()) payload.put("notes", notes.trim())
                             val result = api.write("growth.habits", "growth_habit_logs", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
