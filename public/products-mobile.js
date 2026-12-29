@@ -17,7 +17,10 @@
       const liveTable=root.querySelector('.data-table-card[data-table-name="products"]');
       const liveRows=liveTable?.dataset.rows||"";
       if(activeProductTable===liveTable&&activeProductRows===liveRows&&liveTable?.isConnected)return;
-      root.querySelector(":scope > .taj-products-shell")?.remove();
+      const previousShell=root.querySelector(":scope > .taj-products-shell");
+      const previousBack=previousShell?.querySelector(":scope > .orbit-back");
+      if(previousBack)root.prepend(previousBack);
+      previousShell?.remove();
       root.querySelectorAll(".taj-products-auxiliary-hidden").forEach(node=>node.classList.remove("taj-products-auxiliary-hidden"));
       root.dataset.tajProductsHub="";
     }
