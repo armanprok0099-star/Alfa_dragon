@@ -285,6 +285,10 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.routine") {
                 item { NativeGrowthRoutineTaskActions(records, api, onSaved) }
             }
+            if (moduleKey == "growth.routine") {
+                item { NativeGrowthRoutineDayCreateForm(tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
+                item { NativeGrowthRoutineActionCreateForm(tables["growth_actions"] ?: JSONArray(), tables["growth_days"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             if (moduleKey == "growth.learning") {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
             }
@@ -2155,6 +2159,161 @@ private fun NativeGrowthGoalCreateForm(
     }
 }
 
+@Composable
+private fun NativeGrowthRoutineDayCreateForm(
+    days: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val date = values["growth_date"].orEmpty().trim()
+    val parsedDate = nativeJalaliDateOrNull(date)
+    val challengeDay = values["challenge_day"].orEmpty().trim().ifBlank { "" }.toIntOrNull()
+    val duplicate = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
+        .any { parsedDate != null && it.optString("growth_date") == parsedDate.toString() }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("برنامه‌ریزی روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("روزهای برنامه‌ریزی‌شده: " + days.length())
+                TextButton(onClick = { values.clear(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = date, onValueChange = { values["growth_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
+                OutlinedTextField(value = values["title"].orEmpty(), onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان روز") })
+                OutlinedTextField(value = values["reflection"].orEmpty(), onValueChange = { values["reflection"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تمرکز یا توضیح روز") })
+                OutlinedTextField(value = values["challenge_day"].orEmpty(), onValueChange = { values["challenge_day"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شماره روز چالش (اختیاری)") })
+                if (parsedDate == null) Text("تاریخ شمسی معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("برای این تاریخ، روز برنامه از قبل وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (values["challenge_day"].orEmpty().isNotBlank() && (challengeDay == null || challengeDay < 1)) Text("شماره روز چالش باید عدد صحیح مثبت باشد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = parsedDate != null && !duplicate && (values["challenge_day"].orEmpty().isBlank() || (challengeDay != null && challengeDay > 0)) && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ روز برنامه هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text(date + " • " + values["title"].orEmpty())
+                Text(values["reflection"].orEmpty())
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("growth_date", parsedDate?.toString())
+                                .put("jalali_date", parsedDate?.let { JalaliCalendar.fromGregorian(it) })
+                                .put("daily_progress_percent", 0).put("status", "planned")
+                            challengeDay?.let { payload.put("challenge_day", it) }
+                            values["title"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("title", it) }
+                            values["reflection"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("reflection", it) }
+                            val result = api.write("growth.routine", "growth_days", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ساخت روز برنامه فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه روز برنامه دریافت نشد.")
+                            val reread = api.readPage("growth.routine", "growth_days", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("growth_date") == parsedDate.toString() }) throw IllegalStateException("بازخوانی روز برنامه و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ساخت روز برنامه ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && parsedDate != null && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ساخت روز") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthRoutineActionCreateForm(
+    actions: JSONArray, days: JSONArray, api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var selectedDayId by remember { mutableStateOf("") }
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val dayRows = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
+    val selectedDay = dayRows.firstOrNull { it.optString("id") == selectedDayId }
+    val title = values["title"].orEmpty().trim()
+    val sort = values["sort_order"].orEmpty().ifBlank { "0" }.toIntOrNull()
+    val scheduledAt = values["scheduled_at"].orEmpty().trim()
+    val scheduledValid = scheduledAt.isBlank() || nativeJalaliDateTimeToInstantOrNull(scheduledAt) != null
+    val duplicate = (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }.any {
+        it.optString("growth_day_id") == selectedDayId && it.optString("title").equals(title, true) && title.isNotBlank()
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("افزودن اقدام به برنامه روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("اقدام‌های ثبت‌شده: " + actions.length())
+                TextButton(onClick = { selectedDayId = ""; values.clear(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
+            } else if (stage == 1) {
+                dayRows.take(30).forEach { day ->
+                    val id = day.optString("id")
+                    TextButton(onClick = { selectedDayId = id }) {
+                        Text((if (selectedDayId == id) "✓ " else "") +
+                            nativeDisplayWorkflowValue("growth_date", day.optString("growth_date")) +
+                            " • " + day.optString("title"))
+                    }
+                }
+                OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان اقدام *") })
+                OutlinedTextField(value = values["details"].orEmpty(), onValueChange = { values["details"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("جزئیات") })
+                OutlinedTextField(value = values["sort_order"].orEmpty(), onValueChange = { values["sort_order"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ترتیب نمایش (عدد صحیح صفر یا بیشتر)") })
+                OutlinedTextField(value = scheduledAt, onValueChange = { values["scheduled_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان‌بندی شمسی YYYY/MM/DD HH:mm تهران (اختیاری)") })
+                if (selectedDay == null) Text("یک روز برنامه معتبر انتخاب کنید.", color = MaterialTheme.colorScheme.error)
+                if (title.length < 2) Text("عنوان اقدام الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (sort == null || sort < 0) Text("ترتیب نمایش باید عدد صحیح غیرمنفی باشد.", color = MaterialTheme.colorScheme.error)
+                if (!scheduledValid) Text("زمان‌بندی شمسی معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("اقدامی با همین عنوان برای این روز از قبل وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = selectedDay != null && title.length >= 2 && sort != null && sort >= 0 && scheduledValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ اقدام هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text(title + " • روز: " + selectedDay?.optString("jalali_date").orEmpty())
+                Text(values["details"].orEmpty())
+                Text("زمان‌بندی: " + scheduledAt)
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("growth_day_id", selectedDayId).put("title", title).put("sort_order", sort)
+                                .put("is_completed", false)
+                            values["details"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("details", it) }
+                            if (scheduledAt.isNotBlank()) payload.put("scheduled_at", nativeJalaliDateTimeToInstantOrNull(scheduledAt)?.toString() ?: throw IllegalArgumentException("زمان‌بندی شمسی معتبر نیست."))
+                            val result = api.write("growth.routine", "growth_actions", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت اقدام فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه اقدام دریافت نشد.")
+                            val reread = api.readPage("growth.routine", "growth_actions", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId && it.optString("growth_day_id") == selectedDayId }) throw IllegalStateException("بازخوانی اقدام و ارتباط آن با روز برنامه تأیید نشد.")
+                            values.clear(); selectedDayId = ""; stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت اقدام ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && selectedDay != null && title.length >= 2 && sort != null && sort >= 0 && scheduledValid && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت اقدام") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
 private fun NativeGrowthRoutineTaskActions(
     records: JSONArray, api: ApiClient, onSaved: () -> Unit
 ) {
