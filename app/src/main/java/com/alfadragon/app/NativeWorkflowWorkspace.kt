@@ -1940,17 +1940,44 @@ private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map
     }
 }
 
+private fun nativeDisplayWorkflowValue(key: String, value: String): String {
+    val dateKeys = setOf(
+        "expected_decision_date", "needed_by", "validity_until", "quote_valid_until",
+        "evidence_date", "entry_date", "workout_date", "starts_on", "ends_on",
+        "log_date", "task_date", "deadline_on"
+    )
+    if (key in dateKeys) {
+        val date = nativeJalaliDateOrNull(value.take(10))
+        if (date != null) return JalaliCalendar.fromGregorian(date)
+    }
+    val timestampKeys = setOf(
+        "next_action_at", "interaction_at", "sent_at", "created_at", "updated_at",
+        "submitted_at", "reviewed_at", "completed_at"
+    )
+    if (key in timestampKeys) {
+        val instant = runCatching { java.time.Instant.parse(value) }
+            .recoverCatching { java.time.OffsetDateTime.parse(value).toInstant() }
+            .getOrNull()
+        if (instant != null) {
+            val local = instant.atZone(java.time.ZoneId.of("Asia/Tehran"))
+            return JalaliCalendar.fromGregorian(local.toLocalDate()) +
+                " " + "%02d:%02d".format(local.hour, local.minute)
+        }
+    }
+    return value
+}
+
 @Composable
 private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
     var expanded by remember(record.optString("id")) { mutableStateOf(false) }
     val title = when (moduleKey) {
         "alfa.accounts" -> record.optString("account_name")
         "alfa.opportunities" -> record.optString("title")
-        "alfa.requirements" -> record.optString("requirement_title", record.optString("title"))
+        "alfa.requirements" -> record.optString("product_category")
         "alfa.evidence" -> record.optString("title")
         "alfa.suppliers" -> record.optString("supplier_name", record.optString("name"))
-        "alfa.quotes" -> record.optString("quote_title", record.optString("supplier_name"))
-        "alfa.proposals" -> record.optString("proposal_title", record.optString("title"))
+        "alfa.quotes" -> record.optString("product_or_service")
+        "alfa.proposals" -> record.optString("proposal_code", record.optString("proposal_type"))
         "alfa.followups" -> record.optString("next_action", record.optString("contact_name"))
         "growth.finance" -> record.optString("description", record.optString("category"))
         "growth.fitness" -> record.optString("workout_type")
@@ -1963,11 +1990,11 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
     val fields = when (moduleKey) {
         "alfa.accounts" -> listOf("account_type", "industry", "province", "city", "contact_status", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "estimated_monthly_consumption_kg", "priority_score", "next_action_at", "notes")
         "alfa.opportunities" -> listOf("stage", "opportunity_type", "probability_percent", "estimated_invoice_value", "currency", "expected_decision_date", "evidence_quality")
-        "alfa.requirements" -> listOf("requirement_type", "description", "quantity", "unit", "priority", "status", "needed_by")
+        "alfa.requirements" -> listOf("product_category", "product_specification", "estimated_monthly_quantity", "unit", "estimated_unit_price", "target_unit_price", "delivery_frequency", "packaging_requirements", "quality_or_brand_requirements", "certainty", "notes")
         "alfa.evidence" -> listOf("evidence_type", "verification_status", "evidence_date", "observed_supplier", "observed_products", "observed_quantity", "observed_value", "currency", "evidence_summary", "source_url")
-        "alfa.suppliers" -> listOf("supplier_type", "category", "country", "city", "status", "verification_status", "primary_contact_name", "primary_contact_phone", "website", "notes")
-        "alfa.quotes" -> listOf("status", "currency", "total_amount", "valid_until", "delivery_days", "payment_terms", "notes")
-        "alfa.proposals" -> listOf("status", "version", "currency", "total_value", "valid_until", "commercial_terms", "notes")
+        "alfa.suppliers" -> listOf("supplier_type", "product_categories", "province", "city", "verification_status", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes")
+        "alfa.quotes" -> listOf("product_or_service", "specification", "unit", "unit_price", "currency", "minimum_order_quantity", "lead_time_days", "quote_valid_until", "shipping_cost", "payment_terms", "quote_status", "notes")
+        "alfa.proposals" -> listOf("proposal_code", "proposal_type", "total_value", "currency", "gross_margin_percent", "validity_until", "delivery_terms", "payment_terms", "document_ref", "status", "sent_at", "notes")
         "alfa.followups" -> listOf("contact_name", "contact_role", "channel", "interaction_at", "outcome", "objection", "commitment", "next_action_at")
         "growth.finance" -> listOf("entry_date", "entry_type", "category", "amount", "currency", "description")
         "growth.fitness" -> listOf("workout_date", "workout_type", "duration_minutes", "intensity", "result_text", "notes")
@@ -1980,7 +2007,7 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
     val visible = fields.mapNotNull { key ->
         val value = record.opt(key)
         if (value == null || value == JSONObject.NULL || value.toString().isBlank() || value.toString() == "null") null
-        else key to value.toString()
+        else key to nativeDisplayWorkflowValue(key, value.toString())
     }
     Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
