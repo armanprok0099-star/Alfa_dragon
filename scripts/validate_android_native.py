@@ -170,6 +170,10 @@ assert 'api.write("growth.routine", "growth_days", "insert", payload)' in workfl
 assert 'NativeGrowthRoutineActionCreateForm(' in workflow_workspace
 assert 'api.write("growth.routine", "growth_actions", "insert", payload)' in workflow_workspace
 assert 'step_action", selectedAction' in workflow_workspace
+assert '"submitted" -> "review"' in workflow_workspace
+assert 'selectedAction == "accept"' in workflow_workspace
+assert 'selectedAction == "reject"' in workflow_workspace
+assert 'rejection_reason' in workflow_workspace
 assert 'private fun nativeJalaliDateOrNull' in workflow_workspace
 assert 'ZoneId.of("Asia/Tehran")' in workflow_workspace
 assert 'nativeTodayJalali()' in workflow_workspace
