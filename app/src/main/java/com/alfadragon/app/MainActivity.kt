@@ -728,7 +728,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val loaded = linkedMapOf<String, JSONArray>()
                 for (table in tables) {
                     val result = runCatching {
-                        if (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) {
+                        if (
+                            (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) ||
+                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","mission_stops","notifications","cafes","customer_contacts","customer_followups","operation_events"))
+                        ) {
                             api.readAll(currentModule, table, 500)
                         } else {
                             api.read(currentModule, table, 100)
@@ -1016,6 +1019,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     missions = data["operational_missions"] ?: JSONArray()
                 )
                 "taj.actions" -> ActionsNativeScreen(
+                    userId = session?.userId.orEmpty(),
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
@@ -2865,6 +2869,7 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 
 @Composable
 private fun ActionsNativeScreen(
+    userId: String,
     cafes: JSONArray,
     contacts: JSONArray,
     followups: JSONArray,
@@ -2901,13 +2906,16 @@ private fun ActionsNativeScreen(
                         Text(notification.optString("title", "اعلان TAJ"), fontWeight = FontWeight.Bold)
                         Text(notification.optString("body", ""))
                         if (mission != null) {
-                            Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title") }, fontWeight = FontWeight.SemiBold)
-                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }} • تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }}", style = MaterialTheme.typography.bodySmall)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (cafe != null) NativeDeviceProfileImage(userId, "customer", cafeId, 0)
+                                Text(cafe?.optString("name").orEmpty().ifBlank { mission.optString("title") }, fontWeight = FontWeight.SemiBold)
+                            }
                             val area = cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() }
-                            val address = cafe?.optString("address").orEmpty().split(Regex("\\s+")).take(3).joinToString(" ")
-                            Text("محدوده/نشانی: ${listOf(area, address).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
-                            Text("موعد مأموریت: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
-                            TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده مأموریت") }
+                            val lines = cafe?.optString("coffee_lines").orEmpty().ifBlank { cafe?.optString("consumption_line").orEmpty() }.ifBlank { cafe?.optString("product_lines").orEmpty() }
+                            Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }} • تماس: ${manager?.optString("phone").orEmpty().ifBlank { cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } }} • محدوده: ${area.ifBlank { "ثبت نشده" }} • لاین: ${lines.ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                            Text("ثبت مأموریت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
+                            Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده گزارش دقیق مأموریت") }
                         }
                         Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${notification.optString("notification_type")}", style = MaterialTheme.typography.labelSmall)
                     }
