@@ -186,6 +186,8 @@ assert 'HH:mm، تهران' in workflow_workspace
 assert 'ISO 8601' not in workflow_workspace
 assert 'operationalMode == "read_only"' in workflow_workspace
 assert 'ثبت نوشتنی در قرارداد سرور قفل است' in workflow_workspace
+assert 'hasNativeWriteFlow' in workflow_workspace
+assert '"growth.learning", "growth.routine"' in workflow_workspace
 assert 'YYYY-MM-DD' not in workflow_workspace
 assert workflow_workspace.count('if (moduleKey == "alfa.followups")') == 1
 assert 'product_or_service' in workflow_workspace
