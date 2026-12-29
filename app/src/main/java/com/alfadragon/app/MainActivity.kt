@@ -730,7 +730,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     val result = runCatching {
                         if (
                             (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) ||
-                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","daily_missions","mission_stops","mission_requirements","visit_reports","notifications","cafes","customer_contacts","customer_followups","operation_events"))
+                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","daily_missions","mission_stops","mission_requirements","visit_reports","notifications","followup_notifications","cafes","customer_contacts","customer_followups","operation_events"))
                         ) {
                             api.readAll(currentModule, table, 500)
                         } else {
@@ -1008,6 +1008,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
                     events = data["operation_events"] ?: JSONArray(),
+                    followupReminders = data["followup_notifications"] ?: JSONArray(),
                     highlightMissionId = highlightedRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     store = store,
@@ -1029,6 +1030,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     missions = data["operational_missions"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
                     notifications = data["notifications"] ?: JSONArray(),
+                    followupReminders = data["followup_notifications"] ?: JSONArray(),
                     highlightRecordId = highlightedRecordId,
                     onOpenMission = { missionId ->
                         currentModule = "taj.missions"
@@ -2434,6 +2436,7 @@ private fun MissionsNativeScreen(
     contacts: JSONArray,
     followups: JSONArray,
     events: JSONArray,
+    followupReminders: JSONArray,
     highlightMissionId: String?,
     canManage: Boolean,
     store: SecureSessionStore,
@@ -2452,6 +2455,7 @@ private fun MissionsNativeScreen(
     val dailyMissionRows = remember(dailyMissions) { (0 until dailyMissions.length()).mapNotNull { dailyMissions.optJSONObject(it) } }
     val requirementRows = remember(requirements) { (0 until requirements.length()).mapNotNull { requirements.optJSONObject(it) } }
     val visitReportRows = remember(visitReports) { (0 until visitReports.length()).mapNotNull { visitReports.optJSONObject(it) } }
+    val followupReminderRows = remember(followupReminders) { (0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) } }
     val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
     var selectedMission by remember(userId) { mutableStateOf<JSONObject?>(null) }
@@ -2576,6 +2580,9 @@ private fun MissionsNativeScreen(
         val relatedRequirements = requirementRows.filter {
             it.optString("mission_id") == missionId || it.optString("operation_id") == missionId
         }
+        val relatedFollowupReminders = followupReminderRows.filter {
+            sourceFollowup != null && it.optString("followup_id") == sourceFollowup.optString("id")
+        }
         val relatedReportRows = visitReportRows.filter { report ->
             report.optString("mission_id") == missionId ||
                 relatedStops.any { it.optString("id") == report.optString("mission_stop_id") }
@@ -2627,6 +2634,9 @@ private fun MissionsNativeScreen(
                         Text("اطلاعات کامل مأموریت روزانه مبدأ", fontWeight = FontWeight.SemiBold)
                         Text(sourceDailyMission.toString(2))
                     }
+                    Text("یادآوری‌های مرتبط", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    if (relatedFollowupReminders.isEmpty()) Text("یادآوری مستقلی برای پیگیری مبدأ پیدا نشد.")
+                    relatedFollowupReminders.forEach { reminder -> Text(reminder.toString(2)) }
                     Text("نیازمندی‌ها و شروط مأموریت", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     if (relatedRequirements.isEmpty()) Text("نیازمندی جداگانه‌ای برای این مأموریت ثبت نشده است.")
                     relatedRequirements.forEach { requirement -> Text(requirement.toString(2)) }
@@ -2913,6 +2923,7 @@ private fun ActionsNativeScreen(
     missions: JSONArray,
     stops: JSONArray,
     notifications: JSONArray,
+    followupReminders: JSONArray,
     highlightRecordId: String?,
     onOpenMission: (String) -> Unit
 ) {
@@ -2964,6 +2975,30 @@ private fun ActionsNativeScreen(
                             TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده گزارش دقیق مأموریت") }
                         }
                         Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${notification.optString("notification_type")}", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            item { Text("یادآوری‌های زمان‌بندی‌شده پیگیری", fontWeight = FontWeight.SemiBold) }
+            items((0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) }.sortedBy { it.optString("scheduled_for") }) { reminder ->
+                val followup = followupRows.firstOrNull { it.optString("id") == reminder.optString("followup_id") }
+                val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
+                val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
+                    ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(reminder.optJSONObject("payload")?.optString("title").orEmpty().ifBlank { followup?.optString("title").orEmpty().ifBlank { "یادآوری پیگیری مشتری" } }, fontWeight = FontWeight.SemiBold)
+                        if (cafe != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), 0)
+                                Column(Modifier.weight(1f)) {
+                                    Text(cafe.optString("name"), fontWeight = FontWeight.SemiBold)
+                                    Text("مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }} • تماس: ${manager?.optString("phone").orEmpty().ifBlank { "ثبت نشده" }}", style = MaterialTheme.typography.bodySmall)
+                                    Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood") }} • لاین/نیاز: ${cafe.optString("needs_summary")}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        Text(followup?.optString("details").orEmpty().ifBlank { reminder.optJSONObject("payload")?.toString(2).orEmpty() }, style = MaterialTheme.typography.bodySmall)
+                        Text("موعد یادآوری: ${formatJalaliDate(reminder.optString("scheduled_for"))}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -3352,9 +3387,9 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
-    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications")
+    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications", "followup_notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
-    "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "operation_events")
+    "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "followup_notifications", "operation_events")
     else -> listOf("organizations")
 }
 
