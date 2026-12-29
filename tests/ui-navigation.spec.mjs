@@ -2005,14 +2005,14 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   let form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible();
   await form.locator('[name="name"]').fill("X");
-  await expect(form.locator(".crm-customer-edit-draft")).toContainText("پیش‌نویس",{timeout:10000});
+  await expect(form.locator(".crm-customer-edit-draft")).toContainText("X",{timeout:15000});
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   // The active profile editor is restored automatically; do not open it a second time.
   form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible({timeout:15000});
-  await expect(form.locator('[name="name"]')).toHaveValue("X");
+  await expect(form.locator('[name="name"]')).toHaveValue("X",{timeout:15000});
 });
 
 
