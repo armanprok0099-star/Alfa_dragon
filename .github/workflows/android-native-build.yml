@@ -14,6 +14,10 @@ on:
       - "supabase/migrations/20261228211830_android_native_device_consent.sql"
   workflow_dispatch:
 
+concurrency:
+  group: alfa-dragon-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
