@@ -99,6 +99,11 @@ assert 'smart.risks' in workflow_workspace
 assert 'smart.cross_analysis' in workflow_workspace
 assert 'نمای زندهٔ داده‌های فرماندهی' in workflow_workspace
 assert 'alfa.accounts' in workflow_workspace
+assert 'NativeAlfaAccountsCreateForm(' in workflow_workspace
+assert 'api.write("alfa.accounts", "alfa_accounts", "insert", payload)' in workflow_workspace
+assert 'تأیید نهایی و ثبت' in workflow_workspace
+assert 'api.readPage("alfa.accounts", "alfa_accounts"' in workflow_workspace
+assert 'شناسه ملی' in workflow_workspace
 assert 'جست‌وجو در پرونده‌ها' in workflow_workspace
 assert 'فرم تخصصی این گردش‌کار هنوز در حال انتقال به Native است' in workflow_workspace
 assert 'currentModule.contains(".")' in activity
