@@ -214,6 +214,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.finance") {
+                item { NativeGrowthFinanceCreateForm(records, api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1239,6 +1242,85 @@ private fun NativeAlfaEvidenceCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && account != null && !organizationId.isNullOrBlank() && !duplicate) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthFinanceCreateForm(
+    records: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val type = values["entry_type"] ?: "expense"
+    val amount = values["amount"].orEmpty().trim().toDoubleOrNull()
+    val date = values["entry_date"].orEmpty().trim()
+    val dateValid = date.isNotBlank() && runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val category = values["category"].orEmpty().trim()
+    val currency = values["currency"].orEmpty().trim().ifBlank { "TOMAN" }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("تراکنش‌های ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = java.time.LocalDate.now().toString(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
+            } else if (stage == 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("income", "expense", "saving", "debt_payment")) { option ->
+                        TextButton(onClick = { values["entry_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = category, onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی *") })
+                OutlinedTextField(value = values["amount"].orEmpty(), onValueChange = { values["amount"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مبلغ مثبت *") })
+                OutlinedTextField(value = currency, onValueChange = { values["currency"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("واحد پول *") })
+                OutlinedTextField(value = date, onValueChange = { values["entry_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ YYYY-MM-DD *") })
+                OutlinedTextField(value = values["description"].orEmpty(), onValueChange = { values["description"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرح / توضیح") })
+                if (amount == null || amount <= 0) Text("مبلغ باید عددی بزرگ‌تر از صفر باشد.", color = MaterialTheme.colorScheme.error)
+                if (category.length < 2) Text("دسته‌بندی الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!dateValid) Text("تاریخ معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (currency.isBlank()) Text("واحد پول الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = amount != null && amount > 0 && category.length >= 2 && dateValid && currency.isNotBlank() && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("نوع: " + type + " • مبلغ: " + amount + " " + currency)
+                Text("دسته: " + category + " • تاریخ: " + date)
+                Text(values["description"].orEmpty())
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val session = api.validSession()
+                            val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
+                                .put("entry_date", date).put("entry_type", type).put("category", category)
+                                .put("amount", amount).put("currency", currency)
+                            values["description"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("description", it) }
+                            val result = api.write("growth.finance", "growth_finance_entries", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه تراکنش دریافت نشد.")
+                            val reread = api.readPage("growth.finance", "growth_finance_entries", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("user_id") == session.userId }) throw IllegalStateException("بازخوانی تراکنش و مالکیت آن تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت تراکنش ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && amount != null && amount > 0 && category.length >= 2 && dateValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
