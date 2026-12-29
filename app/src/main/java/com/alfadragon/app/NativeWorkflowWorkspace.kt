@@ -211,6 +211,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.followups") {
+                item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -1124,6 +1127,115 @@ private fun NativeAlfaFollowupsCreateForm(
                         finally { busy = false }
                     }
                 }, enabled = !busy && account != null && nextAction.length >= 3 && nextAtValid && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaEvidenceCreateForm(
+    records: JSONArray, accounts: JSONArray, opportunities: JSONArray,
+    api: ApiClient, organizationId: String?, onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var accountId by remember { mutableStateOf("") }
+    var opportunityId by remember { mutableStateOf("") }
+    val accountRows = (0 until accounts.length()).mapNotNull { accounts.optJSONObject(it) }
+    val opportunityRows = (0 until opportunities.length()).mapNotNull { opportunities.optJSONObject(it) }
+    val account = accountRows.firstOrNull { it.optString("id") == accountId }
+    val title = values["title"].orEmpty().trim()
+    val url = values["source_url"].orEmpty().trim()
+    val ref = values["document_reference"].orEmpty().trim()
+    val kind = values["evidence_type"] ?: "other"
+    val status = values["verification_status"] ?: "unverified"
+    val date = values["evidence_date"].orEmpty().trim()
+    val dateOk = date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess
+    val summary = values["evidence_summary"].orEmpty().trim()
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
+        it.optString("account_id") == accountId && it.optString("title").equals(title, true) && title.isNotBlank()
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت سند و شواهد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("اسناد ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
+            } else if (stage == 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(accountRows, key = { it.optString("id") }) { item ->
+                        val id = item.optString("id")
+                        TextButton(onClick = { accountId = id; opportunityId = "" }) { Text(if (accountId == id) "✓ " + item.optString("account_name") else item.optString("account_name")) }
+                    }
+                }
+                if (account != null) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(opportunityRows.filter { it.optString("account_id") == accountId }, key = { it.optString("id") }) { item ->
+                            val id = item.optString("id")
+                            TextButton(onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                        }
+                    }
+                }
+                OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان مدرک *") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("purchase_order", "invoice", "tender_notice", "contract_award", "supplier_record", "product_catalog", "website", "public_statement", "other")) { v ->
+                        TextButton(onClick = { values["evidence_type"] = v }) { Text(if (kind == v) "✓ " + v else v) }
+                    }
+                }
+                OutlinedTextField(value = url, onValueChange = { values["source_url"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیوند منبع") })
+                OutlinedTextField(value = ref, onValueChange = { values["document_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شناسه سند / محل نگهداری") })
+                OutlinedTextField(value = date, onValueChange = { values["evidence_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ مدرک YYYY-MM-DD") })
+                OutlinedTextField(value = values["observed_products"].orEmpty(), onValueChange = { values["observed_products"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محصولات مشاهده‌شده") })
+                OutlinedTextField(value = values["observed_supplier"].orEmpty(), onValueChange = { values["observed_supplier"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تأمین‌کننده مشاهده‌شده") })
+                OutlinedTextField(value = values["observed_quantity"].orEmpty(), onValueChange = { values["observed_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار مشاهده‌شده") })
+                OutlinedTextField(value = values["observed_value"].orEmpty(), onValueChange = { values["observed_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش مشاهده‌شده (تومان)") })
+                OutlinedTextField(value = summary, onValueChange = { values["evidence_summary"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("خلاصه و مبنای بررسی") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("unverified", "partially_verified", "verified", "rejected")) { v ->
+                        TextButton(onClick = { values["verification_status"] = v }) { Text(if (status == v) "✓ " + v else v) }
+                    }
+                }
+                if (account == null) Text("انتخاب سازمان الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (url.isBlank() && ref.isBlank()) Text("پیوند منبع یا شناسه سند الزامی است.", color = MaterialTheme.colorScheme.error)
+                if (!dateOk) Text("تاریخ مدرک معتبر نیست.", color = MaterialTheme.colorScheme.error)
+                if (status == "verified" && summary.isBlank()) Text("برای تأیید، مبنای بررسی را شرح دهید.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text("مدرک مشابه در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && account != null && !organizationId.isNullOrBlank() && (url.isNotBlank() || ref.isNotBlank()) && dateOk && (status != "verified" || summary.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("سازمان: " + account?.optString("account_name").orEmpty() + " • عنوان: " + title)
+                Text("نوع: " + kind + " • وضعیت: " + status)
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
+                    if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
+                    listOf("source_url", "document_reference", "evidence_date", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    values["observed_quantity"]?.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
+                    values["observed_value"]?.toDoubleOrNull()?.let { payload.put("observed_value", it) }
+                    scope.launch {
+                        try {
+                            val result = api.write("alfa.evidence", "alfa_evidence", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه مدرک دریافت نشد.")
+                            val reread = api.readPage("alfa.evidence", "alfa_evidence", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id && it.optString("account_id") == accountId }) throw IllegalStateException("بازخوانی مدرک و ارتباط سازمانی تأیید نشد.")
+                            values.clear(); accountId = ""; opportunityId = ""; stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت مدرک ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && account != null && !organizationId.isNullOrBlank() && !duplicate) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
