@@ -480,6 +480,8 @@ private fun NativeAlfaOpportunitiesCreateForm(
     val selectedAccount = accountRows.firstOrNull { it.optString("id") == selectedAccountId }
     val title = values["title"].orEmpty().trim()
     val probability = values["probability_percent"].orEmpty().ifBlank { "10" }.toIntOrNull()
+    val pipelineStage = values["stage"] ?: "research"
+    val stageProbabilityValid = when (pipelineStage) { "won" -> probability == 100; "lost" -> probability == 0; else -> true }
     val valueValid = values["estimated_invoice_value"].isNullOrBlank() ||
         values["estimated_invoice_value"]?.toDoubleOrNull()?.let { it >= 0 } == true
     val decisionDate = values["expected_decision_date"].orEmpty().trim()
@@ -554,12 +556,13 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست احرازشده موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (!valueValid) Text("ارزش تخمینی باید عددی غیرمنفی باشد.", color = MaterialTheme.colorScheme.error)
                 if (probability == null || probability !in 0..100) Text("احتمال موفقیت باید عدد صحیح بین ۰ تا ۱۰۰ باشد.", color = MaterialTheme.colorScheme.error)
+                if (!stageProbabilityValid) Text("مرحله نهایی و احتمال موفقیت باید هم‌خوان باشند؛ برد=۱۰۰٪ و باخت=۰٪.", color = MaterialTheme.colorScheme.error)
                 if (!decisionDateValid) Text("تاریخ تصمیم باید با قالب YYYY-MM-DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
                 if (!nextActionValid) Text("زمان اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 3 && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null && valueValid && probability != null && probability in 0..100 && decisionDateValid && nextActionValid) { Text("پیش‌نمایش") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 3 && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null && valueValid && probability != null && probability in 0..100 && stageProbabilityValid && decisionDateValid && nextActionValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
