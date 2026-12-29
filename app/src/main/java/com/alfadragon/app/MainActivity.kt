@@ -1302,9 +1302,23 @@ private fun ProductsNativeScreen(
         photoTargetId = ""
     }
     var createProduct by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.products") == "new_product") }
-    var priceProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var priceProduct by remember(userId) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.products") == "price") {
+                val id = store.lastNativeDialogPayload(userId, "taj.products")
+                (0 until products.length()).mapNotNull { products.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
-    var editProduct by remember { mutableStateOf<JSONObject?>(null) }
+    var editProduct by remember(userId) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.products") == "edit_product") {
+                val id = store.lastNativeDialogPayload(userId, "taj.products")
+                (0 until products.length()).mapNotNull { products.optJSONObject(it) }.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -1340,8 +1354,16 @@ private fun ProductsNativeScreen(
                         } else Text("قیمت ثبت‌شده‌ای برای این محصول پیدا نشد.", style = MaterialTheme.typography.bodySmall)
                         if (canManage) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { priceProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("ثبت قیمت جدید") }
-                                OutlinedButton(onClick = { editProduct = product }) { Text("ویرایش نام") }
+                                Button(onClick = {
+                                    priceProduct = product
+                                    store.setLastNativeDialog(userId, "taj.products", "price")
+                                    store.setLastNativeDialogPayload(userId, "taj.products", id)
+                                }, enabled = product.optBoolean("is_active", true)) { Text("ثبت قیمت جدید") }
+                                OutlinedButton(onClick = {
+                                    editProduct = product
+                                    store.setLastNativeDialog(userId, "taj.products", "edit_product")
+                                    store.setLastNativeDialogPayload(userId, "taj.products", id)
+                                }) { Text("ویرایش نام") }
                                 OutlinedButton(onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
                             }
                         } else Text("دسترسی این حساب به کاتالوگ فقط خواندنی است.", style = MaterialTheme.typography.labelSmall)
@@ -1351,10 +1373,32 @@ private fun ProductsNativeScreen(
         }
     }
     priceProduct?.let { product ->
-        ProductPriceDialog(product, organizationId, store, userId, api, onDismiss = { priceProduct = null }, onSaved = { priceProduct = null; onRefresh() })
+        ProductPriceDialog(product, organizationId, store, userId, api,
+            onDismiss = {
+                priceProduct = null
+                store.setLastNativeDialog(userId, "taj.products", null)
+                store.setLastNativeDialogPayload(userId, "taj.products", null)
+            },
+            onSaved = {
+                priceProduct = null
+                store.setLastNativeDialog(userId, "taj.products", null)
+                store.setLastNativeDialogPayload(userId, "taj.products", null)
+                onRefresh()
+            })
     }
     editProduct?.let { product ->
-        ProductEditorDialog(product, organizationId, store, userId, api, onDismiss = { editProduct = null }, onSaved = { editProduct = null; onRefresh() })
+        ProductEditorDialog(product, organizationId, store, userId, api,
+            onDismiss = {
+                editProduct = null
+                store.setLastNativeDialog(userId, "taj.products", null)
+                store.setLastNativeDialogPayload(userId, "taj.products", null)
+            },
+            onSaved = {
+                editProduct = null
+                store.setLastNativeDialog(userId, "taj.products", null)
+                store.setLastNativeDialogPayload(userId, "taj.products", null)
+                onRefresh()
+            })
     }
     if (createProduct) {
         ProductEditorDialog(null, organizationId, store, userId, api,
