@@ -410,16 +410,9 @@ internal fun NativeWorkflowWorkspaceScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(moduleTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(moduleKey, style = MaterialTheme.typography.labelSmall)
-                }
-                TextButton(onClick = onBack) { Text("←") }
+            Column(Modifier.fillMaxWidth()) {
+                Text(moduleTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(moduleKey, style = MaterialTheme.typography.labelSmall)
             }
             Text(
                 "Workflow نسخه ${workflow?.optInt("workflow_version", 0) ?: 0} • ${if (readOnly) "فقط خواندنی" else "ثبت نیازمند تأیید نهایی"}",
