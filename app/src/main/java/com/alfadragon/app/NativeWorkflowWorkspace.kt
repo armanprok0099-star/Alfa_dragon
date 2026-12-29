@@ -199,6 +199,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.requirements") {
                 item { NativeAlfaRequirementsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.evidence") {
+                item { NativeAlfaEvidenceCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             if (moduleKey == "alfa.suppliers") {
                 item { NativeAlfaSuppliersCreateForm(records, api, organizationId, onSaved) }
             }
