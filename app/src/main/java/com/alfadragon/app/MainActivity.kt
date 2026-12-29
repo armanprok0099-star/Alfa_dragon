@@ -379,7 +379,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var showPasswordSetup by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
-    var currentModule by remember { mutableStateOf("taj") }
+    var currentModule by remember { mutableStateOf("home") }
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var data by remember { mutableStateOf<Map<String, JSONArray>>(emptyMap()) }
@@ -408,7 +408,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             password = ""
             showPasswordSetup = true
             passwordSetupMessage = "ورود ایمیلی تأیید شد. اکنون رمز اختصاصی خودت را بساز."
-            currentModule = "taj"
+            currentModule = "home"
         } catch (e: Exception) {
             error = e.message ?: "تکمیل ورود ایمیلی ناموفق بود."
         } finally {
@@ -523,7 +523,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         accessProfile = "standard"
         data = emptyMap()
         modules = emptyList()
-        currentModule = "taj"
+        currentModule = "home"
         setupDialog = false
         if (currentSession != null) {
             busy = true
@@ -534,7 +534,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 modules = (0 until rawModules.length()).mapNotNull { index ->
                     val item = rawModules.optJSONObject(index) ?: return@mapNotNull null
                     val key = item.optString("module_key")
-                    if (!key.startsWith("taj")) return@mapNotNull null
                     ModuleItem(key, item.optString("title", key), item.optString("parent_key").takeIf { it.isNotBlank() && it != "null" })
                 }
                 val userId = currentSession.userId
@@ -562,8 +561,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید اجرای دوره‌ای را تأیید نکرد.")
                     api.registerDevice(consent, setupCompleted, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                 } else BackgroundSyncWorker.cancel(context)
-                currentModule = store.lastModule(userId)
-                if (currentModule != "taj" && modules.none { it.key == currentModule }) currentModule = "taj"
+                currentModule = "home"
             } catch (e: Exception) {
                 BackgroundSyncWorker.cancel(context)
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
@@ -663,7 +661,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         session = signedIn
                         email = signedIn.email
                         password = ""
-                        currentModule = store.lastModule(signedIn.userId)
+                        currentModule = "home"
                     } catch (e: Exception) {
                         error = e.message ?: "ورود با رمز اختصاصی ناموفق بود."
                     } finally {
@@ -742,7 +740,34 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-        if (currentModule == "taj") {
+        if (currentModule == "home") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                Text("چهار پنل اصلی ALFA DRAGON", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("پنل TAJ در نسخه Native فعال است؛ سه پنل دیگر از داشبورد کامل وب باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
+                listOf(
+                    Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
+                    Triple("alfa", "ALFA", "مدیریت کسب‌وکار و پروژه‌ها"),
+                    Triple("growth", "GROWTH", "اهداف، یادگیری و پیشرفت"),
+                    Triple("smart", "SMART", "تحلیل و فرماندهی هوشمند")
+                ).forEach { (key, title, description) ->
+                    Card(Modifier.fillMaxWidth().clickable {
+                        if (key == "taj") {
+                            currentModule = "taj"
+                        } else {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://armanprok0099-star.github.io/Alfa_dragon/")))
+                            }.onFailure { error = "بازکردن داشبورد وب ناموفق بود." }
+                        }
+                    }) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(description, style = MaterialTheme.typography.bodySmall)
+                            if (key != "taj") Text("بازکردن نسخه کامل وب", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        } else if (currentModule == "taj") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NativeDeviceProfileImage(session?.userId.orEmpty(), "module", "taj", visualPhotoRefresh)
                 Column(Modifier.weight(1f)) {
@@ -773,7 +798,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { currentModule = "taj"; highlightedRecordId = null; store.setLastModule(session?.userId.orEmpty(), "taj") }) { Text("← بازگشت به TAJ") }
+                TextButton(onClick = { currentModule = "home"; highlightedRecordId = null }) { Text("← بازگشت به چهار پنل") }
                 Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             when (currentModule) {
