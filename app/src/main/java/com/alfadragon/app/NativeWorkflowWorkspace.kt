@@ -153,7 +153,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 Text(
                     if (current.optString("interaction") == "final_confirmation")
                         "این مرحله در نسخه نهایی باید با پیش‌نمایش و تأیید صریح انجام شود."
-                    else "این مرحله در محیط Native و داخل همین برنامه اجرا می‌شود.",
+                    else "ساختار این مرحله از رجیستری سرور دریافت شده است؛ تعاملات تخصصی آن در حال انتقال به Native است.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
