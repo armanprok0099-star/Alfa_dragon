@@ -867,17 +867,23 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             )
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(currentModule, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = {
-                    currentModule = currentModule.substringBefore(".")
-                    session?.userId?.let { store.setLastModule(it, currentModule) }
-                    highlightedRecordId = null
-                }) { Text("←") }
+            if (currentModule in setOf("taj.crm", "taj.products", "taj.sales", "taj.missions", "taj.reports", "taj.actions")) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        modules.firstOrNull { it.key == currentModule }?.title ?: currentModule,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    TextButton(onClick = {
+                        currentModule = currentModule.substringBefore(".")
+                        session?.userId?.let { store.setLastModule(it, currentModule) }
+                        highlightedRecordId = null
+                    }) { Text("←") }
+                }
             }
             when (currentModule) {
                 "taj.crm" -> CrmNativeScreen(
@@ -1138,8 +1144,15 @@ private fun CrmNativeScreen(
         photoTargetId = ""
     }
     var search by remember { mutableStateOf("") }
-    var selectedProfile by remember { mutableStateOf<JSONObject?>(null) }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    var selectedProfile by remember(userId, cafes) {
+        mutableStateOf(
+            if (store.lastNativeDialog(userId, "taj.crm") == "customer_profile") {
+                val id = store.lastNativeDialogPayload(userId, "taj.crm")
+                cafeList.firstOrNull { it.optString("id") == id }
+            } else null
+        )
+    }
     val reportList = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
         .sortedByDescending { it.optString("visit_date") }.take(20)
     val filteredCafes = cafeList.filter {
@@ -1176,7 +1189,11 @@ private fun CrmNativeScreen(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("پرونده مشتریان", fontWeight = FontWeight.SemiBold) }
             items(filteredCafes) { cafe ->
-                Card(Modifier.fillMaxWidth().clickable { selectedProfile = cafe }) {
+                Card(Modifier.fillMaxWidth().clickable {
+                    selectedProfile = cafe
+                    store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
+                    store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                }) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), photoRefreshKey)
                         Column(Modifier.weight(1f)) {
@@ -1212,8 +1229,17 @@ private fun CrmNativeScreen(
             reports = reportList,
             contacts = contacts,
             api = api,
-            onDismiss = { selectedProfile = null },
-            onNewVisit = { selectedProfile = null; onVisitCafe(cafe) }
+            onDismiss = {
+                selectedProfile = null
+                store.setLastNativeDialog(userId, "taj.crm", null)
+                store.setLastNativeDialogPayload(userId, "taj.crm", null)
+            },
+            onNewVisit = {
+                selectedProfile = null
+                store.setLastNativeDialog(userId, "taj.crm", null)
+                store.setLastNativeDialogPayload(userId, "taj.crm", null)
+                onVisitCafe(cafe)
+            }
         )
     }
 }
