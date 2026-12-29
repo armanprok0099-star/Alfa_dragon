@@ -193,6 +193,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.accounts") {
                 item { NativeAlfaAccountsCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.opportunities") {
+                item { NativeAlfaOpportunitiesCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -400,6 +403,168 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                             finally { busy = false }
                         }
                     }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaOpportunitiesCreateForm(
+    records: JSONArray,
+    accounts: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var accountQuery by remember { mutableStateOf("") }
+    var selectedAccountId by remember { mutableStateOf("") }
+    val accountRows = (0 until accounts.length()).mapNotNull { accounts.optJSONObject(it) }
+    val selectedAccount = accountRows.firstOrNull { it.optString("id") == selectedAccountId }
+    val title = values["title"].orEmpty().trim()
+    val probability = values["probability_percent"].orEmpty().ifBlank { "10" }.toIntOrNull()
+    val valueValid = values["estimated_invoice_value"].isNullOrBlank() ||
+        values["estimated_invoice_value"]?.toDoubleOrNull()?.let { it >= 0 } == true
+    val decisionDate = values["expected_decision_date"].orEmpty().trim()
+    val decisionDateValid = decisionDate.isBlank() || runCatching { java.time.LocalDate.parse(decisionDate) }.isSuccess
+    val nextActionAt = values["next_action_at"].orEmpty().trim()
+    val nextActionValid = nextActionAt.isBlank() || runCatching { java.time.Instant.parse(nextActionAt) }.isSuccess
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
+        selectedAccountId.isNotBlank() && it.optString("account_id") == selectedAccountId &&
+            it.optString("title").trim().equals(title, ignoreCase = true) && title.isNotBlank()
+    }
+    val accountOptions = accountRows.filter {
+        accountQuery.isBlank() || it.optString("account_name").contains(accountQuery.trim(), ignoreCase = true)
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ایجاد فرصت تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("فرصت‌های ثبت‌شده: " + records.length() + " • سازمان‌های قابل انتخاب: " + accounts.length())
+                TextButton(onClick = {
+                    values.clear()
+                    values["opportunity_type"] = "supply_contract"
+                    values["stage"] = "research"
+                    values["probability_percent"] = "10"
+                    values["evidence_quality"] = "unverified"
+                    selectedAccountId = ""
+                    accountQuery = ""
+                    error = ""
+                    stage = 1
+                }) { Text("＋ فرصت جدید") }
+            } else if (stage == 1) {
+                Text("انتخاب سازمان", fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(value = accountQuery, onValueChange = { accountQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("جست‌وجوی سازمان") })
+                if (selectedAccount != null) Text("سازمان انتخاب‌شده: " + selectedAccount.optString("account_name"), color = MaterialTheme.colorScheme.primary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(accountOptions, key = { it.optString("id") }) { account ->
+                        TextButton(onClick = { selectedAccountId = account.optString("id") }) {
+                            Text(if (selectedAccountId == account.optString("id")) "✓ " + account.optString("account_name") else account.optString("account_name"))
+                        }
+                    }
+                }
+                if (accounts.length() == 0) Text("هیچ سازمانی از منبع مجاز بارگذاری نشده است؛ ابتدا پرونده سازمان ایجاد کنید.", color = MaterialTheme.colorScheme.error)
+                OutlinedTextField(value = values["title"].orEmpty(), onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان فرصت") })
+                Text("نوع فرصت", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("supply_contract", "tender", "framework_agreement", "private_label", "recurring_supply", "other")) { option ->
+                        TextButton(onClick = { values["opportunity_type"] = option }) { Text(if (values["opportunity_type"] == option) "✓ " + option else option) }
+                    }
+                }
+                Text("مرحله قیف", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("research", "qualified", "discovery", "supplier_check", "costing", "proposal", "negotiation", "won", "lost", "on_hold")) { option ->
+                        TextButton(onClick = { values["stage"] = option }) { Text(if (values["stage"] == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["estimated_invoice_value"].orEmpty(), onValueChange = { values["estimated_invoice_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش تخمینی فاکتور (تومان)") })
+                OutlinedTextField(value = values["probability_percent"].orEmpty(), onValueChange = { values["probability_percent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("احتمال موفقیت (۰ تا ۱۰۰)") })
+                OutlinedTextField(value = decisionDate, onValueChange = { values["expected_decision_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ تصمیم مورد انتظار (YYYY-MM-DD)") })
+                OutlinedTextField(value = values["source_url"].orEmpty(), onValueChange = { values["source_url"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیوند منبع فرصت") })
+                OutlinedTextField(value = values["source_reference"].orEmpty(), onValueChange = { values["source_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شناسه/مرجع منبع") })
+                Text("کیفیت شواهد", fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("unverified", "secondary", "documented", "confirmed")) { option ->
+                        TextButton(onClick = { values["evidence_quality"] = option }) { Text(if (values["evidence_quality"] == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["competitor_or_incumbent"].orEmpty(), onValueChange = { values["competitor_or_incumbent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تأمین‌کننده فعلی / رقیب") })
+                OutlinedTextField(value = values["loss_reason"].orEmpty(), onValueChange = { values["loss_reason"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("علت از دست‌رفتن فرصت") })
+                OutlinedTextField(value = values["next_step"].orEmpty(), onValueChange = { values["next_step"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("گام بعدی") })
+                OutlinedTextField(value = nextActionAt, onValueChange = { values["next_action_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان اقدام بعدی (ISO 8601 با منطقه زمانی)") })
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
+                if (duplicate != null) Text("فرصت مشابه برای همین سازمان وجود دارد: " + duplicate.optString("title"), color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست احرازشده موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (!valueValid) Text("ارزش تخمینی باید عددی غیرمنفی باشد.", color = MaterialTheme.colorScheme.error)
+                if (probability == null || probability !in 0..100) Text("احتمال موفقیت باید عدد صحیح بین ۰ تا ۱۰۰ باشد.", color = MaterialTheme.colorScheme.error)
+                if (!decisionDateValid) Text("تاریخ تصمیم باید با قالب YYYY-MM-DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
+                if (!nextActionValid) Text("زمان اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 3 && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null && valueValid && probability != null && probability in 0..100 && decisionDateValid && nextActionValid) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("سازمان: " + selectedAccount?.optString("account_name").orEmpty())
+                Text("عنوان: " + title)
+                listOf(
+                    "opportunity_type" to "نوع فرصت", "stage" to "مرحله", "estimated_invoice_value" to "ارزش تخمینی",
+                    "probability_percent" to "احتمال موفقیت", "expected_decision_date" to "تاریخ تصمیم",
+                    "source_url" to "منبع", "source_reference" to "مرجع منبع", "evidence_quality" to "کیفیت شواهد",
+                    "competitor_or_incumbent" to "رقیب/تأمین‌کننده فعلی", "loss_reason" to "علت باخت",
+                    "next_step" to "گام بعدی", "next_action_at" to "زمان اقدام بعدی", "notes" to "یادداشت"
+                ).forEach { (key, label) -> values[key]?.takeIf { it.isNotBlank() }?.let { Text(label + ": " + it, style = MaterialTheme.typography.bodySmall) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                    TextButton(onClick = {
+                        busy = true
+                        error = ""
+                        val payload = JSONObject()
+                            .put("organization_id", organizationId)
+                            .put("account_id", selectedAccountId)
+                            .put("title", title)
+                            .put("opportunity_type", values["opportunity_type"] ?: "supply_contract")
+                            .put("stage", values["stage"] ?: "research")
+                            .put("currency", "TOMAN")
+                            .put("probability_percent", probability ?: 10)
+                            .put("evidence_quality", values["evidence_quality"] ?: "unverified")
+                        values["estimated_invoice_value"]?.trim()?.takeIf { it.isNotBlank() }?.toDoubleOrNull()?.let { payload.put("estimated_invoice_value", it) }
+                        values["expected_decision_date"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("expected_decision_date", it) }
+                        values["next_action_at"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("next_action_at", it) }
+                        listOf("source_url", "source_reference", "competitor_or_incumbent", "loss_reason", "next_step", "notes").forEach { key ->
+                            values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                        }
+                        scope.launch {
+                            try {
+                                val result = api.write("alfa.opportunities", "alfa_opportunities", "insert", payload)
+                                val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                                val id = saved.optString("id")
+                                if (id.isBlank()) throw IllegalStateException("شناسه فرصت دریافت نشد.")
+                                val reread = api.readPage("alfa.opportunities", "alfa_opportunities", 5, JSONObject().put("id", id))
+                                val rows = reread.optJSONArray("rows") ?: JSONArray()
+                                val verified = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == id && it.optString("account_id") == selectedAccountId }
+                                if (verified == null) throw IllegalStateException("بازخوانی فرصت و ارتباط سازمانی آن تأیید نشد.")
+                                values.clear()
+                                selectedAccountId = ""
+                                accountQuery = ""
+                                stage = 0
+                                onSaved()
+                            } catch (e: Exception) {
+                                error = e.message ?: "ثبت فرصت ناموفق بود."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }, enabled = !busy && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null) {
+                        Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت")
+                    }
                 }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
