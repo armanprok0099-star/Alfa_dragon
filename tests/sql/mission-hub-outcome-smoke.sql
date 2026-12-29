@@ -52,9 +52,9 @@ insert into public.operational_missions (
 ),
 (
   '00000000-0000-4000-8000-000000000955',
-  'CI legacy mission success outcome',
+  'CI legacy ALFA mission success outcome',
   'Synthetic legacy SECURITY INVOKER RPC test',
-  'planned','smart','smart.priorities',
+  'planned','alfa','alfa.analytics',
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000951',
   now() - interval '1 minute'

@@ -1,38 +1,8 @@
 -- Replace the exposed SECURITY DEFINER mission-completion RPC with a
--- SECURITY INVOKER implementation. Keep the same web API and explicit
--- owner/admin/final-confirmation checks while granting narrowly scoped
--- mission and event writes only inside this transaction.
+-- SECURITY INVOKER implementation. The existing RLS policies already permit
+-- the same owner/admin role checked below to update its own organization
+-- mission and insert its audit event. The public RPC signature is unchanged.
 -- Branch-only until a separately approved production release.
-
-alter policy operational_missions_org_update
-on public.operational_missions
-using (
-  private.can_write_org(organization_id)
-  or (
-    coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-    and private.can_manage_org(organization_id)
-  )
-)
-with check (
-  private.can_write_org(organization_id)
-  or (
-    coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-    and private.can_manage_org(organization_id)
-  )
-);
-
-alter policy operation_events_org_insert
-on public.operation_events
-with check (
-  actor_id = (select auth.uid())
-  and (
-    private.can_write_taj_crm_org(organization_id)
-    or (
-      coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-      and private.can_manage_org(organization_id)
-    )
-  )
-);
 
 create or replace function public.mission_hub_complete_with_report(
   p_mission_id uuid,
@@ -76,7 +46,6 @@ begin
   end if;
 
   v_module_key := coalesce(nullif(v_mission.source_submodule,''),nullif(v_mission.source_module,''),'smart');
-  perform pg_catalog.set_config('app.mission_hub_write','on',true);
 
   update public.operational_missions
   set status='completed',
