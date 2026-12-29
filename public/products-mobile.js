@@ -2,6 +2,7 @@
   "use strict";
   const root=document.getElementById("module-content");
   if(!root)return;
+  let activeProductTable=null,activeProductRows="";
   const norm=s=>String(s??"").trim();
   const normalizeSearch=value=>String(value??"").normalize("NFKC").toLocaleLowerCase("fa")
     .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
@@ -12,7 +13,14 @@
   const add=(parent,tag,cls,txt)=>{const el=make(tag,cls,txt);parent.append(el);return el;};
   const rowsFrom=card=>{try{return JSON.parse(card?.dataset?.rows||"[]");}catch(_){return[];}};
   const enhance=()=>{
-    if(root.dataset.tajProductsHub==="ready")return;
+    if(root.dataset.tajProductsHub==="ready"){
+      const liveTable=root.querySelector('.data-table-card[data-table-name="products"]');
+      const liveRows=liveTable?.dataset.rows||"";
+      if(activeProductTable===liveTable&&activeProductRows===liveRows&&liveTable?.isConnected)return;
+      root.querySelector(":scope > .taj-products-shell")?.remove();
+      root.querySelectorAll(".taj-products-auxiliary-hidden").forEach(node=>node.classList.remove("taj-products-auxiliary-hidden"));
+      root.dataset.tajProductsHub="";
+    }
     if(root.dataset.workspaceModule!=="taj.products"&&!root.querySelector('[data-module-key="taj.products"]')) {
       // The module content itself is scoped by its active workspace; wait until product sources exist.
     }
@@ -24,6 +32,7 @@
     const executionReport=root.querySelector('.operation-event-workspace');
     const notificationCenter=root.querySelector('.module-notification-center');
     if(!productTable||!productForm)return;
+    activeProductTable=productTable;activeProductRows=productTable.dataset.rows||"";
     root.dataset.tajProductsHub="ready";
     const products=rowsFrom(productTable);
     const prices=rowsFrom(priceTable);
@@ -263,7 +272,7 @@
         form?.querySelectorAll(".form-field").forEach(field=>{field.style.display=field===statusField?"grid":"none";});
         const heading=editor.querySelector("h3");if(heading)heading.textContent="ویرایش وضعیت محصول";
         const note=editor.querySelector(".message");if(note)note.textContent="وضعیت فعلی را فعال یا غیرفعال کن. ابتدا پیش‌نمایش را ببین و سپس تأیید نهایی را بزن.";
-      }else if(statusField){statusField.style.display="none";}
+      }
       show(5);
     };
     // Variant builder remains preview-only until a dedicated, verified persistence contract exists.
@@ -296,6 +305,6 @@
     root.prepend(shell);
   };
   const observer=new MutationObserver(enhance);
-  observer.observe(root,{childList:true,subtree:true});
+  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["data-rows"]});
   enhance();
 })();
