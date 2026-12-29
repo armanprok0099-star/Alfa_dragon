@@ -181,7 +181,7 @@ assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بست
 
 
 # TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
-taj_target_migration_path=ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql"
+taj_target_migration_path=ROOT / "supabase/migrations/20261228144629_taj_sales_targets_actions_and_invoice_pdf.sql"
 assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
 taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
 for required in (
