@@ -446,7 +446,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                                 if (id.isBlank()) throw IllegalStateException("شناسه پرونده دریافت نشد.")
                                 val reread = api.readPage("alfa.accounts", "alfa_accounts", 5, JSONObject().put("id", id))
                                 val rows = reread.optJSONArray("rows") ?: JSONArray()
-                                if ((0 until rows.length()).none { rows.optJSONObject(it)?.optString("id") == id }) throw IllegalStateException("بازخوانی پرونده ثبت‌شده تأیید نشد.")
+                                if ((0 until rows.length()).none { rows.optJSONObject(it)?.let { row -> row.optString("id") == id && row.optString("organization_id") == organizationId } == true }) throw IllegalStateException("بازخوانی پرونده و سازمان مالک آن تأیید نشد.")
                                 values.clear()
                                 stage = 0
                                 onSaved()
