@@ -199,6 +199,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "alfa.requirements") {
                 item { NativeAlfaRequirementsCreateForm(records, tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
+            if (moduleKey == "alfa.suppliers") {
+                item { NativeAlfaSuppliersCreateForm(records, api, organizationId, onSaved) }
+            }
             item {
                 Text("پرونده‌های واقعی این بخش", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("${filteredRecords.size} از ${records.length()} رکورد", style = MaterialTheme.typography.bodySmall)
@@ -709,6 +712,88 @@ private fun NativeAlfaRequirementsCreateForm(
                 }, enabled = !busy && selected != null && !organizationId.isNullOrBlank() && !duplicate) {
                     Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت")
                 }
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAlfaSuppliersCreateForm(
+    records: JSONArray,
+    api: ApiClient,
+    organizationId: String?,
+    onSaved: () -> Unit
+) {
+    val values = remember { mutableStateMapOf<String, String>() }
+    val scope = rememberCoroutineScope()
+    var stage by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val name = values["supplier_name"].orEmpty().trim()
+    val type = values["supplier_type"] ?: "manufacturer"
+    val status = values["verification_status"] ?: "unverified"
+    val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any { it.optString("supplier_name").equals(name, true) && name.isNotBlank() }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ثبت تأمین‌کننده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (stage == 0) {
+                Text("تأمین‌کنندگان ثبت‌شده: " + records.length())
+                TextButton(onClick = { values.clear(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
+            } else if (stage == 1) {
+                OutlinedTextField(value = name, onValueChange = { values["supplier_name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام تأمین‌کننده *") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("manufacturer", "distributor", "wholesaler", "service_provider", "other")) { option ->
+                        TextButton(onClick = { values["supplier_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["province"].orEmpty(), onValueChange = { values["province"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("استان") })
+                OutlinedTextField(value = values["city"].orEmpty(), onValueChange = { values["city"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شهر") })
+                OutlinedTextField(value = values["product_categories"].orEmpty(), onValueChange = { values["product_categories"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌های محصول (با ویرگول جدا کنید)") })
+                OutlinedTextField(value = values["contact_name"].orEmpty(), onValueChange = { values["contact_name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام رابط") })
+                OutlinedTextField(value = values["contact_phone"].orEmpty(), onValueChange = { values["contact_phone"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تلفن رابط") })
+                OutlinedTextField(value = values["website"].orEmpty(), onValueChange = { values["website"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("وب‌سایت") })
+                OutlinedTextField(value = values["capacity_notes"].orEmpty(), onValueChange = { values["capacity_notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ظرفیت و توان تأمین") })
+                OutlinedTextField(value = values["payment_terms"].orEmpty(), onValueChange = { values["payment_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط پرداخت") })
+                OutlinedTextField(value = values["delivery_terms"].orEmpty(), onValueChange = { values["delivery_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط تحویل") })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(listOf("unverified", "partially_verified", "verified", "rejected")) { option ->
+                        TextButton(onClick = { values["verification_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
+                    }
+                }
+                OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت و منبع بررسی") })
+                if (duplicate) Text("تأمین‌کننده‌ای با همین نام در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
+                if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                }
+            } else {
+                Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("نام: " + name + " • نوع: " + type + " • وضعیت: " + status)
+                values.filterKeys { it != "supplier_name" }.forEach { (key, value) -> if (value.isNotBlank()) Text(key + ": " + value, style = MaterialTheme.typography.bodySmall) }
+                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    val categories = values["product_categories"].orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
+                    val payload = JSONObject().put("organization_id", organizationId).put("supplier_name", name).put("supplier_type", type).put("verification_status", status).put("product_categories", JSONArray(categories))
+                    listOf("province", "city", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    scope.launch {
+                        try {
+                            val result = api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)
+                            val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
+                            val id = saved.optString("id")
+                            if (id.isBlank()) throw IllegalStateException("شناسه تأمین‌کننده دریافت نشد.")
+                            val reread = api.readPage("alfa.suppliers", "alfa_suppliers", 5, JSONObject().put("id", id))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            if ((0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.none { it.optString("id") == id }) throw IllegalStateException("بازخوانی تأمین‌کننده تأیید نشد.")
+                            values.clear(); stage = 0; onSaved()
+                        } catch (e: Exception) { error = e.message ?: "ثبت تأمین‌کننده ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
