@@ -1,6 +1,19 @@
 name: ALFA DRAGON native Android build
 
 on:
+  push:
+    branches:
+      - feature/native-four-panel-parity-20261229
+    paths:
+      - "android/**"
+      - "app/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-native-build.yml"
+      - "scripts/validate_android_native.py"
+      - "supabase/functions/alfa-dragon-api/**"
+      - "supabase/migrations/20261228211830_android_native_device_consent.sql"
   pull_request:
     paths:
       - "android/**"
