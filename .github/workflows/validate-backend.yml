@@ -38,3 +38,5 @@ jobs:
       - name: Type-check authenticated API, backup, PDF, and push workers
         working-directory: supabase/functions
         run: deno check alfa-dragon-api/index.ts alfa-dragon-backup/index.ts taj-pdf-worker/index.ts alfa-dragon-push/index.ts
+
+# Keep this workflow path-filtered against its validator and migration contract.
