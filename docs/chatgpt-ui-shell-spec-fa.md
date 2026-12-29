@@ -98,7 +98,7 @@ The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `wor
 - Mint success accents: `#55D6A4` to `#9BE8C7`; red only for serious warnings/risk.
 - Materials: controlled ceramic gloss, brushed silver depth and black borders; avoid a dominant navy/dark canvas.
 - Typography: clean, high-contrast Persian RTL.
-- Layout: one consistent shell with panel-specific content and circular radial navigation.
+- Layout: one consistent shell with panel-specific content; root modules and child modules use square/rectangular card grids. Circular/radial module navigation, a central hub with four surrounding circles, and fanning submodule circles are cancelled and must not be reintroduced.
 
 ### Panel art direction
 
