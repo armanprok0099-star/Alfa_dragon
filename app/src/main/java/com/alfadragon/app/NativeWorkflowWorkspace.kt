@@ -796,7 +796,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var accountQuery by remember { mutableStateOf("") }
-    var selectedAccountId by remember { mutableStateOf("") }
+    var selectedAccountId by remember(draftFormKey) { mutableStateOf(values["account_id"].orEmpty()) }
     val accountRows = (0 until accounts.length()).mapNotNull { accounts.optJSONObject(it) }
     val selectedAccount = accountRows.firstOrNull { it.optString("id") == selectedAccountId }
     val title = values["title"].orEmpty().trim()
@@ -839,7 +839,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (selectedAccount != null) Text("سازمان انتخاب‌شده: " + selectedAccount.optString("account_name"), color = MaterialTheme.colorScheme.primary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(accountOptions, key = { it.optString("id") }) { account ->
-                        TextButton(onClick = { selectedAccountId = account.optString("id") }) {
+                        TextButton(onClick = { selectedAccountId = account.optString("id"); values["account_id"] = selectedAccountId }) {
                             Text(if (selectedAccountId == account.optString("id")) "✓ " + account.optString("account_name") else account.optString("account_name"))
                         }
                     }
@@ -964,7 +964,7 @@ private fun NativeAlfaRequirementsCreateForm(
     var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var selectedOpportunityId by remember { mutableStateOf("") }
+    var selectedOpportunityId by remember(draftFormKey) { mutableStateOf(values["opportunity_id"].orEmpty()) }
     var opportunityQuery by remember { mutableStateOf("") }
     val rows = (0 until opportunities.length()).mapNotNull { opportunities.optJSONObject(it) }
     val selected = rows.firstOrNull { it.optString("id") == selectedOpportunityId }
@@ -999,7 +999,7 @@ private fun NativeAlfaRequirementsCreateForm(
                 OutlinedTextField(value = opportunityQuery, onValueChange = { opportunityQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("جست‌وجوی فرصت") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(filtered, key = { it.optString("id") }) { item ->
-                        TextButton(onClick = { selectedOpportunityId = item.optString("id") }) {
+                        TextButton(onClick = { selectedOpportunityId = item.optString("id"); values["opportunity_id"] = selectedOpportunityId }) {
                             Text(if (selectedOpportunityId == item.optString("id")) "✓ " + item.optString("title") else item.optString("title"))
                         }
                     }
@@ -2650,7 +2650,7 @@ private fun NativeGrowthRoutineActionCreateForm(
     val clearDraft = rememberNativeWorkflowDraftClearer(draftFormKey)
     val values = rememberNativeWorkflowDraftValues(draftFormKey)
     val scope = rememberCoroutineScope()
-    var selectedDayId by remember { mutableStateOf("") }
+    var selectedDayId by remember(draftFormKey) { mutableStateOf(values["growth_day_id"].orEmpty()) }
     val hasDraft = nativeWorkflowDraftExists(draftFormKey)
     var stage by rememberNativeWorkflowDraftStage(draftFormKey, hasDraft)
     var busy by remember { mutableStateOf(false) }
@@ -2674,7 +2674,7 @@ private fun NativeGrowthRoutineActionCreateForm(
             } else if (stage == 1) {
                 dayRows.take(30).forEach { day ->
                     val id = day.optString("id")
-                    TextButton(onClick = { selectedDayId = id }) {
+                    TextButton(onClick = { selectedDayId = id; values["growth_day_id"] = id }) {
                         Text((if (selectedDayId == id) "✓ " else "") +
                             nativeDisplayWorkflowValue("growth_date", day.optString("growth_date")) +
                             " • " + day.optString("title"))
