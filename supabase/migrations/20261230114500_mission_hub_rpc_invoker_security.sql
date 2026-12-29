@@ -1,7 +1,7 @@
 -- Replace the exposed SECURITY DEFINER mission-completion RPC with a
 -- SECURITY INVOKER implementation. Keep the same web API and explicit
--- manager/final-confirmation checks while granting narrowly scoped event
--- insertion and mission update only inside this transaction.
+-- owner/admin/final-confirmation checks while granting narrowly scoped
+-- mission and event writes only inside this transaction.
 -- Branch-only until a separately approved production release.
 
 alter policy operational_missions_org_update
@@ -10,28 +10,14 @@ using (
   private.can_write_org(organization_id)
   or (
     coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-    and exists (
-      select 1
-      from public.organization_members om
-      where om.organization_id = operational_missions.organization_id
-        and om.user_id = (select auth.uid())
-        and om.status = 'active'
-        and om.role in ('owner','admin','manager')
-    )
+    and private.can_manage_org(organization_id)
   )
 )
 with check (
   private.can_write_org(organization_id)
   or (
     coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-    and exists (
-      select 1
-      from public.organization_members om
-      where om.organization_id = operational_missions.organization_id
-        and om.user_id = (select auth.uid())
-        and om.status = 'active'
-        and om.role in ('owner','admin','manager')
-    )
+    and private.can_manage_org(organization_id)
   )
 );
 
@@ -43,14 +29,7 @@ with check (
     private.can_write_taj_crm_org(organization_id)
     or (
       coalesce((select current_setting('app.mission_hub_write', true)), '') = 'on'
-      and exists (
-        select 1
-        from public.organization_members om
-        where om.organization_id = operation_events.organization_id
-          and om.user_id = (select auth.uid())
-          and om.status = 'active'
-          and om.role in ('owner','admin','manager')
-      )
+      and private.can_manage_org(organization_id)
     )
   )
 );
@@ -83,12 +62,9 @@ begin
 
   if not found then raise exception 'MISSION_NOT_FOUND' using errcode='P0002'; end if;
 
-  if not exists (
-    select 1 from public.organization_members om
-    where om.organization_id=v_mission.organization_id
-      and om.user_id=v_actor and om.status='active'
-      and om.role in ('owner','admin','manager')
-  ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
+  if not private.can_manage_org(v_mission.organization_id) then
+    raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501';
+  end if;
 
   if v_mission.deadline_at is not null
      and (v_mission.deadline_at at time zone 'Asia/Tehran')::date >
