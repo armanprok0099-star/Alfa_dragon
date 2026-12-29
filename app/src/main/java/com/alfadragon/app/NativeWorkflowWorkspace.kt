@@ -201,6 +201,39 @@ internal fun NativeWorkflowWorkspaceScreen(
                 NativeDomainRecordCard(moduleKey = moduleKey, record = record)
             }
         }
+        if (moduleKey.startsWith("smart.")) {
+            val smartTables = when (moduleKey) {
+                "smart.overview" -> listOf("alfa_pipeline_summary", "alfa_priority_accounts", "cafes", "daily_missions", "growth_goals", "invoices", "visit_reports")
+                "smart.priorities" -> listOf("alfa_opportunities", "alfa_priority_accounts", "customer_followups", "daily_missions", "growth_actions", "growth_goals", "operational_missions")
+                "smart.risks" -> listOf("alfa_followups", "alfa_opportunities", "customer_followups", "daily_missions", "followup_notifications", "growth_habit_logs", "growth_health_logs", "notifications", "operational_missions")
+                "smart.cross_analysis" -> listOf("alfa_opportunities", "cafes", "daily_missions", "growth_actions", "growth_goals", "visit_reports")
+                else -> emptyList()
+            }
+            item {
+                Text("نمای زندهٔ داده‌های فرماندهی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("این نما فقط داده‌های برگشتی از جداول منبع را خلاصه می‌کند؛ شاخص یا توصیهٔ محاسبه‌نشده نمایش داده نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+            }
+            items(smartTables) { table ->
+                val rows = tables[table] ?: JSONArray()
+                val failure = tableErrors[table]
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(table, fontWeight = FontWeight.SemiBold)
+                        if (failure != null) {
+                            Text("خطای خواندن: $failure", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Text("${rows.length()} رکورد واقعی", style = MaterialTheme.typography.bodySmall)
+                            for (index in 0 until minOf(rows.length(), 4)) {
+                                val row = rows.optJSONObject(index) ?: continue
+                                val summary = listOf("account_name", "title", "cafe_name_snapshot", "stage", "status", "growth_date", "mission_date", "issue_date", "id")
+                                    .firstNotNullOfOrNull { key -> row.optString(key).takeIf { it.isNotBlank() && it != "null" } }
+                                if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (execution.length() > 0) {
             item {
                 Text("توالی اجرایی تعریف‌شده", fontWeight = FontWeight.SemiBold)
