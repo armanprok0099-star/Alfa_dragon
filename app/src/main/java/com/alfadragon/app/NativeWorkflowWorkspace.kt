@@ -120,7 +120,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 TextButton(onClick = onBack) { Text("بازگشت یک مرحله") }
             }
             Text(
-                "Workflow نسخه \${workflow?.optInt("workflow_version", 0) ?: 0} • \${if (readOnly) "فقط خواندنی" else "ثبت نیازمند تأیید نهایی"}",
+                "Workflow نسخه ${workflow?.optInt("workflow_version", 0) ?: 0} • ${if (readOnly) "فقط خواندنی" else "ثبت نیازمند تأیید نهایی"}",
                 style = MaterialTheme.typography.bodySmall
             )
             if (!purpose.isNullOrBlank()) {
@@ -134,7 +134,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(stages.length()) { index ->
                         val stage = stages.optJSONObject(index) ?: JSONObject()
-                        val label = stage.optString("label", stage.optString("id", "مرحله \${index + 1}"))
+                        val label = stage.optString("label", stage.optString("id", "مرحله ${index + 1}"))
                         Card(Modifier.clickable { selectedStage = index }) {
                             Text(
                                 label,
@@ -162,7 +162,7 @@ internal fun NativeWorkflowWorkspaceScreen(
             item {
                 Text("توالی اجرایی تعریف‌شده", fontWeight = FontWeight.SemiBold)
                 for (index in 0 until execution.length()) {
-                    Text("• \${execution.optString(index)}", style = MaterialTheme.typography.bodySmall)
+                    Text("• ${execution.optString(index)}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -203,7 +203,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                         if (failure != null) {
                             Text("خطای خواندن: $failure", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         } else {
-                            Text("\${rows.length()} رکورد قابل مشاهده با نشست فعلی", style = MaterialTheme.typography.bodySmall)
+                            Text("${rows.length()} رکورد قابل مشاهده با نشست فعلی", style = MaterialTheme.typography.bodySmall)
                             for (rowIndex in 0 until minOf(rows.length(), 8)) {
                                 val row = rows.optJSONObject(rowIndex) ?: continue
                                 val summary = listOf("title", "name", "account_name", "cafe_name_snapshot", "full_name", "status", "stage", "id")
