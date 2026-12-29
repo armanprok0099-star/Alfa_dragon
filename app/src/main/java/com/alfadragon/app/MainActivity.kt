@@ -371,8 +371,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         visualPhotoKind = ""
         visualPhotoTargetId = ""
     }
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(store.lastAuthEmail()) }
+    var savedAccountEmail by remember { mutableStateOf(store.lastAuthEmail()) }
     var password by remember { mutableStateOf("") }
+    var magicLinkMessage by remember { mutableStateOf("") }
+    var passwordSetupMessage by remember { mutableStateOf("") }
+    var showPasswordSetup by remember { mutableStateOf(false) }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmNewPassword by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("taj") }
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
@@ -389,6 +395,27 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
+
+    LaunchedEffect(authCallbackUrl) {
+        val callback = authCallbackUrl ?: return@LaunchedEffect
+        busy = true
+        error = ""
+        try {
+            val signedIn = api.completeMagicLink(callback)
+            session = signedIn
+            email = signedIn.email
+            savedAccountEmail = signedIn.email
+            password = ""
+            showPasswordSetup = true
+            passwordSetupMessage = "ورود ایمیلی تأیید شد. اکنون رمز اختصاصی خودت را بساز."
+            currentModule = "taj"
+        } catch (e: Exception) {
+            error = e.message ?: "تکمیل ورود ایمیلی ناموفق بود."
+        } finally {
+            onAuthCallbackHandled()
+            busy = false
+        }
+    }
 
     val persistDeviceSetup: (String, Boolean) -> Unit = { userId, consent ->
         scope.launch {
