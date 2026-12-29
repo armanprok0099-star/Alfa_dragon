@@ -394,7 +394,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                             Text("${rows.length()} رکورد قابل مشاهده با نشست فعلی", style = MaterialTheme.typography.bodySmall)
                             for (rowIndex in 0 until minOf(rows.length(), 8)) {
                                 val row = rows.optJSONObject(rowIndex) ?: continue
-                                val summary = listOf("title", "name", "account_name", "cafe_name_snapshot", "full_name", "status", "stage", "id")
+                                val summary = listOf("title", "name", "skill", "topic", "growth_date", "session_date", "jalali_date", "account_name", "cafe_name_snapshot", "full_name", "status", "stage", "id")
                                     .firstNotNullOfOrNull { key -> row.optString(key).takeIf { it.isNotBlank() && it != "null" } }
                                     ?: "رکورد بدون عنوان"
                                 Text(summary, modifier = Modifier.padding(top = 5.dp), style = MaterialTheme.typography.bodySmall)
@@ -2084,7 +2084,7 @@ private fun NativeGrowthGoalCreateForm(
     var error by remember { mutableStateOf("") }
     val title = values["title"].orEmpty().trim()
     val target = values["target_value"].orEmpty().trim()
-    val current = values["current_value"].orEmpty().ifBlank { "0" }.trim()
+    val current = values["current_value"].orEmpty().trim()
     val start = values["starts_on"].orEmpty().trim()
     val targetDate = values["target_date"].orEmpty().trim()
     val targetNumber = target.toDoubleOrNull()
@@ -2104,11 +2104,11 @@ private fun NativeGrowthGoalCreateForm(
             Text(if (area == "finance") "هدف مالی / پس‌انداز" else "هدف تناسب‌اندام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("هدف‌های ثبت‌شده در این حوزه: " + (0 until records.length()).count { records.optJSONObject(it)?.optString("area") == area })
-                TextButton(onClick = { values.clear(); values["current_value"] = "0"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
+                TextButton(onClick = { values.clear(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = target, onValueChange = { values["target_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار هدف (اختیاری)") })
-                OutlinedTextField(value = current, onValueChange = { values["current_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار فعلی") })
+                OutlinedTextField(value = current, onValueChange = { values["current_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار فعلی *") })
                 OutlinedTextField(value = values["unit"].orEmpty(), onValueChange = { values["unit"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("واحد اندازه‌گیری") })
                 OutlinedTextField(value = start, onValueChange = { values["starts_on"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شروع شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = targetDate, onValueChange = { values["target_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ هدف شمسی YYYY/MM/DD (اختیاری)") })
@@ -2390,7 +2390,7 @@ private fun nativeDisplayWorkflowValue(key: String, value: String): String {
     val dateKeys = setOf(
         "expected_decision_date", "needed_by", "validity_until", "quote_valid_until",
         "evidence_date", "entry_date", "workout_date", "starts_on", "ends_on",
-        "log_date", "task_date", "deadline_on"
+        "log_date", "task_date", "deadline_on", "session_date", "growth_date"
     )
     if (key in dateKeys) {
         val date = nativeJalaliDateOrNull(value.take(10))
@@ -2428,7 +2428,7 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
         "growth.finance" -> record.optString("description", record.optString("category"))
         "growth.fitness" -> record.optString("workout_type")
         "growth.habits" -> record.optString("name")
-        "growth.health" -> record.optString("log_date")
+        "growth.health" -> nativeDisplayWorkflowValue("log_date", record.optString("log_date"))
         "growth.learning" -> record.optString("title")
         "growth.routine" -> record.optString("title")
         else -> record.optString("title")
