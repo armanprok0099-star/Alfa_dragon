@@ -368,6 +368,8 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
         values[key].isNullOrBlank() || values[key]?.toDoubleOrNull()?.let { it >= 0 } == true
     }
     val priorityValid = values["priority_score"].isNullOrBlank() || values["priority_score"]?.toIntOrNull()?.let { it in 0..100 } == true
+    val nextActionAt = values["next_action_at"].orEmpty().trim()
+    val nextActionValid = nextActionAt.isBlank() || runCatching { java.time.Instant.parse(nextActionAt) }.isSuccess
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
         (name.isNotBlank() && it.optString("account_name").equals(name, true)) ||
             (nationalId.isNotBlank() && it.optString("national_id") == nationalId) ||
@@ -407,10 +409,11 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 }
                 if (duplicate != null) Text("رکورد مشابه: " + duplicate.optString("account_name"), color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
+                if (!nextActionValid) Text("موعد اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid) { Text("پیش‌نمایش") }
+                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid && nextActionValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی")
@@ -450,7 +453,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                             } catch (e: Exception) { error = e.message ?: "ثبت ناموفق بود." }
                             finally { busy = false }
                         }
-                    }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                    }, enabled = !busy && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid && nextActionValid) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
