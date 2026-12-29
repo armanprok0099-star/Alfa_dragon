@@ -851,3 +851,8 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 
 .crm-customer-edit-draft{display:inline-flex;align-items:center;justify-content:center;max-width:100%;margin:4px 0 10px;padding:8px 12px;border:1px solid #8ccbd6;border-radius:12px;background:#f2fafb;color:#16434d;font-weight:700}
 .crm-customer-edit-draft:focus-visible{outline:3px solid rgba(21,157,184,.35);outline-offset:2px}
+
+
+/* The status strip is informational; it must never cover the customer edit control. */
+#module-panel .crm-customer-status-strip{pointer-events:none;flex:1 1 0;max-width:calc(100% - 44px)}
+#module-panel .crm-customer-edit{position:relative;z-index:2;flex:0 0 34px;pointer-events:auto}

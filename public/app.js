@@ -185,6 +185,7 @@ async function deleteWorkspaceFormSnapshot(moduleKey) {
   }catch(error){console.warn("Workspace draft cleanup failed",error);}
 }
 let workspaceRestoreSuppressedFor=null;
+const restoredWorkspaceDraftControls=new WeakSet();
 async function loadWorkspaceFormSnapshot(moduleKey,root) {
   if(!moduleKey||moduleKey==="taj.crm"||!root?.querySelectorAll)return false;
   try{
@@ -206,17 +207,20 @@ async function loadWorkspaceFormSnapshot(moduleKey,root) {
         byKey.set(el.name+"#"+occurrence,el);
       });
       record.fields.forEach(saved=>{
-        const el=byKey.get(saved.key);if(!el)return;
+        const el=byKey.get(saved.key);
+        if(!el||restoredWorkspaceDraftControls.has(el))return;
         if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
         else el.value=saved.value??"";
+        restoredWorkspaceDraftControls.add(el);
       });
     }else{
       record.fields.forEach(saved=>{
         const match=saved.key.match(/^(.*)#(\d+)$/);if(!match)return;
         const el=controls[Number(match[2])];
-        if(!el||el.name!==match[1])return;
+        if(!el||el.name!==match[1]||restoredWorkspaceDraftControls.has(el))return;
         if(el.type==="checkbox"||el.type==="radio")el.checked=Boolean(saved.value);
         else el.value=saved.value??"";
+        restoredWorkspaceDraftControls.add(el);
       });
     }
     return true;
@@ -6150,6 +6154,13 @@ async function openModule(module) {
       });
     }catch(error){console.warn("Workspace draft indicator unavailable",error);}
     renderWorkspaceDraftControl(module.module_key,content,savedWorkspaceDraft);
+    if(savedWorkspaceDraft){
+      content.addEventListener("click",event=>{
+        const target=event.target instanceof Element?event.target:null;
+        if(!target?.closest(".workspace-action-card"))return;
+        window.setTimeout(()=>{void loadWorkspaceFormSnapshot(module.module_key,content);},0);
+      },true);
+    }
   }
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");

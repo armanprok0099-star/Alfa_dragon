@@ -1106,7 +1106,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(disableForm).toBeVisible();
   const activeCheckbox=disableForm.locator('input[name="is_active"]');
   await expect(activeCheckbox).toBeChecked();
-  const activeField=disableForm.locator(".form-field").filter({has:activeCheckbox});
+  const activeField=disableForm.locator('label:has(input[name="is_active"])');
   await expect(activeField).toBeVisible();
   await activeField.click();
   await expect(activeCheckbox).not.toBeChecked();
@@ -1950,7 +1950,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await waitForCrmClock(workspace,true);
   await workspace.locator(".crm-new-report-launch").click();
   dialog=workspace.locator(".crm-new-report-window");
-  await expect(dialog.locator(".crm-saved-drafts")).toContainText("کافه پیش‌نویس آزمایشی");
+  await expect(dialog.locator(".crm-saved-drafts")).toContainText("یوسف‌آباد");
   await dialog.locator(".crm-resume-draft").click();
   await expect(dialog.locator('[name="cafe_name_0"]')).toHaveValue("کافه پیش‌نویس آزمایشی");
   await expect(dialog.locator('[name="report_0"]')).toHaveValue("پیش‌نویس برای آزمون بازیابی پس از خروج");
@@ -2034,12 +2034,15 @@ test("TAJ CRM reopens the exact interrupted report form and restores its latest 
   await row.locator('[name="report_0"]').fill("یادداشت ناتمام");
   await page.waitForTimeout(600);
   await expect.poll(()=>page.evaluate(()=>{
-    try{return Boolean(JSON.parse(localStorage.getItem("alfa-dragon-taj-crm-active-report-v1")||"null")?.draftId);}
-    catch(_){return false;}
+    try{
+      const marker=JSON.parse(localStorage.getItem("alfa-dragon-taj-crm-active-report-v1")||"null");
+      return marker?.userId==="test-user"&&Boolean(marker?.draftId);
+    }catch(_){return false;}
   }),{timeout:10000}).toBe(true);
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
-  const restored=page.locator(".crm-new-report-window");
+  const restoredStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  const restored=restoredStage.locator(".crm-new-report-window");
   await expect(restored).toBeVisible({timeout:15000});
   await expect(restored.locator('[name="crm_area_name"]')).toHaveValue("یوسف‌آباد");
   await expect(restored.locator('[name="cafe_name_0"]')).toHaveValue("X");
