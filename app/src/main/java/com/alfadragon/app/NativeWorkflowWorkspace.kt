@@ -76,20 +76,26 @@ private fun rememberNativeWorkflowDraftStage(formKey: String, hasDraft: Boolean)
             } else if (hasDraft) 1 else 0
         )
     }
-    LaunchedEffect(store, userId, formKey, stage.value) {
+    LaunchedEffect(store, userId, formKey) {
         if (store != null && userId.isNotBlank()) {
-            val value = stage.value
-            delay(180)
-            if (stage.value == value) {
-                store.setNativeDraft(userId, "$formKey:stage", value.toString())
-                store.setNativeDraft(userId, "$formKey:_touched", "true")
+            var firstEmission = true
+            snapshotFlow { stage.value }.collect { value ->
+                if (firstEmission) {
+                    firstEmission = false
+                    return@collect
+                }
+                delay(180)
+                if (stage.value == value && value > 0) {
+                    store.setNativeDraft(userId, "$formKey:stage", value.toString())
+                    store.setNativeDraft(userId, "$formKey:_touched", "true")
+                }
             }
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, store, userId, formKey) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && store != null && userId.isNotBlank()) {
+            if (event == Lifecycle.Event.ON_STOP && store != null && userId.isNotBlank() && stage.value > 0) {
                 store.setNativeDraft(userId, "$formKey:stage", stage.value.toString())
                 store.setNativeDraft(userId, "$formKey:_touched", "true")
             }
