@@ -35,6 +35,31 @@ import kotlinx.coroutines.launch
 private fun nativeJalaliDateOrNull(value: String): java.time.LocalDate? =
     runCatching { JalaliCalendar.toGregorian(value) }.getOrNull()
 
+private fun nativeJalaliDateTimeToInstantOrNull(value: String): java.time.Instant? {
+    val raw = value.trim()
+    runCatching { return java.time.Instant.parse(raw) }
+    val parts = raw.split(Regex("\\s+"), limit = 2)
+    if (parts.size != 2) return null
+    val normalizedTime = parts[1].replace('۰','0').replace('۱','1').replace('۲','2')
+        .replace('۳','3').replace('۴','4').replace('۵','5').replace('۶','6')
+        .replace('۷','7').replace('۸','8').replace('۹','9')
+        .replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3')
+        .replace('٤','4').replace('٥','5').replace('٦','6').replace('٧','7')
+        .replace('٨','8').replace('٩','9')
+    val timeParts = normalizedTime.split(':')
+    if (timeParts.size !in 2..3) return null
+    val localTime = runCatching {
+        java.time.LocalTime.of(
+            timeParts[0].toInt(),
+            timeParts[1].toInt(),
+            if (timeParts.size == 3) timeParts[2].toInt() else 0
+        )
+    }.getOrNull() ?: return null
+    val date = nativeJalaliDateOrNull(parts[0]) ?: return null
+    return java.time.LocalDateTime.of(date, localTime)
+        .atZone(java.time.ZoneId.of("Asia/Tehran")).toInstant()
+}
+
 private fun nativeTodayJalali(): String =
     JalaliCalendar.fromGregorian(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")))
 
@@ -364,7 +389,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val keys = listOf("account_name", "national_id", "website", "province", "city", "address", "industry", "primary_contact_name", "primary_contact_role", "primary_contact_phone", "primary_contact_email", "source_url", "source_notes", "estimated_monthly_consumption_kg", "estimated_monthly_spend", "priority_score", "next_action_at", "notes")
-    val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "مصرف ماهانه (کیلوگرم)", "هزینه ماهانه", "امتیاز اولویت (۰ تا ۱۰۰)", "موعد اقدام بعدی (ISO 8601)", "یادداشت پرونده")
+    val labels = listOf("نام سازمان", "شناسه ملی", "وب‌سایت", "استان", "شهر", "نشانی", "حوزه فعالیت", "نام مخاطب", "سمت مخاطب", "تلفن", "ایمیل", "منبع", "یادداشت منبع", "مصرف ماهانه (کیلوگرم)", "هزینه ماهانه", "امتیاز اولویت (۰ تا ۱۰۰)", "موعد اقدام بعدی (شمسی YYYY/MM/DD HH:mm، تهران)", "یادداشت پرونده")
     val name = values["account_name"].orEmpty().trim()
     val nationalId = values["national_id"].orEmpty().trim()
     val numericValid = listOf("estimated_monthly_consumption_kg", "estimated_monthly_spend").all { key ->
@@ -372,7 +397,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
     }
     val priorityValid = values["priority_score"].isNullOrBlank() || values["priority_score"]?.toIntOrNull()?.let { it in 0..100 } == true
     val nextActionAt = values["next_action_at"].orEmpty().trim()
-    val nextActionValid = nextActionAt.isBlank() || runCatching { java.time.Instant.parse(nextActionAt) }.isSuccess
+    val nextActionValid = nextActionAt.isBlank() || nativeJalaliDateTimeToInstantOrNull(nextActionAt) != null
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
         (name.isNotBlank() && it.optString("account_name").equals(name, true)) ||
             (nationalId.isNotBlank() && it.optString("national_id") == nationalId) ||
@@ -412,7 +437,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 }
                 if (duplicate != null) Text("رکورد مشابه: " + duplicate.optString("account_name"), color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
-                if (!nextActionValid) Text("موعد اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
+                if (!nextActionValid) Text("موعد اقدام را به شکل شمسی YYYY/MM/DD HH:mm به وقت تهران وارد کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
@@ -436,6 +461,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                                 when (key) {
                                     "estimated_monthly_consumption_kg", "estimated_monthly_spend" -> value.toDoubleOrNull()?.let { payload.put(key, it) }
                                     "priority_score" -> value.toIntOrNull()?.let { payload.put(key, it) }
+                                    "next_action_at" -> nativeJalaliDateTimeToInstantOrNull(value)?.let { payload.put(key, it.toString()) }
                                     else -> payload.put(key, value)
                                 }
                             }
@@ -490,7 +516,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
     val decisionDate = values["expected_decision_date"].orEmpty().trim()
     val decisionDateValid = decisionDate.isBlank() || nativeJalaliDateOrNull(decisionDate) != null
     val nextActionAt = values["next_action_at"].orEmpty().trim()
-    val nextActionValid = nextActionAt.isBlank() || runCatching { java.time.Instant.parse(nextActionAt) }.isSuccess
+    val nextActionValid = nextActionAt.isBlank() || nativeJalaliDateTimeToInstantOrNull(nextActionAt) != null
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull {
         selectedAccountId.isNotBlank() && it.optString("account_id") == selectedAccountId &&
             it.optString("title").trim().equals(title, ignoreCase = true) && title.isNotBlank()
@@ -553,7 +579,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 OutlinedTextField(value = values["competitor_or_incumbent"].orEmpty(), onValueChange = { values["competitor_or_incumbent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تأمین‌کننده فعلی / رقیب") })
                 OutlinedTextField(value = values["loss_reason"].orEmpty(), onValueChange = { values["loss_reason"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("علت از دست‌رفتن فرصت") })
                 OutlinedTextField(value = values["next_step"].orEmpty(), onValueChange = { values["next_step"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("گام بعدی") })
-                OutlinedTextField(value = nextActionAt, onValueChange = { values["next_action_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان اقدام بعدی (ISO 8601 با منطقه زمانی)") })
+                OutlinedTextField(value = nextActionAt, onValueChange = { values["next_action_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("زمان اقدام بعدی (شمسی YYYY/MM/DD HH:mm، تهران)") })
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
                 if (duplicate != null) Text("فرصت مشابه برای همین سازمان وجود دارد: " + duplicate.optString("title"), color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست احرازشده موجود نیست.", color = MaterialTheme.colorScheme.error)
@@ -561,7 +587,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (probability == null || probability !in 0..100) Text("احتمال موفقیت باید عدد صحیح بین ۰ تا ۱۰۰ باشد.", color = MaterialTheme.colorScheme.error)
                 if (!stageProbabilityValid) Text("مرحله نهایی و احتمال موفقیت باید هم‌خوان باشند؛ برد=۱۰۰٪ و باخت=۰٪.", color = MaterialTheme.colorScheme.error)
                 if (!decisionDateValid) Text("تاریخ تصمیم باید با قالب شمسی YYYY/MM/DD معتبر باشد.", color = MaterialTheme.colorScheme.error)
-                if (!nextActionValid) Text("زمان اقدام باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
+                if (!nextActionValid) Text("زمان اقدام را به شکل شمسی YYYY/MM/DD HH:mm به وقت تهران وارد کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
@@ -594,9 +620,9 @@ private fun NativeAlfaOpportunitiesCreateForm(
                             .put("evidence_quality", values["evidence_quality"] ?: "unverified")
                         values["estimated_invoice_value"]?.trim()?.takeIf { it.isNotBlank() }?.toDoubleOrNull()?.let { payload.put("estimated_invoice_value", it) }
                         values["expected_decision_date"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("expected_decision_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی تصمیم معتبر نیست.")) }
-                        values["next_action_at"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("next_action_at", it) }
+                        values["next_action_at"]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put("next_action_at", nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) }
                         listOf("source_url", "source_reference", "competitor_or_incumbent", "loss_reason", "next_step", "notes").forEach { key ->
-                            values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                            values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) }
                         }
                         scope.launch {
                             try {
@@ -830,7 +856,7 @@ private fun NativeAlfaSuppliersCreateForm(
                     error = ""
                     val categories = values["product_categories"].orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
                     val payload = JSONObject().put("organization_id", organizationId).put("supplier_name", name).put("supplier_type", type).put("verification_status", status).put("product_categories", JSONArray(categories))
-                    listOf("province", "city", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    listOf("province", "city", "contact_name", "contact_phone", "website", "capacity_notes", "payment_terms", "delivery_terms", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                     scope.launch {
                         try {
                             val result = api.write("alfa.suppliers", "alfa_suppliers", "insert", payload)
@@ -943,7 +969,7 @@ private fun NativeAlfaQuotesCreateForm(
                         .put("product_or_service", product).put("unit_price", price).put("unit", values["unit"] ?: "kg")
                         .put("currency", "TOMAN").put("quote_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("specification", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    listOf("specification", "payment_terms", "source_reference", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                     date.takeIf { it.isNotBlank() }?.let { payload.put("quote_valid_until", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی اعتبار استعلام معتبر نیست.")) }
                     minQty.toDoubleOrNull()?.let { payload.put("minimum_order_quantity", it) }
                     shipping.toDoubleOrNull()?.let { payload.put("shipping_cost", it) }
@@ -1043,7 +1069,7 @@ private fun NativeAlfaProposalsCreateForm(
                     val payload = JSONObject().put("organization_id", organizationId).put("opportunity_id", opportunityId)
                         .put("proposal_type", type).put("status", "draft").put("currency", "TOMAN")
                     listOf("proposal_code", "delivery_terms", "payment_terms", "document_ref", "notes").forEach { key ->
-                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) }
                     }
                     total.toDoubleOrNull()?.let { payload.put("total_value", it) }
                     margin.toDoubleOrNull()?.let { payload.put("gross_margin_percent", it) }
@@ -1091,7 +1117,7 @@ private fun NativeAlfaFollowupsCreateForm(
     val channel = values["channel"] ?: "call"
     val nextAction = values["next_action"].orEmpty().trim()
     val nextAt = values["next_action_at"].orEmpty().trim()
-    val nextAtValid = nextAt.isBlank() || runCatching { java.time.Instant.parse(nextAt) }.isSuccess
+    val nextAtValid = nextAt.isBlank() || nativeJalaliDateTimeToInstantOrNull(nextAt) != null
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت پیگیری و مذاکره", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1126,10 +1152,10 @@ private fun NativeAlfaFollowupsCreateForm(
                 OutlinedTextField(value = values["objection"].orEmpty(), onValueChange = { values["objection"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مانع یا اعتراض") })
                 OutlinedTextField(value = values["commitment"].orEmpty(), onValueChange = { values["commitment"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تعهد دوطرف") })
                 OutlinedTextField(value = nextAction, onValueChange = { values["next_action"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اقدام بعدی قابل سنجش *") })
-                OutlinedTextField(value = nextAt, onValueChange = { values["next_action_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("موعد اقدام (ISO 8601 با منطقه زمانی)") })
+                OutlinedTextField(value = nextAt, onValueChange = { values["next_action_at"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("موعد اقدام (شمسی YYYY/MM/DD HH:mm، تهران)") })
                 if (account == null) Text("انتخاب سازمان معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (nextAction.length < 3) Text("اقدام بعدی قابل سنجش را مشخص کنید.", color = MaterialTheme.colorScheme.error)
-                if (!nextAtValid) Text("موعد باید ISO 8601 معتبر و دارای منطقه زمانی باشد.", color = MaterialTheme.colorScheme.error)
+                if (!nextAtValid) Text("موعد را به شکل شمسی YYYY/MM/DD HH:mm به وقت تهران وارد کنید.", color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1151,7 +1177,7 @@ private fun NativeAlfaFollowupsCreateForm(
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("channel", channel).put("next_action", nextAction)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
                     listOf("contact_name", "contact_role", "outcome", "objection", "commitment", "next_action_at").forEach { key ->
-                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) }
+                        values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) }
                     }
                     scope.launch {
                         try {
@@ -1263,7 +1289,7 @@ private fun NativeAlfaEvidenceCreateForm(
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
                     if (opportunityId.isNotBlank()) payload.put("opportunity_id", opportunityId)
-                    listOf("source_url", "document_reference", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                    listOf("source_url", "document_reference", "observed_products", "observed_supplier", "evidence_summary").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                     date.takeIf { it.isNotBlank() }?.let { payload.put("evidence_date", nativeJalaliDateOrNull(it)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی مدرک معتبر نیست.")) }
                     observedQuantity.toDoubleOrNull()?.let { payload.put("observed_quantity", it) }
                     observedValue.toDoubleOrNull()?.let { payload.put("observed_value", it) }
@@ -1425,7 +1451,7 @@ private fun NativeGrowthFitnessCreateForm(
                                 .put("exercises", JSONArray(exercises))
                             duration.toIntOrNull()?.let { payload.put("duration_minutes", it) }
                             intensity.takeIf { it.isNotBlank() }?.let { payload.put("intensity", it) }
-                            listOf("result_text", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            listOf("result_text", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                             val result = api.write("growth.fitness", "growth_workouts", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
                             val id = saved.optString("id")
@@ -1499,7 +1525,7 @@ private fun NativeGrowthHabitsCreateForm(
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
                                 .put("name", name).put("target_per_week", target).put("starts_on", nativeJalaliDateOrNull(start)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی شروع عادت معتبر نیست."))
                                 .put("is_active", true)
-                            listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            listOf("category", "notes").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                             if (end.isNotBlank()) payload.put("ends_on", nativeJalaliDateOrNull(end)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی پایان عادت معتبر نیست."))
                             val result = api.write("growth.habits", "growth_habits", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
@@ -1657,7 +1683,7 @@ private fun NativeGrowthRoutineCreateForm(
                             val payload = JSONObject().put("organization_id", organizationId).put("user_id", session.userId)
                                 .put("task_date", nativeJalaliDateOrNull(date)?.toString() ?: throw IllegalArgumentException("تاریخ شمسی وظیفه معتبر نیست.")).put("title", title).put("sort_order", sort)
                                 .put("is_completed", false)
-                            listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { payload.put(key, it) } }
+                            listOf("description", "category").forEach { key -> values[key]?.trim()?.takeIf { it.isNotBlank() }?.let { if (key == "next_action_at") payload.put(key, nativeJalaliDateTimeToInstantOrNull(it)?.toString() ?: throw IllegalArgumentException("موعد شمسی اقدام معتبر نیست.")) else payload.put(key, it) } }
                             val result = api.write("growth.routine", "daily_tasks", "insert", payload)
                             val saved = result.optJSONObject("data") ?: result.optJSONArray("data")?.optJSONObject(0) ?: throw IllegalStateException("پاسخ ثبت فاقد رکورد است.")
                             val id = saved.optString("id")
