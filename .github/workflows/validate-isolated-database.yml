@@ -82,6 +82,14 @@ jobs:
           echo "Checking for automatic PDF triggers and cron jobs in $DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-pdf-on-demand-only.sql
 
+      - name: Verify mission success and non-execution reporting
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running synthetic mission outcome RPC test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/mission-hub-outcome-smoke.sql
+
+
       - name: Verify local database status
         run: |
           supabase status
