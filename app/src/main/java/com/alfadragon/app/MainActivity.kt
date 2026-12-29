@@ -2474,7 +2474,10 @@ private fun MissionsNativeScreen(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(missionRows) { mission ->
                 val missionId = mission.optString("id")
+                val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
+                    .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
                 val cafeId = missionCustomerId(mission, followupRows)
+                    .ifBlank { missionStops.firstOrNull()?.optString("cafe_id").orEmpty() }
                 val cafe = cafeRows.firstOrNull { it.optString("id") == cafeId }
                 val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
                     .filter { it.optString("cafe_id") == cafeId }
@@ -2540,15 +2543,14 @@ private fun MissionsNativeScreen(
     }
     detailMission?.let { mission ->
         val missionId = mission.optString("id")
-        val detailCafeId = missionCustomerId(mission, followupRows)
-        val detailCafe = cafeRows.firstOrNull { it.optString("id") == detailCafeId }
-        val detailManager = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
-            .firstOrNull { it.optString("cafe_id") == detailCafeId && it.optBoolean("is_primary") }
+        val relatedStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
+            .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+        val detailCafeIds = (listOf(missionCustomerId(mission, followupRows)) +
+            relatedStops.map { it.optString("cafe_id") }).filter { it.isNotBlank() }.distinct()
+        val detailCafeRows = detailCafeIds.mapNotNull { id -> cafeRows.firstOrNull { it.optString("id") == id } }
         val sourceFollowup = followupRows.firstOrNull {
             mission.optString("source_record_type") == "customer_followups" && it.optString("id") == mission.optString("source_record_id")
         }
-        val relatedStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
-            .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
         val relatedEvents = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
             .filter { it.optString("operation_id") == missionId || it.optString("entity_id") == missionId }
         AlertDialog(
@@ -2569,14 +2571,24 @@ private fun MissionsNativeScreen(
                         if (value.isNotBlank() && value != "null") Text("$label: ${if (key.endsWith("_at")) formatJalaliDate(value) else value}", modifier = Modifier.padding(vertical = 2.dp))
                     }
                     Text("پرونده مشتری مرتبط", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    if (detailCafe != null) {
-                        Text("نام: ${detailCafe.optString("name")}")
-                        Text("مدیر: ${detailManager?.optString("full_name").orEmpty()}")
-                        Text("شماره تماس مدیر: ${detailManager?.optString("phone").orEmpty()}")
-                        Text("تلفن کافه: ${detailCafe.optString("phone")}")
-                        Text("محدوده: ${detailCafe.optString("area").ifBlank { detailCafe.optString("neighborhood") }}")
-                        Text("نشانی: ${detailCafe.optString("address")}")
-                        Text("لاین مصرفی: ${detailCafe.optString("coffee_lines").ifBlank { detailCafe.optString("consumption_line") }}")
+                    if (detailCafeRows.isNotEmpty()) {
+                        detailCafeRows.forEach { cafe ->
+                            val manager = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                                .firstOrNull { it.optString("cafe_id") == cafe.optString("id") && it.optBoolean("is_primary") }
+                                ?: (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                                    .firstOrNull { it.optString("cafe_id") == cafe.optString("id") }
+                            Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Column(Modifier.padding(8.dp)) {
+                                    Text(cafe.optString("name"), fontWeight = FontWeight.SemiBold)
+                                    Text("مدیر: ${manager?.optString("full_name").orEmpty()}")
+                                    Text("شماره تماس مدیر: ${manager?.optString("phone").orEmpty()}")
+                                    Text("تلفن کافه: ${cafe.optString("phone")}")
+                                    Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood") }}")
+                                    Text("نشانی: ${cafe.optString("address")}")
+                                    Text("لاین مصرفی: ${cafe.optString("coffee_lines").ifBlank { cafe.optString("consumption_line") }}")
+                                }
+                            }
+                        }
                     } else Text("پرونده مشتری مستقیماً به این مأموریت متصل نشده است.")
                     if (sourceFollowup != null) {
                         Text("اطلاعات کامل پیگیری مبدأ", fontWeight = FontWeight.SemiBold)
