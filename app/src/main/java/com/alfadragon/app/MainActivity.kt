@@ -1061,6 +1061,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     api = api,
                     canManageFollowups = accessProfile == "taj_operator" || organizationRole in setOf("owner", "admin", "manager"),
+                    canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     onRefresh = { refreshToken++ },
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
@@ -2972,6 +2973,7 @@ private fun ActionsNativeScreen(
     store: SecureSessionStore,
     api: ApiClient,
     canManageFollowups: Boolean,
+    canManageMissions: Boolean,
     onRefresh: () -> Unit,
     cafes: JSONArray,
     contacts: JSONArray,
@@ -2990,6 +2992,8 @@ private fun ActionsNativeScreen(
     val stopRows = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
     var selectedFollowup by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var selectedFollowupOutcome by remember(userId) { mutableStateOf("success") }
+    var selectedMissionForReport by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var selectedMissionOutcome by remember(userId) { mutableStateOf("success") }
     var clockTick by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -3039,6 +3043,39 @@ private fun ActionsNativeScreen(
                             Text("ثبت مأموریت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
                             Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده گزارش دقیق مأموریت") }
+                            val missionDue = missionIsDue(mission.optString("deadline_at"))
+                            val missionFinal = mission.optString("status") in setOf("completed", "cancelled", "closed")
+                            if (canManageMissions && missionDue && !missionFinal) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    Button(
+                                        onClick = {
+                                            selectedMissionForReport = mission
+                                            selectedMissionOutcome = "success"
+                                            store.setLastNativeDialog(userId, "taj.missions", "complete_success")
+                                            store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                        },
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF159447))
+                                    ) { Text("انجام شد") }
+                                    Spacer(Modifier.size(6.dp))
+                                    Button(
+                                        onClick = {
+                                            selectedMissionForReport = mission
+                                            selectedMissionOutcome = "failure"
+                                            store.setLastNativeDialog(userId, "taj.missions", "complete_failure")
+                                            store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                        },
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828))
+                                    ) { Text("انجام نشد") }
+                                }
+                            }
+                            if (canManageMissions && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !missionFinal) {
+                                TextButton(onClick = {
+                                    selectedMissionForReport = mission
+                                    selectedMissionOutcome = store.nativeDraft(userId, "mission-completion:$missionId:outcome") ?: "success"
+                                    store.setLastNativeDialog(userId, "taj.missions", "complete_${selectedMissionOutcome}")
+                                    store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
+                                }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس گزارش مأموریت") }
+                            }
                         }
                         Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${notification.optString("notification_type")}", style = MaterialTheme.typography.labelSmall)
                     }
@@ -3148,6 +3185,23 @@ private fun ActionsNativeScreen(
                 store.setLastNativeDialog(userId, "taj.actions", null)
                 store.setLastNativeDialogPayload(userId, "taj.actions", null)
                 store.clearNativeDrafts(userId, "followup-outcome:${followup.optString("id")}:")
+                onRefresh()
+            }
+        )
+    }
+    selectedMissionForReport?.let { mission ->
+        MissionCompletionDialog(
+            mission = mission, store = store, userId = userId, api = api, outcome = selectedMissionOutcome,
+            onDismiss = {
+                selectedMissionForReport = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+            },
+            onSaved = {
+                selectedMissionForReport = null
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                store.setLastNativeDialogPayload(userId, "taj.missions", null)
+                store.clearNativeDrafts(userId, "mission-completion:${mission.optString("id")}:")
                 onRefresh()
             }
         )
