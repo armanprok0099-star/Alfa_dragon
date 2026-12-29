@@ -235,6 +235,9 @@ internal fun NativeWorkflowWorkspaceScreen(
             if (moduleKey == "growth.learning") {
                 item { NativeGrowthLearningCreateForm(records, api, organizationId, onSaved) }
             }
+            if (moduleKey == "growth.learning") {
+                item { NativeGrowthLearningStepActions(tables["growth_learning_mission_steps"] ?: JSONArray(), api, onSaved) }
+            }
             if (moduleKey == "alfa.followups") {
                 item { NativeAlfaFollowupsCreateForm(records, tables["alfa_accounts"] ?: JSONArray(), tables["alfa_opportunities"] ?: JSONArray(), api, organizationId, onSaved) }
             }
@@ -1812,6 +1815,70 @@ private fun NativeGrowthHabitLogCreateForm(
                 }, enabled = !busy && selected != null && dateValid && !duplicate && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
+        }
+    }
+}
+
+@Composable
+private fun NativeGrowthLearningStepActions(
+    steps: JSONArray, api: ApiClient, onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var selectedId by remember { mutableStateOf("") }
+    var selectedAction by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val stepRows = (0 until steps.length()).mapNotNull { steps.optJSONObject(it) }
+    val selected = stepRows.firstOrNull { it.optString("id") == selectedId }
+    val allowedAction = when (selected?.optString("status")) {
+        "pending", "rejected" -> "start"
+        "in_progress" -> "submit"
+        else -> ""
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("اجرای مراحل یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("مراحل قابل مشاهده: " + stepRows.size)
+            stepRows.forEach { step ->
+                val id = step.optString("id")
+                TextButton(onClick = { selectedId = id; selectedAction = ""; error = "" }) {
+                    Text((if (selectedId == id) "✓ " else "") + step.optString("step_order") + ". " + step.optString("title") + " • " + step.optString("status"))
+                }
+            }
+            if (selected != null) {
+                Text(selected.optString("acceptance_criteria"), style = MaterialTheme.typography.bodySmall)
+                if (allowedAction.isNotBlank()) {
+                    Text("اقدام بعدی: " + if (allowedAction == "start") "شروع مرحله" else "ارسال برای بررسی")
+                    TextButton(onClick = { selectedAction = allowedAction }) { Text("آماده‌سازی اقدام") }
+                } else {
+                    Text("این مرحله در وضعیت فعلی اقدام مستقیم ندارد.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (selectedAction.isNotBlank()) {
+                Text("پیش‌نمایش اقدام: " + selectedAction + " برای " + selected?.optString("title").orEmpty())
+                Text("این اقدام فقط وضعیت مرحله را تغییر می‌دهد؛ هیچ محتوای یادگیری یا نتیجه‌ای به‌صورت خودکار تولید نمی‌شود.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val result = api.function(JSONObject().put("action", "growth_learning_step_action")
+                                .put("module_key", "growth.learning").put("step_id", selectedId)
+                                .put("step_action", selectedAction).put("confirm_final_write", true))
+                            if (!result.optBoolean("saved")) throw IllegalStateException("تأیید ذخیره مرحله از سرور دریافت نشد.")
+                            val reread = api.readPage("growth.learning", "growth_learning_mission_steps", 5, JSONObject().put("id", selectedId))
+                            val rows = reread.optJSONArray("rows") ?: JSONArray()
+                            val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.firstOrNull { it.optString("id") == selectedId }
+                            val expected = if (selectedAction == "start") "in_progress" else "submitted"
+                            if (updated?.optString("status") != expected) throw IllegalStateException("وضعیت جدید مرحله در بازخوانی تأیید نشد.")
+                            selectedAction = ""
+                            onSaved()
+                        } catch (e: Exception) { error = e.message ?: "تغییر وضعیت مرحله ناموفق بود." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی اقدام") }
+            }
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         }
     }
 }
