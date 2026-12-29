@@ -1581,35 +1581,39 @@ private fun NativeGrowthHealthCreateForm(
     val numbersValid = (energy.isBlank() || (energyValue != null && energyValue in 1..10)) &&
         (sleep.isBlank() || (sleepValue != null && sleepValue in 0.0..24.0)) &&
         (water.isBlank() || (waterValue != null && waterValue in 0..20000))
+    val checkinsValid = listOf("morning_mobility_done", "exercise_done").all { values[it] == "true" || values[it] == "false" }
     val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == nativeJalaliDateOrNull(date)?.toString() }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
                 Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = "false"; values["exercise_done"] = "false"; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
+                TextButton(onClick = { values.clear(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = energy, onValueChange = { values["energy_score"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("امتیاز انرژی (۱ تا ۱۰)") })
                 OutlinedTextField(value = sleep, onValueChange = { values["sleep_hours"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت خواب (ساعت، ۰ تا ۲۴)") })
                 OutlinedTextField(value = water, onValueChange = { values["water_ml"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("آب مصرفی (میلی‌لیتر)") })
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(listOf("morning_mobility_done", "exercise_done")) { key ->
-                        val label = if (key == "morning_mobility_done") "تحرک صبحگاهی" else "تمرین"
-                        TextButton(onClick = { values[key] = if (values[key] == "true") "false" else "true" }) {
-                            Text((if (values[key] == "true") "✓ " else "○ ") + label)
+                listOf("morning_mobility_done" to "تحرک صبحگاهی", "exercise_done" to "تمرین").forEach { (key, label) ->
+                    Text(label, fontWeight = FontWeight.SemiBold)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        items(listOf("" to "ثبت نشده", "true" to "انجام شد", "false" to "انجام نشد")) { option ->
+                            TextButton(onClick = { values[key] = option.first }) {
+                                Text((if (values[key] == option.first) "✓ " else "") + option.second)
+                            }
                         }
                     }
                 }
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت عوامل مؤثر") })
                 if (!dateValid) Text("تاریخ معتبر الزامی است.", color = MaterialTheme.colorScheme.error)
                 if (!numbersValid) Text("مقادیر انرژی، خواب یا آب خارج از محدوده مجاز است.", color = MaterialTheme.colorScheme.error)
+                if (!checkinsValid) Text("وضعیت تحرک صبحگاهی و تمرین را صریحاً انجام شد یا انجام نشد انتخاب کنید.", color = MaterialTheme.colorScheme.error)
                 if (existing != null) Text("برای این روز گزارشی از قبل ثبت شده است؛ برای جلوگیری از بازنویسی، ثبت جدید قفل شد.", color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = dateValid && numbersValid && existing == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(onClick = { stage = 2 }, enabled = dateValid && numbersValid && checkinsValid && existing == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1640,7 +1644,7 @@ private fun NativeGrowthHealthCreateForm(
                         } catch (e: Exception) { error = e.message ?: "ثبت گزارش روزانه ناموفق بود." }
                         finally { busy = false }
                     }
-                }, enabled = !busy && dateValid && numbersValid && existing == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
+                }, enabled = !busy && dateValid && numbersValid && checkinsValid && existing == null && !organizationId.isNullOrBlank()) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         }
@@ -1733,10 +1737,10 @@ private fun NativeGrowthLearningCreateForm(
     val starts = values["starts_on"].orEmpty().trim()
     val duration = values["duration_days"].orEmpty().trim().toIntOrNull()
     val startsValid = starts.isNotBlank() && nativeJalaliDateOrNull(starts) != null
-    val stepTitles = values["step_titles"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
-    val stepCriteria = values["step_criteria"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
+    val stepTitles = values["step_titles"].orEmpty().lines().map { it.trim() }
+    val stepCriteria = values["step_criteria"].orEmpty().lines().map { it.trim() }
     val stepsValid = stepTitles.isNotEmpty() && stepTitles.size == stepCriteria.size && stepTitles.size <= 40 &&
-        stepTitles.zip(stepCriteria).all { it.first.length >= 2 && it.second.length >= 3 }
+        stepTitles.zip(stepCriteria).all { it.first.length in 2..240 && it.second.length in 3..2000 }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
