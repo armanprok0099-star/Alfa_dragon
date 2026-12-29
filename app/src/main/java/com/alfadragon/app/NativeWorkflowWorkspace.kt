@@ -328,7 +328,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                             for (index in 0 until minOf(rows.length(), 4)) {
                                 val row = rows.optJSONObject(index) ?: continue
                                 val summary = listOf("account_name", "title", "cafe_name_snapshot", "stage", "status", "growth_date", "mission_date", "issue_date", "id")
-                                    .firstNotNullOfOrNull { key -> row.optString(key).takeIf { it.isNotBlank() && it != "null" } }
+                                    .firstNotNullOfOrNull { key -> row.optString(key).takeIf { it.isNotBlank() && it != "null" }?.let { nativeDisplayWorkflowValue(key, it) } }
                                 if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
