@@ -391,7 +391,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("home") }
-    var rootPickerExpanded by remember { mutableStateOf(false) }
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var workflows by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
@@ -409,11 +408,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
-    BackHandler(enabled = session != null && (currentModule != "home" || rootPickerExpanded)) {
+    BackHandler(enabled = session != null && currentModule != "home") {
         when {
             currentModule.contains(".") -> { currentModule = currentModule.substringBefore("."); highlightedRecordId = null }
-            currentModule in setOf("taj", "alfa", "growth", "smart") -> { currentModule = "home"; rootPickerExpanded = true }
-            else -> rootPickerExpanded = false
+            currentModule in setOf("taj", "alfa", "growth", "smart") -> currentModule = "home"
         }
     }
 
@@ -807,11 +805,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         Box(Modifier.weight(1f).fillMaxWidth()) {
         if (currentModule == "home") {
             NativeHomePortalScreen(
-                expanded = rootPickerExpanded,
                 modules = modules,
                 accessProfile = accessProfile,
-                onExpand = { rootPickerExpanded = true },
-                onBack = { rootPickerExpanded = false },
                 onSelectRoot = { key -> currentModule = key }
             )
         } else if (currentModule in setOf("taj", "alfa", "growth", "smart")) {
