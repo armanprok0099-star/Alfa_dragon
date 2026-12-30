@@ -441,7 +441,6 @@ internal fun NativeWorkflowWorkspaceScreen(
     val workflowListState = rememberLazyListState()
     val workflowScope = rememberCoroutineScope()
     val workflowBody = workflow?.optJSONObject("workflow") ?: JSONObject()
-    val stages = workflowBody.optJSONArray("stages") ?: JSONArray()
     val sourceTables = workflow?.optJSONArray("source_tables") ?: JSONArray()
     val policy = workflow?.optString("write_policy", "unknown") ?: "unavailable"
     val operationalContract = workflowBody.optJSONObject("operational_contract") ?: JSONObject()
@@ -456,6 +455,12 @@ internal fun NativeWorkflowWorkspaceScreen(
     val specialized = workflowBody.optJSONObject("specialized_flow") ?: JSONObject()
     val purpose = specialized.optString("purpose").takeIf { it.isNotBlank() }
     val execution = specialized.optJSONArray("execution_sequence") ?: JSONArray()
+    val stages = workflowBody.optJSONArray("stages")?.takeIf { it.length() > 0 } ?: JSONArray().apply {
+        for (index in 0 until execution.length()) {
+            val label = execution.optString(index)
+            if (label.isNotBlank()) put(JSONObject().put("id", "sequence_${index + 1}").put("label", label))
+        }
+    }
     val required = specialized.optJSONArray("required_source_tables") ?: JSONArray()
     val requiredFailures = (0 until required.length()).map { required.optString(it) }
         .filter { tableErrors.containsKey(it) || !tables.containsKey(it) }
@@ -531,7 +536,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("گردش‌کار اجرایی اختصاصی", color = Color(0xFFE7D2A2), fontWeight = FontWeight.Bold)
+                        Text("▤ گردش‌کار اجرایی اختصاصی", color = Color(0xFFE7D2A2), fontWeight = FontWeight.Bold)
                         Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFFBBD0C7), style = MaterialTheme.typography.labelSmall)
                     }
                     Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF344544), MaterialTheme.shapes.small)) {
