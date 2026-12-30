@@ -2570,7 +2570,7 @@ private fun MissionsNativeScreen(
                 TextButton(onClick = onRefresh) { Text("بارگذاری دوباره") }
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(missionRows) { mission ->
                 val missionId = mission.optString("id")
                 val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
@@ -2975,7 +2975,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             }) { Text("ذخیره PDF") }
         }
         if (exportMessage.isNotBlank()) Text(exportMessage, style = MaterialTheme.typography.bodySmall)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SummaryCard("مشتریان", cafes.length().toString(), Modifier.weight(1f))
