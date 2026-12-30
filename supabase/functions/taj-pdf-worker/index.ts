@@ -174,42 +174,57 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
     if(payload.module==="taj.crm"&&(payload.table_name==="visit_reports"||String(payload.title||"").includes("ویزیت"))) {
-      const ordered=reportRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
-      const first=ordered[0]||{};
-      const fixedRows=[
-        ["تاریخ شمسی تهران",payload.report_date||payload.to_date||payload.from_date||first.visit_date],
-        ["محدوده",first.territory_name_snapshot],
-        ["مرز شمال",first.north_boundary_snapshot],
-        ["مرز جنوب",first.south_boundary_snapshot],
-        ["مرز شرق",first.east_boundary_snapshot],
-        ["مرز غرب",first.west_boundary_snapshot]
-      ].filter(([,value])=>value!==null&&value!==undefined&&value!=="")
-        .map(([label,value])=>[{text:String(label),bold:true,alignment:"right"},{text:fa(value),alignment:"right"}]);
-      if(fixedRows.length) content.push({
-        table:{widths:["28%","72%"],body:fixedRows},
-        layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#EAF5F7",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5},
-        margin:[0,0,0,10]
+      const byDay=new Map<string,any[]>();
+      reportRows.forEach((row:any)=>{
+        const date=String(row.visit_date||payload.report_date||payload.to_date||payload.from_date||"").slice(0,10);
+        if(!byDay.has(date))byDay.set(date,[]);
+        byDay.get(date)!.push(row);
       });
-      const rowSlots=Array.from({length:20},(_,index)=>ordered[index]||{});
-      content.push({text:"ردیف‌های گزارش ویزیت • ۲۰ جایگاه",fontSize:12,bold:true,alignment:"right",margin:[0,8,0,6]});
-      content.push({
-        table:{
-          headerRows:1,
-          widths:["7%","18%","14%","22%","14%","13%","12%"],
-          body:[
-            ["ردیف","نام کافه","نام مدیر","آدرس","شماره تماس","لاین مصرفی","گزارش مذاکره"],
-            ...rowSlots.map((row:any,index:number)=>[
-              fa(index+1),
-              row.cafe_name_snapshot?fa(row.cafe_name_snapshot):"",
-              row.manager_name_snapshot?fa(row.manager_name_snapshot):"",
-              row.address_snapshot?fa(row.address_snapshot):"",
-              row.phone_snapshot?fa(row.phone_snapshot):"",
-              row.needs_snapshot?fa(row.needs_snapshot):"",
-              row.report_text?fa(row.report_text):""
-            ])
-          ]
-        },
-        layout:{fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5}
+      const dayEntries=[...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+      dayEntries.forEach(([date,dayRows],dayIndex)=>{
+        const ordered=dayRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
+        const first=ordered[0]||{};
+        content.push({
+          text:"فرم گزارش ویزیت • "+fa(date),
+          fontSize:12,bold:true,alignment:"right",color:"#244b70",
+          margin:[0,dayIndex?0:8,0,6],
+          ...(dayIndex?{pageBreak:"before"}:{})
+        });
+        const fixedRows=[
+          ["تاریخ شمسی تهران",date],
+          ["محدوده",first.territory_name_snapshot],
+          ["مرز شمال",first.north_boundary_snapshot],
+          ["مرز جنوب",first.south_boundary_snapshot],
+          ["مرز شرق",first.east_boundary_snapshot],
+          ["مرز غرب",first.west_boundary_snapshot]
+        ].filter(([,value])=>value!==null&&value!==undefined&&value!=="")
+          .map(([label,value])=>[{text:String(label),bold:true,alignment:"right"},{text:fa(value),alignment:"right"}]);
+        if(fixedRows.length) content.push({
+          table:{widths:["28%","72%"],body:fixedRows},
+          layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#EAF5F7",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5},
+          margin:[0,0,0,10]
+        });
+        const rowSlots=Array.from({length:20},(_,index)=>ordered[index]||{});
+        content.push({text:"ردیف‌های گزارش ویزیت • ۲۰ جایگاه",fontSize:11,bold:true,alignment:"right",margin:[0,4,0,5]});
+        content.push({
+          table:{
+            headerRows:1,
+            widths:["7%","18%","14%","22%","14%","13%","12%"],
+            body:[
+              ["ردیف","نام کافه","نام مدیر","آدرس","شماره تماس","لاین مصرفی","گزارش مذاکره"],
+              ...rowSlots.map((row:any,index:number)=>[
+                fa(index+1),
+                row.cafe_name_snapshot?fa(row.cafe_name_snapshot):"",
+                row.manager_name_snapshot?fa(row.manager_name_snapshot):"",
+                row.address_snapshot?fa(row.address_snapshot):"",
+                row.phone_snapshot?fa(row.phone_snapshot):"",
+                row.needs_snapshot?fa(row.needs_snapshot):"",
+                row.report_text?fa(row.report_text):""
+              ])
+            ]
+          },
+          layout:{fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5}
+        });
       });
     } else {
       reportRows.forEach((row:any,index:number)=>{
