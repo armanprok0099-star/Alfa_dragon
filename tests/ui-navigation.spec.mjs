@@ -2040,7 +2040,13 @@ test("TAJ CRM customer profile actions and three-state activity editor are visib
   await expect(card).toBeVisible();
   const statusStrip=card.locator(".crm-customer-status-strip");
   await expect(statusStrip.locator(".crm-customer-status-option")).toHaveCount(3);
+  await expect(statusStrip.locator(".crm-customer-status-option")).toHaveJSProperty("length",3);
   await expect(statusStrip.locator(".crm-customer-status-option.is-selected")).toHaveCount(1);
+  await expect(statusStrip.locator("button.crm-customer-status-option")).toHaveCount(3);
+  await statusStrip.getByRole("button",{name:/نیمه‌فعال/}).click();
+  const statusEditor=stage.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(statusEditor.locator('[name="cooperation_status"]')).toHaveValue("negotiation");
+  await statusEditor.locator(".crm-customer-profile-close").click();
   await card.locator(".crm-customer-edit").click();
   const form=stage.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   const status=form.locator('[name="cooperation_status"]');
