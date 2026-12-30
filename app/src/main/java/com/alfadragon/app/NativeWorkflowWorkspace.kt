@@ -1,5 +1,13 @@
 package com.alfadragon.app
 
+import android.view.SoundEffectConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -52,6 +60,33 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.launch
+
+@Composable
+internal fun Modifier.nativePressFeedback(): Modifier {
+    val view = LocalView.current
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.965f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "nativePressFeedbackScale"
+    )
+    return this.graphicsLayer(scaleX = scale, scaleY = scale).pointerInput(view) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            pressed = true
+            var completed = false
+            try {
+                do {
+                    val event = awaitPointerEvent()
+                } while (event.changes.any { it.pressed })
+                completed = true
+            } finally {
+                pressed = false
+            }
+            if (completed) view.playSoundEffect(SoundEffectConstants.CLICK)
+        }
+    }
+}
 
 private val LocalWorkflowDraftStore = staticCompositionLocalOf<SecureSessionStore?> { null }
 private val LocalWorkflowDraftUserId = staticCompositionLocalOf { "" }
@@ -255,14 +290,20 @@ internal fun NativeHomePortalScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(roots, key = { it.first }) { item ->
+                val interactionOverlay = when (item.first) {
+                    "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.82f), Color(0xFFFFE5A5).copy(alpha = 0.88f), Color(0xFFD7DDE3).copy(alpha = 0.82f)))
+                    "alfa" -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.82f), Color(0xFFBDECF8).copy(alpha = 0.84f), Color(0xFFDDE3E8).copy(alpha = 0.82f)))
+                    "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.82f), Color(0xFFBDEEDB).copy(alpha = 0.84f), Color(0xFFDDE4E1).copy(alpha = 0.82f)))
+                    else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.82f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.82f)))
+                }
                 Card(
-                    Modifier.fillMaxWidth().height(154.dp).clickable { onSelectRoot(item.first) }
+                    Modifier.fillMaxWidth().height(154.dp).nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.88f))))
+                                .background(interactionOverlay)
                                 .border(1.dp, Color(0xFF111111))
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
@@ -304,6 +345,12 @@ internal fun NativeRootPanelScreen(
         else -> "زیرماژول‌های فعال"
     }
     val children = modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }
+    val bannerGradient = when (rootKey) {
+        "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.88f), Color(0xFFFFE5A5).copy(alpha = 0.84f), Color(0xFFD7DDE3).copy(alpha = 0.80f)))
+        "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.88f), Color(0xFFBDEEDB).copy(alpha = 0.84f), Color(0xFFDDE4E1).copy(alpha = 0.80f)))
+        "smart" -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.88f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.80f)))
+        else -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.88f), Color(0xFFBDECF8).copy(alpha = 0.84f), Color(0xFFDDE3E8).copy(alpha = 0.80f)))
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -319,7 +366,7 @@ internal fun NativeRootPanelScreen(
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
                 Row(
                     Modifier.fillMaxSize()
-                        .background(Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.88f), Color.White.copy(alpha = 0.48f))))
+                        .background(bannerGradient)
                         .border(1.dp, Color(0xFF111111))
                         .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -342,12 +389,12 @@ internal fun NativeRootPanelScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(children, key = { it.key }) { child ->
-                Card(Modifier.fillMaxWidth().height(126.dp).clickable { onOpenModule(child) }) {
+                Card(Modifier.fillMaxWidth().height(126.dp).nativePressFeedback().clickable { onOpenModule(child) }) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.90f))))
+                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f))))
                                 .border(1.dp, Color(0xFF111111))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
