@@ -119,7 +119,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     : table === "visit_reports" && seedVisitReports.length
                       ? seedVisitReports
                     : table === "customer_followups"
-                      ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
+                      ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
                       : table === "products" && seedProductRows.length
@@ -130,7 +130,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                         ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]
                         : table === "visit_reports"
                           ? qaCrmCommits.length
-                            ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                            ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || (qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.name || "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                             : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
                           : table === "cafes" && seedCafeRows.length
                             ? seedCafeRows
@@ -1427,7 +1427,7 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
   const historyStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const historyWorkspace=historyStage.locator(".crm-workspace");
   await historyWorkspace.locator(".crm-history-launch").click();
@@ -1485,10 +1485,11 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.cafe_id).toBeNull();
-  expect(commit.followup).toBeTruthy();
-  expect(commit.followup.due_at).toContain("2026-12-28");
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  expect(commit.action).toBe("crm_daily_form_commit");
+  expect(commit.rows[0].cafe_id).toBeNull();
+  expect(commit.rows[0].followup).toBeTruthy();
+  expect(commit.rows[0].followup.due_at).toContain("2026-12-28");
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 test("TAJ CRM matches prior standalone report history without creating a duplicate customer", async ({ page }) => {
@@ -1514,8 +1515,8 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.create_profile).toBe(false);
-  expect(commit.cafe_id).toBeNull();
+  expect(commit.rows[0].create_profile).toBe(false);
+  expect(commit.rows[0].cafe_id).toBeNull();
 });
 
 test("TAJ CRM automatically creates a profile for an unmatched new customer", async ({ page }) => {
@@ -1540,9 +1541,9 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.create_profile).toBe(true);
-  expect(commit.cafe_id).toBeNull();
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].cafe_id).toBeNull();
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 
@@ -1596,10 +1597,10 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   await reviewConfirm.click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit=await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.cafe_id).toBe("test-cafe");
-  expect(commit.create_profile).toBe(false);
+  expect(commit.rows[0].cafe_id).toBe("test-cafe");
+  expect(commit.rows[0].create_profile).toBe(false);
   expect(commit.update_profile).toBe(false);
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 
