@@ -92,7 +92,7 @@ assert "CREATE POLICY generated_documents_org_insert ON public.generated_documen
 assert "record_type = 'section_report'" in migration
 
 
-# Mission handoff, manager push, and completion workflow guardrails.
+# Mission handoff, member-scoped push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
 crm_final_migration = (ROOT / "supabase/migrations/20261227132251_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
@@ -124,8 +124,9 @@ for required in (
 ):
     assert required in mission_migration, f"Mission workflow migration is missing: {required}"
 
-assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
-assert '["owner","admin","manager"].includes(String(membership?.role || ""))' in api, "Active managers must be allowed to register their own push subscription"
+assert "ACTIVE_ORG_MEMBERSHIP_REQUIRED" in api
+assert 'membership?.status !== "active"' in api, "Only active organization members may register a device-scoped push subscription"
+assert '["owner","admin","manager"].includes(String(membership?.role || ""))' not in api, "Push registration must not depend on an unsupported manager membership role"
 assert 'action === "push_public_config"' in api
 assert 'action === "push_register"' in api
 assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]
