@@ -954,3 +954,16 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
   position:relative!important;inset:auto!important;z-index:20!important;transform:none!important;
   width:34px!important;height:34px!important;min-width:34px!important;pointer-events:auto!important;
 }
+
+
+/* Final hit-testing contract for customer cards: every real control must win over the
+   clickable article surface; decorative image/text layers never consume pointer input. */
+#module-content .crm-customer-card.ad-visual-editable{pointer-events:auto!important;isolation:isolate!important}
+#module-content .crm-customer-card.ad-visual-editable>*{pointer-events:auto!important;position:relative!important;z-index:10!important}
+#module-content .crm-customer-card.ad-visual-editable>.crm-customer-card-footer{pointer-events:auto!important;z-index:30!important}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-strip{pointer-events:auto!important;position:relative!important;z-index:40!important}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:50!important;touch-action:manipulation}
+#module-content .crm-customer-card.ad-visual-editable>.crm-customer-edit{pointer-events:auto!important;position:relative!important;z-index:60!important;touch-action:manipulation}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar img,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar span{pointer-events:none!important}
