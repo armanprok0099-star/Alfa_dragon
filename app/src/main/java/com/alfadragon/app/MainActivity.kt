@@ -1449,31 +1449,6 @@ private fun CrmNativeScreen(
                     }
                 }
             }
-            item { Text("سوابق گزارشات بر اساس ماه شمسی • ${filteredReports.size} مورد", fontWeight = FontWeight.SemiBold) }
-            if (historyLoadError.isNotBlank()) item { Text(historyLoadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
-            item {
-                OutlinedTextField(
-                    value = historySearch,
-                    onValueChange = { historySearch = it },
-                    label = { Text("فیلتر تاریخچه: مشتری، متن گزارش، نوع و وضعیت ویزیت") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        NativeCrmHistoryFilter("ماه شمسی", historyMonth, monthOptions, Modifier.weight(1f)) { historyMonth = it }
-                        NativeCrmHistoryFilter("نوع ویزیت", historyVisitType, reportValues("visit_type"), Modifier.weight(1f)) { historyVisitType = it }
-                        NativeCrmHistoryFilter("وضعیت", historyStatus, reportValues("status"), Modifier.weight(1f)) { historyStatus = it }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        NativeCrmHistoryFilter("همکاری", historyCooperation, reportValues("cooperation_status").map { (label, value) -> (if (value.isBlank()) "همه" else cooperationLabel(value)) to value }, Modifier.weight(1f)) { historyCooperation = it }
-                        NativeCrmHistoryFilter("درجه کافه", historyGrade, reportValues("cafe_grade_snapshot"), Modifier.weight(1f)) { historyGrade = it }
-                        OutlinedButton(onClick = { historyMonth = ""; historyVisitType = ""; historyCooperation = ""; historyStatus = ""; historyGrade = ""; historySearch = "" }, modifier = Modifier.weight(1f)) { Text("پاک‌کردن فیلتر") }
-                    }
-                }
-            }
             item {
                 NativeCrmCalendar(
                     dailyForms = dailyForms,
@@ -1483,20 +1458,6 @@ private fun CrmNativeScreen(
                     api = api,
                     onResumeDraft = onResumeDraft
                 )
-            }
-            monthlyReports.forEach { (month, rows) ->
-                item { Text(month, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
-                items(rows) { report ->
-                    val id = report.optString("id")
-                    val expanded = expandedReportId == id
-                    Card(Modifier.fillMaxWidth().clickable { expandedReportId = if (expanded) null else id }) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
-                            Text("${formatJalaliDate(report.optString("visit_date"))} • ${cooperationLabel(report.optString("cooperation_status"))}", style = MaterialTheme.typography.labelSmall)
-                            if (expanded) Text(report.optString("report_text", "متن گزارش ثبت نشده است."), modifier = Modifier.padding(top = 8.dp))
-                        }
-                    }
-                }
             }
         }
     }
