@@ -1105,7 +1105,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     store = store,
                     api = api,
-                    canManageFollowups = accessProfile == "taj_operator" || organizationRole in setOf("owner", "admin"),
+                    canManageFollowups = (accessProfile == "taj_operator" && organizationRole in setOf("owner", "admin", "member")) || (accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin")),
                     canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     onRefresh = { refreshToken++ },
                     cafes = data["cafes"] ?: JSONArray(),
