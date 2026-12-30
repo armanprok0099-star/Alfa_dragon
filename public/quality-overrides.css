@@ -945,3 +945,12 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-content .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:5!important;touch-action:manipulation}
 #module-panel .crm-customer-card>.crm-customer-edit,
 #module-content .crm-customer-card>.crm-customer-edit{pointer-events:auto!important;position:relative!important;z-index:6!important;touch-action:manipulation}
+
+
+/* Put the edit action in the dedicated third grid column, clear of the avatar hitbox. */
+#module-panel .crm-customer-card>.crm-customer-edit,
+#module-content .crm-customer-card>.crm-customer-edit{
+  grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:start!important;
+  position:relative!important;inset:auto!important;z-index:20!important;transform:none!important;
+  width:34px!important;height:34px!important;min-width:34px!important;pointer-events:auto!important;
+}
