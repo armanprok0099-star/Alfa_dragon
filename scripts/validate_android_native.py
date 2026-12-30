@@ -394,5 +394,9 @@ assert "تأیید نهایی و ثبت مأموریت" in mission_planner
 assert "stops.size > 20" in mission_planner
 assert "stop_number" in mission_planner and "mission_id" in mission_planner
 assert 'territories = data["territories"] ?: JSONArray()' in activity
+assert '"territories"' in activity[missions_start:missions_end]
+assert "OffsetDateTime.parse" in mission_planner
+assert "Lifecycle.Event.ON_STOP" in mission_planner
+assert "LocalLifecycleOwner.current" in mission_planner
 
 print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing, TAJ mission planning and emulator smoke test.")
