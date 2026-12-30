@@ -1,5 +1,7 @@
 -- Auditable success/failure reporting for Native and Web mission clients.
--- SECURITY INVOKER preserves the caller's RLS boundary.
+-- This narrow RPC supports owner/admin/manager roles whose direct mission-table
+-- UPDATE policy is intentionally narrower. It checks active same-org membership,
+-- mission due state and final state before updating one mission and its audit event.
 
 create or replace function public.mission_hub_record_outcome(
   p_mission_id uuid,
@@ -9,7 +11,7 @@ create or replace function public.mission_hub_record_outcome(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
@@ -31,9 +33,14 @@ begin
   for update;
 
   if not found then raise exception 'MISSION_NOT_FOUND' using errcode='P0002'; end if;
-  if not private.can_manage_org(v_mission.organization_id) then
-    raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501';
-  end if;
+  if not exists (
+    select 1
+    from public.organization_members om
+    where om.organization_id = v_mission.organization_id
+      and om.user_id = v_actor
+      and om.status = 'active'
+      and om.role in ('owner','admin','manager')
+  ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
 
   if v_mission.deadline_at is not null and v_mission.deadline_at > pg_catalog.now() then
     raise exception 'MISSION_NOT_DUE_YET' using errcode='22023';
