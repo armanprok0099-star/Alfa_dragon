@@ -2688,6 +2688,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       phone.value=original?.phone_snapshot||"";
       needs.value=original?.needs_snapshot||"";
       report.value=original?.report_text||"";
+      [name,manager,address,phone,needs,report].forEach(input=>input.addEventListener("input",()=>{
+        confirm.disabled=true;preview.classList.add("hidden");message.textContent="تغییرات جدید انجام شد؛ پیش‌نمایش را دوباره بساز.";
+      }));
       editors.push({original,name,manager,address,phone,needs,report});
       editorList.append(card);
     }
@@ -2717,8 +2720,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         "\nتعداد ردیف‌های دارای اطلاعات: "+rowsPayload.length+
         "\n\n"+rowsPayload.map((row,index)=>(index+1)+". "+row.cafe_name_snapshot+" • "+row.manager_name_snapshot+" • "+row.report_text).join("\n");
       preview.classList.remove("hidden");
-      confirm.disabled=!areaInput.value.trim()||rowsPayload.length===0;
-      message.textContent=confirm.disabled?"نام محدوده و حداقل یک ردیف معتبر لازم است.":"پیش‌نمایش آماده است؛ ذخیره فقط با مجوز مدیر انجام می‌شود.";
+      const invalidNewRow=rowsPayload.some(item=>!item.report_id&&(!item.cafe_name_snapshot||!item.report_text||item.report_text.length<3));
+      confirm.disabled=!areaInput.value.trim()||rowsPayload.length===0||invalidNewRow;
+      message.textContent=invalidNewRow?"هر ردیف جدید باید نام کافه و حداقل سه نویسه گزارش مذاکره داشته باشد.":confirm.disabled?"نام محدوده و حداقل یک ردیف معتبر لازم است.":"پیش‌نمایش آماده است؛ ذخیره فقط با مجوز مدیر انجام می‌شود.";
     });
     confirm.addEventListener("click",async()=>{
       if(confirm.disabled)return;
