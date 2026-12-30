@@ -57,8 +57,8 @@ internal fun NativeSalesArchive(
     var selectedMonth by remember { mutableStateOf<Int?>(null) }
     var selectedDate by remember { mutableStateOf<String?>(null) }
     var selectedCafeId by remember { mutableStateOf<String?>(null) }
-    var fromJalali by remember { mutableStateOf("1405/01/01") }
-    var toJalali by remember { mutableStateOf("1405/12/29") }
+    var fromJalali by remember { mutableStateOf("") }
+    var toJalali by remember { mutableStateOf("") }
     var rangeResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var rangeCalculated by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
