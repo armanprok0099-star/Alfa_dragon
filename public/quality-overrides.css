@@ -679,26 +679,27 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 @media(max-width:620px){#module-panel .crm-customer-status-strip{gap:3px}#module-panel .crm-customer-status-option{padding:3px 5px;font-size:8px}}
 
 
-/* Progressive TAJ visit-row controls */
-.crm-add-row-button,
-.crm-add-row-global{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:.45rem;
-  min-height:40px;
-  padding:8px 14px;
+/* Single circular add control at the end of the visible TAJ visit rows */
+.crm-add-row-button{
+  display:grid;
+  place-items:center;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  margin:12px auto 4px;
+  padding:0;
   border:1px solid #35b8cc;
-  border-radius:12px;
-  background:linear-gradient(115deg,#f8ffff 0%,#dff8fa 52%,#eef4f7 100%);
+  border-radius:50%;
+  background:linear-gradient(135deg,#ffffff 0%,#dff8fa 55%,#e8eef1 100%);
   color:#123d4a;
-  font-weight:750;
-  box-shadow:0 3px 12px rgba(35,166,188,.14),inset 0 1px 0 rgba(255,255,255,.9);
+  font-size:25px;
+  line-height:1;
+  font-weight:800;
+  box-shadow:0 3px 12px rgba(35,166,188,.18),inset 0 1px 0 rgba(255,255,255,.95);
+  cursor:pointer;
 }
-.crm-add-row-button{width:100%;margin-top:10px}
-.crm-add-row-global{width:100%;margin:10px 0 14px}
-.crm-add-row-button:disabled,
-.crm-add-row-global:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.crm-add-row-button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 
 
 /* TAJ sales workflows open in independent, compact floating dialogs */
