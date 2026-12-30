@@ -967,3 +967,19 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar,
 #module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar img,
 #module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar span{pointer-events:none!important}
+
+
+/* Definitive hit-testing: the article is a click delegate, never the pointer target.
+   Descendant controls remain targetable and bubble to the article for profile opening. */
+#module-panel .crm-customer-card.ad-visual-editable,
+#module-content .crm-customer-card.ad-visual-editable{pointer-events:none!important}
+#module-panel .crm-customer-card.ad-visual-editable *,
+#module-content .crm-customer-card.ad-visual-editable *{pointer-events:auto!important}
+#module-panel .crm-customer-card.ad-visual-editable::before,
+#module-panel .crm-customer-card.ad-visual-editable::after,
+#module-content .crm-customer-card.ad-visual-editable::before,
+#module-content .crm-customer-card.ad-visual-editable::after{pointer-events:none!important}
+#module-panel .crm-customer-card.ad-visual-editable .crm-customer-status-option,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-option,
+#module-panel .crm-customer-card.ad-visual-editable .crm-customer-edit,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-edit{touch-action:manipulation}
