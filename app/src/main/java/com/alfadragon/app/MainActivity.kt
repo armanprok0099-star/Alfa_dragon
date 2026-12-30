@@ -1047,6 +1047,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     api = api,
                     workflow = workflows["taj.crm"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canEditCustomerProfile = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "member"),
@@ -1087,6 +1094,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     api = api,
                     workflow = workflows["taj.products"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     onRefresh = { refreshToken++ }
                 )
                 "taj.sales" -> SalesNativeScreen(
@@ -1103,6 +1117,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
                     workflow = workflows["taj.sales"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     preselectedCafeId = pendingInvoiceCafeId,
                     onInvoiceFlowFinished = { pendingInvoiceCafeId = null },
                     onRefresh = { refreshToken++ }
@@ -1126,6 +1147,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     api = api,
                     workflow = workflows["taj.missions"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     onVisitCafe = { cafe ->
                         selectedCafe = cafe
                         currentModule = "taj.crm"
@@ -1143,6 +1171,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     missions = data["operational_missions"] ?: JSONArray(),
                     tableErrors = tableErrors,
                     workflow = workflows["taj.reports"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     store = store,
                     userId = session?.userId.orEmpty(),
                     onRefresh = { refreshToken++ }
@@ -1155,6 +1190,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     onRefresh = { refreshToken++ },
                     workflow = workflows["taj.actions"],
+                    onOpenRelated = { target ->
+                        if (modules.any { it.key == target }) {
+                            currentModule = target
+                            highlightedRecordId = null
+                            store.setLastModule(session?.userId.orEmpty(), target)
+                        }
+                    },
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
@@ -1468,6 +1510,7 @@ private fun CrmNativeScreen(
     userId: String,
     api: ApiClient,
     workflow: JSONObject?,
+    onOpenRelated: (String) -> Unit,
     canCreateInvoice: Boolean,
     canManage: Boolean,
     canEditCustomerProfile: Boolean,
@@ -1636,7 +1679,7 @@ private fun CrmNativeScreen(
     }
     val monthlyReports = filteredReports.groupBy(::reportJalaliMonth).toSortedMap(compareByDescending { it })
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.crm", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.crm", workflow, store, userId, onOpenRelated)
         Text("مشتریان و گزارش‌های ویزیت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
@@ -2233,6 +2276,7 @@ private fun ProductsNativeScreen(
     store: SecureSessionStore,
     api: ApiClient,
     workflow: JSONObject?,
+    onOpenRelated: (String) -> Unit,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2255,7 +2299,7 @@ private fun ProductsNativeScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.products", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.products", workflow, store, userId, onOpenRelated)
         Text("کاتالوگ و قیمت‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
@@ -2650,6 +2694,7 @@ private fun SalesNativeScreen(
     featuresReady: Boolean,
     api: ApiClient,
     workflow: JSONObject?,
+    onOpenRelated: (String) -> Unit,
     preselectedCafeId: String?,
     onInvoiceFlowFinished: () -> Unit,
     onRefresh: () -> Unit
@@ -2771,7 +2816,7 @@ private fun SalesNativeScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.sales", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.sales", workflow, store, userId, onOpenRelated)
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
         if (featuresReady) {
@@ -3261,6 +3306,7 @@ private fun MissionsNativeScreen(
     userId: String,
     api: ApiClient,
     workflow: JSONObject?,
+    onOpenRelated: (String) -> Unit,
     onVisitCafe: (JSONObject) -> Unit,
     onRefresh: () -> Unit
 ) {
@@ -3291,7 +3337,7 @@ private fun MissionsNativeScreen(
         )
     }
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.missions", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.missions", workflow, store, userId, onOpenRelated)
         Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
         if (canManage) {
@@ -3686,7 +3732,7 @@ private fun MissionCompletionDialog(
 }
 
 @Composable
-private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, workflow: JSONObject?, store: SecureSessionStore, userId: String, onRefresh: () -> Unit) {
+private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, workflow: JSONObject?, store: SecureSessionStore, userId: String, onOpenRelated: (String) -> Unit, onRefresh: () -> Unit) {
     val context = LocalContext.current
     var pendingPdfText by remember { mutableStateOf("") }
     var exportMessage by remember { mutableStateOf("") }
@@ -3725,7 +3771,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
         }
     }
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.reports", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.reports", workflow, store, userId, onOpenRelated)
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3855,6 +3901,7 @@ private fun ActionsNativeScreen(
     store: SecureSessionStore,
     api: ApiClient,
     workflow: JSONObject?,
+    onOpenRelated: (String) -> Unit,
     canManageFollowups: Boolean,
     canManageMissions: Boolean,
     onRefresh: () -> Unit,
@@ -3885,7 +3932,7 @@ private fun ActionsNativeScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        NativeSpecializedWorkflowNavigator("taj.actions", workflow, store, userId)
+        NativeSpecializedWorkflowNavigator("taj.actions", workflow, store, userId, onOpenRelated)
         Text("مرکز اعلان‌ها و یادآوری‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
         if (clockTick > 0L) Text("موعد پیگیری‌ها به‌صورت لحظه‌ای بررسی می‌شود", style = MaterialTheme.typography.labelSmall)
