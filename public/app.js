@@ -1743,6 +1743,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const operational=String(cafe.cooperation_status||"").toLowerCase();
     const profile=String(cafe.status||"").toLowerCase();
     if(["inactive","archived"].includes(profile)||operational==="temporarily_paused")return {key:"inactive",label:"غیرفعال"};
+    if(operational==="active")return {key:"active",label:"فعال"};
     if(profile==="prospect"||["negotiation","near_purchase","unsuccessful"].includes(operational))return {key:"semi",label:"نیمه‌فعال"};
     return {key:"active",label:"فعال"};
   };
@@ -1868,6 +1869,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     addEdit("address","آدرس",cafe.address,"textarea");
     addEdit("phone","شماره تماس",cafe.phone,"tel");
     addEdit("needs_summary","نیازها و لاین مصرفی",cafe.needs_summary,"textarea");
+    const cooperationWrap=make("label","form-field");cooperationWrap.append(make("span","","وضعیت فعالیت مشتری"));
+    const cooperationField=make("select","");cooperationField.name="cooperation_status";
+    [
+      {value:"active",label:"فعال"},
+      {value:"negotiation",label:"نیمه‌فعال"},
+      {value:"temporarily_paused",label:"غیرفعال"}
+    ].forEach(option=>cooperationField.append(new Option(option.label,option.value)));
+    cooperationField.value=["active","negotiation","near_purchase","unsuccessful","temporarily_paused"].includes(String(cafe.cooperation_status||""))
+      ? (cafe.cooperation_status==="near_purchase"||cafe.cooperation_status==="unsuccessful"?"negotiation":cafe.cooperation_status)
+      : (String(cafe.status||"")==="inactive"||String(cafe.status||"")==="archived"?"temporarily_paused":String(cafe.status||"")==="prospect"?"negotiation":"active");
+    cooperationWrap.append(cooperationField);form.append(cooperationWrap);fields.cooperation_status=cooperationField;
     const profileDraftId="customer-profile:"+String(state.session?.user?.id||"anonymous")+":"+String(cafe.id);
     const draftButton=make("button","ghost crm-customer-edit-draft","پیش‌نویس • ذخیره خودکار فعال");draftButton.type="button";
     const preview=make("pre","crm-customer-edit-preview hidden",""),message=make("p","message","");
@@ -1924,7 +1936,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(!pending||confirm.disabled)return;
       confirm.disabled=true;review.disabled=true;message.textContent="در حال ذخیره و بازخوانی اطلاعات…";
       try{
-        const {data,error}=await supabase.from("cafes").update({...pending,updated_at:new Date().toISOString()}).eq("id",cafe.id).eq("organization_id",orgId).select("id,name,neighborhood,address,phone,needs_summary").single();
+        const {data,error}=await supabase.from("cafes").update({...pending,updated_at:new Date().toISOString()}).eq("id",cafe.id).eq("organization_id",orgId).select("id,name,neighborhood,address,phone,needs_summary,cooperation_status").single();
         if(error||!data)throw error||new Error("رکورد مشتری بازخوانی نشد.");
         Object.assign(cafe,data);message.textContent="اطلاعات مشتری ذخیره و بازخوانی شد.";
         await deleteLocalCrmDraft(profileDraftId);
