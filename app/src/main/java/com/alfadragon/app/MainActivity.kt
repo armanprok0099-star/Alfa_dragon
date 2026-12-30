@@ -1957,14 +1957,14 @@ internal fun NativeCustomerStatusButtons(
                         containerColor = tint,
                         contentColor = Color.White
                     ),
-                    modifier = Modifier.weight(1f)
-                ) { Text(label, style = MaterialTheme.typography.labelSmall) }
+                    modifier = Modifier.weight(1f).nativePressFeedback()
+                ) { Text(label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
             } else {
                 OutlinedButton(
                     enabled = enabled,
                     onClick = { onSelect(databaseStatus) },
-                    modifier = Modifier.weight(1f)
-                ) { Text(label, color = tint, style = MaterialTheme.typography.labelSmall) }
+                    modifier = Modifier.weight(1f).nativePressFeedback()
+                ) { Text(label, color = tint, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
