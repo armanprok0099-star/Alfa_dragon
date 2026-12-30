@@ -598,8 +598,15 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       const workflow=workflowRecord.workflow;
       const expectedStages=workflow.stages.length>1?workflow.stages:(workflow.specialized_flow.execution_sequence||[]).map(label=>({label}));
       await expect(stages).toHaveCount(expectedStages.length||workflow.stages.length);
+      await expect(stages.locator(".workflow-stage-icon")).toHaveCount(expectedStages.length||workflow.stages.length);
+      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("مرحله ۱ از");
+      await expect(page.locator(".workflow-stage-previous")).toBeDisabled();
+      await expect(page.locator(".workflow-stage-detail > small")).toContainText("منبع داده:");
       await stages.last().click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1)||workflow.stages.at(-1)).label);
+      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("از "+String(expectedStages.length||workflow.stages.length));
+      await expect(page.locator(".workflow-stage-next")).toBeDisabled();
+      if((expectedStages.length||workflow.stages.length)>1)await expect(page.locator(".workflow-stage-previous")).toBeEnabled();
       await closeInnerAction(guideStage);
       await closeTopLevelAction(page);
       if(["taj.missions","alfa.accounts","growth.routine","smart.priorities"].includes(child.module_key)) await exerciseWorkspaceActions(page);
@@ -1818,6 +1825,9 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
     const card=directory.locator(".crm-customer-card").filter({hasText:name});
     const strip=card.locator(".crm-customer-status-strip");
     await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
+    await expect(strip.locator(".crm-customer-status-option")).toHaveCSS("white-space","nowrap");
+    await expect(strip.locator(".crm-customer-status-option").first()).toHaveCSS("display","flex");
+    await expect(strip.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).resolves.toBe(3);
     await expect(strip.locator(".crm-customer-status-option.is-selected.is-"+expected)).toHaveCount(1);
   }
   await search.fill("tASTE");
@@ -1830,6 +1840,8 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(statusStrip).toContainText("فعال");
   await expect(statusStrip).toContainText("نیمه‌فعال");
   await expect(statusStrip).toContainText("غیرفعال");
+  await expect(taste.locator(".crm-customer-edit")).toBeVisible();
+  await expect(taste.locator(".crm-customer-edit")).toHaveAttribute("aria-label",/ویرایش اطلاعات/);
   await taste.click();
   const profile=directory.locator(".crm-customer-profile-panel");
   await expect(profile).toContainText("محدوده نارمک");
