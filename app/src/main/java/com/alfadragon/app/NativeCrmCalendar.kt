@@ -8,10 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +50,7 @@ internal fun NativeCrmCalendar(
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
     val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    var archiveOpen by remember { mutableStateOf(false) }
     var selectedMonth by remember { mutableStateOf<Int?>(null) }
     var selectedDate by remember { mutableStateOf<String?>(null) }
     var selectedStatus by remember { mutableStateOf("none") }
@@ -119,11 +124,16 @@ internal fun NativeCrmCalendar(
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
+    Column(Modifier.fillMaxWidth()) {
+        Button(onClick = { archiveOpen = true; selectedMonth = null; selectedDate = null }, modifier = Modifier.fillMaxWidth()) {
+            Text("مشاهده سوابق گزارشات")
+        }
+        if (archiveOpen) Dialog(onDismissRequest = { archiveOpen = false }) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
             if (selectedMonth == null) {
                 Text("سوابق گزارش ویزیت • سال ۱۴۰۵", fontWeight = FontWeight.SemiBold)
                 months.forEachIndexed { index, month ->
@@ -213,6 +223,7 @@ internal fun NativeCrmCalendar(
                         }
                         else -> Text("هیچ موردی برای تاریخ انتخابی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
                     }
+                }
                 }
             }
         }
