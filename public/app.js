@@ -1700,6 +1700,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const contacts = tables.customer_contacts || [];
   const allReports = tables.visit_reports || [];
   const operationEvents = tables.operation_events || [];
+  const localDailyDraftByDate = new Map();
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
   const historySchemaReady = allReports.length === 0
@@ -2647,20 +2648,28 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     back.type="button";back.addEventListener("click",()=>rows.length?showHistoryDay(rows,dateKey,area,monthKey,group):showHistoryEmptyDay(dateKey,monthKey,group));
     historyBody.append(back,make("h5","","ویرایش فرم روزانه • "+jalali(dateKey+"T12:00:00+03:30").label));
     const first=rows[0]||null;
+    const localDraft=localDailyDraftByDate.get(dateKey)||null;
+    const draftPayload=localDraft?.payload||{};
     const event=dailyFormEventFor(dateKey);
-    const formId=event?.entity_id||event?.payload?.form_id||crypto.randomUUID();
-    const territoryId=first?.territory_id||event?.payload?.territory_id||null;
+    const formId=event?.entity_id||event?.payload?.form_id||localDraft?.id||crypto.randomUUID();
+    const territoryId=first?.territory_id||event?.payload?.territory_id||localDraft?.territory_id||null;
     const territoryPanel=make("section","history-territory history-manager-territory");
     const areaInput=addField(territoryPanel,"نام محدوده ویزیت","history_manager_area","text",true);
-    areaInput.value=first?.territory_name_snapshot||area||event?.payload?.territory_name||"";
+    areaInput.value=first?.territory_name_snapshot||draftPayload.area||area||event?.payload?.territory_name||"";
     const boundaryFields={};
     [["north","مرز شمالی"],["south","مرز جنوبی"],["east","مرز شرقی"],["west","مرز غربی"]].forEach(([key,label])=>{
       const input=addField(territoryPanel,label,"history_manager_"+key,"text");
-      input.value=boundaryFor(first||{},key)||"";
+      input.value=boundaryFor(first||{},key)||draftPayload.boundaries?.[key]||"";
       boundaryFields[key]=input;
     });
     historyBody.append(territoryPanel);
-    const ordered=rows.slice().sort((x,y)=>Number(x.visit_number||0)-Number(y.visit_number||0));
+    const ordered=rows.length?rows.slice().sort((x,y)=>Number(x.visit_number||0)-Number(y.visit_number||0)||String(x.created_at||"").localeCompare(String(y.created_at||""))):
+      (draftPayload.rows||[]).map(row=>({
+        cafe_name_snapshot:row.name,manager_name_snapshot:row.contactName,address_snapshot:row.address,
+        phone_snapshot:row.phone,needs_snapshot:row.needs,report_text:row.report,
+        cafe_id:row.cafeId,operation_id:row.operationId,cooperation_status:row.cooperation,
+        cafe_grade_snapshot:row.cafeGrade
+      }));
     const editorList=make("div","history-manager-rows");
     const editors=[];
     for(let index=0;index<20;index++){
@@ -3009,6 +3018,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     historyBody.append(olderNewer);
   };
   showHistoryHome();
+  void listLocalCrmDrafts(orgId).then(drafts=>{
+    localDailyDraftByDate.clear();
+    drafts.forEach(draft=>{
+      const date=draft.payload?.visit_date;
+      if(date&&String(date).startsWith("2026"))localDailyDraftByDate.set(String(date).slice(0,10),draft);
+    });
+    if(history.open)showHistoryMonths();
+  }).catch(error=>console.warn("TAJ CRM local daily draft archive read failed",error));
   section.append(historyLaunch,history);
 
   // Section 2 — area name and always-empty user-entered boundaries.
