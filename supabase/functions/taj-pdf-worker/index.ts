@@ -173,12 +173,52 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     if(payload.from_date&&payload.to_date){
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
-    reportRows.forEach((row:any,index:number)=>{
-      const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by","operation_id","status","finalized_at"]);
-      if(!fields.length)return;
-      content.push({text:"رکورد "+fa(index+1),fontSize:11,bold:true,alignment:"right",color:"#244b70",margin:[0,9,0,5]});
-      content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
-    });
+    if(payload.module==="taj.crm"&&payload.table_name==="visit_reports") {
+      const ordered=reportRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
+      const first=ordered[0]||{};
+      const fixedRows=[
+        ["تاریخ شمسی تهران",payload.report_date||payload.to_date||payload.from_date||first.visit_date],
+        ["محدوده",first.territory_name_snapshot],
+        ["مرز شمال",first.north_boundary_snapshot],
+        ["مرز جنوب",first.south_boundary_snapshot],
+        ["مرز شرق",first.east_boundary_snapshot],
+        ["مرز غرب",first.west_boundary_snapshot]
+      ].filter(([,value])=>value!==null&&value!==undefined&&value!=="")
+        .map(([label,value])=>[{text:String(label),bold:true,alignment:"right"},{text:fa(value),alignment:"right"}]);
+      if(fixedRows.length) content.push({
+        table:{widths:["28%","72%"],body:fixedRows},
+        layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#EAF5F7",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5},
+        margin:[0,0,0,10]
+      });
+      const rowSlots=Array.from({length:20},(_,index)=>ordered[index]||{});
+      content.push({text:"ردیف‌های گزارش ویزیت • ۲۰ جایگاه",fontSize:12,bold:true,alignment:"right",margin:[0,8,0,6]});
+      content.push({
+        table:{
+          headerRows:1,
+          widths:["7%","18%","14%","22%","14%","13%","12%"],
+          body:[
+            ["ردیف","نام کافه","نام مدیر","آدرس","شماره تماس","لاین مصرفی","گزارش مذاکره"],
+            ...rowSlots.map((row:any,index:number)=>[
+              fa(index+1),
+              row.cafe_name_snapshot?fa(row.cafe_name_snapshot):"",
+              row.manager_name_snapshot?fa(row.manager_name_snapshot):"",
+              row.address_snapshot?fa(row.address_snapshot):"",
+              row.phone_snapshot?fa(row.phone_snapshot):"",
+              row.needs_snapshot?fa(row.needs_snapshot):"",
+              row.report_text?fa(row.report_text):""
+            ])
+          ]
+        },
+        layout:{fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5}
+      });
+    } else {
+      reportRows.forEach((row:any,index:number)=>{
+        const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by","operation_id","status","finalized_at"]);
+        if(!fields.length)return;
+        content.push({text:"رکورد "+fa(index+1),fontSize:11,bold:true,alignment:"right",color:"#244b70",margin:[0,9,0,5]});
+        content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
+      });
+    }
     const reportItems=Array.isArray(payload.items)?payload.items:[];
     if(reportItems.length){
       content.push({text:"اقلام فاکتورها",fontSize:12,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
