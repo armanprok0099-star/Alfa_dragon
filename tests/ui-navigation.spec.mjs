@@ -2233,12 +2233,12 @@ test("visit form and archive actions are exclusive to CRM and customers", async 
   await installSupabaseMock(page, true, null, false, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   for (const moduleKey of ["taj.sales", "taj.missions", "taj.reports", "taj.actions"]) {
+    await page.goto("/");
+    await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
     await page.locator('.dashboard-child-card[data-module-key="' + moduleKey + '"]').click();
     await expect(page.locator(".crm-new-report-launch")).toHaveCount(0);
     await expect(page.locator(".crm-history-launch")).toHaveCount(0);
     await expect(page.locator('[data-table-name="visit_reports"]')).toHaveCount(0);
-    await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   }
 });
