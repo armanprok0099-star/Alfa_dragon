@@ -1357,15 +1357,15 @@ private fun CrmNativeScreen(
             }
         }
     }
-    fun requestCrmDayPdf(dateIso: String) {
+    fun requestCrmDayPdf(fromDateIso: String, toDateIso: String) {
         if (organizationId.isNullOrBlank()) { crmPdfStatus = "سازمان فعال مشخص نیست."; return }
-        crmPdfStatus = "در حال تولید PDF گزارش روزانه…"
+        crmPdfStatus = if (fromDateIso == toDateIso) "در حال تولید PDF گزارش روزانه…" else "در حال تولید PDF گزارش‌های بازه انتخابی…"
         scope.launch {
             try {
                 val request = api.rpc("request_taj_crm_report_pdf", JSONObject()
                     .put("p_organization_id", organizationId)
-                    .put("p_from_date", dateIso)
-                    .put("p_to_date", dateIso))
+                    .put("p_from_date", fromDateIso)
+                    .put("p_to_date", toDateIso))
                 val documentId = request.optString("document_id").ifBlank { request.optString("id") }
                 if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF از سرور برنگشت.")
                 var document: JSONObject? = null
@@ -1384,7 +1384,7 @@ private fun CrmNativeScreen(
                 if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
                 pendingCrmPdf = NativePdfDownload(
                     signedUrl = url,
-                    fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-visit-report-$dateIso.pdf" })
+                    fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-visit-report-$fromDateIso-$toDateIso.pdf" })
                 )
                 crmPdfStatus = "PDF آماده است؛ محل ذخیره را انتخاب کن."
                 createCrmPdfLauncher.launch(pendingCrmPdf!!.fileName)
@@ -1523,7 +1523,7 @@ private fun CrmNativeScreen(
                     api = api,
                     onResumeDraft = onResumeDraft,
                     onRefresh = onRefresh,
-                    onRequestPdf = { dateIso -> requestCrmDayPdf(dateIso) }
+                    onRequestPdf = { fromDate, toDate -> requestCrmDayPdf(fromDate, toDate) }
                 )
             }
             if (crmPdfStatus.isNotBlank()) {
