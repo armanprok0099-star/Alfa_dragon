@@ -37,6 +37,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.time.ZoneId
 
 @Composable
 internal fun NativeSalesArchive(
@@ -48,6 +49,7 @@ internal fun NativeSalesArchive(
 ) {
     val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     val cafeList = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
+    val archiveYear = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))).substringBefore("/").toInt() }
     var showReport by remember { mutableStateOf(false) }
     var showArchive by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -72,13 +74,13 @@ internal fun NativeSalesArchive(
     }
 
     fun dayCount(month: Int): Int {
-        val start = JalaliCalendar.toGregorian("1405/${month.toString().padStart(2, '0')}/01")
-        val next = if (month == 12) JalaliCalendar.toGregorian("1406/01/01")
-            else JalaliCalendar.toGregorian("1405/${(month + 1).toString().padStart(2, '0')}/01")
+        val start = JalaliCalendar.toGregorian("${archiveYear}/${month.toString().padStart(2, '0')}/01")
+        val next = if (month == 12) JalaliCalendar.toGregorian("${archiveYear + 1}/01/01")
+            else JalaliCalendar.toGregorian("${archiveYear}/${(month + 1).toString().padStart(2, '0')}/01")
         return ChronoUnit.DAYS.between(start, next).toInt()
     }
     fun isoFor(month: Int, day: Int): String =
-        JalaliCalendar.toGregorian("1405/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}").toString()
+        JalaliCalendar.toGregorian("${archiveYear}/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}").toString()
     fun jalaliFor(iso: String): String = JalaliCalendar.fromGregorian(LocalDate.parse(iso))
     fun dayInvoices(iso: String) = invoices.filter { it.optString("issue_date").take(10) == iso && it.optString("status") == "final" }
     fun cafeName(invoice: JSONObject): String =
@@ -117,7 +119,7 @@ internal fun NativeSalesArchive(
             selectedDate = null
             selectedCafeId = null
             if (!archiveLoaded) loadArchive()
-        }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده سوابق فاکتورها • سال ۱۴۰۵") }
+        }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده سوابق فاکتورها • سال $archiveYear") }
     }
 
     if (showReport) Dialog(onDismissRequest = { showReport = false }) {
@@ -191,7 +193,7 @@ internal fun NativeSalesArchive(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("سوابق فاکتورها • ۱۴۰۵", fontWeight = FontWeight.Bold)
+                    Text("سوابق فاکتورها • $archiveYear", fontWeight = FontWeight.Bold)
                     TextButton(onClick = { showArchive = false }) { Text("× بستن") }
                 }
                 if (loading) Text("در حال دریافت سوابق واقعی فروش…")
@@ -204,14 +206,14 @@ internal fun NativeSalesArchive(
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("$month ۱۴۰۵", fontWeight = FontWeight.SemiBold)
+                            Text("$month $archiveYear", fontWeight = FontWeight.SemiBold)
                             Text("${invoices.count { it.optString("issue_date").take(7).let { date -> date.isNotBlank() && runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(date + "-01")).substring(5, 7).toInt() == index + 1 }.getOrDefault(false) } }} فاکتور")
                         }
                     }
                 } else if (selectedDate == null) {
                     val month = selectedMonth!!
                     TextButton(onClick = { selectedMonth = null }) { Text("‹ بازگشت به ماه‌ها") }
-                    Text("${months[month - 1]} ۱۴۰۵", fontWeight = FontWeight.SemiBold)
+                    Text("${months[month - 1]} $archiveYear", fontWeight = FontWeight.SemiBold)
                     for (day in 1..dayCount(month)) {
                         val iso = isoFor(month, day)
                         val rows = dayInvoices(iso)
