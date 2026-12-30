@@ -2883,12 +2883,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   let serverTodayLabel = "";
   let restoredVisitDateIso = null;
   let visitDateReady = false;
+  let dailyFormStatusReady = false;
+  let dailyFormLockedToday = false;
+  let dailyFormStatusError = "";
+  let dailyFormHeader = null;
   const dateLine = make("div", "crm-live-meta");
   const dateValue = make("span", "", "تاریخ گزارش: " + today);
   dateLine.append(dateValue);
   dateLine.append(make("span", "", "منطقه زمانی: تهران • فقط خواندنی"));
   areaPanel.append(dateLine);
-  api({action:"server_time",module_key:"taj.crm"}).then(clock => {
+  api({action:"server_time",module_key:"taj.crm"}).then(async clock => {
     if (!clock?.server_now) throw new Error("SERVER_TIME_UNAVAILABLE");
     const databaseInstant = new Date(clock.server_now);
     serverTodayLabel = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone:"Asia/Tehran", year:"numeric", month:"2-digit", day:"2-digit" }).format(databaseInstant);
@@ -2896,10 +2900,38 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!restoredVisitDateIso){today=serverTodayLabel;todayIso=serverTodayIso;}
     visitDateReady = true;
     dateValue.textContent = "تاریخ گزارش: " + today;
+    if(restoredVisitDateIso && restoredVisitDateIso !== serverTodayIso) {
+      throw new Error("پیش‌نویس بازیابی‌شده متعلق به تاریخ دیگری است؛ برای جلوگیری از ثبت روی روز اشتباه، فقط تاریخچه قابل بازبینی است.");
+    }
+    const userId = state.session?.user?.id;
+    if(!userId) throw new Error("نشست کاربر برای بررسی فرم روزانه معتبر نیست.");
+    const dailyStatus = await api({
+      action:"read",
+      module_key:"taj.crm",
+      table:"operation_events",
+      filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",actor_id:userId,organization_id:orgId},
+      limit:500
+    });
+    dailyFormHeader = (dailyStatus.rows || []).find(event => event.payload?.report_date === serverTodayIso) || null;
+    dailyFormLockedToday = Boolean(dailyFormHeader);
+    dailyFormStatusReady = true;
+    newReportLaunch.disabled = dailyFormLockedToday;
+    if(dailyFormLockedToday) {
+      const count = Number(dailyFormHeader.payload?.row_count || 0);
+      dailyFormNotice.hidden = false;
+      dailyFormNotice.textContent = "فرم روزانه امروز با " + count + " ردیف نهایی شده است؛ فقط بازبینی از تاریخچه مجاز است.";
+      formMessage.textContent = dailyFormNotice.textContent;
+    } else {
+      dailyFormNotice.hidden = true;
+    }
   }).catch(error => {
-    dateValue.textContent = "تاریخ گزارش: دریافت نشد؛ اتصال به سرور را بررسی کن.";
+    dailyFormStatusReady = false;
+    dailyFormStatusError = error?.message || "وضعیت فرم روزانه از سرور تأیید نشد.";
+    newReportLaunch.disabled = true;
+    dailyFormNotice.hidden = false;
+    dailyFormNotice.textContent = "وضعیت فرم روزانه تأیید نشد؛ برای جلوگیری از ثبت تکراری، فرم جدید قفل است. " + dailyFormStatusError;
     dateValue.classList.add("workflow-read-warning");
-    console.error("TAJ CRM authoritative Tehran date unavailable:", error);
+    console.error("TAJ CRM daily form status unavailable:", error);
   });
   const areaName = addField(areaPanel, "نام محدوده / محله", "crm_area_name", "text", true);
   areaName.placeholder = "نام محله را تایپ کن؛ پیشنهادها با هر حرف فیلتر می‌شوند";
@@ -2932,6 +2964,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const newReportPanel=make("section","crm-new-report-panel");
   const newReportLaunch=make("button","primary crm-new-report-launch","＋ ثبت گزارش جدید");
   newReportLaunch.type="button";
+  newReportLaunch.disabled=true;
+  const dailyFormNotice=make("p","workflow-read-warning crm-daily-form-status","");
+  dailyFormNotice.hidden=true;
   const reportDialog=make("section","crm-new-report-window");reportDialog.hidden=true;reportDialog.setAttribute("role","dialog");reportDialog.setAttribute("aria-modal","true");
   const reportDialogHead=make("header","crm-new-report-window-head");reportDialogHead.append(make("h3","","ثبت گزارش جدید"));
   const activeCrmReportKey="alfa-dragon-taj-crm-active-report-v1";
@@ -2951,6 +2986,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   reportDialogBody.append(draftList);
   reportDialog.addEventListener("click",event=>{if(event.target===reportDialog){void saveDraftSnapshot({silent:true});reportDialog.hidden=true;clearActiveCrmReport();}});
   newReportLaunch.addEventListener("click",async()=>{
+    if(!dailyFormStatusReady){showMessage(dailyFormStatusError || "وضعیت فرم روزانه هنوز از سرور تأیید نشده است.");return;}
+    if(dailyFormLockedToday){showMessage("فرم روزانه امروز نهایی شده است؛ از تاریخچه بازبینی کن.");return;}
     if(!reportDialog.hidden)return;
     markActiveCrmReport();
     if(draftId||rowStates.some(row=>rowHasData(row))||areaName.value.trim()){
@@ -2961,7 +2998,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     reportDialog.hidden=false;reportDialog.scrollTop=0;
     markActiveCrmReport();
   });
-  newReportPanel.append(newReportLaunch,reportDialog);
+  newReportPanel.append(newReportLaunch,dailyFormNotice,reportDialog);
   reportDialogBody.append(areaPanel);
 
   // Section 3 — twenty independent profile + visit-report rows.
@@ -3405,6 +3442,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   }else void renderDraftList();
   form.addEventListener("submit", event => {
     event.preventDefault();
+    if(!dailyFormStatusReady || dailyFormLockedToday){formMessage.textContent=dailyFormStatusError || "فرم روزانه امروز نهایی شده است؛ فقط تاریخچه قابل بازبینی است.";return;}
     const area = areaName.value.trim();
     if (!visitDateReady) { formMessage.textContent = "تا دریافت تاریخ رسمی سرور تهران، ثبت گزارش مجاز نیست."; return; }
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
@@ -3461,7 +3499,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           : "پیش‌نمایش آماده است؛ ثبت نهایی تا تکمیل ساختار ذخیره‌سازی و بازخوانی ستون‌های جدید از دیتابیس غیرفعال است.";
   });
   confirm.addEventListener("click", async () => {
-    if (!pendingRows.length || confirm.disabled || !visitDateReady) return;
+    if (!pendingRows.length || confirm.disabled || !visitDateReady || !dailyFormStatusReady || dailyFormLockedToday) return;
     confirm.disabled = true; previewButton.disabled = true;
     const formId = draftId || crypto.randomUUID();
     draftId = formId;
@@ -3495,7 +3533,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         confirm_final_write:true,
         organization_id:orgId,
         form_id:formId,
-        report_date:todayIso,
+        report_date:serverTodayIso,
         territory_id:territoryId,
         territory:{
           name:areaName.value.trim(),
