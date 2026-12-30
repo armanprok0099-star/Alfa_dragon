@@ -95,6 +95,17 @@ assert "به‌تنهایی داده‌ای را تغییر نمی‌دهد" in 
 assert 'filters.put("organization_id", it)' in workflow_workspace
 assert 'مالکیت پرونده پس از ذخیره تأیید نشد' in workflow_workspace
 
+# Native workflow navigator must expose each stage's execution contract and handoffs.
+assert 'گردش‌کار اجرایی اختصاصی' in workflow_workspace
+assert 'required_source_tables' in workflow_workspace
+assert 'validation_rules' in workflow_workspace
+assert 'handoff_rules' in workflow_workspace
+assert 'منبع داده:' in workflow_workspace
+assert 'امنیت:' in workflow_workspace and 'verify_after_write' in workflow_workspace
+assert 'رفتن به عملیات' in workflow_workspace
+assert 'rememberLazyListState' in workflow_workspace
+assert 'execution.optString(index)' in workflow_workspace
+
 # Canonical live registry coverage: four roots plus twenty-five submodules.
 CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
 for module_key in CANONICAL_MODULE_KEYS:
