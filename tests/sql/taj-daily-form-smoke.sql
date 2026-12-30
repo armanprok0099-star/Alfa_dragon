@@ -88,7 +88,7 @@ begin
         'cafe_id',null,
         'create_profile',true,
         'cafe',jsonb_build_object(
-          'name','CI New Daily Form Cafe',
+          'name','Blue Parrot Espresso Bar',
           'address','CI test address',
           'phone','09120000000',
           'monthly_consumption_kg','12',
@@ -141,7 +141,7 @@ begin
   if not exists (
     select 1 from public.cafes
     where organization_id='00000000-0000-4000-8000-000000000972'
-      and name='CI New Daily Form Cafe'
+      and name='Blue Parrot Espresso Bar'
   ) then raise exception 'TAJ_DAILY_FORM_NEW_PROFILE_NOT_CREATED'; end if;
 
   if not exists (
