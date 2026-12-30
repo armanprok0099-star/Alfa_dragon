@@ -2369,7 +2369,8 @@ test("CRM live cafe-name suggestions detect a one-character typo in existing pro
   await expect(row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" })).toBeVisible();
   await row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" }).click();
   await expect(row.locator(".crm-profile-preview")).toContainText("سابقه");
-  await expect(row.locator(".crm-profile-preview")).toContainText("پروفایل فعلی");
+  await expect(row.locator(".crm-profile-preview")).toContainText("سابقه گزارش قبلی");
+  await expect(row.locator(".crm-profile-preview")).toContainText("هنوز به پروفایل وصل نیست");
 });
 
 
