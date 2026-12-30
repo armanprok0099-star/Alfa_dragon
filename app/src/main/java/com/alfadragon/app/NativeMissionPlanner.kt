@@ -391,7 +391,7 @@ private fun NativeMissionStopEditor(
                 DropdownMenuItem(text = { Text("مشتری جدید") }, onClick = { onChange(stop.copy(stopType = "new")); typeMenu = false })
                 DropdownMenuItem(text = { Text("مشتری قبلی") }, onClick = { onChange(stop.copy(stopType = "existing")); typeMenu = false })
             }
-            OutlinedTextField(stop.notes, { onChange(stop.copy(notes = it)) }, label = { Text("یادداشت توقف") }, modifier = Modifier.fillMaxWidth(), minLines = 1)
+            OutlinedTextField(stop.notes, { onChange(stop.copy(notes = it)) }, enabled = enabled, label = { Text("یادداشت توقف") }, modifier = Modifier.fillMaxWidth(), minLines = 1)
             if (pickerOpen) {
                 AlertDialog(
                     onDismissRequest = { pickerOpen = false },
