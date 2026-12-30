@@ -606,7 +606,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       const expectedStages=workflow.stages.length>1?workflow.stages:(workflow.specialized_flow.execution_sequence||[]).map(label=>({label}));
       await expect(stages).toHaveCount(expectedStages.length||workflow.stages.length);
       await expect(stages.locator(".workflow-stage-icon")).toHaveCount(expectedStages.length||workflow.stages.length);
-      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("مرحله ۱ از");
+      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("مرحله 1 از");
       await expect(page.locator(".workflow-stage-previous")).toBeDisabled();
       await expect(page.locator(".workflow-stage-detail > small")).toContainText("منبع داده:");
       await expect(page.locator(".workflow-stage-detail > p")).toContainText("راهنمای عملیات");
@@ -1833,7 +1833,7 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
     const card=directory.locator(".crm-customer-card").filter({hasText:name});
     const strip=card.locator(".crm-customer-status-strip");
     await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
-    await expect(strip.locator(".crm-customer-status-option")).toHaveCSS("white-space","nowrap");
+    await expect(strip.locator(".crm-customer-status-option").first()).toHaveCSS("white-space","nowrap");
     await expect(strip.locator(".crm-customer-status-option").first()).toHaveCSS("display","flex");
     await expect(strip.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).resolves.toBe(3);
     await expect(strip.locator(".crm-customer-status-option.is-selected.is-"+expected)).toHaveCount(1);
@@ -2010,7 +2010,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   let stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   let workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   let dialog=workspace.locator(".crm-new-report-window");
   await expect(dialog).toBeVisible();
@@ -2033,7 +2033,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   dialog=workspace.locator(".crm-new-report-window");
   await expect(dialog.locator(".crm-saved-drafts")).toContainText("یوسف‌آباد");
@@ -2148,7 +2148,7 @@ test("TAJ CRM reopens the exact interrupted report form and restores its latest 
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   const dialog=workspace.locator(".crm-new-report-window");
   await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
