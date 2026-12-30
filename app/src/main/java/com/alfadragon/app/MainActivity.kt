@@ -1316,6 +1316,11 @@ private fun CrmNativeScreen(
     }
     var search by remember { mutableStateOf("") }
     var historySearch by remember { mutableStateOf("") }
+    var historyMonth by remember { mutableStateOf("") }
+    var historyVisitType by remember { mutableStateOf("") }
+    var historyCooperation by remember { mutableStateOf("") }
+    var historyStatus by remember { mutableStateOf("") }
+    var historyGrade by remember { mutableStateOf("") }
     var historyRows by remember(userId) { mutableStateOf<List<JSONObject>?>(null) }
     var historyLoadError by remember(userId) { mutableStateOf("") }
     LaunchedEffect(userId) {
@@ -1339,9 +1344,21 @@ private fun CrmNativeScreen(
     }
     val reportList = (historyRows ?: (0 until reports.length()).mapNotNull { reports.optJSONObject(it) })
         .sortedByDescending { it.optString("visit_date") }
+    fun reportJalaliMonth(report: JSONObject): String = runCatching {
+        val date = LocalDate.parse(report.optString("visit_date").take(10))
+        JalaliCalendar.fromGregorian(date).take(7)
+    }.getOrDefault("بدون تاریخ")
+    fun reportValues(key: String): List<Pair<String, String>> = listOf("همه" to "") + reportList
+        .map { it.optString(key).trim() }.filter { it.isNotBlank() }.distinct().sorted().map { it to it }
+    val monthOptions = listOf("همه ماه‌ها" to "") + reportList.map(::reportJalaliMonth).distinct().sortedDescending().map { it to it }
     val filteredReports = reportList.filter { report ->
         val term = historySearch.trim()
-        term.isBlank() || report.toString().contains(term, ignoreCase = true)
+        val textMatch = term.isBlank() || listOf("cafe_name_snapshot", "manager_name_snapshot", "phone_snapshot", "address_snapshot", "needs_snapshot", "report_text", "territory_name_snapshot").any { key -> report.optString(key).contains(term, ignoreCase = true) }
+        textMatch && (historyMonth.isBlank() || reportJalaliMonth(report) == historyMonth) &&
+            (historyVisitType.isBlank() || report.optString("visit_type") == historyVisitType) &&
+            (historyCooperation.isBlank() || report.optString("cooperation_status") == historyCooperation) &&
+            (historyStatus.isBlank() || report.optString("status") == historyStatus) &&
+            (historyGrade.isBlank() || report.optString("cafe_grade_snapshot") == historyGrade)
     }
     val filteredCafes = cafeList.filter {
         val term = search.trim()
@@ -1350,12 +1367,7 @@ private fun CrmNativeScreen(
     var expandedReportId by remember(reportList.firstOrNull()?.optString("id")) {
         mutableStateOf(reportList.firstOrNull()?.optString("id"))
     }
-    val monthlyReports = filteredReports.groupBy { report ->
-        runCatching {
-            val date = LocalDate.parse(report.optString("visit_date").take(10))
-            JalaliCalendar.fromGregorian(date).take(7)
-        }.getOrDefault("بدون تاریخ")
-    }.toSortedMap(compareByDescending { it })
+    val monthlyReports = filteredReports.groupBy(::reportJalaliMonth).toSortedMap(compareByDescending { it })
     Column(Modifier.fillMaxSize()) {
         Text("مشتریان و گزارش‌های ویزیت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
@@ -1404,6 +1416,20 @@ private fun CrmNativeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        NativeCrmHistoryFilter("ماه شمسی", historyMonth, monthOptions, Modifier.weight(1f)) { historyMonth = it }
+                        NativeCrmHistoryFilter("نوع ویزیت", historyVisitType, reportValues("visit_type"), Modifier.weight(1f)) { historyVisitType = it }
+                        NativeCrmHistoryFilter("وضعیت", historyStatus, reportValues("status"), Modifier.weight(1f)) { historyStatus = it }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        NativeCrmHistoryFilter("همکاری", historyCooperation, reportValues("cooperation_status").map { (label, value) -> (if (value.isBlank()) "همه" else cooperationLabel(value)) to value }, Modifier.weight(1f)) { historyCooperation = it }
+                        NativeCrmHistoryFilter("درجه کافه", historyGrade, reportValues("cafe_grade_snapshot"), Modifier.weight(1f)) { historyGrade = it }
+                        OutlinedButton(onClick = { historyMonth = ""; historyVisitType = ""; historyCooperation = ""; historyStatus = ""; historyGrade = ""; historySearch = "" }, modifier = Modifier.weight(1f)) { Text("پاک‌کردن فیلتر") }
+                    }
+                }
             }
             item {
                 NativeCrmCalendar(
@@ -1456,6 +1482,29 @@ private fun CrmNativeScreen(
                 onNewInvoice(cafe)
             }
         )
+    }
+}
+
+
+@Composable
+private fun NativeCrmHistoryFilter(
+    label: String,
+    selectedValue: String,
+    options: List<Pair<String, String>>,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit
+) {
+    var expanded by remember(label) { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.second == selectedValue }?.first ?: label
+    Box(modifier) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (selectedValue.isBlank()) label else selectedLabel, maxLines = 1)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (optionLabel, optionValue) ->
+                DropdownMenuItem(text = { Text(optionLabel) }, onClick = { onSelect(optionValue); expanded = false })
+            }
+        }
     }
 }
 
