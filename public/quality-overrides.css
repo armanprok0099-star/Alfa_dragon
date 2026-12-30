@@ -908,5 +908,5 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-content .crm-customer-card{pointer-events:auto!important}
 #module-content .crm-customer-card>.crm-customer-avatar{grid-column:1!important;grid-row:1!important}
 #module-content .crm-customer-card>.crm-customer-card-main{grid-column:2!important;grid-row:1!important;position:relative!important;z-index:1!important}
-#module-content .crm-customer-card>.crm-customer-edit{position:relative!important;inset:auto!important;grid-column:3!important;grid-row:1!important;align-self:start!important;justify-self:end!important;z-index:3!important;width:34px!important;height:34px!important;transform:none!important}
+#module-content .crm-customer-card>.crm-customer-edit{position:relative!important;inset:auto!important;grid-column:3!important;grid-row:1!important;align-self:start!important;justify-self:end!important;z-index:2147483000!important;pointer-events:auto!important;width:34px!important;height:34px!important;transform:none!important}
 #module-content .crm-customer-card>.crm-customer-card-footer{grid-column:1/-1!important;grid-row:2!important;position:static!important;pointer-events:none!important}
