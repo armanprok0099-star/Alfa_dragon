@@ -34,6 +34,13 @@ assert 'NativeCrmHistoryFilter("ماه شمسی"' in activity
 assert 'NativeCrmHistoryFilter("نوع ویزیت"' in activity
 assert 'NativeCrmHistoryFilter("درجه کافه"' in activity
 assert 'reportJalaliMonth(report)' in activity
+assert 'private fun CustomerEditDialog(' in activity
+assert 'canEditCustomerProfile = accessProfile != "taj_operator"' in activity
+assert 'ویرایش اطلاعات مشتری' in activity
+assert 'api.write("taj.crm", "cafes", "update", payload, filters)' in activity
+assert 'api.read("taj.crm", "cafes", 2, filters)' in activity
+assert 'customer-profile:' in activity
+assert 'monthly_consumption_kg' in activity and 'بازخوانی مشتری پس از ذخیره انجام نشد' in activity
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
