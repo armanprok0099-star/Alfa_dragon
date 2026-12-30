@@ -30,6 +30,10 @@ assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
 assert 'val filteredReports = reportList.filter' in activity
 assert 'NativeCrmCalendar(' in activity
 assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in worker
+assert 'payload.module==="taj.crm"' in worker and 'Array.from({length:20}' in worker
+assert 'row.cafe_name_snapshot' in worker and 'row.manager_name_snapshot' in worker
+assert 'row.address_snapshot' in worker and 'row.phone_snapshot' in worker
+assert 'row.needs_snapshot' in worker and 'row.report_text' in worker
 assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert '۱۴۰۵' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
