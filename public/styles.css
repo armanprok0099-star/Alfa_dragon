@@ -2059,3 +2059,164 @@ h1 em{color:var(--champagne)}
  .taj-sales-adjustments{grid-template-columns:1fr}
  .taj-sales-totals strong{font-size:16px}
 }
+
+
+/* ALFA DRAGON luxury interaction and customer-card legibility refinement. */
+.crm-customer-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:14px;align-items:stretch;min-width:0;
+}
+.crm-customer-card{
+  position:relative;display:grid;grid-template-columns:54px minmax(0,1fr) 34px;
+  grid-template-rows:minmax(62px,auto) auto;gap:12px 10px;
+  min-width:0;padding:14px;border:1px solid transparent;border-radius:17px;
+  background:linear-gradient(145deg,#f9fcfc,#eaf1f2) padding-box,
+    linear-gradient(125deg,#aebdc0,#d8c18c,#79cdb8) border-box;
+  color:#182a2d;box-shadow:0 10px 24px #07131720,inset 0 1px #fff;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease,border-color .32s ease;
+  animation:ad-card-enter .42s cubic-bezier(.2,.8,.2,1) both;
+}
+.crm-customer-avatar{
+  grid-column:1;grid-row:1;position:relative;display:grid;place-items:center;
+  width:54px;height:54px;overflow:hidden;border-radius:15px;
+  border:1px solid #b6c4c6;background:linear-gradient(145deg,#dce8e8,#c5d3d5);
+  color:#1b3d42;font-size:21px;font-weight:800;
+}
+.crm-customer-avatar img{width:100%;height:100%;object-fit:cover}
+.crm-customer-avatar .crm-customer-photo-add{
+  position:absolute;right:2px;bottom:2px;width:22px;height:22px;margin:0;padding:0;
+  display:grid;place-items:center;border:1px solid #d5e0df;border-radius:7px;
+  background:#101a1be8;color:#fff;font-size:15px;line-height:1;
+}
+.crm-customer-card-main{grid-column:2;grid-row:1;min-width:0;align-self:center}
+.crm-customer-card-title{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;flex-wrap:wrap}
+.crm-customer-card-title strong{min-width:0;color:#14282c;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.crm-customer-status{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+.crm-customer-status.is-active{background:#d9f4e4;color:#17633b}
+.crm-customer-status.is-semi{background:#fff0c8;color:#79520a}
+.crm-customer-status.is-inactive{background:#f8dddd;color:#8b3030}
+.crm-customer-card-meta{display:grid;gap:3px;margin-top:5px;color:#52666b;font-size:10px;line-height:1.7}
+.crm-customer-card-meta span{min-width:0;overflow-wrap:anywhere}
+.crm-customer-card-footer{grid-column:1/-1;grid-row:2;min-width:0;width:100%;padding-top:10px;border-top:1px solid #b9c8c8}
+.crm-customer-status-strip{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+  width:100%;min-width:0;align-items:stretch;
+}
+.crm-customer-status-option{
+  display:flex;align-items:center;justify-content:center;min-width:0;width:100%;
+  min-height:38px;margin:0;padding:7px 5px;border:1px solid #b7c4c6;border-radius:10px;
+  background:#f7faf9;color:#243b3e;font-family:inherit;font-size:clamp(10px,2.7vw,12px);
+  font-weight:800;line-height:1.25;letter-spacing:0;white-space:nowrap;
+  word-break:keep-all;overflow-wrap:normal;text-align:center;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease;
+}
+.crm-customer-status-option.is-active{border-color:#5aaf7d;color:#17633b}
+.crm-customer-status-option.is-semi{border-color:#d2ae52;color:#79520a}
+.crm-customer-status-option.is-inactive{border-color:#d58b8b;color:#8b3030}
+.crm-customer-status-option.is-selected{box-shadow:inset 0 0 0 1px currentColor,0 4px 12px #172b2b18;background:#fff}
+.crm-customer-status-option.is-muted{opacity:.78;background:#f0f4f3}
+.crm-customer-status-option:active{transform:scale(.96)}
+.crm-customer-edit{
+  grid-column:3;grid-row:1;align-self:start;justify-self:end;
+  display:grid;place-items:center;width:34px;height:34px;min-width:34px;margin:0;padding:0;
+  border:1px solid #b7c4c6;border-radius:11px;background:linear-gradient(145deg,#fff,#e4ecec);
+  color:#253d40;font-size:18px;line-height:1;box-shadow:0 3px 9px #0b1c1c18;
+}
+.crm-customer-edit:hover{border-color:#b9975e;transform:translateY(-1px)}
+.crm-customer-photo-input{display:none!important}
+.crm-customer-action-bar{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.crm-customer-action-bar button{flex:1 1 190px;width:auto;margin:0}
+.crm-customer-register-panel{border-radius:20px;box-shadow:0 26px 80px #0009,inset 0 1px #ffffff35}
+.crm-customer-register-panel h4{display:flex;align-items:center;gap:9px}
+.crm-customer-register-panel h4::first-letter{color:#b28d50}
+.crm-customer-profile-dialog[hidden]{display:none!important}
+
+/* Step-by-step workflow: source-linked, readable and cinematic without heavy filters. */
+.specialized-flow{
+  position:relative;overflow:hidden;
+  border:1px solid #9db8b5!important;border-radius:20px!important;
+  background:linear-gradient(145deg,#f7fbfa 0%,#e8f0ef 58%,#f6f1e5 100%)!important;
+  color:#172a2c;box-shadow:0 18px 42px #07171928,inset 0 1px #fff!important;
+  animation:ad-panel-enter .48s cubic-bezier(.2,.8,.2,1) both;
+}
+.specialized-flow::before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,#9aaeb0,#d8bd83,#74c9b2,#a8b9bc);
+}
+.specialized-flow-title{color:#172a2c!important}
+.specialized-flow-purpose,.specialized-flow-policy{color:#4b6061!important}
+.specialized-flow-block{background:#ffffffa8!important;border-color:#b8c8c5!important}
+.specialized-flow-block h4{color:#304c4b!important}
+.specialized-flow-steps,.specialized-flow-list{color:#405758!important}
+.workflow-stage-navigator{
+  border:1px solid #aebfbc!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#172425,#101819)!important;
+  box-shadow:0 14px 30px #07141630,inset 0 1px #ffffff20!important;
+}
+.workflow-stage-rail{gap:9px;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#bba16c #263333}
+.workflow-stage-chip{
+  position:relative;display:grid;grid-template-columns:25px minmax(0,1fr);
+  grid-template-rows:auto auto;align-items:center;gap:3px 7px;
+  min-width:150px;max-width:205px;min-height:66px;padding:10px 11px;
+  border:1px solid #738b88;border-radius:13px;
+  background:linear-gradient(145deg,#243536,#182425);color:#eaf1ed;
+  box-shadow:inset 0 1px #ffffff13,0 5px 13px #0003;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s ease,box-shadow .24s ease,background .24s ease;
+}
+.workflow-stage-icon{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:25px;height:25px;border:1px solid #bba16c88;border-radius:8px;color:#e3c88f;font-size:16px}
+.workflow-stage-chip small{grid-column:2;color:#b5c6bf;font-size:9px}
+.workflow-stage-chip b{grid-column:2;color:#f2f5f2;font-size:11px;line-height:1.55;white-space:normal}
+.workflow-stage-chip.is-active{
+  border-color:#9dffcf;background:linear-gradient(135deg,#294b40,#172c2a);
+  box-shadow:0 0 0 1px #9dffcf44,0 8px 20px #0005,0 0 22px #9dffcf1c;
+  transform:translateY(-2px);
+}
+.workflow-stage-progress-meta{display:grid;grid-template-columns:auto minmax(80px,1fr);align-items:center;gap:12px;color:#dce8e1;font-size:10px}
+.workflow-stage-progress-track{height:5px;overflow:hidden;border-radius:99px;background:#ffffff20}
+.workflow-stage-progress-fill{display:block;width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#9dffcf,#d8c18c);box-shadow:0 0 12px #9dffcf77;transition:width .38s cubic-bezier(.2,.8,.2,1)}
+.workflow-stage-detail{border-color:#ffffff20!important;background:linear-gradient(145deg,#ffffff12,#ffffff06)!important}
+.workflow-stage-detail>b{color:#f2dfb6!important;font-size:14px}
+.workflow-stage-detail>p{white-space:pre-line;color:#e0e9e3!important;line-height:2}
+.workflow-stage-detail>small{color:#bac9c2!important;line-height:1.95}
+.workflow-stage-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px}
+.workflow-stage-controls button{min-height:42px;border-radius:11px;font-weight:800}
+.workflow-stage-controls .workflow-stage-jump{border-color:#8faeaa;color:#e9f4ee;background:#ffffff0b}
+.workflow-stage-controls .workflow-stage-next{background:linear-gradient(110deg,#bba16c,#e2d0a4);color:#172322;box-shadow:0 6px 16px #0004}
+.workflow-stage-controls button:active{transform:scale(.97)}
+.workflow-stage-controls button:disabled{opacity:.38;filter:saturate(.4)}
+.workflow-stage-target{outline:2px solid #69cbb1!important;outline-offset:4px;box-shadow:0 0 0 7px #69cbb122!important;transition:outline-color .25s,box-shadow .25s}
+.dashboard-quick-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease}
+.dashboard-quick-card:active,.crm-customer-edit:active,.crm-customer-action-bar button:active{transform:scale(.97)}
+.module-panel:not(.hidden){animation:ad-panel-enter .42s cubic-bezier(.2,.8,.2,1) both}
+.module-content>*{animation:ad-card-enter .38s cubic-bezier(.2,.8,.2,1) both}
+dialog[open]{animation:ad-dialog-enter .32s cubic-bezier(.2,.8,.2,1) both}
+dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
+.crm-customer-profile-dialog[role="dialog"]:not([hidden]){
+  position:fixed;inset:5vh 4vw;z-index:90;overflow:auto;
+  padding:18px;border:1px solid #b5c6c1;border-radius:20px;
+  background:linear-gradient(145deg,#f8fbfa,#e7efed);color:#182a2c;
+  box-shadow:0 28px 90px #000b;animation:ad-dialog-enter .3s ease both;
+}
+@keyframes ad-panel-enter{from{opacity:0;transform:translateY(15px) scale(.99);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes ad-card-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ad-dialog-enter{from{opacity:0;transform:translateY(16px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:680px){
+  .crm-customer-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .crm-customer-card{padding:12px;grid-template-columns:48px minmax(0,1fr) 32px;gap:10px 8px}
+  .crm-customer-avatar{width:48px;height:48px}
+  .crm-customer-status-strip{gap:5px}
+  .crm-customer-status-option{min-height:40px;padding:6px 3px;font-size:10px}
+  .workflow-stage-chip{min-width:138px}
+  .workflow-stage-controls{grid-template-columns:1fr}
+  .workflow-stage-controls button{width:100%}
+  .crm-customer-profile-dialog[role="dialog"]:not([hidden]){inset:2vh 2vw;padding:12px}
+}
+@media(max-width:360px){
+  .crm-customer-status-strip{gap:4px}
+  .crm-customer-status-option{font-size:9px;padding-inline:2px}
+  .crm-customer-card-title strong{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .crm-customer-card,.specialized-flow,.module-panel:not(.hidden),.module-content>*,dialog[open],.crm-customer-profile-dialog[role="dialog"]:not([hidden]){animation:none!important}
+  .crm-customer-card,.crm-customer-status-option,.crm-customer-edit,.workflow-stage-chip,.workflow-stage-progress-fill,.dashboard-quick-card{transition:none!important}
+}
