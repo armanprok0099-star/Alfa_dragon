@@ -602,6 +602,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       await expect(page.locator(".workflow-stage-progress-meta")).toContainText("مرحله ۱ از");
       await expect(page.locator(".workflow-stage-previous")).toBeDisabled();
       await expect(page.locator(".workflow-stage-detail > small")).toContainText("منبع داده:");
+      await expect(page.locator(".workflow-stage-detail > p")).toContainText("راهنمای عملیات");
       await stages.last().click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1)||workflow.stages.at(-1)).label);
       await expect(page.locator(".workflow-stage-progress-meta")).toContainText("از "+String(expectedStages.length||workflow.stages.length));
