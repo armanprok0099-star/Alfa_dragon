@@ -46,6 +46,17 @@ assert 'api.read("taj.crm", "cafes", 2, filters)' in activity
 assert 'customer-profile:' in activity
 assert 'monthly_consumption_kg' in activity and 'بازخوانی مشتری پس از ذخیره انجام نشد' in activity
 assert '(monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))' in activity
+assert 'var cooperationStatus by rememberNativeDraftText' in activity
+assert '.put("cooperation_status", cooperationStatus)' in activity
+assert 'updated.optString("cooperation_status") != cooperationStatus' in activity
+assert 'selectedCooperationKey' in activity
+assert 'Color(0xFF0B9B68)' in activity and 'Color(0xFFD59A00)' in activity and 'Color(0xFFC63848)' in activity
+
+# A finalized daily form is organization/day scoped, never actor-filtered in the client.
+assert '.put("event_type", "taj_crm_daily_form_finalized")' in daily_crm
+assert '.put("actor_id", userId)' not in daily_crm
+assert '＋ افزودن ردیف ${rows.size + 1}' in daily_crm
+assert '＋ افزودن ردیف جدید • ${rows.size}/20' in daily_crm
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
