@@ -2215,8 +2215,17 @@ test("TAJ CRM exposes the customer actions and all three lifecycle indicators vi
   const strip = card.locator(".crm-customer-status-strip");
   await expect(strip).toBeVisible();
   await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
-  for (const status of ["active", "semi", "inactive"]) {
-    await expect(strip.locator(".crm-customer-status-option.is-" + status)).toBeVisible();
+  for (const [status, expectedValue] of [["active", "active"], ["semi", "negotiation"], ["inactive", "temporarily_paused"]]) {
+    const control = strip.locator(".crm-customer-status-option.is-" + status);
+    await expect(control).toBeVisible();
+    await control.click();
+    const editor = stage.locator(".crm-customer-profile-dialog .crm-customer-identity-editor");
+    await expect(editor).toBeVisible();
+    await expect(editor.locator('[name="cooperation_status"]')).toHaveValue(expectedValue);
+    await expect(editor.getByRole("button", { name: "تأیید نهایی و ذخیره" })).toBeDisabled();
+    await editor.getByRole("button", { name: "پیش‌نمایش تغییرات" }).click();
+    await expect(editor.getByRole("button", { name: "تأیید نهایی و ذخیره" })).toBeEnabled();
+    await editor.locator(".crm-customer-profile-close").click();
   }
 });
 
