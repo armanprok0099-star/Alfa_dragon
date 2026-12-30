@@ -2762,6 +2762,39 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     historyBody.append(previewButton,preview,confirm,message);
   };
+  const showHistoryDraftDay = (draft,iso,monthKey,group) => {
+    const payload=draft?.payload||{};
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت به روزها");
+    back.type="button";back.addEventListener("click",()=>showHistoryDays(monthKey,group));
+    historyBody.append(back,make("h5","", "پیش‌نویس گزارش ویزیت • "+jalali(iso+"T12:00:00+03:30").label));
+    const area=make("section","history-territory");
+    area.append(make("b","","محدوده: "+(payload.area||"ثبت نشده")));
+    const bounds=payload.boundaries||{};
+    area.append(make("p","",["north","south","east","west"].map((side,index)=>["شمال","جنوب","شرق","غرب"][index]+": "+(bounds[side]||"")).join("  |  ")));
+    historyBody.append(area);
+    const list=make("div","history-cafe-list");
+    const rows=payload.rows||[];
+    for(let index=0;index<20;index++){
+      const row=rows[index]||{};
+      const card=make("article","history-visit-row");
+      card.append(make("b","","ردیف "+String(index+1).toLocaleString("fa-IR")));
+      [["نام کافه",row.name],["نام مدیر",row.contactName],["آدرس",row.address],["شماره تماس",row.phone],["لاین‌های مصرفی",row.needs],["گزارش مذاکره",row.report]].forEach(([label,value])=>{
+        const line=make("p","history-visit-field");line.append(make("strong","",label+" / "),make("span","",value||""));card.append(line);
+      });
+      list.append(card);
+    }
+    historyBody.append(list);
+    if(canManageTarget){
+      const edit=make("button","primary","✎ ویرایش پیش‌نویس در فرم ۲۰ ردیفی");edit.type="button";
+      edit.addEventListener("click",()=>showHistoryDayEditor([],iso,"",monthKey,group));
+      historyBody.append(edit);
+    }else if(iso===serverTodayIso){
+      const resume=make("button","primary","ادامه پیش‌نویس");resume.type="button";
+      resume.addEventListener("click",async()=>{await restoreDraft(draft);reportDialog.hidden=false;if(!reportDialog.open)reportDialog.showModal();});
+      historyBody.append(resume);
+    }
+  };
   const showHistoryDays = (monthKey,group) => {
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به ماه‌ها");
@@ -2774,11 +2807,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(!iso)break;
       dayCount++;
       const dayRows=group.reports.filter(r=>reportDateKey(r)===iso);
+      const localDraft=localDailyDraftByDate.get(iso)||null;
       const finalRows=dayRows.filter(r=>r.status===undefined||r.status==="final");
       const draftRows=dayRows.filter(r=>r.status==="draft");
-      const state=finalRows.length?"final":draftRows.length?"draft":"empty";
+      const state=finalRows.length?"final":(draftRows.length||localDraft)?"draft":"empty";
       const areas=[...new Set(dayRows.map(territoryNameFor).filter(Boolean))];
-      const area=areas.length===1?areas[0]:areas.length>1?"چند محدوده (سوابق قدیمی)":"بدون گزارش";
+      const area=areas.length===1?areas[0]:areas.length>1?"چند محدوده (سوابق قدیمی)":(localDraft?.payload?.area||"بدون گزارش");
       const date=jalali(iso+"T12:00:00+03:30");
       const wrap=make("div","history-day-cell history-day-"+state);
       const button=make("button","history-choice history-day-choice history-day-button");
@@ -2786,6 +2820,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       button.append(make("b","",date.day+" "+date.month),make("small",""," "+(state==="empty"?"هیچ موردی برای این تاریخ ثبت نشده":area)));
       button.addEventListener("click",()=>{
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
+        else if(localDraft)showHistoryDraftDay(localDraft,iso,monthKey,group);
         else showHistoryEmptyDay(iso,monthKey,group);
       });
       if(state!=="empty"&&canManageTarget){
@@ -3022,7 +3057,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     localDailyDraftByDate.clear();
     drafts.forEach(draft=>{
       const date=draft.payload?.visit_date;
-      if(date&&String(date).startsWith("2026"))localDailyDraftByDate.set(String(date).slice(0,10),draft);
+      if(date&&jalali(String(date).slice(0,10)+"T12:00:00+03:30").year==="۱۴۰۵")localDailyDraftByDate.set(String(date).slice(0,10),draft);
     });
     if(history.open)showHistoryMonths();
   }).catch(error=>console.warn("TAJ CRM local daily draft archive read failed",error));
