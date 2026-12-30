@@ -2569,11 +2569,12 @@ private fun MissionsNativeScreen(
             }
         }
         if (clockTick > 0L) Text("بررسی موعدها به‌صورت لحظه‌ای فعال است", style = MaterialTheme.typography.labelSmall)
-        if (missionRows.isEmpty() && events.length() == 0) Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("هنوز مأموریت یا گزارش مأموریتی برای نمایش دریافت نشده است.", fontWeight = FontWeight.SemiBold)
-                Text("اگر انتظار داری سوابق قبلی دیده شوند، اتصال و دسترسی داده‌ها را دوباره بررسی کن.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره") }
+        if (missionRows.isEmpty()) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("در حال حاضر مأموریت عملیاتی قابل نمایش وجود ندارد.", fontWeight = FontWeight.SemiBold)
+                Text("مأموریت روزانه: ${dailyMissionRows.size} • نیازمندی‌ها: ${requirementRows.size} • رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
+                Text(if (tableErrors.isEmpty()) "اگر انتظار داری مأموریت‌های قبلی دیده شوند، داده‌ها را دوباره بارگذاری کن." else "برخی منابع با خطا روبه‌رو شده‌اند؛ جزئیات خطا در بالا آمده است.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
