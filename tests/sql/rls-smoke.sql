@@ -333,24 +333,30 @@ BEGIN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
   END IF;
 
-  rpc_result := public.alfa_dragon_commit_crm_visit(
+  rpc_result := public.taj_crm_daily_form_commit(
     p_organization_id => '00000000-0000-0000-0000-000000000201',
-    p_operation_id => '00000000-0000-0000-0000-000000000501',
+    p_form_id => '00000000-0000-0000-0000-000000000502',
+    p_report_date => tehran_today,
     p_territory_id => NULL,
     p_territory => '{"name":"CI synthetic territory"}'::jsonb,
-    p_cafe_id => NULL,
-    p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
-    p_contact_id => NULL,
-    p_contact => '{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
-    p_update_profile => false,
-    p_visit => '{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation"}'::jsonb,
-    p_followup => NULL,
-    p_events => '[]'::jsonb
+    p_rows => jsonb_build_array(jsonb_build_object(
+      'operation_id','00000000-0000-0000-0000-000000000501',
+      'cafe_id',NULL,
+      'create_profile',false,
+      'cafe','{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
+      'contact_id',NULL,
+      'contact','{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
+      'visit','{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation"}'::jsonb,
+      'followup',NULL,
+      'events','[]'::jsonb
+    )),
+    p_confirm => true
   );
 
   IF COALESCE((rpc_result->>'saved')::boolean,false) IS NOT TRUE
-     OR nullif(rpc_result->>'visit_report_id','') IS NULL THEN
-    RAISE EXCEPTION 'Controlled CRM RPC did not save a visit report: %', rpc_result;
+     OR nullif(rpc_result#>>'{rows,0,visit_report_id}','') IS NULL
+     OR COALESCE((rpc_result->>'row_count')::integer,0) <> 1 THEN
+    RAISE EXCEPTION 'Controlled daily CRM RPC did not save a visit report: %', rpc_result;
   END IF;
 
   IF private.can_write_org('00000000-0000-0000-0000-000000000201') THEN
@@ -362,13 +368,13 @@ BEGIN
 
   SELECT count(*) INTO report_count
   FROM public.visit_reports
-  WHERE id=(rpc_result->>'visit_report_id')::uuid
+  WHERE id=(rpc_result#>>'{rows,0,visit_report_id}')::uuid
     AND organization_id='00000000-0000-0000-0000-000000000201'
     AND status='final';
   IF report_count <> 1 THEN
     RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
   END IF;
-  PERFORM set_config('qa.crm_report_id',rpc_result->>'visit_report_id',true);
+  PERFORM set_config('qa.crm_report_id',rpc_result#>>'{rows,0,visit_report_id}',true);
 
   profile_result := public.alfa_dragon_create_customer_profile(
     p_organization_id => '00000000-0000-0000-0000-000000000201',

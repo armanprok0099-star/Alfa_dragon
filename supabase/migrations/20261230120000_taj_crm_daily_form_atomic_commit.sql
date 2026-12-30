@@ -54,6 +54,7 @@ begin
   end if;
 
   perform pg_catalog.set_config('app.taj_crm_write','on',true);
+  perform pg_catalog.set_config('app.taj_crm_daily_form','on',true);
   if not private.can_write_taj_crm_org(p_organization_id) then
     raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501';
   end if;
@@ -170,3 +171,27 @@ $function$;
 
 revoke all on function public.taj_crm_daily_form_commit(uuid,uuid,date,uuid,jsonb,jsonb,boolean) from public, anon;
 grant execute on function public.taj_crm_daily_form_commit(uuid,uuid,date,uuid,jsonb,jsonb,boolean) to authenticated;
+
+
+-- The low-level single-visit RPC is an internal primitive. Prevent clients
+-- from bypassing the atomic daily-form boundary by calling it directly.
+create or replace function private.require_taj_crm_daily_form_context()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $trigger$
+begin
+  if coalesce(pg_catalog.current_setting('app.taj_crm_daily_form',true),'') <> 'on' then
+    raise exception 'DAILY_FORM_RPC_REQUIRED' using errcode='42501';
+  end if;
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists require_taj_crm_daily_form_context on public.visit_reports;
+create trigger require_taj_crm_daily_form_context
+before insert on public.visit_reports
+for each row execute function private.require_taj_crm_daily_form_context();
+
+revoke all on function private.require_taj_crm_daily_form_context() from public, anon, authenticated;
