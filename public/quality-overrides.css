@@ -881,3 +881,16 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-content .crm-customer-card > .crm-customer-card-main,
 #module-content .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
 #module-content .crm-customer-card > .crm-customer-card-footer{pointer-events:none!important}
+
+
+/* TAJ customer-card status indicators — enforce visible three-state footer */
+#module-panel .crm-customer-card{display:grid!important;grid-template-columns:58px minmax(0,1fr) 34px!important;align-items:start!important}
+#module-panel .crm-customer-card-footer{grid-column:1/-1!important;display:flex!important;visibility:visible!important;opacity:1!important;min-height:34px!important;width:100%!important;overflow:visible!important;padding:9px 2px 3px!important;margin-top:5px!important;border-top:1px solid #d5e5e9!important}
+#module-panel .crm-customer-status-strip{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important}
+#module-panel .crm-customer-status-option{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:1 1 0!important;min-width:0!important;min-height:27px!important;padding:4px 5px!important;font-size:10px!important;font-weight:900!important;border-radius:9px!important;white-space:nowrap!important}
+#module-panel .crm-customer-status-option.is-active{color:#075b39!important;background:linear-gradient(100deg,#baffd8 0%,#51e69b 100%)!important;border-color:#0a9c5d!important}
+#module-panel .crm-customer-status-option.is-semi{color:#765000!important;background:linear-gradient(100deg,#fff1a1 0%,#f2c83f 100%)!important;border-color:#d6a313!important}
+#module-panel .crm-customer-status-option.is-inactive{color:#7b1828!important;background:linear-gradient(100deg,#ffc0c8 0%,#e75b70 100%)!important;border-color:#bd3048!important}
+#module-panel .crm-customer-status-option.is-muted{opacity:.34!important;filter:saturate(.38)!important;box-shadow:none!important}
+#module-panel .crm-customer-status-option.is-selected{opacity:1!important;filter:saturate(1.35) contrast(1.08)!important;box-shadow:0 0 0 1px #fff,0 0 13px currentColor!important}
+@media(max-width:420px){#module-panel .crm-customer-status-option{font-size:9px!important;padding:4px 3px!important}}
