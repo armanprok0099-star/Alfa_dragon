@@ -991,11 +991,11 @@ function showRootChoices() {
   });
 
   const actions=make("div","dashboard-quick-actions");
-  const missions=make("button","dashboard-quick-card","🎯");
+  const missions=make("button","dashboard-quick-card dashboard-quick-card-missions","🎯");
   missions.type="button";
   missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","برنامه‌ها، پیگیری‌ها و موعدها"));
   missions.addEventListener("click",()=>openMissionHub("missions"));
-  const alerts=make("button","dashboard-quick-card","🔔");
+  const alerts=make("button","dashboard-quick-card dashboard-quick-card-alerts","🔔");
   alerts.type="button";
   alerts.append(make("b","","مرکز اعلان‌ها"),make("small","","هشدارها و یادآورها"));
   alerts.addEventListener("click",()=>openMissionHub("alerts"));
@@ -6146,9 +6146,9 @@ function renderSpecializedFlow(content, module, workflow) {
       const entry=workflow.workflow?.operational_contract?.entry_table;
       const resources=stageResourceMap[module.module_key]||[];
       const table=resources[index]||entry||"";
-      const nodes=Array.from(content.querySelectorAll("[data-entry-table],[data-table-name]"));
-      const byTable=table?nodes.find(node=>node.dataset.entryTable===table||node.dataset.tableName===table)||null:null;
       const visible=node=>!!node&&!node.hidden&&!node.classList.contains("hidden")&&node.getClientRects().length>0&&!node.closest(".hidden,[hidden]");
+      const nodes=Array.from(content.querySelectorAll("[data-entry-table],[data-table-name]"));
+      const byTable=table?nodes.find(node=>(node.dataset.entryTable===table||node.dataset.tableName===table)&&visible(node))||null:null;
       const first=selectors=>Array.from(content.querySelectorAll(selectors)).find(visible)||null;
       if(byTable&&visible(byTable))return byTable;
       const intentTargets=[
