@@ -312,6 +312,13 @@ assert 'data.optInt("row_count") != rows.size' in daily_crm
 assert 'api.read("taj.crm", "visit_reports"' in daily_crm
 assert 'store.clearNativeDraft(userId, formKey)' in daily_crm
 assert 'NativeSalesArchive(' in activity
+assert 'relatedReportRows' not in activity
+assert 'گزارش‌های ویزیت مرتبط' not in activity
+assert 'آخرین گزارش‌های ویزیت' not in activity
+missions_start = activity.find('"taj.missions" -> listOf(')
+assert missions_start >= 0
+missions_end = activity.find(')', missions_start)
+assert 'visit_reports' not in activity[missions_start:missions_end]
 assert 'request_taj_sales_report_pdf' in activity
 assert 'invoice_items' in sales_archive
 assert 'مشاهده سوابق فاکتورها' in sales_archive
