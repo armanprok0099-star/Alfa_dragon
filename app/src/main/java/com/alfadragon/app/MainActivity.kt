@@ -1,6 +1,9 @@
 package com.alfadragon.app
 
 import android.Manifest
+import android.view.SoundEffectConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -29,6 +32,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,11 +82,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -208,19 +216,35 @@ private fun NativeDialogTitle(title: String, onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = onClose) { Text("×") }
+        TextButton(onClick = onClose, modifier = Modifier.nativePressFeedback()) { Text("×") }
     }
 }
 
 @Composable
 private fun NativeHeaderSquare(symbol: String, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
     val iconColor = if (enabled) tint else Color.DarkGray
+    val view = LocalView.current
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, animationSpec = tween(90), label = "headerPressScale")
     Box(
         modifier = Modifier
             .size(38.dp)
+            .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(5.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF292929), Color(0xFF050505))))
             .border(1.dp, Color(0xFFB8C0C8), RoundedCornerShape(5.dp))
+            .pointerInput(enabled, view) {
+                if (enabled) awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    var completed = false
+                    try {
+                        do { val event = awaitPointerEvent() } while (event.changes.any { it.pressed })
+                        completed = true
+                    } finally { pressed = false }
+                    if (completed) view.playSoundEffect(SoundEffectConstants.CLICK)
+                }
+            }
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
