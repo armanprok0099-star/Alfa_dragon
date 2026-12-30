@@ -1523,6 +1523,7 @@ private fun CrmNativeScreen(
                                 else -> "active"
                             }
                             NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                                showCustomerListDialog = false
                                 editingProfile = cafe
                                 editingProfileStatus = requestedStatus
                             }
@@ -1576,6 +1577,7 @@ private fun CrmNativeScreen(
                                     else -> "active"
                                 }
                                 NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                                    showCustomerListDialog = false
                                     editingProfile = cafe
                                     editingProfileStatus = requestedStatus
                                 }
