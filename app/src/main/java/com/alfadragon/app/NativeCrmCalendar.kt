@@ -78,7 +78,6 @@ internal fun NativeCrmCalendar(
                 val event = archiveEvents.optJSONObject(index) ?: continue
                 if (event.optString("entity_table") != "taj_crm_daily_forms" ||
                     event.optString("event_type") != "taj_crm_daily_form_finalized" ||
-                    event.optString("actor_id") != userId
                 ) continue
                 val date = event.optJSONObject("payload")?.optString("report_date").orEmpty()
                 if (date.isNotBlank()) add(date)
@@ -147,8 +146,7 @@ internal fun NativeCrmCalendar(
                 editorDraft = store.nativeDraft(userId, "taj-daily-form:$iso")
                 editorDailyForms = api.readAll("taj.crm", "operation_events", 500, JSONObject()
                     .put("entity_table", "taj_crm_daily_forms")
-                    .put("event_type", "taj_crm_daily_form_finalized")
-                    .put("actor_id", userId))
+                    .put("event_type", "taj_crm_daily_form_finalized"))
                 editorDate = iso
             } catch (e: Exception) {
                 selectedMessage = e.message ?: "خواندن فرم روزانه برای ویرایش ناموفق بود."
@@ -169,8 +167,7 @@ internal fun NativeCrmCalendar(
                     archiveReports = (0 until loadedReports.length()).mapNotNull { loadedReports.optJSONObject(it) }
                     archiveEvents = api.readAll("taj.crm", "operation_events", 500, JSONObject()
                         .put("entity_table", "taj_crm_daily_forms")
-                        .put("event_type", "taj_crm_daily_form_finalized")
-                        .put("actor_id", userId))
+                        .put("event_type", "taj_crm_daily_form_finalized"))
                 } catch (e: Exception) {
                     selectedMessage = e.message ?: "خواندن آرشیو گزارش ویزیت ناموفق بود."
                 } finally { archiveLoading = false }
