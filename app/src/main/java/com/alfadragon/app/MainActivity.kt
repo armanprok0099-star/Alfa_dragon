@@ -1334,6 +1334,65 @@ private fun CrmNativeScreen(
     var newManagerNotes by remember { mutableStateOf("") }
     var customerCreateBusy by remember { mutableStateOf(false) }
     var customerCreateError by remember { mutableStateOf("") }
+    var pendingCrmPdf by remember { mutableStateOf<NativePdfDownload?>(null) }
+    var crmPdfStatus by remember { mutableStateOf("") }
+    var crmPdfSaving by remember { mutableStateOf(false) }
+    val createCrmPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val pending = pendingCrmPdf
+        if (uri == null) {
+            crmPdfStatus = "ذخیره PDF لغو شد."
+            pendingCrmPdf = null
+        } else if (pending != null) {
+            crmPdfSaving = true
+            scope.launch {
+                try {
+                    downloadPdfToUri(context, pending.signedUrl, uri)
+                    crmPdfStatus = "PDF گزارش روزانه ذخیره شد."
+                } catch (e: Exception) {
+                    crmPdfStatus = "ذخیره PDF ناموفق بود: ${e.message ?: "خطای نامشخص"}"
+                } finally {
+                    pendingCrmPdf = null
+                    crmPdfSaving = false
+                }
+            }
+        }
+    }
+    fun requestCrmDayPdf(dateIso: String) {
+        if (organizationId.isNullOrBlank()) { crmPdfStatus = "سازمان فعال مشخص نیست."; return }
+        crmPdfStatus = "در حال تولید PDF گزارش روزانه…"
+        scope.launch {
+            try {
+                val request = api.rpc("request_taj_crm_report_pdf", JSONObject()
+                    .put("p_organization_id", organizationId)
+                    .put("p_from_date", dateIso)
+                    .put("p_to_date", dateIso))
+                val documentId = request.optString("document_id").ifBlank { request.optString("id") }
+                if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF از سرور برنگشت.")
+                var document: JSONObject? = null
+                for (attempt in 0 until 90) {
+                    val result = api.read("taj.crm", "generated_documents", 1, JSONObject().put("id", documentId))
+                    document = result.optJSONObject(0)
+                    when (document?.optString("status")) {
+                        "ready" -> break
+                        "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "ساخت PDF گزارش روزانه ناموفق بود." } ?: "ساخت PDF گزارش روزانه ناموفق بود.")
+                    }
+                    delay(1000)
+                }
+                if (document?.optString("status") != "ready") throw IllegalStateException("PDF گزارش روزانه هنوز آماده نشده است.")
+                val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
+                val url = signed.optString("signed_url")
+                if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
+                pendingCrmPdf = NativePdfDownload(
+                    signedUrl = url,
+                    fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-visit-report-$dateIso.pdf" })
+                )
+                crmPdfStatus = "PDF آماده است؛ محل ذخیره را انتخاب کن."
+                createCrmPdfLauncher.launch(pendingCrmPdf!!.fileName)
+            } catch (e: Exception) {
+                crmPdfStatus = e.message ?: "ساخت PDF گزارش روزانه ناموفق بود."
+            }
+        }
+    }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && photoTargetId.isNotBlank()) {
             runCatching { saveNativeProfileImage(context, userId, "customer", photoTargetId, uri) }
@@ -1462,7 +1521,8 @@ private fun CrmNativeScreen(
                     canManage = canManage,
                     api = api,
                     onResumeDraft = onResumeDraft,
-                    onRefresh = onRefresh
+                    onRefresh = onRefresh,
+                    onRequestPdf = { dateIso -> requestCrmDayPdf(dateIso) }
                 )
             }
         }
