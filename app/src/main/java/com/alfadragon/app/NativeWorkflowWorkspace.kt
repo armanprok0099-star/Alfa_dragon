@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
@@ -437,6 +438,8 @@ internal fun NativeWorkflowWorkspaceScreen(
         }
     }
     var searchQuery by remember(moduleKey) { mutableStateOf("") }
+    val workflowListState = rememberLazyListState()
+    val workflowScope = rememberCoroutineScope()
     val workflowBody = workflow?.optJSONObject("workflow") ?: JSONObject()
     val stages = workflowBody.optJSONArray("stages") ?: JSONArray()
     val sourceTables = workflow?.optJSONArray("source_tables") ?: JSONArray()
@@ -462,6 +465,7 @@ internal fun NativeWorkflowWorkspaceScreen(
         LocalWorkflowDraftUserId provides userId
     ) {
     LazyColumn(
+        state = workflowListState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -491,32 +495,114 @@ internal fun NativeWorkflowWorkspaceScreen(
         }
         if (stages.length() > 0) {
             item {
-                Text("مراحل گردش‌کار", fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(stages.length()) { index ->
-                        val stage = stages.optJSONObject(index) ?: JSONObject()
-                        val label = stage.optString("label", stage.optString("id", "مرحله ${index + 1}"))
-                        Card(Modifier.clickable { selectedStage = index }) {
-                            Text(
-                                label,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                color = if (selectedStage == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
+                val safeStageIndex = selectedStage.coerceIn(0, stages.length() - 1)
+                val current = stages.optJSONObject(safeStageIndex) ?: JSONObject()
+                val currentLabel = current.optString("label", current.optString("id", "مرحله گردش‌کار"))
+                val sourceIndex = (safeStageIndex * maxOf(1, required.length()) / maxOf(1, stages.length()))
+                    .coerceIn(0, maxOf(0, required.length() - 1))
+                val stageSources = current.optJSONArray("source_tables") ?: JSONArray().apply {
+                    if (required.length() > 0) put(required.optString(sourceIndex))
+                    else if (sourceTables.length() > 0) put(sourceTables.optString(sourceIndex.coerceAtMost(sourceTables.length() - 1)))
+                }
+                val stageInputs = current.optJSONArray("inputs")
+                val stageOperations = current.optJSONArray("operations")
+                val stageValidation = current.optJSONArray("validation") ?: specialized.optJSONArray("validation_rules")
+                val stageOutputs = current.optJSONArray("outputs") ?: specialized.optJSONArray("outputs")
+                val interaction = specialized.optJSONObject("interaction_contract") ?: JSONObject()
+                val handoffs = specialized.optJSONArray("handoff_rules")
+                fun valuesOf(array: JSONArray?): String = if (array == null) "" else
+                    (0 until array.length()).map { array.optString(it).trim() }
+                        .filter { it.isNotBlank() && it != "null" }.joinToString(" • ")
+                fun iconFor(label: String): String = when {
+                    label.contains("جست") || label.contains("انتخاب") || label.contains("فهرست") -> "⌕"
+                    label.contains("مشتری") || label.contains("سازمان") || label.contains("پروفایل") -> "♙"
+                    label.contains("ویزیت") || label.contains("بازدید") || label.contains("گزارش") -> "▤"
+                    label.contains("قیمت") || label.contains("محصول") || label.contains("استعلام") -> "◇"
+                    label.contains("پیگیری") || label.contains("موعد") || label.contains("مأموریت") -> "◷"
+                    label.contains("مرور") || label.contains("بازبینی") || label.contains("کنترل") -> "◉"
+                    label.contains("تأیید") || label.contains("نهایی") || label.contains("ثبت") -> "✓"
+                    else -> "◆"
+                }
+                Column(
+                    Modifier.fillMaxWidth()
+                        .border(1.dp, Color(0xFFB7C7C4), MaterialTheme.shapes.large)
+                        .background(Color(0xFF152526), MaterialTheme.shapes.large)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("گردش‌کار اجرایی اختصاصی", color = Color(0xFFE7D2A2), fontWeight = FontWeight.Bold)
+                        Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFFBBD0C7), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF344544), MaterialTheme.shapes.small)) {
+                        Box(Modifier.fillMaxWidth((safeStageIndex + 1).toFloat() / stages.length().toFloat())
+                            .height(5.dp).background(Color(0xFF9DFFCF), MaterialTheme.shapes.small))
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(stages.length()) { index ->
+                            val stage = stages.optJSONObject(index) ?: JSONObject()
+                            val label = stage.optString("label", stage.optString("id", "مرحله ${index + 1}"))
+                            val selected = safeStageIndex == index
+                            Card(
+                                Modifier.clickable { selectedStage = index }
+                                    .border(1.dp, if (selected) Color(0xFF9DFFCF) else Color(0xFF657D78), MaterialTheme.shapes.medium)
+                            ) {
+                                Row(
+                                    Modifier.background(if (selected) Color(0xFF29483E) else Color(0xFF202F30))
+                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(iconFor(label), color = Color(0xFFE4C98F), fontWeight = FontWeight.Bold)
+                                    Column {
+                                        Text("مرحله ${index + 1}", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                                        Text(label, color = Color(0xFFF2F5F1), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
                         }
                     }
+                    Text(currentLabel, color = Color(0xFFF3E4C1), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (!current.optString("description").isNullOrBlank()) {
+                        Text("هدف: ${current.optString("description")}", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    }
+                    val inputText = valuesOf(stageInputs)
+                    if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    val operationText = valuesOf(stageOperations).ifBlank { currentLabel + "؛ انجام عملیات در فرم تخصصی همین صفحه." }
+                    Text("عملیات: $operationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    val validationText = valuesOf(stageValidation)
+                    if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    val outputText = valuesOf(stageOutputs)
+                    if (outputText.isNotBlank()) Text("خروجی مورد انتظار: $outputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    val sourceText = valuesOf(stageSources)
+                    if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
+                    val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
+                    Text("امنیت: $security • کنترل پس از ثبت: $verify", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    val handoffText = valuesOf(handoffs)
+                    if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { selectedStage = (safeStageIndex - 1).coerceAtLeast(0) }, enabled = safeStageIndex > 0) {
+                            Text("→ مرحله قبل")
+                        }
+                        TextButton(onClick = {
+                            workflowScope.launch {
+                                val targetIndex = if (policy == "confirm" && readOnly) 3 else 2
+                                val lastIndex = (workflowListState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                                workflowListState.animateScrollToItem(targetIndex.coerceAtMost(lastIndex))
+                            }
+                        }) { Text("↧ رفتن به عملیات") }
+                        TextButton(onClick = { selectedStage = (safeStageIndex + 1).coerceAtMost(stages.length() - 1) }, enabled = safeStageIndex < stages.length() - 1) {
+                            Text("مرحله بعد ←")
+                        }
+                    }
+                    Text(
+                        if (current.optString("interaction") == "final_confirmation")
+                            "دروازه تأیید نهایی: ثبت فقط از دکمهٔ تأیید فرم و پس از پیش‌نمایش، اعتبارسنجی و بازخوانی انجام می‌شود."
+                        else "انتخاب مرحله فقط موقعیت گردش‌کار را تغییر می‌دهد؛ هیچ داده‌ای بدون اقدام فرم، اعتبارسنجی و تأیید نهایی نوشته نمی‌شود.",
+                        color = Color(0xFFE0CDA4), style = MaterialTheme.typography.labelSmall
+                    )
                 }
-                val current = stages.optJSONObject(selectedStage) ?: JSONObject()
-                Text(
-                    current.optString("label", "مرحله گردش‌کار"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (current.optString("interaction") == "final_confirmation")
-                        "ثبت نهایی فقط از طریق دکمهٔ تأیید داخل فرم و پس از بازبینی انجام می‌شود."
-                    else "عملیات این گردش‌کار در بخش‌های اجرایی همین پنل قرار دارد. انتخاب عنوان مرحله، موقعیت فعلی را مشخص می‌کند و به‌تنهایی داده‌ای را تغییر نمی‌دهد.",
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
         }
         if (moduleKey.startsWith("alfa.") || moduleKey.startsWith("growth.")) {
