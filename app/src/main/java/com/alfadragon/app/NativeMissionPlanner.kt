@@ -168,7 +168,6 @@ internal fun NativeMissionPlanDialog(
         }
     }
 
-    fun selectedTerritory(): JSONObject? = territoryRows.firstOrNull { it.optString("id") == territoryId }
     fun cafeName(id: String): String = cafeRows.firstOrNull { it.optString("id") == id }?.optString("name").orEmpty()
 
     fun validate(): String? {
@@ -278,10 +277,11 @@ internal fun NativeMissionPlanDialog(
                     TextButton(enabled = !busy, onClick = { persistDraft(); onDismiss() }) { Text("× بستن") }
                 }
                 Text("تاریخ رسمی از سرور تهران دریافت می‌شود. ثبت مسیر فقط پس از پیش‌نمایش و تأیید نهایی انجام می‌شود.", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(missionDate, { missionDate = it; preview = false }, label = { Text("تاریخ مأموریت شمسی (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (missionId.isNotBlank()) Text("سرآیند مأموریت قبلاً ثبت شده و برای جلوگیری از ناسازگاری قفل است؛ فقط توقف‌های ثبت‌نشده قابل ادامه‌اند.", style = MaterialTheme.typography.labelSmall)
+                OutlinedTextField(missionDate, { missionDate = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("تاریخ مأموریت شمسی (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(enabled = missionId.isBlank() && !busy, onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(territoryName.ifBlank { "انتخاب محدوده" })
                         }
                         DropdownMenu(expanded = territoryMenu, onDismissRequest = { territoryMenu = false }) {
@@ -299,16 +299,16 @@ internal fun NativeMissionPlanDialog(
                             }
                         }
                     }
-                    OutlinedButton(onClick = { territoryId = ""; territoryName = ""; preview = false }) { Text("پاک‌کردن") }
+                    OutlinedButton(enabled = missionId.isBlank() && !busy, onClick = { territoryId = ""; territoryName = ""; preview = false }) { Text("پاک‌کردن") }
                 }
                 if (territoryRows.isEmpty()) {
-                    OutlinedTextField(territoryName, { territoryName = it; preview = false }, label = { Text("نام محدوده") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(territoryName, { territoryName = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("نام محدوده") }, modifier = Modifier.fillMaxWidth())
                 }
-                OutlinedTextField(north, { north = it; preview = false }, label = { Text("مرز شمالی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(south, { south = it; preview = false }, label = { Text("مرز جنوبی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(east, { east = it; preview = false }, label = { Text("مرز شرقی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(west, { west = it; preview = false }, label = { Text("مرز غربی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(routeNotes, { routeNotes = it; preview = false }, label = { Text("یادداشت مسیر و هدف روز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedTextField(north, { north = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("مرز شمالی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(south, { south = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("مرز جنوبی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(east, { east = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("مرز شرقی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(west, { west = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("مرز غربی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(routeNotes, { routeNotes = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("یادداشت مسیر و هدف روز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("توقف‌های مسیر: ${stops.size}/20", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     TextButton(enabled = stops.size < 20 && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
