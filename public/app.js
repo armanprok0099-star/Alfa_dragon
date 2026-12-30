@@ -4645,7 +4645,7 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     available.sort((a,b)=>String(b.effective_from||"").localeCompare(String(a.effective_from||"")));
     available.forEach(price=>state.price.append(new Option(Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" / kg • از "+formatPersianDate(price.effective_from,false),String(price.id))));
     if(available.some(price=>String(price.id)===selectedBefore))state.price.value=selectedBefore;
-    else if(available.length===1)state.price.value=String(available[0].id);
+    else if(available.length)state.price.value=String(available[0].id);
     const price=priceById.get(String(state.price.value));
     state.priceMeta.textContent=price?"قیمت معتبر: "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" به‌ازای هر کیلو":"برای این محصول در تاریخ صدور قیمت جاری معتبر پیدا نشد.";
     updateTotals();
