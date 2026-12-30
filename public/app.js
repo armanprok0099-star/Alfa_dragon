@@ -4650,20 +4650,47 @@ function createTajSalesWorkspace(content,module,workflow,results,readiness={read
     state.priceMeta.textContent=price?"قیمت معتبر: "+Number(price.price).toLocaleString("fa-IR")+" "+currencyLabel(price.currency)+" به‌ازای هر کیلو":"برای این محصول در تاریخ صدور قیمت جاری معتبر پیدا نشد.";
     updateTotals();
   };
+  const roundMoney=value=>Math.round((Number(value)+Number.EPSILON)*100);
+  const formatMoneyCents=cents=>((Number(cents)||0)/100).toLocaleString("fa-IR",{minimumFractionDigits:0,maximumFractionDigits:2});
   const updateTotals=()=>{
-    let subtotal=0;const currencies=new Set();
+    let subtotalCents=0;const currencies=new Set();let invalidLine=false;
     for(const state of lineStates){
       const price=priceById.get(String(state.price.value));
-      const quantity=Number(state.quantity.value);
-      if(price&&Number.isFinite(quantity)&&quantity>0){subtotal+=Math.round(quantity*Number(price.price)*100)/100;currencies.add(price.currency);}
-      const lineTotal=price&&Number.isFinite(quantity)&&quantity>0?Math.round(quantity*Number(price.price)*100)/100:null;
-      state.total.textContent=lineTotal===null?"جمع: —":"جمع: "+lineTotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(price.currency);
+      const rawQuantity=String(state.quantity.value??"").trim();
+      const quantity=rawQuantity===""?NaN:Number(rawQuantity);
+      const valid=!!price&&Number.isFinite(quantity)&&quantity>0&&Number.isFinite(Number(price.price))&&Number(price.price)>=0;
+      const lineCents=valid?Math.round(quantity*roundMoney(price.price)):null;
+      if(valid){subtotalCents+=lineCents;currencies.add(price.currency);}
+      else if(state.product.value||rawQuantity!=="")invalidLine=true;
+      state.priceMeta.textContent=price
+        ?"قیمت پایه: "+formatMoneyCents(roundMoney(price.price))+" "+currencyLabel(price.currency)+" به‌ازای هر kg"
+        :"برای این محصول قیمت معتبر در تاریخ صدور انتخاب نشده است.";
+      state.total.textContent=lineCents===null
+        ?"جمع ردیف: —"
+        :"جمع ردیف: "+formatMoneyCents(lineCents)+" "+currencyLabel(price.currency);
+      state.row.dataset.lineTotalCents=lineCents===null?"":String(lineCents);
     }
     const currency=currencies.size===1?[...currencies][0]:null;
     const discountValue=Number(discount.value||0),taxValue=Number(tax.value||0);
-    currencyText.textContent=currencies.size>1?"خطا: ارز اقلام یکسان نیست":"ارز: "+currencyLabel(currency);
-    subtotalText.textContent="جمع اقلام: "+subtotal.toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
-    totalText.textContent="مبلغ نهایی: "+(subtotal-discountValue+taxValue).toLocaleString("fa-IR",{maximumFractionDigits:2})+" "+currencyLabel(currency);
+    const discountCents=roundMoney(discountValue),taxCents=roundMoney(taxValue);
+    const mixedCurrencies=currencies.size>1;
+    const invalidAdjustments=!Number.isFinite(discountValue)||!Number.isFinite(taxValue)||discountValue<0||taxValue<0||discountCents>subtotalCents;
+    currencyText.textContent=mixedCurrencies
+      ?"خطا: ارز اقلام یکسان نیست"
+      :"ارز محاسبه: "+currencyLabel(currency);
+    subtotalText.textContent="جمع اقلام: "+formatMoneyCents(subtotalCents)+" "+currencyLabel(currency);
+    if(mixedCurrencies){
+      totalText.textContent="مبلغ نهایی: قابل محاسبه نیست؛ ارز اقلام متفاوت است.";
+      totalText.dataset.totalCents="";
+    }else if(invalidLine||invalidAdjustments){
+      totalText.textContent=invalidAdjustments?"مبلغ نهایی: تخفیف/مالیات نامعتبر است.":"مبلغ نهایی: در انتظار تکمیل تعداد و قیمت پایه…";
+      totalText.dataset.totalCents="";
+    }else{
+      const totalCents=subtotalCents-discountCents+taxCents;
+      totalText.textContent="مبلغ نهایی: "+formatMoneyCents(totalCents)+" "+currencyLabel(currency);
+      totalText.dataset.totalCents=String(totalCents);
+    }
+    totals.dataset.subtotalCents=String(subtotalCents);
   };
   const invalidate=()=>{pending=null;operationId=null;confirm.disabled=true;preview.classList.add("hidden");};
   const addLine=()=>{
