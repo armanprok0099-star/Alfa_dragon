@@ -202,6 +202,14 @@ internal fun NativeSalesArchive(
                             Text(if (rows.isEmpty()) "هیچ سفارشی ثبت نشده" else "${rows.size} فاکتور", color = Color(0xFF172A30))
                         }
                     }
+                    val monthStart = isoFor(month, 1)
+                    val monthEnd = isoFor(month, dayCount(month))
+                    val monthRows = invoices.filter { it.optString("issue_date").take(10) in monthStart..monthEnd }
+                    if (monthRows.isNotEmpty()) {
+                        Button(onClick = { onRequestPdf(monthStart, monthEnd, null) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("خروجی PDF فروش ماه ${months[month - 1]}")
+                        }
+                    }
                 } else if (selectedCafeId == null) {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso)
