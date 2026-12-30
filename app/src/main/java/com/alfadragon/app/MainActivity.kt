@@ -1447,6 +1447,13 @@ private fun CrmNativeScreen(
             } else null
         )
     }
+    LaunchedEffect(userId, cafes) {
+        if (store.lastNativeDialog(userId, "taj.crm") == "customer_edit") {
+            val id = store.lastNativeDialogPayload(userId, "taj.crm")
+            editingProfile = cafeList.firstOrNull { it.optString("id") == id }
+            editingProfileStatus = id?.let { store.nativeDraft(userId, "customer-profile:${it}::cooperation_status") }
+        }
+    }
     val reportList = (historyRows ?: (0 until reports.length()).mapNotNull { reports.optJSONObject(it) })
         .sortedByDescending { it.optString("visit_date") }
     fun reportJalaliMonth(report: JSONObject): String = runCatching {
@@ -1526,6 +1533,10 @@ private fun CrmNativeScreen(
                                 showCustomerListDialog = false
                                 editingProfile = cafe
                                 editingProfileStatus = requestedStatus
+                                store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::cooperation_status", requestedStatus)
+                                store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::_touched", "true")
+                                store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
+                                store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                             }
                         }
                         TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
@@ -1580,6 +1591,10 @@ private fun CrmNativeScreen(
                                     showCustomerListDialog = false
                                     editingProfile = cafe
                                     editingProfileStatus = requestedStatus
+                                    store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::cooperation_status", requestedStatus)
+                                    store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::_touched", "true")
+                                    store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
+                                    store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                                 }
                             }
                         }
@@ -1701,7 +1716,13 @@ private fun CrmNativeScreen(
             api = api,
             canCreateInvoice = canCreateInvoice,
             canEditCustomerProfile = canEditCustomerProfile,
-            onEditProfile = { editingProfile = cafe },
+            onEditProfile = {
+                selectedProfile = null
+                store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
+                store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                editingProfile = cafe
+                editingProfileStatus = null
+            },
             onDismiss = {
                 selectedProfile = null
                 store.setLastNativeDialog(userId, "taj.crm", null)
@@ -1728,8 +1749,19 @@ private fun CrmNativeScreen(
             userId = userId,
             api = api,
             requestedCooperationStatus = editingProfileStatus,
-            onDismiss = { editingProfile = null; editingProfileStatus = null },
-            onSaved = { editingProfile = null; editingProfileStatus = null; onRefresh() }
+            onDismiss = {
+                editingProfile = null
+                editingProfileStatus = null
+                store.setLastNativeDialog(userId, "taj.crm", null)
+                store.setLastNativeDialogPayload(userId, "taj.crm", null)
+            },
+            onSaved = {
+                editingProfile = null
+                editingProfileStatus = null
+                store.setLastNativeDialog(userId, "taj.crm", null)
+                store.setLastNativeDialogPayload(userId, "taj.crm", null)
+                onRefresh()
+            }
         )
     }
 }
