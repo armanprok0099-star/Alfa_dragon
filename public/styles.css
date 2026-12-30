@@ -2187,8 +2187,10 @@ h1 em{color:var(--champagne)}
 .workflow-stage-target{outline:2px solid #69cbb1!important;outline-offset:4px;box-shadow:0 0 0 7px #69cbb122!important;transition:outline-color .25s,box-shadow .25s}
 .dashboard-quick-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .28s ease}
 .dashboard-quick-card:active,.crm-customer-edit:active,.crm-customer-action-bar button:active{transform:scale(.97)}
-.module-panel:not(.hidden){animation:ad-panel-enter .42s cubic-bezier(.2,.8,.2,1) both}
-.module-content>*{animation:ad-card-enter .38s cubic-bezier(.2,.8,.2,1) both}
+/* Keep navigation hit targets geometrically stable during page transitions. */
+.module-panel:not(.hidden){animation:ad-fade-enter .24s ease both}
+.module-content>*{animation:ad-fade-enter .22s ease both}
+@keyframes ad-fade-enter{from{opacity:0}to{opacity:1}}
 dialog[open]{animation:ad-dialog-enter .32s cubic-bezier(.2,.8,.2,1) both}
 dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 .crm-customer-profile-dialog[role="dialog"]:not([hidden]){
