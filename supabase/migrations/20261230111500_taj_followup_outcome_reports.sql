@@ -25,6 +25,11 @@ begin
   if p_outcome not in ('success','failure') then raise exception 'INVALID_FOLLOWUP_OUTCOME' using errcode='22023'; end if;
   if length(v_report) < 3 then raise exception 'FOLLOWUP_REPORT_REQUIRED' using errcode='22023'; end if;
 
+  -- SELECT FOR UPDATE is subject to the UPDATE policy too. Set the transaction-
+  -- local CRM write context first; membership and role authorization still gate
+  -- visibility through the existing RLS helper below.
+  perform pg_catalog.set_config('app.taj_crm_write','on',true);
+
   select * into v_followup
   from public.customer_followups
   where id = p_followup_id
@@ -36,7 +41,6 @@ begin
     raise exception 'FOLLOWUP_NOT_DUE_YET' using errcode='22023';
   end if;
 
-  perform pg_catalog.set_config('app.taj_crm_write','on',true);
   if not private.can_write_taj_crm_org(v_followup.organization_id)
      and not private.can_manage_org(v_followup.organization_id) then
     raise exception 'TAJ_CRM_WRITE_PERMISSION_REQUIRED' using errcode='42501';
