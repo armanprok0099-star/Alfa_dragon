@@ -105,6 +105,10 @@ assert 'امنیت:' in workflow_workspace and 'verify_after_write' in workflow_
 assert 'رفتن به عملیات' in workflow_workspace
 assert 'rememberLazyListState' in workflow_workspace
 assert 'execution.optString(index)' in workflow_workspace
+assert 'nativeWorkflowStepHint' in workflow_workspace
+assert 'راهنمای اجرای گام' in workflow_workspace
+assert 'nativeWorkflowStepHint' in activity
+assert 'راهنمای اجرای گام' in activity
 
 # Canonical live registry coverage: four roots plus twenty-five submodules.
 CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
