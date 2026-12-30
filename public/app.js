@@ -991,7 +991,7 @@ function showRootChoices() {
   });
 
   const actions=make("div","dashboard-quick-actions");
-  const missions=make("button","dashboard-quick-card","◎");
+  const missions=make("button","dashboard-quick-card","🎯");
   missions.type="button";
   missions.append(make("b","","مرکز مأموریت‌ها"),make("small","","برنامه‌ها، پیگیری‌ها و موعدها"));
   missions.addEventListener("click",()=>openMissionHub("missions"));
@@ -2182,7 +2182,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   customerRegisterDialog.setAttribute("aria-label","ثبت پروفایل مشتری جدید");
   const registerPanel=make("section","crm-customer-register-panel");
   const registerHead=make("header","crm-customer-profile-head");
-  registerHead.append(make("h4","","ثبت پروفایل مشتری جدید"));
+  registerHead.append(make("h4","","▤ ثبت پروفایل مشتری جدید"));
   const registerClose=make("button","crm-customer-profile-close","×");registerClose.type="button";
   registerClose.setAttribute("aria-label","بستن فرم ثبت مشتری");
   registerClose.addEventListener("click",()=>customerRegisterDialog.close());
@@ -6073,21 +6073,40 @@ function renderSpecializedFlow(content, module, workflow) {
     navigator.append(make("h4","","مسیر عملیاتی این زیرماژول"));
     const rail = make("div","workflow-stage-rail");
     const detail = make("div","workflow-stage-detail");
+    const progressMeta=make("div","workflow-stage-progress-meta");
+    const progressLabel=make("span","","مرحله ۱ از "+stageDefinitions.length);
+    const progressTrack=make("div","workflow-stage-progress-track");
+    const progressFill=make("span","workflow-stage-progress-fill");
+    progressTrack.append(progressFill);progressMeta.append(progressLabel,progressTrack);
     const detailTitle = make("b","","");
     const detailText = make("p","","");
     const detailMeta = make("small","","");
     const controls = make("div","workflow-stage-controls");
     const jump = make("button","ghost workflow-stage-jump","رفتن به بخش مرتبط");
     jump.type="button";
-    const next = make("button","primary workflow-stage-next","مرحله بعد");
+    const previous = make("button","ghost workflow-stage-previous","مرحله قبل");
+    previous.type="button";
+    const next = make("button","primary workflow-stage-next","مرحله بعد ←");
     next.type="button";
-    controls.append(jump,next);
-    detail.append(detailTitle,detailText,detailMeta,controls);
+    controls.append(previous,jump,next);
+    detail.append(progressMeta,detailTitle,detailText,detailMeta,controls);
     let activeStage = 0;
+    const stageIcon = label => {
+      const value=String(label||"").toLocaleLowerCase("fa");
+      if(/جست|انتخاب|فهرست|ورود/.test(value))return "⌕";
+      if(/پروفایل|سازمان|مشتری|تماس|ذی.?نفع/.test(value))return "♙";
+      if(/ویزیت|بازدید|جلسه|گزارش/.test(value))return "▤";
+      if(/قیمت|محصول|اقلام|استعلام|هزینه/.test(value))return "◇";
+      if(/پیگیری|موعد|زمان|برنامه|مأموریت/.test(value))return "◷";
+      if(/پیش.?نمایش|بازبینی|مرور|کنترل/.test(value))return "◉";
+      if(/تأیید|نهایی|ثبت|ذخیره/.test(value))return "✓";
+      if(/تحلیل|گزارش|شاخص|مقایسه/.test(value))return "⌁";
+      return "◆";
+    };
     const stageButtons = stageDefinitions.map((stage,index)=>{
       const button=make("button","workflow-stage-chip");
       button.type="button";
-      button.append(make("small","","مرحله "+String(index+1).padStart(2,"0")),make("b","",stage.label||stage.id||("مرحله "+(index+1))));
+      button.append(make("span","workflow-stage-icon",stageIcon(stage.label||stage.id)),make("small","","مرحله "+String(index+1).padStart(2,"0")),make("b","",stage.label||stage.id||("مرحله "+(index+1))));
       button.addEventListener("click",()=>selectStage(index));
       rail.append(button);
       return button;
@@ -6168,7 +6187,7 @@ function renderSpecializedFlow(content, module, workflow) {
       const mapped=sequence.slice(from,to);
       const detailParts=[];
       const resource=(stageResourceMap[module.module_key]||[])[activeStage]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
-      const operationContract=workflow.workflow?.operational_contract||{};
+      const interactionContract=flow.interaction_contract||{};
       if(stage.description)detailParts.push("هدف: "+stage.description);
       if(Array.isArray(stage.inputs)&&stage.inputs.length)detailParts.push("ورودی‌های لازم: "+stage.inputs.join("، "));
       if(Array.isArray(stage.operations)&&stage.operations.length)detailParts.push("عملیات این مرحله: "+stage.operations.join("، "));
@@ -6183,10 +6202,13 @@ function renderSpecializedFlow(content, module, workflow) {
       detailText.textContent=detailParts.join("\n");
       const sourceTables=Array.isArray(stage.source_tables)&&stage.source_tables.length?stage.source_tables:[resource];
       const handoff=Array.isArray(flow.handoff_rules)&&flow.handoff_rules.length?flow.handoff_rules.join(" ← "):"انتقال فقط به ماژول مرتبط طبق قرارداد زیرماژول";
-      detailMeta.textContent="منبع داده: "+sourceTables.join("، ")+". امنیت: "+(operationContract.security||"JWT/RLS طبق قرارداد موجود")+". بازخوانی پس از ثبت: "+(operationContract.verify_after_write||"طبق قرارداد ثبت")+". انتقال مرحله داده‌ای را ثبت نمی‌کند؛ عملیات واقعی فقط از فرم و پس از اعتبارسنجی و تأیید اجرا می‌شود. مسیر ارتباطی: "+handoff+".";
+      detailMeta.textContent="منبع داده: "+sourceTables.join("، ")+". امنیت: "+(interactionContract.security||"JWT/RLS طبق قرارداد موجود")+". بازخوانی پس از ثبت: "+(interactionContract.verify_after_write||"طبق قرارداد ثبت")+". سیاست ثبت: "+(workflow.write_policy||interactionContract.write_policy||"سیاست مجاز زیرماژول")+". انتقال مرحله داده‌ای را ثبت نمی‌کند؛ عملیات واقعی فقط از فرم و پس از اعتبارسنجی و تأیید اجرا می‌شود. مسیر ارتباطی: "+handoff+".";
       const target=stageTarget(stage,activeStage);
       jump.disabled=!target;
       jump.textContent=target?"↗ رفتن به عملیات مرتبط":"بخش اجرایی این مرحله در این صفحه موجود نیست";
+      progressLabel.textContent="مرحله "+String(activeStage+1)+" از "+stageDefinitions.length;
+      progressFill.style.width=((activeStage+1)/stageDefinitions.length*100)+"%";
+      previous.disabled=activeStage===0;
       next.disabled=activeStage===stageDefinitions.length-1;
     }
     jump.addEventListener("click",()=>{
@@ -6196,6 +6218,7 @@ function renderSpecializedFlow(content, module, workflow) {
       target.classList.add("workflow-stage-target");
       setTimeout(()=>target.classList.remove("workflow-stage-target"),1500);
     });
+    previous.addEventListener("click",()=>selectStage(activeStage-1));
     next.addEventListener("click",()=>selectStage(activeStage+1));
     navigator.append(rail,detail);
     section.append(navigator);
