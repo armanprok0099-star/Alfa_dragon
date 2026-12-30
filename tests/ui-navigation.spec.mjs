@@ -1667,6 +1667,34 @@ test("TAJ customer registration uses a separate preview-confirm dialog and atomi
   await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
 });
 
+test("TAJ customer registration restores an interrupted local draft without writing to Supabase", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  let stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  let dialog=stage.locator(".crm-customer-register-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[name="name"]').fill("کافه پیش‌نویس ثبت");
+  await dialog.locator('[name="city"]').fill("تهران");
+  await dialog.locator('[name="monthly_consumption_kg"]').fill("4.5");
+  await dialog.locator('[name="manager_name"]').fill("مدیر پیش‌نویس");
+  await expect(dialog.locator(".crm-customer-register-draft-status")).toContainText("پیش‌نویس خودکار ذخیره شد",{timeout:15000});
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  dialog=stage.locator(".crm-customer-register-dialog");
+  await expect(dialog.locator('[name="name"]')).toHaveValue("کافه پیش‌نویس ثبت",{timeout:15000});
+  await expect(dialog.locator('[name="monthly_consumption_kg"]')).toHaveValue("4.5");
+  await expect(dialog.locator('[name="manager_name"]')).toHaveValue("مدیر پیش‌نویس");
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(0);
+});
+
 test("TAJ CRM global PDF preview selects a Jalali month and sends an exact date scope", async ({ page }) => {
   await installSupabaseMock(page,true);
   await page.setViewportSize({width:390,height:844});
@@ -2071,7 +2099,14 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   let form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible();
   await form.locator('[name="name"]').fill("X");
+  await form.locator('[name="city"]').fill("تهران");
+  await form.locator('[name="monthly_consumption_kg"]').fill("3.5");
+  await form.locator('[name="current_supplier"]').fill("تأمین‌کننده آزمون");
+  await form.locator('[name="notes"]').fill("یادداشت پرونده");
   await expect(form.locator(".crm-customer-edit-draft")).toContainText("X",{timeout:15000});
+  await page.waitForTimeout(300);
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator(".crm-customer-edit-preview")).toContainText('"monthly_consumption_kg": 3.5');
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
@@ -2079,6 +2114,9 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible({timeout:15000});
   await expect(form.locator('[name="name"]')).toHaveValue("X",{timeout:15000});
+  await expect(form.locator('[name="monthly_consumption_kg"]')).toHaveValue("3.5");
+  await expect(form.locator('[name="current_supplier"]')).toHaveValue("تأمین‌کننده آزمون");
+  await expect(form.locator('[name="notes"]')).toHaveValue("یادداشت پرونده");
 });
 
 
