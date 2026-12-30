@@ -6120,7 +6120,7 @@ function renderSpecializedFlow(content, module, workflow) {
       "taj.missions":["daily_missions","daily_missions","mission_stops","mission_stops","visit_reports","customer_followups","daily_missions","daily_missions"],
       "taj.reports":["visit_reports","visit_reports","cafes","visit_reports","operation_events","daily_operation_reports"],
       "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts"],
-      "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_requirements","alfa_opportunities","alfa_opportunities","alfa_opportunities"],
+      "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_opportunities"],
       "alfa.requirements":["alfa_opportunities","alfa_requirements","alfa_requirements","alfa_requirements","alfa_evidence","alfa_requirements","alfa_requirements","alfa_requirements"],
       "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_accounts","alfa_opportunities","alfa_evidence","alfa_evidence"],
       "alfa.suppliers":["alfa_suppliers","alfa_suppliers","alfa_evidence","alfa_suppliers","alfa_suppliers","alfa_suppliers","alfa_suppliers"],
