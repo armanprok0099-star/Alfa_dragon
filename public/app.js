@@ -1862,13 +1862,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const wrap=make("label","form-field");wrap.append(make("span","",label));
       const input=make(type==="textarea"?"textarea":"input","");
       if(type!=="textarea")input.type=type;
-      input.name=key;input.value=String(value??"");wrap.append(input);form.append(wrap);fields[key]=input;
+      input.name=key;input.value=String(value??"");wrap.append(input);form.append(wrap);fields[key]=input;return input;
     };
     addEdit("name","نام کافه",cafe.name);
     addEdit("neighborhood","محدوده",cafe.neighborhood);
     addEdit("address","آدرس",cafe.address,"textarea");
     addEdit("phone","شماره تماس",cafe.phone,"tel");
     addEdit("needs_summary","نیازها و لاین مصرفی",cafe.needs_summary,"textarea");
+    addEdit("city","شهر",cafe.city);
+    const monthlyConsumptionField=addEdit("monthly_consumption_kg","مصرف ماهانه تقریبی (کیلوگرم)",cafe.monthly_consumption_kg,"number");
+    monthlyConsumptionField.min="0";monthlyConsumptionField.step="0.1";
+    addEdit("current_supplier","تأمین‌کننده فعلی",cafe.current_supplier);
+    addEdit("notes","توضیحات پرونده مشتری",cafe.notes,"textarea");
     const cooperationWrap=make("label","form-field");cooperationWrap.append(make("span","","وضعیت فعالیت مشتری"));
     const cooperationField=make("select","");cooperationField.name="cooperation_status";
     [
@@ -1930,6 +1935,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       event.preventDefault();
       pending=Object.fromEntries(Object.entries(fields).map(([key,input])=>[key,input.value.trim()||null]));
       if(!pending.name){message.textContent="نام کافه الزامی است.";confirm.disabled=true;return;}
+      const monthlyRaw=String(pending.monthly_consumption_kg??"").trim();
+      if(monthlyRaw!==""&&(!Number.isFinite(Number(monthlyRaw))||Number(monthlyRaw)<0)){
+        message.textContent="مصرف ماهانه باید عددی معتبر و غیرمنفی باشد.";confirm.disabled=true;return;
+      }
+      pending.monthly_consumption_kg=monthlyRaw===""?null:Number(monthlyRaw);
       preview.textContent=JSON.stringify({مشتری:cafe.name,تغییرات:pending},null,2);
       preview.classList.remove("hidden");confirm.disabled=false;message.textContent="پیش‌نمایش آماده است.";
     });
@@ -1937,7 +1947,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(!pending||confirm.disabled)return;
       confirm.disabled=true;review.disabled=true;message.textContent="در حال ذخیره و بازخوانی اطلاعات…";
       try{
-        const {data,error}=await supabase.from("cafes").update({...pending,updated_at:new Date().toISOString()}).eq("id",cafe.id).eq("organization_id",orgId).select("id,name,neighborhood,address,phone,needs_summary,cooperation_status").single();
+        const {data,error}=await supabase.from("cafes").update({...pending,updated_at:new Date().toISOString()}).eq("id",cafe.id).eq("organization_id",orgId).select("id,name,city,neighborhood,address,phone,needs_summary,monthly_consumption_kg,current_supplier,notes,cooperation_status").single();
         if(error||!data)throw error||new Error("رکورد مشتری بازخوانی نشد.");
         Object.assign(cafe,data);message.textContent="اطلاعات مشتری ذخیره و بازخوانی شد.";
         await deleteLocalCrmDraft(profileDraftId);
@@ -2187,6 +2197,51 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const registerPreviewButton=make("button","ghost","پیش‌نمایش اطلاعات");registerPreviewButton.type="submit";
   const registerConfirm=make("button","primary","تأیید نهایی و ثبت پروفایل");registerConfirm.type="button";registerConfirm.disabled=true;
   registerForm.append(registerPreviewButton,registerPreview,registerConfirm,registerMessage);
+  const registerDraftId="customer-register:"+String(state.session?.user?.id||"anonymous");
+  const registerDraftStatus=make("p","muted crm-customer-register-draft-status","پیش‌نویس این فرم فقط روی همین دستگاه ذخیره می‌شود.");
+  registerForm.insertBefore(registerDraftStatus,registerPreviewButton);
+  let registerDraftTimer=0;
+  const registerDraftPayload=()=>Object.fromEntries(Object.entries(registerFields).map(([key,input])=>[key,input.value]));
+  const saveCustomerRegisterDraft=async()=>{
+    if(!registerForm.isConnected)return false;
+    const payload=registerDraftPayload();
+    const hasContent=Object.entries(payload).some(([key,value])=>key!=="city"&&String(value??"").trim()!=="");
+    if(!hasContent)return false;
+    const now=new Date().toISOString();
+    const record={id:registerDraftId,kind:"customer-register",organization_id:orgId||null,user_id:state.session?.user?.id||null,title:"ثبت پروفایل "+(payload.name||"مشتری جدید"),created_at:now,updated_at:now,payload};
+    try{
+      await saveLocalCrmDraft(record);
+      registerDraftStatus.textContent="پیش‌نویس خودکار ذخیره شد؛ با بازکردن همین فرم ادامه بده.";
+      registerCustomerLaunch.textContent="ادامه پیش‌نویس پروفایل مشتری";
+      return true;
+    }catch(error){console.warn("Customer registration draft save failed",error);registerDraftStatus.textContent="ذخیره پیش‌نویس ناموفق بود.";return false;}
+  };
+  const restoreCustomerRegisterDraft=async()=>{
+    try{
+      const record=await readLocalCrmDraft(registerDraftId);
+      if(!record?.payload)return false;
+      Object.entries(registerFields).forEach(([key,input])=>{if(Object.prototype.hasOwnProperty.call(record.payload,key))input.value=record.payload[key]??"";});
+      registerDraftStatus.textContent="پیش‌نویس پروفایل مشتری بازیابی شد؛ پس از بازبینی می‌توانی ادامه بدهی.";
+      registerCustomerLaunch.textContent="ادامه پیش‌نویس پروفایل مشتری";
+      return true;
+    }catch(error){console.warn("Customer registration draft restore failed",error);return false;}
+  };
+  const scheduleCustomerRegisterDraft=()=>{
+    if(registerDraftTimer)clearTimeout(registerDraftTimer);
+    registerDraftTimer=setTimeout(()=>{void saveCustomerRegisterDraft();},180);
+  };
+  registerForm.addEventListener("input",scheduleCustomerRegisterDraft);
+  registerForm.addEventListener("change",scheduleCustomerRegisterDraft);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&customerRegisterDialog.open)void saveCustomerRegisterDraft();});
+  window.addEventListener("pagehide",()=>{if(customerRegisterDialog.open)void saveCustomerRegisterDraft();});
+  void readLocalCrmDraft(registerDraftId).then(record=>{if(record)registerCustomerLaunch.textContent="ادامه پیش‌نویس پروفایل مشتری";});
+  const clearCustomerRegisterDraft=async()=>{
+    if(registerDraftTimer)clearTimeout(registerDraftTimer);
+    registerDraftTimer=0;
+    await deleteLocalCrmDraft(registerDraftId);
+    registerDraftStatus.textContent="پیش‌نویس ثبت‌شده‌ای وجود ندارد.";
+    registerCustomerLaunch.textContent="ثبت پروفایل مشتری جدید";
+  };
   registerForm.addEventListener("submit",event=>{
     event.preventDefault();
     const cafe={
@@ -2234,6 +2289,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(error)throw error;
       if(!data?.saved||!data?.cafe_id)throw new Error("پاسخ تأییدشدهٔ ثبت پروفایل دریافت نشد.");
       profileSaved=true;
+      await clearCustomerRegisterDraft();
       const [cafeResult,contactResult]=await Promise.all([
         supabase.from("cafes").select("*").eq("organization_id",orgId),
         supabase.from("customer_contacts").select("*").eq("organization_id",orgId)
@@ -2257,11 +2313,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   registerPanel.append(registerHead,registerHint,registerForm);
   customerRegisterDialog.append(registerPanel);
   customerRegisterDialog.addEventListener("click",event=>{if(event.target===customerRegisterDialog)customerRegisterDialog.close();});
-  registerCustomerLaunch.addEventListener("click",()=>{
+  registerCustomerLaunch.addEventListener("click",async()=>{
     registerForm.reset();registerFields.city.value="تهران";registerForm.dataset.pending="";
     registerPreview.classList.add("hidden");registerConfirm.disabled=true;registerMessage.textContent="";
     if(!state.session?.user?.id||!orgId)registerMessage.textContent="برای ثبت، نشست احراز‌شده و سازمان مجاز لازم است.";
     if(!customerRegisterDialog.open)customerRegisterDialog.showModal();
+    await restoreCustomerRegisterDraft();
   });
   section.append(customerActionBar,customerListDialog,customerRegisterDialog);
   if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
