@@ -53,6 +53,10 @@ internal fun NativeCrmCalendar(
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
+    val archiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()
+    val archiveYearLabel = archiveYear.toString().map { digit ->
+        if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit
+    }.joinToString("")
     val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     var archiveOpen by remember { mutableStateOf(false) }
     var selectedMonth by remember { mutableStateOf<Int?>(null) }
@@ -93,11 +97,11 @@ internal fun NativeCrmCalendar(
     }
 
     fun dateFor(month: Int, day: Int): LocalDate =
-        JalaliCalendar.toGregorian("1405/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}")
+        JalaliCalendar.toGregorian("$archiveYear/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}")
 
     fun dayCount(month: Int): Int {
         val start = dateFor(month, 1)
-        val next = if (month == 12) JalaliCalendar.toGregorian("1406/01/01") else dateFor(month + 1, 1)
+        val next = if (month == 12) JalaliCalendar.toGregorian("${archiveYear + 1}/01/01") else dateFor(month + 1, 1)
         return ChronoUnit.DAYS.between(start, next).toInt()
     }
 
@@ -185,7 +189,7 @@ internal fun NativeCrmCalendar(
             if (archiveLoading) Text("در حال دریافت سوابق واقعی گزارش و پیش‌نویس‌ها…")
             if (selectedMessage.isNotBlank()) Text(selectedMessage, color = MaterialTheme.colorScheme.error)
             if (selectedMonth == null) {
-                Text("سوابق گزارش ویزیت • سال ۱۴۰۵", fontWeight = FontWeight.SemiBold)
+                Text("سوابق گزارش ویزیت • سال $archiveYearLabel", fontWeight = FontWeight.SemiBold)
                 months.forEachIndexed { index, month ->
                     val monthNumber = index + 1
                     val count = (1..dayCount(monthNumber)).count { day ->
@@ -200,7 +204,7 @@ internal fun NativeCrmCalendar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            Text("$month ۱۴۰۵", fontWeight = FontWeight.Bold, color = Color(0xFF173B49))
+                            Text("$month $archiveYearLabel", fontWeight = FontWeight.Bold, color = Color(0xFF173B49))
                             Text(if (count == 0) "اطلاعاتی وجود ندارد" else "$count روز دارای گزارش یا پیش‌نویس", style = MaterialTheme.typography.labelSmall, color = Color(0xFF47636D))
                         }
                         Text("›", modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF1C7187))
@@ -209,7 +213,7 @@ internal fun NativeCrmCalendar(
             } else {
                 val month = selectedMonth!!
                 TextButton(onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
-                Text("${months[month - 1]} ۱۴۰۵ • انتخاب یک روز", fontWeight = FontWeight.SemiBold)
+                Text("${months[month - 1]} $archiveYearLabel • انتخاب یک روز", fontWeight = FontWeight.SemiBold)
                 if (selectedDate == null) {
                     (1..dayCount(month)).forEach { day ->
                         val iso = dateFor(month, day).toString()
