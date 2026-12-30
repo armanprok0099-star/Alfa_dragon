@@ -1045,7 +1045,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                             currentModule = "taj.sales"
                             session?.userId?.let { store.setLastModule(it, "taj.sales") }
                         } else error = "این نقش مجوز صدور فاکتور ندارد."
-                    }
+                    },
+                    onRefresh = { refreshToken++ }
                 )
                 "taj.products" -> ProductsNativeScreen(
                     products = data["products"] ?: JSONArray(),
@@ -1302,7 +1303,8 @@ private fun CrmNativeScreen(
     onNewStandalone: () -> Unit,
     onResumeDraft: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit,
-    onNewInvoice: (JSONObject) -> Unit
+    onNewInvoice: (JSONObject) -> Unit,
+    onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
     var photoTargetId by remember { mutableStateOf("") }
