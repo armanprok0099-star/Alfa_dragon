@@ -6385,7 +6385,12 @@ async function openModule(module) {
   }
   else if (module.module_key === "taj.crm") createCrmWorkspace(content, module, results, { ready: workflowReady, failures: requiredFailures });
   else if (module.module_key === "taj.actions") renderTajActionsWorkspace(content,module,results);
-  else if (module.module_key === "taj.reports") { renderTajReportsWorkspace(content,module,workflow,results); for (const item of results) content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
+  else if (module.module_key === "taj.reports") {
+    renderTajReportsWorkspace(content,module,workflow,results);
+    // Visit report forms and their archive are canonical only in TAJ CRM.
+    // The performance desk may use visit data for aggregate KPIs, but never renders a second visit history/table.
+    for (const item of results) if (item.table !== "visit_reports") content.append(renderReadTable(item.table,item.result,module,workflow,results));
+  }
   else if (module.module_key === "taj.products") { if(state.accessProfile!=="taj_operator") createProductsWorkspace(content, module, results, {ready:workflowReady,failures:requiredFailures}); for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,workflow,results)); }
   else if (module.module_key === "taj.sales") { createTajSalesWorkspace(content,module,workflow,results,{ready:workflowReady,failures:requiredFailures}); const readOnlySalesWorkflow={...workflow,workflow:{...workflow.workflow,operational_contract:{...(workflow.workflow?.operational_contract||{}),write_tables:[]}}}; for (const item of results) if (item.table !== "organizations") content.append(renderReadTable(item.table,item.result,module,readOnlySalesWorkflow,results)); }
   else if (module.module_key === "alfa.opportunities") {
