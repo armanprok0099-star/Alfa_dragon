@@ -24,7 +24,7 @@ insert into auth.users (
   created_at,updated_at,raw_app_meta_data,raw_user_meta_data
 ) values (
   '00000000-0000-4000-8000-000000000968',
-  'authenticated','authenticated','ci-taj-followup-manager@example.invalid','',
+  'authenticated','authenticated','ci-taj-followup-admin@example.invalid','',
   now(),now(),now(),'{}'::jsonb,'{}'::jsonb
 );
 
@@ -38,7 +38,7 @@ values
 (
   '00000000-0000-4000-8000-000000000962',
   '00000000-0000-4000-8000-000000000968',
-  'manager','active'
+  'admin','active'
 );
 
 insert into public.territories (id,name,organization_id)
@@ -101,7 +101,7 @@ insert into public.customer_followups (
   '00000000-0000-4000-8000-000000000969',
   '00000000-0000-4000-8000-000000000964',
   now() - interval '1 minute',
-  'CI manager follow-up','Manager follow-up details','open',
+  'CI admin follow-up','Admin follow-up details','open',
   '00000000-0000-4000-8000-000000000962',
   '00000000-0000-4000-8000-000000000968',
   '00000000-0000-4000-8000-000000000968'
@@ -181,11 +181,11 @@ begin
   v_success := public.taj_crm_record_followup_outcome(
     '00000000-0000-4000-8000-000000000969',
     'success',
-    'CI manager: customer confirmed the next visit.',
+    'CI admin: customer confirmed the next visit.',
     true
   );
   if v_success->>'status' <> 'done' or v_success->>'outcome' <> 'success' then
-    raise exception 'TAJ_FOLLOWUP_MANAGER_RPC_INVALID: %',v_success;
+    raise exception 'TAJ_FOLLOWUP_ADMIN_RPC_INVALID: %',v_success;
   end if;
 
   if (select count(*) from public.operation_events
