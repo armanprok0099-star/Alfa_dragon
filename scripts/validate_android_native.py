@@ -30,6 +30,9 @@ assert 'NativeDomainRecordCard(moduleKey = moduleKey, record = record, table = p
 assert 'api.write(moduleKey, table, "update", payload, filters)' in workflow_workspace
 assert 'api.readPage(moduleKey, table, 5, JSONObject().put("id", record.optString("id")))' in workflow_workspace
 assert 'تأیید نهایی و ذخیرهٔ تغییرات' in workflow_workspace
+assert "در حال انتقال به Native" not in workflow_workspace
+assert "در نسخه نهایی باید" not in workflow_workspace
+assert "به‌تنهایی داده‌ای را تغییر نمی‌دهد" in workflow_workspace
 assert 'filters.put("organization_id", it)' in workflow_workspace
 assert 'مالکیت پرونده پس از ذخیره تأیید نشد' in workflow_workspace
 
