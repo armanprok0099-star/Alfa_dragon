@@ -1405,7 +1405,7 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   expect(commit.territory.south_boundary).toBe("جنوب آزمایشی");
   expect(commit.territory.east_boundary).toBe("شرق آزمایشی");
   expect(commit.territory.west_boundary).toBe("غرب آزمایشی");
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 
