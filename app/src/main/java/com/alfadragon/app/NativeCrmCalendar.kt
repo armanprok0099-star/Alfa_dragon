@@ -44,8 +44,11 @@ internal fun NativeCrmCalendar(
     reports: List<JSONObject>,
     store: SecureSessionStore,
     userId: String,
+    organizationId: String?,
+    canManage: Boolean,
     api: ApiClient,
-    onResumeDraft: () -> Unit
+    onResumeDraft: () -> Unit,
+    onRefresh: () -> Unit
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
@@ -58,6 +61,9 @@ internal fun NativeCrmCalendar(
     var selectedReports by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var selectedMessage by remember { mutableStateOf("") }
+    var editorDate by remember { mutableStateOf<String?>(null) }
+    var editorReports by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var editorDraft by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     // RLS already limits operation_events to the active organization. Do not filter by actor:
@@ -124,6 +130,24 @@ internal fun NativeCrmCalendar(
         }
     }
 
+    fun openManagerEditor(iso: String) {
+        if (!canManage) return
+        loading = true
+        selectedMessage = ""
+        scope.launch {
+            try {
+                val dayRows = api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("visit_date", iso))
+                editorReports = (0 until dayRows.length()).mapNotNull { dayRows.optJSONObject(it) }
+                    .filter { it.optString("status") == "final" }
+                    .sortedBy { it.optString("created_at") }
+                editorDraft = store.nativeDraft(userId, "taj-daily-form:$iso")
+                editorDate = iso
+            } catch (e: Exception) {
+                selectedMessage = e.message ?: "خواندن فرم روزانه برای ویرایش ناموفق بود."
+            } finally { loading = false }
+        }
+    }
+
     Column(Modifier.fillMaxWidth()) {
         Button(onClick = { archiveOpen = true; selectedMonth = null; selectedDate = null }, modifier = Modifier.fillMaxWidth()) {
             Text("مشاهده سوابق گزارشات")
@@ -176,14 +200,20 @@ internal fun NativeCrmCalendar(
                         val labelDate = JalaliCalendar.fromGregorian(dateFor(month, day))
                         Row(
                             Modifier.fillMaxWidth().background(Brush.horizontalGradient(colors), RoundedCornerShape(9.dp))
-                                .clickable { openDay(iso) }.padding(horizontal = 11.dp, vertical = 10.dp),
+                                .padding(horizontal = 11.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).clickable { openDay(iso) }.padding(vertical = 3.dp)) {
                                 Text("$day ${months[month - 1]}  •  $labelDate", color = Color(0xFF152A30), fontWeight = FontWeight.Bold)
                                 Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "بدون گزارش" }, color = Color(0xFF172D32), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text("›", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
+                            if (canManage) {
+                                TextButton(onClick = { openManagerEditor(iso) }) {
+                                    Text(if (isFinal || isDraft) "✎" else "＋", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Text("›", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 } else {
@@ -227,5 +257,27 @@ internal fun NativeCrmCalendar(
                 }
             }
         }
+        }
+    }
+    editorDate?.let { iso ->
+        NativeHistoricalDailyFormDialog(
+            dateIso = iso,
+            reports = editorReports,
+            dailyForms = dailyForms,
+            localDraftJson = editorDraft,
+            organizationId = organizationId,
+            userId = userId,
+            api = api,
+            onDismiss = { editorDate = null },
+            onSaved = { refreshed ->
+                selectedDate = iso
+                selectedStatus = "final"
+                selectedReports = refreshed
+                selectedDraftCount = 0
+                store.clearNativeDraft(userId, "taj-daily-form:$iso")
+                editorDate = null
+                onRefresh()
+            }
+        )
     }
 }
