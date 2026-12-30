@@ -1918,11 +1918,11 @@ private fun CustomerEditDialog(
                         if (selectedCooperationKey == key) {
                             Button(onClick = { cooperationStatus = key; preview = false },
                                 colors = ButtonDefaults.buttonColors(containerColor = tint, contentColor = Color.White),
-                                modifier = Modifier.weight(1f)) {
+                                modifier = Modifier.weight(1f).nativePressFeedback()) {
                                 Text(label, style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
-                            OutlinedButton(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f)) {
+                            OutlinedButton(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f).nativePressFeedback()) {
                                 Text(label, color = tint, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -1955,7 +1955,7 @@ private fun CustomerEditDialog(
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!preview) {
-                    Button(onClick = { if (valid) { preview = true; error = "" } }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text("پیش‌نمایش تغییرات") }
+                    Button(onClick = { if (valid) { preview = true; error = "" } }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback()) { Text("پیش‌نمایش تغییرات") }
                 } else {
                     Button(onClick = {
                         if (!valid) { error = "اطلاعات واردشده معتبر نیست."; preview = false; return@Button }
@@ -1999,7 +1999,7 @@ private fun CustomerEditDialog(
                                 preview = false
                             } finally { busy = false }
                         }
-                    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیره") }
+                    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback()) { Text(if (busy) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیره") }
                 }
             }
         },
