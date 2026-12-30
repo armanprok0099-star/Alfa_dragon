@@ -1019,6 +1019,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     api = api,
                     canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canEditCustomerProfile = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "member"),
                     onNewStandalone = {
                         selectedCafe = null
                         store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
@@ -1297,6 +1298,7 @@ private fun CrmNativeScreen(
     userId: String,
     api: ApiClient,
     canCreateInvoice: Boolean,
+    canEditCustomerProfile: Boolean,
     onNewStandalone: () -> Unit,
     onResumeDraft: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit,
@@ -1334,6 +1336,7 @@ private fun CrmNativeScreen(
         }
     }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    var editingProfile by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var selectedProfile by remember(userId, cafes) {
         mutableStateOf(
             if (store.lastNativeDialog(userId, "taj.crm") == "customer_profile") {
@@ -1457,6 +1460,16 @@ private fun CrmNativeScreen(
             }
         }
     }
+    editingProfile?.let { cafe ->
+        CustomerEditDialog(
+            cafe = cafe,
+            store = store,
+            userId = userId,
+            api = api,
+            onDismiss = { editingProfile = null },
+            onSaved = { editingProfile = null; onRefresh() }
+        )
+    }
     selectedProfile?.let { cafe ->
         CustomerProfileDialog(
             cafe = cafe,
@@ -1464,6 +1477,8 @@ private fun CrmNativeScreen(
             contacts = contacts,
             api = api,
             canCreateInvoice = canCreateInvoice,
+            canEditCustomerProfile = canEditCustomerProfile,
+            onEditProfile = { editingProfile = cafe },
             onDismiss = {
                 selectedProfile = null
                 store.setLastNativeDialog(userId, "taj.crm", null)
@@ -1508,6 +1523,120 @@ private fun NativeCrmHistoryFilter(
     }
 }
 
+
+@Composable
+private fun CustomerEditDialog(
+    cafe: JSONObject,
+    store: SecureSessionStore,
+    userId: String,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val cafeId = cafe.optString("id")
+    val organizationId = cafe.optString("organization_id")
+    val formKey = "customer-profile:" + cafeId + ":"
+    var name by rememberNativeDraftText(store, userId, formKey, "name", cafe.optString("name"))
+    var phone by rememberNativeDraftText(store, userId, formKey, "phone", cafe.optString("phone"))
+    var address by rememberNativeDraftText(store, userId, formKey, "address", cafe.optString("address"))
+    var neighborhood by rememberNativeDraftText(store, userId, formKey, "neighborhood", cafe.optString("neighborhood"))
+    var city by rememberNativeDraftText(store, userId, formKey, "city", cafe.optString("city", "تهران"))
+    var needs by rememberNativeDraftText(store, userId, formKey, "needs_summary", cafe.optString("needs_summary"))
+    var monthly by rememberNativeDraftText(store, userId, formKey, "monthly_consumption_kg", cafe.optString("monthly_consumption_kg"))
+    var supplier by rememberNativeDraftText(store, userId, formKey, "current_supplier", cafe.optString("current_supplier"))
+    var notes by rememberNativeDraftText(store, userId, formKey, "notes", cafe.optString("notes"))
+    var preview by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val monthlyValue = monthly.trim().replace(",", ".").toDoubleOrNull()
+    val valid = name.isNotBlank() && (monthly.isBlank() || (monthlyValue != null && monthlyValue >= 0.0 && monthlyValue.isFinite()))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { NativeDialogTitle("ویرایش پرونده مشتری • " + cafe.optString("name"), onDismiss) },
+        text = {
+            Column(Modifier.height(520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه / مشتری") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره تماس") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedTextField(neighborhood, { neighborhood = it; preview = false }, label = { Text("محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(city, { city = it; preview = false }, label = { Text("شهر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("نیاز و لاین مصرفی") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedTextField(monthly, { monthly = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("یادداشت پرونده") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                if (preview) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("پیش‌نمایش تغییرات", fontWeight = FontWeight.Bold)
+                            Text("مشتری: " + name)
+                            Text("تماس: " + phone)
+                            Text("محدوده: " + neighborhood + " • " + city)
+                            Text("نشانی: " + address)
+                            Text("نیاز: " + needs)
+                            Text("مصرف ماهانه: " + monthly + " kg")
+                            Text("تأمین‌کننده: " + supplier)
+                            Text("یادداشت: " + notes)
+                        }
+                    }
+                }
+                if (!valid) Text("نام مشتری الزامی است و مصرف ماهانه باید عدد نامنفی باشد.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!preview) {
+                    Button(onClick = { if (valid) { preview = true; error = "" } }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text("پیش‌نمایش تغییرات") }
+                } else {
+                    Button(onClick = {
+                        if (!valid) { error = "اطلاعات واردشده معتبر نیست."; preview = false; return@Button }
+                        if (cafeId.isBlank() || organizationId.isBlank()) { error = "شناسه مشتری یا سازمان در رکورد موجود نیست؛ ذخیره متوقف شد."; return@Button }
+                        busy = true
+                        error = ""
+                        scope.launch {
+                            try {
+                                val session = api.validSession()
+                                val payload = JSONObject()
+                                    .put("name", name.trim())
+                                    .put("phone", phone.trim())
+                                    .put("address", address.trim())
+                                    .put("neighborhood", neighborhood.trim())
+                                    .put("city", city.trim())
+                                    .put("needs_summary", needs.trim())
+                                    .put("monthly_consumption_kg", monthlyValue ?: JSONObject.NULL)
+                                    .put("current_supplier", supplier.trim())
+                                    .put("notes", notes.trim())
+                                val filters = JSONObject().put("id", cafeId).put("organization_id", organizationId)
+                                api.write("taj.crm", "cafes", "update", payload, filters)
+                                val reread = api.read("taj.crm", "cafes", 2, filters)
+                                val updated = (0 until reread.length()).mapNotNull { reread.optJSONObject(it) }
+                                    .firstOrNull { it.optString("id") == cafeId }
+                                    ?: throw IllegalStateException("بازخوانی مشتری پس از ذخیره انجام نشد.")
+                                if (updated.optString("organization_id") != organizationId || updated.optString("name") != name.trim() ||
+                                    updated.optString("phone") != phone.trim() || updated.optString("address") != address.trim() ||
+                                    updated.optString("neighborhood") != neighborhood.trim() || updated.optString("city") != city.trim() ||
+                                    updated.optString("needs_summary") != needs.trim() || updated.optString("current_supplier") != supplier.trim() ||
+                                    updated.optString("notes") != notes.trim() ||
+                                    (monthlyValue != null && kotlin.math.abs(updated.optDouble("monthly_consumption_kg") - monthlyValue) > 0.000001) ||
+                                    (monthlyValue == null && monthly.isNotBlank())
+                                ) throw IllegalStateException("تطبیق اطلاعات مشتری پس از ذخیره ناموفق بود.")
+                                if (session.userId != userId) throw IllegalStateException("نشست کاربر با مالک فرم تطبیق ندارد.")
+                                store.clearNativeDrafts(userId, formKey)
+                                onSaved()
+                            } catch (e: Exception) {
+                                error = e.message ?: "ذخیره اطلاعات مشتری ناموفق بود."
+                                preview = false
+                            } finally { busy = false }
+                        }
+                    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیره") }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("بستن") } }
+    )
+}
+
 @Composable
 private fun CustomerProfileDialog(
     cafe: JSONObject,
@@ -1515,6 +1644,8 @@ private fun CustomerProfileDialog(
     contacts: JSONArray,
     api: ApiClient,
     canCreateInvoice: Boolean,
+    canEditCustomerProfile: Boolean,
+    onEditProfile: () -> Unit,
     onDismiss: () -> Unit,
     onNewVisit: () -> Unit,
     onNewInvoice: () -> Unit
@@ -1581,6 +1712,7 @@ private fun CustomerProfileDialog(
         },
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (canEditCustomerProfile) OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("ویرایش اطلاعات مشتری") }
                 Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت جدید") }
                 if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
             }
