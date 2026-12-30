@@ -2638,7 +2638,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const dailyFormEventFor = dateKey => operationEvents.find(event =>
     event.entity_table === "taj_crm_daily_forms" &&
     event.event_type === "taj_crm_daily_form_finalized" &&
-    event.actor_id === state.session?.user?.id &&
     event.payload?.report_date === dateKey
   );
   const showHistoryDayEditor = (rows,dateKey,area,monthKey,group) => {
@@ -2759,7 +2758,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         if(reread.error)throw reread.error;
         const refreshed=reread.data||[];
         const eventReread=await supabase.from("operation_events").select("*")
-          .eq("organization_id",orgId).eq("actor_id",state.session?.user?.id)
+          .eq("organization_id",orgId)
           .eq("entity_table","taj_crm_daily_forms").eq("event_type","taj_crm_daily_form_finalized");
         if(eventReread.error)throw eventReread.error;
         const refreshedEvent=(eventReread.data||[]).find(item=>item.payload?.report_date===dateKey);
