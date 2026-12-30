@@ -61,6 +61,9 @@ internal fun NativeCrmCalendar(
     var selectedReports by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var selectedMessage by remember { mutableStateOf("") }
+    var archiveEvents by remember { mutableStateOf(dailyForms) }
+    var archiveReports by remember { mutableStateOf(reports) }
+    var archiveLoading by remember { mutableStateOf(false) }
     var editorDate by remember { mutableStateOf<String?>(null) }
     var editorReports by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var editorDraft by remember { mutableStateOf<String?>(null) }
@@ -69,10 +72,10 @@ internal fun NativeCrmCalendar(
 
     // RLS already limits operation_events to the active organization. Do not filter by actor:
     // daily uniqueness is organization + Tehran date, not one form per individual user.
-    val finalDates = remember(dailyForms, reports) {
+    val finalDates = remember(archiveEvents, archiveReports) {
         buildSet {
-            for (index in 0 until dailyForms.length()) {
-                val event = dailyForms.optJSONObject(index) ?: continue
+            for (index in 0 until archiveEvents.length()) {
+                val event = archiveEvents.optJSONObject(index) ?: continue
                 if (event.optString("entity_table") != "taj_crm_daily_forms" ||
                     event.optString("event_type") != "taj_crm_daily_form_finalized" ||
                     event.optString("actor_id") != userId
@@ -80,7 +83,7 @@ internal fun NativeCrmCalendar(
                 val date = event.optJSONObject("payload")?.optString("report_date").orEmpty()
                 if (date.isNotBlank()) add(date)
             }
-            reports.forEach { report ->
+            archiveReports.forEach { report ->
                 if (report.optString("status") == "final") {
                     val date = report.optString("visit_date").take(10)
                     if (date.isNotBlank()) add(date)
@@ -154,7 +157,25 @@ internal fun NativeCrmCalendar(
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Button(onClick = { archiveOpen = true; selectedMonth = null; selectedDate = null }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = {
+            archiveOpen = true
+            selectedMonth = null
+            selectedDate = null
+            archiveLoading = true
+            selectedMessage = ""
+            scope.launch {
+                try {
+                    val loadedReports = api.readAll("taj.crm", "visit_reports", 500, JSONObject())
+                    archiveReports = (0 until loadedReports.length()).mapNotNull { loadedReports.optJSONObject(it) }
+                    archiveEvents = api.readAll("taj.crm", "operation_events", 500, JSONObject()
+                        .put("entity_table", "taj_crm_daily_forms")
+                        .put("event_type", "taj_crm_daily_form_finalized")
+                        .put("actor_id", userId))
+                } catch (e: Exception) {
+                    selectedMessage = e.message ?: "خواندن آرشیو گزارش ویزیت ناموفق بود."
+                } finally { archiveLoading = false }
+            }
+        }, modifier = Modifier.fillMaxWidth()) {
             Text("مشاهده سوابق گزارشات")
         }
         if (archiveOpen) Dialog(onDismissRequest = { archiveOpen = false }) {
@@ -163,6 +184,8 @@ internal fun NativeCrmCalendar(
                     Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
+            if (archiveLoading) Text("در حال دریافت سوابق واقعی گزارش و پیش‌نویس‌ها…")
+            if (selectedMessage.isNotBlank()) Text(selectedMessage, color = MaterialTheme.colorScheme.error)
             if (selectedMonth == null) {
                 Text("سوابق گزارش ویزیت • سال ۱۴۰۵", fontWeight = FontWeight.SemiBold)
                 months.forEachIndexed { index, month ->
@@ -195,7 +218,7 @@ internal fun NativeCrmCalendar(
                         val isFinal = finalDates.contains(iso)
                         val draft = store.nativeDraft(userId, "taj-daily-form:$iso")
                         val isDraft = !isFinal && !draft.isNullOrBlank()
-                        val area = reports.firstOrNull { it.optString("visit_date").take(10) == iso }
+                        val area = archiveReports.firstOrNull { it.optString("visit_date").take(10) == iso }
                             ?.optString("territory_name_snapshot").orEmpty()
                         val colors = when {
                             isFinal -> listOf(Color(0xFF9DFFD0), Color(0xFF38C9B5), Color(0xFF176D7B))
