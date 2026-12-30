@@ -513,6 +513,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var batteryOptimizationExempt by remember { mutableStateOf(DeviceBackgroundState.isIgnoringBatteryOptimizations(context)) }
     var showVisitDialog by remember { mutableStateOf(false) }
     var selectedCafe by remember { mutableStateOf<JSONObject?>(null) }
+    var pendingInvoiceCafeId by remember { mutableStateOf<String?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
     BackHandler(enabled = session != null && (currentModule != "home" || showVisitDialog)) {
         when {
@@ -1035,6 +1036,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
                         store.setLastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm", cafe.optString("id"))
                         showVisitDialog = true
+                    },
+                    onNewInvoice = { cafe ->
+                        pendingInvoiceCafeId = cafe.optString("id").takeIf { it.isNotBlank() }
+                        currentModule = "taj.sales"
+                        session?.userId?.let { store.setLastModule(it, "taj.sales") }
                     }
                 )
                 "taj.products" -> ProductsNativeScreen(
@@ -1059,6 +1065,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
+                    preselectedCafeId = pendingInvoiceCafeId,
+                    onInvoiceFlowFinished = { pendingInvoiceCafeId = null },
                     onRefresh = { refreshToken++ }
                 )
                 "taj.missions" -> MissionsNativeScreen(
@@ -1287,7 +1295,8 @@ private fun CrmNativeScreen(
     api: ApiClient,
     onNewStandalone: () -> Unit,
     onResumeDraft: () -> Unit,
-    onVisitCafe: (JSONObject) -> Unit
+    onVisitCafe: (JSONObject) -> Unit,
+    onNewInvoice: (JSONObject) -> Unit
 ) {
     val context = LocalContext.current
     var photoTargetId by remember { mutableStateOf("") }
@@ -1302,6 +1311,7 @@ private fun CrmNativeScreen(
         photoTargetId = ""
     }
     var search by remember { mutableStateOf("") }
+    var historySearch by remember { mutableStateOf("") }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     var selectedProfile by remember(userId, cafes) {
         mutableStateOf(
@@ -1313,6 +1323,10 @@ private fun CrmNativeScreen(
     }
     val reportList = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
         .sortedByDescending { it.optString("visit_date") }.take(20)
+    val filteredReports = reportList.filter { report ->
+        val term = historySearch.trim()
+        term.isBlank() || report.toString().contains(term, ignoreCase = true)
+    }
     val filteredCafes = cafeList.filter {
         val term = search.trim()
         term.isBlank() || listOf("name","phone","neighborhood","address").any { key -> it.optString(key).contains(term, ignoreCase = true) }
@@ -1320,7 +1334,7 @@ private fun CrmNativeScreen(
     var expandedReportId by remember(reportList.firstOrNull()?.optString("id")) {
         mutableStateOf(reportList.firstOrNull()?.optString("id"))
     }
-    val monthlyReports = reportList.groupBy { report ->
+    val monthlyReports = filteredReports.groupBy { report ->
         runCatching {
             val date = LocalDate.parse(report.optString("visit_date").take(10))
             JalaliCalendar.fromGregorian(date).take(7)
@@ -1364,7 +1378,16 @@ private fun CrmNativeScreen(
                     }
                 }
             }
-            item { Text("سوابق گزارشات بر اساس ماه شمسی", fontWeight = FontWeight.SemiBold) }
+            item { Text("سوابق گزارشات بر اساس ماه شمسی • ${filteredReports.size} مورد", fontWeight = FontWeight.SemiBold) }
+            item {
+                OutlinedTextField(
+                    value = historySearch,
+                    onValueChange = { historySearch = it },
+                    label = { Text("فیلتر تاریخچه: مشتری، متن گزارش، نوع و وضعیت ویزیت") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            }
             item {
                 NativeCrmCalendar(
                     dailyForms = dailyForms,
@@ -1407,6 +1430,12 @@ private fun CrmNativeScreen(
                 store.setLastNativeDialog(userId, "taj.crm", null)
                 store.setLastNativeDialogPayload(userId, "taj.crm", null)
                 onVisitCafe(cafe)
+            },
+            onNewInvoice = {
+                selectedProfile = null
+                store.setLastNativeDialog(userId, "taj.crm", null)
+                store.setLastNativeDialogPayload(userId, "taj.crm", null)
+                onNewInvoice(cafe)
             }
         )
     }
@@ -1419,7 +1448,8 @@ private fun CustomerProfileDialog(
     contacts: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
-    onNewVisit: () -> Unit
+    onNewVisit: () -> Unit,
+    onNewInvoice: () -> Unit
 ) {
     var invoices by remember(cafe.optString("id")) { mutableStateOf<JSONArray?>(null) }
     var invoiceError by remember { mutableStateOf("") }
@@ -1481,7 +1511,12 @@ private fun CustomerProfileDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = onNewVisit) { Text("ثبت گزارش ویزیت جدید") } },
+        confirmButton = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت جدید") }
+                OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
 }
@@ -1909,11 +1944,13 @@ private fun SalesNativeScreen(
     canManage: Boolean,
     featuresReady: Boolean,
     api: ApiClient,
+    preselectedCafeId: String?,
+    onInvoiceFlowFinished: () -> Unit,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var createInvoice by remember(userId) { mutableStateOf(false) }
+    var createInvoice by remember(userId, preselectedCafeId) { mutableStateOf(!preselectedCafeId.isNullOrBlank()) }
     var voidInvoice by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var targetDialog by remember(userId) { mutableStateOf(false) }
     var targetSetting by remember { mutableStateOf<JSONObject?>(null) }
@@ -2117,8 +2154,9 @@ private fun SalesNativeScreen(
         SalesInvoiceDialog(
             cafes = cafes, products = products, prices = prices,
             organizationId = organizationId, store = store, userId = userId, api = api,
-            onDismiss = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null) },
-            onSaved = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null); store.clearNativeDrafts(userId, "invoice:"); onRefresh() }
+            initialCafeId = preselectedCafeId,
+            onDismiss = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null); onInvoiceFlowFinished() },
+            onSaved = { createInvoice = false; store.setLastNativeDialog(userId, "taj.sales", null); store.clearNativeDrafts(userId, "invoice:"); onInvoiceFlowFinished(); onRefresh() }
         )
     }
     voidInvoice?.let { invoice ->
@@ -2280,6 +2318,7 @@ private fun SalesInvoiceDialog(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    initialCafeId: String? = null,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
@@ -2288,7 +2327,7 @@ private fun SalesInvoiceDialog(
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
-    var cafeId by rememberNativeDraftText(store, userId, formKey, "customer_id", cafeList.firstOrNull()?.optString("id").orEmpty())
+    var cafeId by rememberNativeDraftText(store, userId, formKey, "customer_id", initialCafeId?.takeIf { id -> cafeList.any { it.optString("id") == id } } ?: cafeList.firstOrNull()?.optString("id").orEmpty())
     var productId by rememberNativeDraftText(store, userId, formKey, "product_id", productList.firstOrNull()?.optString("id").orEmpty())
     var priceId by rememberNativeDraftText(store, userId, formKey, "price_id", priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty())
     var quantity by rememberNativeDraftText(store, userId, formKey, "quantity", "1")
