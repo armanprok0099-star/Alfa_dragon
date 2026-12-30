@@ -19,11 +19,27 @@ values (
   'active'
 );
 
+insert into auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+) values (
+  '00000000-0000-4000-8000-000000000956',
+  'authenticated','authenticated','ci-mission-manager-role@example.invalid','',
+  now(),now(),now(),'{}'::jsonb,'{}'::jsonb
+);
+
 insert into public.organization_members (organization_id,user_id,role,status)
-values (
+values
+(
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000951',
   'admin',
+  'active'
+),
+(
+  '00000000-0000-4000-8000-000000000952',
+  '00000000-0000-4000-8000-000000000956',
+  'manager',
   'active'
 );
 
@@ -48,6 +64,15 @@ insert into public.operational_missions (
   'planned','taj','taj.crm',
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000951',
+  now() - interval '1 minute'
+),
+(
+  '00000000-0000-4000-8000-000000000957',
+  'CI manager-role mission success outcome',
+  'Synthetic manager-role report test',
+  'planned','taj','taj.crm',
+  '00000000-0000-4000-8000-000000000952',
+  '00000000-0000-4000-8000-000000000956',
   now() - interval '1 minute'
 ),
 (
@@ -134,13 +159,31 @@ begin
       and result_text like 'CI legacy success:%'
   ) then raise exception 'LEGACY_MISSION_SUCCESS_STATE_NOT_PERSISTED'; end if;
 
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000956',true);
+  perform set_config(
+    'request.jwt.claims',
+    '{"sub":"00000000-0000-4000-8000-000000000956","role":"authenticated","app_metadata":{}}',
+    true
+  );
+  v_legacy := public.mission_hub_record_outcome(
+    '00000000-0000-4000-8000-000000000957',
+    'success',
+    'CI manager role: mission report saved within the assigned organization.',
+    true
+  );
+  if v_legacy->>'status' <> 'completed'
+     or v_legacy->>'completion_outcome' <> 'success' then
+    raise exception 'MISSION_MANAGER_ROLE_RPC_INVALID: %', v_legacy;
+  end if;
+
   if (select count(*) from public.operation_events
       where operation_id in (
         '00000000-0000-4000-8000-000000000953',
         '00000000-0000-4000-8000-000000000954',
-        '00000000-0000-4000-8000-000000000955'
+        '00000000-0000-4000-8000-000000000955',
+        '00000000-0000-4000-8000-000000000957'
       )
-      and event_type in ('mission_completion_report','mission_non_execution_report')) <> 3 then
+      and event_type in ('mission_completion_report','mission_non_execution_report')) <> 4 then
     raise exception 'MISSION_OUTCOME_AUDIT_EVENTS_MISSING';
   end if;
 
