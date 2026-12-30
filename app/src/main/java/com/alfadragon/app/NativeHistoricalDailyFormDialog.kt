@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +63,7 @@ private class NativeHistoricalRow(report: JSONObject? = null, draft: JSONObject?
             .put("needs_snapshot", needs.trim())
             .put("report_text", reportText.trim())
             .put("cooperation_status", cooperationStatus)
-            .put("cafe_grade_snapshot", cafeGrade.ifBlank { JSONObject.NULL })
+            .put("cafe_grade_snapshot", if (cafeGrade.isBlank()) JSONObject.NULL else cafeGrade)
             .put("_has_data", hasData)
     }
 }
@@ -81,7 +82,7 @@ internal fun NativeHistoricalDailyFormDialog(
 ) {
     val scope = rememberCoroutineScope()
     val first = reports.firstOrNull()
-    val draft = runCatching { localDraftJson?.let(::JSONObject) }.getOrNull()
+    val draft = runCatching { localDraftJson?.let { JSONObject(it) } }.getOrNull()
     val draftTerritory = draft?.optJSONObject("territory") ?: JSONObject()
     val event = (0 until dailyForms.length()).mapNotNull { dailyForms.optJSONObject(it) }.firstOrNull {
         it.optString("actor_id") == userId &&
@@ -89,10 +90,12 @@ internal fun NativeHistoricalDailyFormDialog(
             it.optString("event_type") == "taj_crm_daily_form_finalized" &&
             it.optJSONObject("payload")?.optString("report_date") == dateIso
     }
-    val formId = event?.optString("entity_id")?.takeIf { it.isNotBlank() }
-        ?: event?.optJSONObject("payload")?.optString("form_id")?.takeIf { it.isNotBlank() }
-        ?: draft?.optString("form_id")?.takeIf { it.isNotBlank() }
-        ?: UUID.randomUUID().toString()
+    val formId = remember(dateIso, event?.optString("entity_id"), draft?.optString("form_id")) {
+        event?.optString("entity_id")?.takeIf { it.isNotBlank() }
+            ?: event?.optJSONObject("payload")?.optString("form_id")?.takeIf { it.isNotBlank() }
+            ?: draft?.optString("form_id")?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString()
+    }
     val territoryId = first?.optString("territory_id")?.takeIf { it.isNotBlank() && it != "null" }
         ?: event?.optJSONObject("payload")?.optString("territory_id")?.takeIf { it.isNotBlank() && it != "null" }
         ?: draft?.optString("territory_id")?.takeIf { it.isNotBlank() && it != "null" }
