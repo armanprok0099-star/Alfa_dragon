@@ -25,6 +25,11 @@ assert 'android:allowBackup="false"' in manifest
 assert 'android:usesCleartextTraffic="false"' in manifest
 assert "WebView" not in activity, "The Android client must be native Compose, not a web wrapper."
 
+# Canonical live registry coverage: four roots plus twenty-five submodules.
+CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
+for module_key in CANONICAL_MODULE_KEYS:
+    assert f'"{module_key}"' in activity or f'"{module_key}"' in workflow_workspace, f"Native routing is missing registry key: {module_key}"
+
 assert 'PeriodicWorkRequestBuilder<BackgroundSyncWorker>(15, TimeUnit.MINUTES)' in worker
 assert 'ExistingPeriodicWorkPolicy.UPDATE' in worker
 assert 'cancelUniqueWork' in worker
