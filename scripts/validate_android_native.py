@@ -29,7 +29,7 @@ assert 'صدور فاکتور برای همین مشتری' in activity
 assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
 assert 'val filteredReports = reportList.filter' in activity
 assert 'NativeCrmCalendar(' in activity
-assert 'mutableStateOf("")' in sales_archive[sales_archive.indexOf("var fromJalali"):sales_archive.indexOf("var rangeResults")]
+assert 'mutableStateOf("")' in sales_archive[sales_archive.index("var fromJalali"):sales_archive.index("var rangeResults")]
 assert 'Dialog(onDismissRequest = { selectedCafeId = null })' in sales_archive
 assert 'onRequestPdf: (fromDate: String, toDate: String) -> Unit' in crm_calendar
 assert 'onRequestPdf(monthStart, monthEnd)' in crm_calendar
