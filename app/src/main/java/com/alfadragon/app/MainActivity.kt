@@ -794,7 +794,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     val result = runCatching {
                         if (
                             (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) ||
-                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","daily_missions","mission_stops","mission_requirements","visit_reports","notifications","followup_notifications","cafes","customer_contacts","customer_followups","operation_events"))
+                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","daily_missions","mission_stops","mission_requirements","notifications","followup_notifications","cafes","customer_contacts","customer_followups","operation_events"))
                         ) {
                             api.readAll(currentModule, table, 500)
                         } else {
@@ -1082,7 +1082,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     missions = data["operational_missions"] ?: JSONArray(),
                     dailyMissions = data["daily_missions"] ?: JSONArray(),
                     requirements = data["mission_requirements"] ?: JSONArray(),
-                    visitReports = data["visit_reports"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
@@ -2907,7 +2906,6 @@ private fun MissionsNativeScreen(
     missions: JSONArray,
     dailyMissions: JSONArray,
     requirements: JSONArray,
-    visitReports: JSONArray,
     stops: JSONArray,
     cafes: JSONArray,
     contacts: JSONArray,
@@ -2932,7 +2930,6 @@ private fun MissionsNativeScreen(
     val missionRows = remember(missions) { (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }.sortedBy { it.optString("deadline_at") } }
     val dailyMissionRows = remember(dailyMissions) { (0 until dailyMissions.length()).mapNotNull { dailyMissions.optJSONObject(it) } }
     val requirementRows = remember(requirements) { (0 until requirements.length()).mapNotNull { requirements.optJSONObject(it) } }
-    val visitReportRows = remember(visitReports) { (0 until visitReports.length()).mapNotNull { visitReports.optJSONObject(it) } }
     val followupReminderRows = remember(followupReminders) { (0 until followupReminders.length()).mapNotNull { followupReminders.optJSONObject(it) } }
     val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
@@ -3119,10 +3116,6 @@ private fun MissionsNativeScreen(
         val relatedFollowupReminders = followupReminderRows.filter {
             sourceFollowup != null && it.optString("followup_id") == sourceFollowup.optString("id")
         }
-        val relatedReportRows = visitReportRows.filter { report ->
-            report.optString("mission_id") == missionId ||
-                relatedStops.any { it.optString("id") == report.optString("mission_stop_id") }
-        }
         val relatedEvents = (0 until events.length()).mapNotNull { events.optJSONObject(it) }
             .filter {
                 it.optString("operation_id") == missionId ||
@@ -3183,9 +3176,6 @@ private fun MissionsNativeScreen(
                     Text("نیازمندی‌ها و شروط مأموریت", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     if (relatedRequirements.isEmpty()) Text("نیازمندی جداگانه‌ای برای این مأموریت ثبت نشده است.")
                     relatedRequirements.forEach { requirement -> Text(requirement.toString(2)) }
-                    Text("گزارش‌های ویزیت مرتبط", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    if (relatedReportRows.isEmpty()) Text("گزارش ویزیت متصل به شناسه این مأموریت یا توقف‌ها پیدا نشد.")
-                    relatedReportRows.forEach { report -> Text(report.toString(2)) }
                     Text("توقف‌ها و جداول مسیر", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     if (relatedStops.isEmpty()) Text("توقفی برای این مأموریت ثبت نشده است.")
                     relatedStops.forEach { Text(it.toString(2), modifier = Modifier.padding(vertical = 3.dp)) }
@@ -4172,7 +4162,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
-    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "visit_reports", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications", "followup_notifications")
+    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications", "followup_notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "followup_notifications", "operation_events")
     else -> listOf("organizations")
