@@ -59,7 +59,7 @@
 3. `smart.risks` — ریسک‌ها و فرصت‌ها
 4. `smart.priorities` — مأموریت‌های اولویت‌دار
 
-**رفع مغایرت سندی:** فایل قدیمی `module-registry-contract-fa.md` و سند گردش‌کار تخصصی هنوز TAJ را با 5 زیرماژول و کل پروژه را با 28 workflow توصیف می‌کنند. migration و snapshot جدیدتر `taj.actions` را اضافه کرده و شمار واقعی snapshot را به 29 رسانده‌اند. این اسناد باید با registry جدید همگام شوند؛ در APK نباید از فهرست hard-coded قدیمی استفاده شود.
+**رفع مغایرت سندی:** `module-registry-contract-fa.md` اکنون TAJ را با 6 زیرماژول و کل snapshot را با 29 workflow ثبت می‌کند. در `specialized-submodule-workflows-fa.md` عدد 24 مربوط به دامنهٔ migration اولیه است و همان سند صریحاً اضافه‌شدن بعدی `taj.actions` را ثبت می‌کند؛ بنابراین شمار جاری بر اساس snapshot جدید 25 زیرماژول است. در APK نباید از فهرست hard-coded قدیمی استفاده شود و مرجع نهایی همچنان registry زنده است.
 
 ## 3. ساختار صفحهٔ اصلی و ناوبری
 
