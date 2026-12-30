@@ -5154,7 +5154,7 @@ function renderTajReportsWorkspace(content,module,workflow,results){
   trendDetails.open=false;territoryDetails.open=false;activityDetails.open=false;
   trendDetails.append(make("summary","","روند روزانه ویزیت‌ها"));
   territoryDetails.append(make("summary","","عملکرد محدوده‌ها و وضعیت همکاری"));
-  activityDetails.append(make("summary","","آخرین فعالیت‌ها"));
+  activityDetails.append(make("summary","","آخرین فاکتورها و فعالیت‌های فروش"));
   root.append(kpis,chartGrid,trendDetails,territoryDetails,activityDetails);
   const metric=(label,value,sub,kind="")=>{
     const card=make("article","taj-report-kpi "+kind);
@@ -5215,10 +5215,8 @@ function renderTajReportsWorkspace(content,module,workflow,results){
     const top=[...territoryCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
     if(top.length){const max=Math.max(1,...top.map(x=>x[1]));top.forEach(([name,count])=>territoryDetails.append(barRow(name,count,max,"ویزیت")));}else territoryDetails.append(make("p","empty-state","داده منطقه‌ای کافی وجود ندارد."));
     activityDetails.replaceChildren(make("summary","","آخرین فعالیت‌ها"));
-    const activity=[
-      ...scopedVisits.map(v=>({kind:"ویزیت",title:v.cafe_name_snapshot||cafeMap.get(v.cafe_id)?.name||"مشتری",detail:v.report_text||v.needs_snapshot||"گزارش ثبت‌شده",date:v.created_at})),
-      ...scopedInvoices.map(v=>({kind:"فاکتور",title:"فاکتور "+(v.invoice_number||""),detail:(v.customer_name_snapshot||"مشتری")+" • "+new Intl.NumberFormat("fa-IR").format(Number(v.total||0))+" "+(v.currency||""),date:v.created_at||v.issue_date}))
-    ].sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0)).slice(0,10);
+    const activity=scopedInvoices.map(v=>({kind:"فاکتور",title:"فاکتور "+(v.invoice_number||""),detail:(v.customer_name_snapshot||"مشتری")+" • "+new Intl.NumberFormat("fa-IR").format(Number(v.total||0))+" "+(v.currency||""),date:v.created_at||v.issue_date}))
+      .sort((a,b)=>(toDate(b.date)?.getTime()||0)-(toDate(a.date)?.getTime()||0)).slice(0,10);
     if(activity.length){activity.forEach(item=>{const row=make("article","taj-report-timeline-item");row.append(make("span","taj-report-timeline-kind",item.kind),make("b","",item.title),make("p","",item.detail),make("small","",formatPersianDate(item.date,true)));activityDetails.append(row);});}
     else activityDetails.append(make("p","empty-state","فعالیتی در بازه انتخاب‌شده وجود ندارد."));
   };
