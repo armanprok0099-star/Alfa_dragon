@@ -1382,7 +1382,12 @@ test("TAJ CRM locks a second daily form after the current day is finalized", asy
       payload: { report_date: "2026-12-27", row_count: 2, rows: [] }
     }];
   });
-  const workspace = await openTajCrmWorkspace(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
   await waitForCrmClock(workspace, false);
   await expect(workspace.locator(".crm-daily-form-status")).toContainText("فرم روزانه امروز با 2 ردیف نهایی شده", { timeout: 15000 });
   await expect(workspace.locator(".crm-new-report-launch")).toBeDisabled();
