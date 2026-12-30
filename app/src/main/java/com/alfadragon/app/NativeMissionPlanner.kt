@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -34,12 +35,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -72,6 +76,7 @@ internal fun NativeMissionPlanDialog(
         (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     }
     var missionDate by remember { mutableStateOf("") }
+    var defaultMissionDate by remember { mutableStateOf("") }
     var serverTodayIso by remember { mutableStateOf("") }
     var territoryId by remember { mutableStateOf("") }
     var territoryName by remember { mutableStateOf("") }
@@ -112,19 +117,29 @@ internal fun NativeMissionPlanDialog(
         }).toString()
 
     fun persistDraft() {
-        if (!completed && userId.isNotBlank()) {
-            store.setNativeDraft(userId, formKey, draftJson())
-            store.setNativeDraft(userId, "$formKey:_touched", "true")
+        if (completed || userId.isBlank()) return
+        val hasContent = missionId.isNotBlank() ||
+            territoryName.isNotBlank() ||
+            listOf(north, south, east, west, routeNotes).any { it.isNotBlank() } ||
+            (missionDate.isNotBlank() && missionDate != defaultMissionDate) ||
+            stops.any { it.cafeId.isNotBlank() || it.notes.isNotBlank() }
+        if (!hasContent) {
+            store.clearNativeDrafts(userId, "$formKey:")
+            store.clearNativeDraft(userId, formKey)
+            return
         }
+        store.setNativeDraft(userId, formKey, draftJson())
+        store.setNativeDraft(userId, "$formKey:_touched", "true")
     }
 
     LaunchedEffect(userId, organizationId) {
         try {
             val server = api.function(JSONObject().put("action", "server_time").put("module_key", "taj.missions"))
-            val now = Instant.parse(server.getString("server_now"))
+            val now = OffsetDateTime.parse(server.getString("server_now")).toInstant()
             val serverToday = LocalDate.ofInstant(now, ZoneId.of("Asia/Tehran"))
             serverTodayIso = serverToday.toString()
-            if (!restored) missionDate = JalaliCalendar.fromGregorian(serverToday)
+            defaultMissionDate = JalaliCalendar.fromGregorian(serverToday)
+            if (!restored) missionDate = defaultMissionDate
         } catch (e: Exception) {
             error = "دریافت تاریخ رسمی تهران از سرور ناموفق بود: ${e.message ?: "خطای نامشخص"}"
         }
@@ -158,6 +173,18 @@ internal fun NativeMissionPlanDialog(
         }
         restored = true
         if (stops.isEmpty()) stops.add(NativeMissionStopDraft())
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, userId, formKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) persistDraft()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            persistDraft()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     val stopsSignature = stops.joinToString("|") { "${it.id}:${it.cafeId}:${it.stopType}:${it.notes}:${it.saved}" }
