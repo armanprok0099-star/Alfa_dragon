@@ -1097,6 +1097,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
+                    onVisitCafe = { cafe ->
+                        selectedCafe = cafe
+                        currentModule = "taj.crm"
+                        session?.userId?.let { store.setLastModule(it, "taj.crm") }
+                        store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
+                        store.setLastNativeDialogPayload(session?.userId.orEmpty(), "taj.crm", cafe.optString("id"))
+                        showVisitDialog = true
+                    },
                     onRefresh = { refreshToken++ }
                 )
                 "taj.reports" -> ReportsNativeScreen(
@@ -3026,6 +3034,7 @@ private fun MissionsNativeScreen(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    onVisitCafe: (JSONObject) -> Unit,
     onRefresh: () -> Unit
 ) {
     var clockTick by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -3090,8 +3099,14 @@ private fun MissionsNativeScreen(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(missionRows) { mission ->
                 val missionId = mission.optString("id")
+                val sourceDailyMissionId = mission.optString("source_record_id")
+                    .takeIf { mission.optString("source_record_type") == "daily_missions" }.orEmpty()
                 val missionStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
-                    .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+                    .filter {
+                        it.optString("mission_id") == missionId ||
+                            it.optString("operation_id") == missionId ||
+                            (sourceDailyMissionId.isNotBlank() && it.optString("mission_id") == sourceDailyMissionId)
+                    }
                 val cafeId = missionCustomerId(mission, followupRows)
                     .ifBlank { missionStops.firstOrNull()?.optString("cafe_id").orEmpty() }
                 val missionCafeIds = (listOf(cafeId) + missionStops.map { it.optString("cafe_id") })
@@ -3241,19 +3256,26 @@ private fun MissionsNativeScreen(
     }
     detailMission?.let { mission ->
         val missionId = mission.optString("id")
+        val sourceDailyMission = dailyMissionRows.firstOrNull {
+            mission.optString("source_record_type") == "daily_missions" && it.optString("id") == mission.optString("source_record_id")
+        }
+        val sourceDailyMissionId = sourceDailyMission?.optString("id").orEmpty()
         val relatedStops = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }
-            .filter { it.optString("mission_id") == missionId || it.optString("operation_id") == missionId }
+            .filter {
+                it.optString("mission_id") == missionId ||
+                    it.optString("operation_id") == missionId ||
+                    (sourceDailyMissionId.isNotBlank() && it.optString("mission_id") == sourceDailyMissionId)
+            }
         val detailCafeIds = (listOf(missionCustomerId(mission, followupRows)) +
             relatedStops.map { it.optString("cafe_id") }).filter { it.isNotBlank() }.distinct()
         val detailCafeRows = detailCafeIds.mapNotNull { id -> cafeRows.firstOrNull { it.optString("id") == id } }
         val sourceFollowup = followupRows.firstOrNull {
             mission.optString("source_record_type") == "customer_followups" && it.optString("id") == mission.optString("source_record_id")
         }
-        val sourceDailyMission = dailyMissionRows.firstOrNull {
-            mission.optString("source_record_type") == "daily_missions" && it.optString("id") == mission.optString("source_record_id")
-        }
         val relatedRequirements = requirementRows.filter {
-            it.optString("mission_id") == missionId || it.optString("operation_id") == missionId
+            it.optString("mission_id") == missionId ||
+                it.optString("operation_id") == missionId ||
+                (sourceDailyMissionId.isNotBlank() && it.optString("mission_id") == sourceDailyMissionId)
         }
         val relatedFollowupReminders = followupReminderRows.filter {
             sourceFollowup != null && it.optString("followup_id") == sourceFollowup.optString("id")
@@ -3300,6 +3322,9 @@ private fun MissionsNativeScreen(
                                     Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood") }}")
                                     Text("نشانی: ${cafe.optString("address")}")
                                     Text("لاین مصرفی: ${cafe.optString("coffee_lines").ifBlank { cafe.optString("consumption_line") }}")
+                                    Button(onClick = { onVisitCafe(cafe) }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("ثبت گزارش ویزیت در CRM")
+                                    }
                                 }
                             }
                         }
