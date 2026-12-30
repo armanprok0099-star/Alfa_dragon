@@ -2901,7 +2901,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     }
     historyBody.append(list);
     const dayPdfButton=make("button","primary history-day-pdf","ساخت PDF همین روز");
-    dayPdfButton.type="button";dayPdfButton.disabled=!orgId;
+    dayPdfButton.type="button";dayPdfButton.disabled=!orgId||!rows.some(row=>row.status==="final"||row.status===undefined);
     const dayPdfMessage=make("p","data-meta history-day-pdf-message","");
     dayPdfButton.addEventListener("click",()=>{
       openPdfScopeConfirmation("پیش‌نمایش PDF گزارش روزانه",formatPersianDate(dateKey,false),()=>{
