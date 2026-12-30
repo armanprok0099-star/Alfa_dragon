@@ -1079,6 +1079,23 @@ function renderModules(module) {
   heading.append(back,make("span","eyebrow",(module.module_key||"").toUpperCase()),make("h2","",module.title||module.module_key),make("p","muted","زیرماژول موردنظر را انتخاب کن؛ سوابق و عملیات در پنل همان بخش باز می‌شوند."));
   grid.append(heading);
 
+  const rootFlow=make("section","root-module-workflow");
+  rootFlow.append(
+    make("div","root-module-workflow-kicker","MODULE EXECUTION PATH"),
+    make("h3","","مسیر اجرای ماژول "+(module.title||module.module_key)),
+    make("p","","زیرماژول‌ها بر اساس ترتیب ثبت‌شده در رجیستری مرتب شده‌اند؛ هر گام مستقیماً به فضای کاری همان بخش می‌رود و انتقال‌های تخصصی از داخل گردش‌کار آن بخش انجام می‌شوند.")
+  );
+  const rootFlowRail=make("div","root-module-workflow-rail");
+  children.forEach((child,index)=>{
+    const step=make("button","root-module-workflow-step");
+    step.type="button";
+    step.append(make("small","","گام "+String(index+1).padStart(2,"0")),make("b","",child.title||child.module_key),make("span","","ورود به عملیات  ↗"));
+    step.addEventListener("click",()=>openModule(child).catch(error=>showMessage("باز کردن زیرماژول ناموفق بود: "+error.message)));
+    rootFlowRail.append(step);
+  });
+  rootFlow.append(rootFlowRail);
+  grid.append(rootFlow);
+
   children.forEach(child=>{
     const card=moduleDashboardCard(child,"child");
     card.addEventListener("click",event=>{
