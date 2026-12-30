@@ -3605,7 +3605,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   }
   const revealNextVisitRow=()=>{
     const nextIndex=rowStates.findIndex(row=>row.card.hidden);
-    if(nextIndex<0){globalAddRowButton.disabled=true;globalAddRowButton.textContent="حداکثر ۲۰ ردیف تکمیل شده";return;}
+    if(nextIndex<0){
+      const last=rowStates[19]?.addNextButton;
+      if(last){last.disabled=true;last.textContent="حداکثر ۲۰ ردیف";}
+      return;
+    }
     const next=rowStates[nextIndex];
     next.card.hidden=false;
     rowStates.forEach(row=>{
@@ -3624,8 +3628,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     next.card.append(rowAdd);
     next.addNextButton=rowAdd;
     next.name.focus();
-    globalAddRowButton.disabled=nextIndex===19;
-    globalAddRowButton.textContent=nextIndex===19?"حداکثر ۲۰ ردیف":"＋ افزودن ردیف جدید";
   };
   rowStates.forEach((row,index)=>{
     row.card.hidden=index>0;
@@ -3637,10 +3639,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.addNextButton=rowAdd;
     }
   });
-  const globalAddRowButton=make("button","ghost crm-add-row-global","＋ افزودن ردیف جدید");
-  globalAddRowButton.type="button";
-  globalAddRowButton.addEventListener("click",revealNextVisitRow);
-  listPanel.append(globalAddRowButton);
   const previewButton = make("button", "ghost", "پیش‌نمایش گزارش‌های تکمیل‌شده");
   previewButton.type = "submit";
   const formMessage = make("p", "message", "");
