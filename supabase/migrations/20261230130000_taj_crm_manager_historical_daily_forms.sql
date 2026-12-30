@@ -73,7 +73,10 @@ begin
   if p_report_date < date '2026-03-21' or p_report_date > v_today then
     raise exception 'HISTORICAL_REPORT_DATE_OUT_OF_RANGE' using errcode='22023';
   end if;
-  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) not between 1 and 20 then
+  if jsonb_typeof(p_rows) is distinct from 'array' then
+    raise exception 'DAILY_FORM_ROWS_REQUIRED' using errcode='22023';
+  end if;
+  if jsonb_array_length(p_rows) not between 1 and 20 then
     raise exception 'DAILY_FORM_ROW_COUNT_INVALID' using errcode='22023';
   end if;
   if p_territory is null or jsonb_typeof(p_territory) <> 'object'
