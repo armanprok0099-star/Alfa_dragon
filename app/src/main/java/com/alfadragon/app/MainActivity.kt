@@ -1438,6 +1438,7 @@ private fun CrmNativeScreen(
     }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     var editingProfile by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var editingProfileStatus by remember(userId) { mutableStateOf<String?>(null) }
     var selectedProfile by remember(userId, cafes) {
         mutableStateOf(
             if (store.lastNativeDialog(userId, "taj.crm") == "customer_profile") {
@@ -1521,11 +1522,9 @@ private fun CrmNativeScreen(
                                 profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
                                 else -> "active"
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                listOf(Triple("active", "فعال", Color(0xFF0B9B68)), Triple("semi", "نیمه‌فعال", Color(0xFFD59A00)), Triple("inactive", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
-                                    val selected = key == statusKey
-                                    Text(label, modifier = Modifier.weight(1f).background(if (selected) tint else tint.copy(alpha = 0.13f), RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 6.dp), color = if (selected) Color.White else tint.copy(alpha = 0.55f), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                                }
+                            NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                                editingProfile = cafe
+                                editingProfileStatus = requestedStatus
                             }
                         }
                         TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
@@ -1576,18 +1575,9 @@ private fun CrmNativeScreen(
                                     profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
                                     else -> "active"
                                 }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    listOf(Triple("active", "فعال", Color(0xFF0B9B68)),
-                                        Triple("semi", "نیمه‌فعال", Color(0xFFD59A00)),
-                                        Triple("inactive", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
-                                        val selected = key == statusKey
-                                        Text(label, modifier = Modifier.weight(1f)
-                                            .background(if (selected) tint else tint.copy(alpha = 0.13f), RoundedCornerShape(8.dp))
-                                            .padding(horizontal = 5.dp, vertical = 6.dp),
-                                            color = if (selected) Color.White else tint.copy(alpha = 0.55f),
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                            style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                                    }
+                                NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                                    editingProfile = cafe
+                                    editingProfileStatus = requestedStatus
                                 }
                             }
                         }
@@ -1735,8 +1725,9 @@ private fun CrmNativeScreen(
             store = store,
             userId = userId,
             api = api,
-            onDismiss = { editingProfile = null },
-            onSaved = { editingProfile = null; onRefresh() }
+            requestedCooperationStatus = editingProfileStatus,
+            onDismiss = { editingProfile = null; editingProfileStatus = null },
+            onSaved = { editingProfile = null; editingProfileStatus = null; onRefresh() }
         )
     }
 }
@@ -1766,11 +1757,47 @@ private fun NativeCrmHistoryFilter(
 
 
 @Composable
+private fun NativeCustomerStatusButtons(
+    selectedKey: String,
+    onSelect: (databaseStatus: String) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        listOf(
+            Triple("active", "فعال", Color(0xFF0B9B68)),
+            Triple("semi", "نیمه‌فعال", Color(0xFFD59A00)),
+            Triple("inactive", "غیرفعال", Color(0xFFC63848))
+        ).forEach { (key, label, tint) ->
+            val databaseStatus = when (key) {
+                "active" -> "active"
+                "semi" -> "negotiation"
+                else -> "temporarily_paused"
+            }
+            if (selectedKey == key) {
+                Button(
+                    onClick = { onSelect(databaseStatus) },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = tint,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) { Text(label, style = MaterialTheme.typography.labelSmall) }
+            } else {
+                OutlinedButton(
+                    onClick = { onSelect(databaseStatus) },
+                    modifier = Modifier.weight(1f)
+                ) { Text(label, color = tint, style = MaterialTheme.typography.labelSmall) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CustomerEditDialog(
     cafe: JSONObject,
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    requestedCooperationStatus: String? = null,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
@@ -1787,7 +1814,9 @@ private fun CustomerEditDialog(
     var monthly by rememberNativeDraftText(store, userId, formKey, "monthly_consumption_kg", cafe.optString("monthly_consumption_kg"))
     var supplier by rememberNativeDraftText(store, userId, formKey, "current_supplier", cafe.optString("current_supplier"))
     var notes by rememberNativeDraftText(store, userId, formKey, "notes", cafe.optString("notes"))
-    val initialCooperationStatus = when {
+    val initialCooperationStatus = requestedCooperationStatus?.takeIf {
+        it in setOf("active", "negotiation", "temporarily_paused")
+    } ?: when {
         cafe.optString("status").lowercase() in setOf("inactive", "archived") ||
             cafe.optString("cooperation_status").lowercase() == "temporarily_paused" -> "temporarily_paused"
         cafe.optString("cooperation_status").lowercase() == "active" -> "active"
