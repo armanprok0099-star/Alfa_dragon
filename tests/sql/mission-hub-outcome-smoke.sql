@@ -2,6 +2,59 @@
 -- Run only against the isolated Supabase database. All inserted rows are rolled back.
 begin;
 
+-- Prevent recurrence of relation-not-allowed failures in TAJ mission, action,
+-- and notification workspaces. These are server-side module allowlists.
+do $taj_source_allowlist_check$
+declare
+  v_missing text;
+begin
+  with expected(module_key, table_name) as (
+    values
+      ('taj.missions','operational_missions'),
+      ('taj.missions','mission_requirements'),
+      ('taj.missions','daily_missions'),
+      ('taj.missions','mission_stops'),
+      ('taj.missions','visit_reports'),
+      ('taj.missions','cafes'),
+      ('taj.missions','customer_contacts'),
+      ('taj.missions','customer_followups'),
+      ('taj.missions','operation_events'),
+      ('taj.missions','notifications'),
+      ('taj.missions','followup_notifications'),
+      ('taj.actions','cafes'),
+      ('taj.actions','customer_contacts'),
+      ('taj.actions','customer_followups'),
+      ('taj.actions','operational_missions'),
+      ('taj.actions','mission_stops'),
+      ('taj.actions','notifications'),
+      ('taj.actions','followup_notifications'),
+      ('taj.actions','operation_events')
+  )
+  select string_agg(e.module_key || ':' || e.table_name, ', ' order by e.module_key,e.table_name)
+    into v_missing
+  from expected e
+  left join public.dashboard_workflows w
+    on w.module_key=e.module_key and w.is_enabled
+  where w.module_key is null
+     or not (coalesce(w.source_tables,array[]::text[]) @> array[e.table_name]::text[]);
+
+  if v_missing is not null then
+    raise exception 'TAJ_MODULE_SOURCE_ALLOWLIST_INCOMPLETE: %',v_missing;
+  end if;
+
+  select string_agg(w.module_key, ', ' order by w.module_key)
+    into v_missing
+  from public.dashboard_workflows w
+  where w.is_enabled
+    and (w.module_key='taj' or w.module_key like 'taj.%')
+    and not (coalesce(w.source_tables,array[]::text[]) @> array['notifications']::text[]);
+
+  if v_missing is not null then
+    raise exception 'TAJ_NOTIFICATION_SOURCE_ALLOWLIST_INCOMPLETE: %',v_missing;
+  end if;
+end;
+$taj_source_allowlist_check$;
+
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
