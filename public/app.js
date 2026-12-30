@@ -2829,45 +2829,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         line.append(make("span","",value));
         card.append(line);
       });
-      if(selected&&canManageTarget){
-        const edit=make("button","ghost history-row-edit","✎ ویرایش این ردیف");
-        edit.type="button";
-        const panel=make("section","history-edit-panel hidden");
-        const editCafe=addField(panel,"نام کافه","history_edit_cafe_"+index,"text");editCafe.value=selected.cafe_name_snapshot||"";
-        const editManager=addField(panel,"نام مدیر","history_edit_manager_"+index,"text");editManager.value=selected.manager_name_snapshot||"";
-        const editAddress=addField(panel,"آدرس","history_edit_address_"+index,"textarea");editAddress.value=selected.address_snapshot||"";
-        const editPhone=addField(panel,"شماره تماس","history_edit_phone_"+index,"tel");editPhone.value=selected.phone_snapshot||"";
-        const editNeeds=addField(panel,"لاین‌های مصرفی","history_edit_needs_"+index,"textarea");editNeeds.value=selected.needs_snapshot||"";
-        const editReport=addField(panel,"گزارش مذاکره","history_edit_text_"+index,"textarea");editReport.value=selected.report_text||"";
-        const save=make("button","primary","پیش‌نمایش و تأیید ویرایش ردیف");save.type="button";
-        const message=make("p","message","");
-        edit.addEventListener("click",()=>{panel.classList.toggle("hidden");});
-        save.addEventListener("click",async()=>{
-          if(!editCafe.value.trim()){message.textContent="نام کافه الزامی است.";return;}
-          save.disabled=true;message.textContent="در حال ذخیره تغییرات مدیر…";
-          try{
-            const payload={
-              cafe_name_snapshot:editCafe.value.trim(),
-              manager_name_snapshot:editManager.value.trim()||null,
-              address_snapshot:editAddress.value.trim()||null,
-              phone_snapshot:editPhone.value.trim()||null,
-              needs_snapshot:editNeeds.value.trim()||null,
-              report_text:editReport.value.trim()||null,
-              updated_at:new Date().toISOString(),
-              updated_by:state.session?.user?.id
-            };
-            const {data,error}=await supabase.from("visit_reports").update(payload)
-              .eq("id",selected.id).eq("organization_id",orgId).select("*").maybeSingle();
-            if(error)throw error;
-            if(!data)throw new Error("بازخوانی گزارش ویرایش‌شده انجام نشد.");
-            Object.assign(selected,data);
-            message.textContent="ویرایش ردیف ذخیره و بازخوانی شد.";
-            showHistoryDay(rows,dateKey,area,monthKey,group);
-          }catch(error){message.textContent="ذخیره ویرایش ناموفق بود: "+(error.message||"خطای نامشخص");save.disabled=false;}
-        });
-        panel.append(save,message);
-        card.append(edit,panel);
-      }
       list.append(card);
     }
     historyBody.append(list);
