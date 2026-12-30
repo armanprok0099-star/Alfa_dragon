@@ -447,8 +447,6 @@ internal fun nativeNotificationDestinationAllowed(accessProfile: String, request
     accessProfile != "taj_operator" || requested == "taj" || requested.startsWith("taj.")
 
 @Composable
-
-@Composable
 private fun DevicePermissionRow(
     title: String,
     status: String,
@@ -470,6 +468,7 @@ private fun DevicePermissionRow(
     }
 }
 
+@Composable
 private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
