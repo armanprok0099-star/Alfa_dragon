@@ -1172,16 +1172,17 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
     if (showVisitDialog) {
-        VisitReportDialog(
+        NativeDailyCrmReportDialog(
             existingCafe = selectedCafe,
             organizationId = organizationId,
+            store = store,
+            userId = session?.userId.orEmpty(),
             territories = data["territories"] ?: JSONArray(),
             territoryNeighborhoods = data["territory_neighborhoods"] ?: JSONArray(),
             contacts = data["customer_contacts"] ?: JSONArray(),
             reports = data["visit_reports"] ?: JSONArray(),
+            cafes = data["cafes"] ?: JSONArray(),
             api = api,
-            store = store,
-            userId = session?.userId.orEmpty(),
             onDismiss = {
                 showVisitDialog = false
                 store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", null)
@@ -1603,7 +1604,8 @@ private fun ProductPriceDialog(
     userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    onPrepared: ((JSONObject) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val formKey = "price:" + product.optString("id")
@@ -3360,7 +3362,7 @@ private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) 
 }
 
 @Composable
-private fun VisitReportDialog(
+internal fun VisitReportDialog(
     existingCafe: JSONObject?,
     organizationId: String?,
     store: SecureSessionStore,
@@ -3658,6 +3660,13 @@ private fun VisitReportDialog(
                                 .put("visit", visit)
                                 .put("followup", followup)
                                 .put("events", JSONArray().put(JSONObject().put("stage_key", "confirm").put("event_type", "crm_visit_committed").put("result_status", "succeeded").put("payload", JSONObject().put("source", "android_native"))))
+                            if (onPrepared != null) {
+                                onPrepared.invoke(payload)
+                                store.clearNativeDrafts(userId, formKey)
+                                onSaved()
+                                onDismiss()
+                                return@launch
+                            }
                             val saved = api.function(payload)
                             val resultData = saved.optJSONObject("data") ?: throw IllegalStateException("شناسه گزارش از سرور برنگشت.")
                             val reportId = resultData.optString("visit_report_id")
