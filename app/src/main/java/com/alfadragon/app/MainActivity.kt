@@ -45,6 +45,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -1763,12 +1764,19 @@ private fun CustomerEditDialog(
                 OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("یادداشت پرونده") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Text("وضعیت فعالیت مشتری", fontWeight = FontWeight.SemiBold)
+                val selectedCooperationKey = when (cooperationStatus) {
+                    "active" -> "active"
+                    "temporarily_paused" -> "temporarily_paused"
+                    else -> "negotiation"
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(Triple("active", "فعال", Color(0xFF0B9B68)),
                         Triple("negotiation", "نیمه‌فعال", Color(0xFFD59A00)),
                         Triple("temporarily_paused", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
-                        if (cooperationStatus == key) {
-                            Button(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f)) {
+                        if (selectedCooperationKey == key) {
+                            Button(onClick = { cooperationStatus = key; preview = false },
+                                colors = ButtonDefaults.buttonColors(containerColor = tint, contentColor = Color.White),
+                                modifier = Modifier.weight(1f)) {
                                 Text(label, style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
