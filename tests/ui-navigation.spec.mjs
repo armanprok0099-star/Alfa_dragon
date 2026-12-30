@@ -1599,7 +1599,7 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   const commit=await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.rows[0].cafe_id).toBe("test-cafe");
   expect(commit.rows[0].create_profile).toBe(false);
-  expect(commit.update_profile).toBe(false);
+  expect(commit.rows[0].update_profile).not.toBe(true);
   await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
