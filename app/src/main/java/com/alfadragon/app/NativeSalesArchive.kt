@@ -50,6 +50,7 @@ internal fun NativeSalesArchive(
     var showReport by remember { mutableStateOf(false) }
     var showArchive by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+    var archiveLoaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var invoices by remember { mutableStateOf((0 until invoicesPreview.length()).mapNotNull { invoicesPreview.optJSONObject(it) }.filter { it.optString("status") == "final" }) }
     var invoiceItems by remember { mutableStateOf((0 until invoiceItemsPreview.length()).mapNotNull { invoiceItemsPreview.optJSONObject(it) }) }
@@ -85,8 +86,9 @@ internal fun NativeSalesArchive(
                 val loadedInvoices = api.readAll("taj.sales", "invoices", 500, JSONObject().put("status", "final"))
                 val loadedItems = api.readAll("taj.sales", "invoice_items", 500)
                 invoices = (0 until loadedInvoices.length()).mapNotNull { loadedInvoices.optJSONObject(it) }
-                    .filter { it.optString("status") == "final" && it.optString("issue_date").startsWith("2026") || it.optString("status") == "final" }
+                    .filter { it.optString("status") == "final" }
                 invoiceItems = (0 until loadedItems.length()).mapNotNull { loadedItems.optJSONObject(it) }
+                archiveLoaded = true
             } catch (e: Exception) {
                 error = e.message ?: "خواندن آرشیو فروش ناموفق بود."
             } finally { loading = false }
@@ -98,7 +100,7 @@ internal fun NativeSalesArchive(
             showReport = true
             rangeCalculated = false
             rangeResults = emptyList()
-            if (invoices.isEmpty()) loadArchive()
+            if (!archiveLoaded) loadArchive()
         }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده گزارش فروش • انتخاب بازه") }
         OutlinedButton(onClick = {
             showArchive = true
@@ -235,7 +237,8 @@ internal fun NativeSalesArchive(
                             }
                         }
                     }
-                    Button(onClick = { onRequestPdf(iso, iso, selectedCafeId) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
+                    val cafeUuid = rows.firstOrNull { it.optString("cafe_id").isNotBlank() }?.optString("cafe_id")
+                    Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
                 }
             }
         }
