@@ -1359,7 +1359,7 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
 });
 
 
-test("TAJ CRM reveals visit rows one at a time with both row-local and independent add controls", async ({ page }) => {
+test("TAJ CRM reveals visit rows one at a time using only the final row-local add control", async ({ page }) => {
   await installSupabaseMock(page,true);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
@@ -1371,17 +1371,14 @@ test("TAJ CRM reveals visit rows one at a time with both row-local and independe
   const rows=workspace.locator(".crm-row-card");
   await expect(rows.first()).toBeVisible();
   await expect(rows.nth(1)).toBeHidden();
-  await rows.first().getByRole("button",{name:/افزودن ردیف بعدی/}).click();
-  await expect(rows.nth(1)).toBeVisible();
-  await expect(rows.nth(1).locator(".crm-row-body")).toBeVisible();
-  await expect(rows.nth(2)).toBeHidden();
-  await rows.nth(1).getByRole("button",{name:/افزودن ردیف بعدی/}).click();
-  await expect(rows.nth(2)).toBeVisible();
-  await workspace.locator(".crm-add-row-global").click();
-  await expect(rows.nth(3)).toBeVisible();
-  for(let index=4;index<20;index++) await workspace.locator(".crm-add-row-global").click();
+  await expect(workspace.locator(".crm-add-row-global")).toHaveCount(0);
+  for(let index=0;index<19;index++){
+    await rows.nth(index).getByRole("button",{name:/افزودن ردیف بعدی/}).click();
+    await expect(rows.nth(index+1)).toBeVisible();
+    await expect(rows.nth(index+1).locator(".crm-row-body")).toBeVisible();
+  }
   await expect(rows.nth(19)).toBeVisible();
-  await expect(workspace.locator(".crm-add-row-global")).toBeDisabled();
+  await expect(rows.nth(19).getByRole("button",{name:/حداکثر ۲۰ ردیف/})).toBeDisabled();
 });
 
 test("TAJ CRM locks a second daily form after the current day is finalized", async ({ page }) => {
