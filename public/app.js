@@ -6092,32 +6092,34 @@ function renderSpecializedFlow(content, module, workflow) {
       rail.append(button);
       return button;
     });
+    // One source-table mapping per approved execution step. Every entry is drawn from
+    // that submodule's required_source_tables contract; no unrelated table is invented.
     const stageResourceMap = {
-      "taj.crm":["cafes","cafes","customer_contacts","visit_reports","customer_followups","visit_reports"],
-      "taj.actions":["customer_followups","operational_missions","mission_stops","operation_events","cafes"],
-      "taj.products":["products","products","product_price_versions","product_price_versions","products","product_price_versions"],
-      "taj.sales":["cafes","product_price_versions","invoice_items","invoices","invoices","invoices"],
-      "taj.missions":["daily_missions","territories","mission_stops","visit_reports","customer_followups","daily_missions"],
-      "taj.reports":["visit_reports","invoices","visit_reports","operation_events","visit_reports","operation_events"],
-      "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_evidence","alfa_accounts"],
-      "alfa.opportunities":["alfa_opportunities","alfa_accounts","alfa_requirements","alfa_opportunities","alfa_followups","alfa_opportunities"],
-      "alfa.requirements":["alfa_opportunities","alfa_requirements","alfa_requirements","alfa_requirements","alfa_evidence","alfa_requirements"],
-      "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_accounts","alfa_evidence"],
-      "alfa.suppliers":["alfa_suppliers","alfa_evidence","alfa_suppliers","alfa_suppliers","alfa_supplier_quotes","alfa_suppliers"],
-      "alfa.quotes":["alfa_requirements","alfa_suppliers","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes"],
-      "alfa.proposals":["alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_proposals","alfa_proposals","alfa_contracts"],
-      "alfa.followups":["alfa_followups","alfa_accounts","alfa_followups","alfa_followups","alfa_followups","alfa_followups"],
-      "alfa.analytics":["alfa_pipeline_summary","alfa_pipeline_summary","alfa_opportunities","alfa_priority_accounts","alfa_pipeline_summary","alfa_priority_accounts"],
-      "growth.health":["growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_actions"],
-      "growth.fitness":["growth_goals","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts"],
-      "growth.routine":["growth_days","daily_tasks","growth_days","daily_tasks","growth_days","growth_days"],
-      "growth.finance":["growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_goals","growth_finance_entries"],
-      "growth.habits":["growth_habits","growth_habits","growth_habits","growth_habit_logs","growth_habit_logs","growth_habits"],
-      "growth.learning":["growth_learning_missions","growth_learning_mission_steps","growth_learning_missions","growth_learning_sessions","growth_learning_mission_steps","growth_learning_missions"],
-      "smart.overview":["daily_missions","operation_events","operation_events","operation_events","operation_events"],
-      "smart.cross_analysis":["operation_events","daily_missions","operation_events","operation_events","operation_events","operation_events"],
-      "smart.risks":["customer_followups","customer_followups","customer_followups","operation_events","operation_events","customer_followups"],
-      "smart.priorities":["customer_followups","customer_followups","operational_missions","operational_missions","operational_missions","customer_followups"]
+      "taj.crm":["cafes","cafes","customer_contacts","visit_reports","cafes","customer_followups","visit_reports","visit_reports"],
+      "taj.products":["products","products","product_price_versions","product_price_versions","products","product_price_versions","product_price_versions"],
+      "taj.sales":["cafes","product_price_versions","invoice_items","invoice_items","products","invoices","invoices","invoices"],
+      "taj.missions":["daily_missions","daily_missions","mission_stops","mission_stops","visit_reports","customer_followups","daily_missions","daily_missions"],
+      "taj.reports":["visit_reports","visit_reports","cafes","visit_reports","operation_events","daily_operation_reports"],
+      "taj.actions":["customer_followups","daily_missions","mission_stops","operation_events","cafes"],
+      "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_evidence","alfa_accounts","alfa_accounts","alfa_accounts"],
+      "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_requirements","alfa_followups","alfa_opportunities","alfa_opportunities"],
+      "alfa.requirements":["alfa_opportunities","alfa_requirements","alfa_requirements","alfa_requirements","alfa_evidence","alfa_requirements","alfa_requirements","alfa_requirements"],
+      "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence"],
+      "alfa.suppliers":["alfa_suppliers","alfa_suppliers","alfa_evidence","alfa_suppliers","alfa_suppliers","alfa_suppliers","alfa_suppliers"],
+      "alfa.quotes":["alfa_requirements","alfa_suppliers","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes"],
+      "alfa.proposals":["alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_proposals","alfa_proposals","alfa_proposals","alfa_proposals","alfa_contracts"],
+      "alfa.followups":["alfa_followups","alfa_accounts","alfa_followups","alfa_followups","alfa_followups","alfa_followups","alfa_followups"],
+      "alfa.analytics":["alfa_pipeline_summary","alfa_pipeline_summary","alfa_opportunities","alfa_priority_accounts","alfa_pipeline_summary","alfa_priority_accounts","alfa_pipeline_summary"],
+      "growth.health":["growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs"],
+      "growth.fitness":["growth_goals","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts"],
+      "growth.routine":["growth_days","growth_days","daily_tasks","growth_days","daily_tasks","growth_days","growth_days"],
+      "growth.finance":["growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_goals","growth_finance_entries","growth_finance_entries"],
+      "growth.learning":["growth_learning_sessions","growth_goals","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions"],
+      "growth.habits":["growth_habits","growth_habits","growth_habit_logs","growth_habit_logs","growth_habit_logs","growth_habits","growth_habits"],
+      "smart.overview":["operation_events","operation_events","cafes","operation_events","operation_events","operation_events"],
+      "smart.cross_analysis":["operation_events","operation_events","cafes","visit_reports","alfa_opportunities","growth_goals","operation_events"],
+      "smart.risks":["customer_followups","followup_notifications","daily_missions","alfa_followups","alfa_opportunities","growth_habit_logs","operation_events"],
+      "smart.priorities":["customer_followups","daily_missions","alfa_priority_accounts","alfa_opportunities","growth_goals","growth_actions","operation_events"]
     };
     function stageTarget(stage,index) {
       const id=String(stage.id||"").toLowerCase();
@@ -6128,7 +6130,7 @@ function renderSpecializedFlow(content, module, workflow) {
       const table=resources[index]||entry||"";
       const nodes=Array.from(content.querySelectorAll("[data-entry-table],[data-table-name]"));
       const byTable=table?nodes.find(node=>node.dataset.entryTable===table||node.dataset.tableName===table)||null:null;
-      const visible=node=>!!node&&!node.hidden&&!node.classList.contains("hidden");
+      const visible=node=>!!node&&!node.hidden&&!node.classList.contains("hidden")&&node.getClientRects().length>0&&!node.closest(".hidden,[hidden]");
       const first=selectors=>Array.from(content.querySelectorAll(selectors)).find(visible)||null;
       if(byTable&&visible(byTable))return byTable;
       const intentTargets=[
@@ -6166,21 +6168,26 @@ function renderSpecializedFlow(content, module, workflow) {
       const to=Math.max(from+1,Math.floor((activeStage+1)*sequence.length/Math.max(1,stageDefinitions.length)));
       const mapped=sequence.slice(from,to);
       const detailParts=[];
-      if(stage.description)detailParts.push("هدف: "+stage.description);
-      if(Array.isArray(stage.inputs)&&stage.inputs.length)detailParts.push("ورودی‌ها: "+stage.inputs.join("، "));
-      if(Array.isArray(stage.operations)&&stage.operations.length)detailParts.push("عملیات: "+stage.operations.join("، "));
-      if(Array.isArray(stage.validation)&&stage.validation.length)detailParts.push("کنترل‌ها: "+stage.validation.join("، "));
-      if(Array.isArray(stage.outputs)&&stage.outputs.length)detailParts.push("خروجی: "+stage.outputs.join("، "));
-      if(Array.isArray(stage.source_tables)&&stage.source_tables.length)detailParts.push("منابع داده: "+stage.source_tables.join("، "));
-      if(Array.isArray(stage.api_operations)&&stage.api_operations.length)detailParts.push("اتصال API: "+stage.api_operations.join("، "));
-      if(Array.isArray(stage.events)&&stage.events.length)detailParts.push("رویدادها: "+stage.events.join("، "));
-      if(mapped.length)detailParts.push("توالی مصوب: "+mapped.join(" ← "));
-      detailText.textContent=detailParts.join("\n")||"این مرحله بر اساس گردش‌کار ثبت‌شده انتخاب شده است؛ برای انجام عملیات از بخش مرتبط استفاده کن.";
       const resource=(stageResourceMap[module.module_key]||[])[activeStage]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
-      detailMeta.textContent=(stage.interaction==="final_confirmation"?"دروازه تأیید نهایی. ":"مرحله اجرایی. ")+"منبع/اتصال: "+resource+". انتقال مرحله به‌تنهایی داده‌ای را ثبت نمی‌کند؛ ثبت فقط از عملیات فرم و پس از اعتبارسنجی انجام می‌شود.";
+      const operationContract=workflow.workflow?.operational_contract||{};
+      if(stage.description)detailParts.push("هدف: "+stage.description);
+      if(Array.isArray(stage.inputs)&&stage.inputs.length)detailParts.push("ورودی‌های لازم: "+stage.inputs.join("، "));
+      if(Array.isArray(stage.operations)&&stage.operations.length)detailParts.push("عملیات این مرحله: "+stage.operations.join("، "));
+      else detailParts.push("عملیات این مرحله: "+(stage.label||"اجرای گام جاری")+"؛ ورود به بخش مرتبط و تکمیل اقدام ثبت‌شده در همان فرم.");
+      if(Array.isArray(stage.validation)&&stage.validation.length)detailParts.push("اعتبارسنجی: "+stage.validation.join("؛ "));
+      else if(Array.isArray(flow.validation_rules)&&flow.validation_rules.length)detailParts.push("قواعد اعتبارسنجی زیرماژول: "+flow.validation_rules.join("؛ "));
+      if(Array.isArray(stage.outputs)&&stage.outputs.length)detailParts.push("خروجی مورد انتظار: "+stage.outputs.join("، "));
+      else if(Array.isArray(flow.outputs)&&flow.outputs.length)detailParts.push("خروجی نهایی زیرماژول: "+flow.outputs.join("، "));
+      if(Array.isArray(stage.api_operations)&&stage.api_operations.length)detailParts.push("عملیات API: "+stage.api_operations.join("، "));
+      if(Array.isArray(stage.events)&&stage.events.length)detailParts.push("رویدادهای ثبت: "+stage.events.join("، "));
+      if(mapped.length)detailParts.push("توالی مصوب مرتبط: "+mapped.join(" ← "));
+      detailText.textContent=detailParts.join("\n");
+      const sourceTables=Array.isArray(stage.source_tables)&&stage.source_tables.length?stage.source_tables:[resource];
+      const handoff=Array.isArray(flow.handoff_rules)&&flow.handoff_rules.length?flow.handoff_rules.join(" ← "):"انتقال فقط به ماژول مرتبط طبق قرارداد زیرماژول";
+      detailMeta.textContent="منبع داده: "+sourceTables.join("، ")+". امنیت: "+(operationContract.security||"JWT/RLS طبق قرارداد موجود")+". بازخوانی پس از ثبت: "+(operationContract.verify_after_write||"طبق قرارداد ثبت").". انتقال مرحله داده‌ای را ثبت نمی‌کند؛ عملیات واقعی فقط از فرم و پس از اعتبارسنجی و تأیید اجرا می‌شود. مسیر ارتباطی: "+handoff+".";
       const target=stageTarget(stage,activeStage);
       jump.disabled=!target;
-      jump.textContent=target?"رفتن به بخش مرتبط":"بخش اجرایی هنوز در این صفحه در دسترس نیست";
+      jump.textContent=target?"↗ رفتن به عملیات مرتبط":"بخش اجرایی این مرحله در این صفحه موجود نیست";
       next.disabled=activeStage===stageDefinitions.length-1;
     }
     jump.addEventListener("click",()=>{
