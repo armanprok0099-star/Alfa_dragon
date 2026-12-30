@@ -60,11 +60,25 @@ assert '"Access-Control-Allow-Methods": "POST, OPTIONS"' in pdf_worker
 assert 'text:"In the name of God"' in pdf_worker or 'text: "In the name of God"' in pdf_worker
 assert "جناب آقای مهندس آرمان علیزاده" in pdf_worker
 assert "شماره سند:" not in pdf_worker and "سامانه مدیریت ارتباط با مشتری و فروش" not in pdf_worker
-assert 'fa(new Date().toISOString().slice(0,10))' in pdf_worker or 'fa(new Date().toISOString().slice(0, 10))' in pdf_worker
+assert 'payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)' in pdf_worker
 assert 'data.invoice_number' in pdf_worker and 'data.customer_name_snapshot' in pdf_worker and 'invoiceCurrency' in pdf_worker
 assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });' in pdf_worker
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
+
+# Manager-only historical daily-form edits preserve the immutable date for all ordinary writes.
+manager_daily_migration = (ROOT / "supabase/migrations/20261230130000_taj_crm_manager_historical_daily_forms.sql").read_text(encoding="utf-8")
+manager_start = manager_daily_migration.index("create or replace function public.taj_crm_manager_daily_form_commit")
+manager_body_start = manager_daily_migration.index("as $function$", manager_start)
+manager_signature = manager_daily_migration[manager_start:manager_body_start]
+assert "SECURITY INVOKER" in manager_signature
+assert "private.can_manage_org(p_organization_id)" in manager_daily_migration
+assert "app.taj_crm_historical_daily_form" in manager_daily_migration
+assert "p_report_date < date '2026-03-21' or p_report_date > v_today" in manager_daily_migration
+assert "operation_events_taj_crm_daily_form_once_per_day" not in manager_daily_migration
+assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
+assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
+
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
