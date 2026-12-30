@@ -1,0 +1,194 @@
+-- Synthetic transaction-scoped tests for the one-form-per-day TAJ CRM batch RPC.
+-- All test rows and audit events are rolled back.
+begin;
+
+insert into auth.users (
+  id,aud,role,email,encrypted_password,email_confirmed_at,
+  created_at,updated_at,raw_app_meta_data,raw_user_meta_data
+) values (
+  '00000000-0000-4000-8000-000000000971',
+  'authenticated','authenticated','ci-daily-crm@example.invalid','',
+  now(),now(),now(),
+  '{"dashboard_role":"taj_operator"}'::jsonb,'{}'::jsonb
+);
+
+insert into public.organizations (id,name,slug,status)
+values (
+  '00000000-0000-4000-8000-000000000972',
+  'CI TAJ Daily Form Organization',
+  'ci-taj-daily-form-organization',
+  'active'
+);
+
+insert into public.organization_members (organization_id,user_id,role,status)
+values (
+  '00000000-0000-4000-8000-000000000972',
+  '00000000-0000-4000-8000-000000000971',
+  'member','active'
+);
+
+insert into public.territories (id,name,organization_id,north_boundary,south_boundary,east_boundary,west_boundary)
+values (
+  '00000000-0000-4000-8000-000000000973',
+  'CI Daily Form Territory',
+  '00000000-0000-4000-8000-000000000972',
+  'N','S','E','W'
+);
+
+insert into public.cafes (id,name,territory_id,organization_id,city)
+values (
+  '00000000-0000-4000-8000-000000000974',
+  'CI Existing Daily Form Cafe',
+  '00000000-0000-4000-8000-000000000973',
+  '00000000-0000-4000-8000-000000000972',
+  'تهران'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000971',true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000971","role":"authenticated","app_metadata":{"dashboard_role":"taj_operator"}}',
+  true
+);
+
+do $daily_form_check$
+declare
+  v_date date := (pg_catalog.now() at time zone 'Asia/Tehran')::date;
+  v_form_id uuid := '00000000-0000-4000-8000-000000000975';
+  v_result jsonb;
+  v_retry jsonb;
+  v_blocked boolean := false;
+  v_existing_report_id uuid;
+  v_new_report_id uuid;
+begin
+  v_result := public.taj_crm_daily_form_commit(
+    '00000000-0000-4000-8000-000000000972',
+    v_form_id,
+    v_date,
+    '00000000-0000-4000-8000-000000000973',
+    jsonb_build_object(
+      'name','CI Daily Form Territory',
+      'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
+    ),
+    jsonb_build_array(
+      jsonb_build_object(
+        'operation_id','00000000-0000-4000-8000-000000000976',
+        'cafe_id','00000000-0000-4000-8000-000000000974',
+        'create_profile',false,
+        'cafe',jsonb_build_object('name','CI Existing Daily Form Cafe','city','تهران'),
+        'contact',null,'contact_id',null,'followup',null,'events','[]'::jsonb,
+        'visit',jsonb_build_object(
+          'visit_type','existing','report_text','CI daily form existing customer visit.',
+          'cooperation_status','active','cafe_grade','A'
+        )
+      ),
+      jsonb_build_object(
+        'operation_id','00000000-0000-4000-8000-000000000977',
+        'cafe_id',null,
+        'create_profile',true,
+        'cafe',jsonb_build_object(
+          'name','CI New Daily Form Cafe',
+          'address','CI test address',
+          'phone','09120000000',
+          'monthly_consumption_kg','12',
+          'current_supplier','CI supplier',
+          'needs_summary','Espresso',
+          'neighborhood','CI Daily Form Territory',
+          'city','تهران'
+        ),
+        'contact',jsonb_build_object(
+          'full_name','CI Manager',
+          'phone','09120000001',
+          'role_title','مدیر / مخاطب',
+          'contact_role','manager',
+          'is_decision_maker',false
+        ),
+        'contact_id',null,'followup',null,'events','[]'::jsonb,
+        'visit',jsonb_build_object(
+          'visit_type','new','report_text','CI daily form new customer visit.',
+          'cooperation_status','negotiation','cafe_grade','B'
+        )
+      )
+    ),
+    true
+  );
+
+  if v_result->>'saved' <> 'true'
+     or v_result->>'row_count' <> '2'
+     or jsonb_array_length(v_result->'rows') <> 2 then
+    raise exception 'TAJ_DAILY_FORM_COMMIT_INVALID: %',v_result;
+  end if;
+
+  v_existing_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
+  v_new_report_id := (v_result#>>'{rows,1,visit_report_id}')::uuid;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_existing_report_id
+      and cafe_id='00000000-0000-4000-8000-000000000974'
+      and visit_date=v_date
+      and status='final'
+  ) then raise exception 'TAJ_DAILY_FORM_EXISTING_ROW_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_new_report_id
+      and visit_date=v_date
+      and status='final'
+  ) then raise exception 'TAJ_DAILY_FORM_NEW_ROW_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.cafes
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and name='CI New Daily Form Cafe'
+  ) then raise exception 'TAJ_DAILY_FORM_NEW_PROFILE_NOT_CREATED'; end if;
+
+  if not exists (
+    select 1 from public.operation_events
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and actor_id='00000000-0000-4000-8000-000000000971'
+      and entity_table='taj_crm_daily_forms'
+      and entity_id=v_form_id
+      and event_type='taj_crm_daily_form_finalized'
+      and payload->>'row_count'='2'
+  ) then raise exception 'TAJ_DAILY_FORM_HEADER_NOT_SAVED'; end if;
+
+  v_retry := public.taj_crm_daily_form_commit(
+    '00000000-0000-4000-8000-000000000972',
+    v_form_id,
+    v_date,
+    '00000000-0000-4000-8000-000000000973',
+    jsonb_build_object('name','CI Daily Form Territory'),
+    jsonb_build_array(jsonb_build_object('operation_id','00000000-0000-4000-8000-000000000976')),
+    true
+  );
+  if v_retry->>'idempotent_replay' <> 'true'
+     or v_retry->>'row_count' <> '2' then
+    raise exception 'TAJ_DAILY_FORM_IDEMPOTENT_REPLAY_INVALID: %',v_retry;
+  end if;
+
+  begin
+    perform public.taj_crm_daily_form_commit(
+      '00000000-0000-4000-8000-000000000972',
+      '00000000-0000-4000-8000-000000000978',
+      v_date,
+      '00000000-0000-4000-8000-000000000973',
+      jsonb_build_object('name','CI Daily Form Territory'),
+      jsonb_build_array(jsonb_build_object('operation_id','00000000-0000-4000-8000-000000000979')),
+      true
+    );
+  exception when others then
+    if sqlerrm='DAILY_FORM_ALREADY_FINAL' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'SECOND_DAILY_FORM_WAS_NOT_BLOCKED'; end if;
+
+  if (select count(*) from public.visit_reports
+      where organization_id='00000000-0000-4000-8000-000000000972'
+        and visit_date=v_date) <> 2 then
+    raise exception 'TAJ_DAILY_FORM_DUPLICATED_VISIT_ROWS';
+  end if;
+end;
+$daily_form_check$;
+
+rollback;
