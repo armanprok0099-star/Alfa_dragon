@@ -182,6 +182,9 @@ security invoker
 set search_path = ''
 as $trigger$
 begin
+  if current_user in ('postgres','supabase_admin','service_role') then
+    return new;
+  end if;
   if coalesce(pg_catalog.current_setting('app.taj_crm_daily_form',true),'') <> 'on' then
     raise exception 'DAILY_FORM_RPC_REQUIRED' using errcode='42501';
   end if;
