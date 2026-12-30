@@ -1021,6 +1021,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     api = api,
                     canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canEditCustomerProfile = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "member"),
                     onNewStandalone = {
                         selectedCafe = null
@@ -1303,6 +1304,7 @@ private fun CrmNativeScreen(
     userId: String,
     api: ApiClient,
     canCreateInvoice: Boolean,
+    canManage: Boolean,
     canEditCustomerProfile: Boolean,
     onNewStandalone: () -> Unit,
     onResumeDraft: () -> Unit,
@@ -1456,8 +1458,11 @@ private fun CrmNativeScreen(
                     reports = reportList,
                     store = store,
                     userId = userId,
+                    organizationId = organizationId,
+                    canManage = canManage,
                     api = api,
-                    onResumeDraft = onResumeDraft
+                    onResumeDraft = onResumeDraft,
+                    onRefresh = onRefresh
                 )
             }
         }
