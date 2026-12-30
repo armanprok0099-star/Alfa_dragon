@@ -2165,3 +2165,26 @@ test("Supabase PASSWORD_RECOVERY event validates and updates the new owner passw
   expect(await page.evaluate(()=>window.__qaPasswordUpdates)).toEqual([{password:"AlfaDragon!2026"}]);
   expect(await page.evaluate(()=>window.__qaSignOuts.length)).toBe(1);
 });
+
+
+test("TAJ CRM exposes the customer actions and all three lifecycle indicators visibly on cards", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await expect(stage.locator(".crm-customer-register-launch")).toBeVisible();
+  await expect(stage.locator(".crm-customer-list-launch")).toBeVisible();
+  await stage.locator(".crm-customer-list-launch").click();
+  const directory = stage.locator(".crm-customer-list-dialog");
+  await expect(directory).toBeVisible();
+  const card = directory.locator(".crm-customer-card").first();
+  await expect(card).toBeVisible();
+  const strip = card.locator(".crm-customer-status-strip");
+  await expect(strip).toBeVisible();
+  await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
+  for (const status of ["active", "semi", "inactive"]) {
+    await expect(strip.locator(".crm-customer-status-option.is-" + status)).toBeVisible();
+  }
+});
