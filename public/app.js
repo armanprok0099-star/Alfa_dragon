@@ -3621,9 +3621,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     next.body.classList.remove("hidden");
     next.toggle.setAttribute("aria-expanded","true");
     next.toggle.textContent="ردیف "+String(next.index+1).padStart(2,"0")+"  ▴";
-    const rowAdd=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
+    const rowAdd=make("button","crm-add-row-button",nextIndex===19?"۲۰/۲۰":"＋");
     rowAdd.type="button";
     rowAdd.disabled=nextIndex===19;
+    rowAdd.setAttribute("aria-label",nextIndex===19?"حداکثر ۲۰ ردیف":"افزودن ردیف بعدی");
+    rowAdd.title=nextIndex===19?"حداکثر ۲۰ ردیف":"افزودن ردیف بعدی";
     rowAdd.addEventListener("click",revealNextVisitRow);
     next.card.append(rowAdd);
     next.addNextButton=rowAdd;
@@ -3632,8 +3634,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   rowStates.forEach((row,index)=>{
     row.card.hidden=index>0;
     if(index===0){
-      const rowAdd=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
+      const rowAdd=make("button","crm-add-row-button","＋");
       rowAdd.type="button";
+      rowAdd.setAttribute("aria-label","افزودن ردیف بعدی");
+      rowAdd.title="افزودن ردیف بعدی";
       rowAdd.addEventListener("click",revealNextVisitRow);
       row.card.append(rowAdd);
       row.addNextButton=rowAdd;
