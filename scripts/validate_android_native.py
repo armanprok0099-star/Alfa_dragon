@@ -91,7 +91,7 @@ assert 'api.readPage(moduleKey, table, 5, JSONObject().put("id", record.optStrin
 assert 'تأیید نهایی و ذخیرهٔ تغییرات' in workflow_workspace
 assert "در حال انتقال به Native" not in workflow_workspace
 assert "در نسخه نهایی باید" not in workflow_workspace
-assert "به‌تنهایی داده‌ای را تغییر نمی‌دهد" in workflow_workspace
+assert "هیچ داده‌ای بدون اقدام فرم" in workflow_workspace
 assert 'filters.put("organization_id", it)' in workflow_workspace
 assert 'مالکیت پرونده پس از ذخیره تأیید نشد' in workflow_workspace
 
