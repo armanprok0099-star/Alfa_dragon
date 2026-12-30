@@ -1684,8 +1684,7 @@ test("TAJ customer registration restores an interrupted local draft without writ
   await expect(dialog.locator(".crm-customer-register-draft-status")).toContainText("پیش‌نویس خودکار ذخیره شد",{timeout:15000});
   await page.waitForTimeout(300);
   await page.reload();
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
-  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   await stage.locator(".crm-customer-register-launch").click();
   dialog=stage.locator(".crm-customer-register-dialog");
