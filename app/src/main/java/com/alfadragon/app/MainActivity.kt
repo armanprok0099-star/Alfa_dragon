@@ -1082,6 +1082,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 "taj.missions" -> MissionsNativeScreen(
                     missions = data["operational_missions"] ?: JSONArray(),
                     dailyMissions = data["daily_missions"] ?: JSONArray(),
+                    organizationId = organizationId,
+                    territories = data["territories"] ?: JSONArray(),
                     requirements = data["mission_requirements"] ?: JSONArray(),
                     stops = data["mission_stops"] ?: JSONArray(),
                     cafes = data["cafes"] ?: JSONArray(),
@@ -2967,6 +2969,8 @@ private fun InvoiceVoidDialog(
 private fun MissionsNativeScreen(
     missions: JSONArray,
     dailyMissions: JSONArray,
+    organizationId: String?,
+    territories: JSONArray,
     requirements: JSONArray,
     stops: JSONArray,
     cafes: JSONArray,
@@ -2996,6 +3000,7 @@ private fun MissionsNativeScreen(
     val followupRows = remember(followups) { (0 until followups.length()).mapNotNull { followups.optJSONObject(it) } }
     val cafeRows = remember(cafes) { (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) } }
     var selectedMission by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var showMissionPlanner by remember(userId) { mutableStateOf(store.lastNativeDialog(userId, "taj.missions") == "plan") }
     var selectedOutcome by remember(userId) {
         mutableStateOf(store.lastNativeDialog(userId, "taj.missions").orEmpty().removePrefix("complete_").takeIf { it in setOf("success", "failure") } ?: "success")
     }
@@ -3010,6 +3015,20 @@ private fun MissionsNativeScreen(
     Column(Modifier.fillMaxSize()) {
         Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
+        if (canManage) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    showMissionPlanner = true
+                    store.setLastNativeDialog(userId, "taj.missions", "plan")
+                }, modifier = Modifier.weight(1f)) { Text("＋ برنامه‌ریزی مأموریت") }
+                if (store.hasNativeDraft(userId, "taj-mission-plan-v1:")) {
+                    OutlinedButton(onClick = {
+                        showMissionPlanner = true
+                        store.setLastNativeDialog(userId, "taj.missions", "plan")
+                    }, modifier = Modifier.weight(1f)) { Text("ادامه پیش‌نویس") }
+                }
+            }
+        }
         if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
@@ -3158,6 +3177,25 @@ private fun MissionsNativeScreen(
                 }
             }
         }
+    }
+    if (showMissionPlanner && canManage) {
+        NativeMissionPlanDialog(
+            organizationId = organizationId,
+            territories = territories,
+            cafes = cafes,
+            store = store,
+            userId = userId,
+            api = api,
+            onDismiss = {
+                showMissionPlanner = false
+                store.setLastNativeDialog(userId, "taj.missions", null)
+            },
+            onSaved = {
+                showMissionPlanner = false
+                store.setLastNativeDialog(userId, "taj.missions", null)
+                onRefresh()
+            }
+        )
     }
     detailMission?.let { mission ->
         val missionId = mission.optString("id")
