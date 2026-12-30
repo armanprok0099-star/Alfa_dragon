@@ -648,6 +648,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     } catch (e: Exception) {
                         BackgroundSyncWorker.cancel(context)
                         error = e.message ?: "وضعیت این دستگاه با سرور همگام نشد؛ اجرای پس‌زمینه متوقف است."
+                        setupDialog = true
                     }
                 }
             }
@@ -721,6 +722,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             } catch (e: Exception) {
                 BackgroundSyncWorker.cancel(context)
                 error = e.message ?: "بارگذاری اطلاعات اولیه ناموفق بود."
+                setupDialog = true
             } finally {
                 busy = false
             }
