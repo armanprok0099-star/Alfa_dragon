@@ -2690,15 +2690,66 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!rows[0].territory_name_snapshot) bounds.append(make("small","muted","مرزهای تاریخی این گزارش در ساختار فعلی ذخیره نشده‌اند؛ پس از تکمیل مهاجرت CRM، مرزها برای گزارش‌های جدید ثابت می‌مانند."));
     historyBody.append(bounds);
     const list=make("div","history-cafe-list");
-    rows.slice().sort((x,y)=>String(x.cafe_name_snapshot||"").localeCompare(String(y.cafe_name_snapshot||""),"fa")).forEach(r=>{
-      const cafe=cafes.find(c=>c.id===r.cafe_id);
-      const contact=primaryForHistory(r.cafe_id);
-      const btn=make("button","history-cafe-choice");
-      btn.type="button";
-      btn.append(make("b","",r.cafe_name_snapshot||cafe?.name||"کافه بدون نام"),make("small","",contact?.full_name||r.manager_name_snapshot||"مدیر ثبت نشده"));
-      btn.addEventListener("click",()=>showHistoryCafe(cafe,r,rows,dateKey,area,monthKey,group));
-      list.append(btn);
-    });
+    const orderedRows=rows.slice().sort((x,y)=>Number(x.visit_number||0)-Number(y.visit_number||0)||String(x.cafe_name_snapshot||"").localeCompare(String(y.cafe_name_snapshot||""),"fa"));
+    for(let index=0;index<20;index++){
+      const selected=orderedRows[index]||null;
+      const card=make("article","history-visit-row history-cafe-choice");
+      card.append(make("b","","ردیف "+String(index+1).toLocaleString("fa-IR")));
+      const fields=[
+        ["نام کافه",selected?.cafe_name_snapshot||""],
+        ["نام مدیر",selected?.manager_name_snapshot||""],
+        ["آدرس",selected?.address_snapshot||""],
+        ["شماره تماس",selected?.phone_snapshot||""],
+        ["لاین‌های مصرفی",selected?.needs_snapshot||""],
+        ["گزارش مذاکره",selected?.report_text||""]
+      ];
+      fields.forEach(([label,value])=>{
+        const line=make("p","history-visit-field");
+        line.append(make("strong","",label+" / "));
+        line.append(make("span","",value));
+        card.append(line);
+      });
+      if(selected&&canManageTarget){
+        const edit=make("button","ghost history-row-edit","✎ ویرایش این ردیف");
+        edit.type="button";
+        const panel=make("section","history-edit-panel hidden");
+        const editCafe=addField(panel,"نام کافه","history_edit_cafe_"+index,"text");editCafe.value=selected.cafe_name_snapshot||"";
+        const editManager=addField(panel,"نام مدیر","history_edit_manager_"+index,"text");editManager.value=selected.manager_name_snapshot||"";
+        const editAddress=addField(panel,"آدرس","history_edit_address_"+index,"textarea");editAddress.value=selected.address_snapshot||"";
+        const editPhone=addField(panel,"شماره تماس","history_edit_phone_"+index,"tel");editPhone.value=selected.phone_snapshot||"";
+        const editNeeds=addField(panel,"لاین‌های مصرفی","history_edit_needs_"+index,"textarea");editNeeds.value=selected.needs_snapshot||"";
+        const editReport=addField(panel,"گزارش مذاکره","history_edit_text_"+index,"textarea");editReport.value=selected.report_text||"";
+        const save=make("button","primary","پیش‌نمایش و تأیید ویرایش ردیف");save.type="button";
+        const message=make("p","message","");
+        edit.addEventListener("click",()=>{panel.classList.toggle("hidden");});
+        save.addEventListener("click",async()=>{
+          if(!editCafe.value.trim()){message.textContent="نام کافه الزامی است.";return;}
+          save.disabled=true;message.textContent="در حال ذخیره تغییرات مدیر…";
+          try{
+            const payload={
+              cafe_name_snapshot:editCafe.value.trim(),
+              manager_name_snapshot:editManager.value.trim()||null,
+              address_snapshot:editAddress.value.trim()||null,
+              phone_snapshot:editPhone.value.trim()||null,
+              needs_snapshot:editNeeds.value.trim()||null,
+              report_text:editReport.value.trim()||null,
+              updated_at:new Date().toISOString(),
+              updated_by:state.session?.user?.id
+            };
+            const {data,error}=await supabase.from("visit_reports").update(payload)
+              .eq("id",selected.id).eq("organization_id",orgId).select("*").maybeSingle();
+            if(error)throw error;
+            if(!data)throw new Error("بازخوانی گزارش ویرایش‌شده انجام نشد.");
+            Object.assign(selected,data);
+            message.textContent="ویرایش ردیف ذخیره و بازخوانی شد.";
+            showHistoryDay(rows,dateKey,area,monthKey,group);
+          }catch(error){message.textContent="ذخیره ویرایش ناموفق بود: "+(error.message||"خطای نامشخص");save.disabled=false;}
+        });
+        panel.append(save,message);
+        card.append(edit,panel);
+      }
+      list.append(card);
+    }
     historyBody.append(list);
     const dayPdfButton=make("button","primary history-day-pdf","ساخت PDF همین روز");
     dayPdfButton.type="button";dayPdfButton.disabled=!orgId;
