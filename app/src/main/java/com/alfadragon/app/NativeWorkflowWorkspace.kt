@@ -254,6 +254,42 @@ private fun nativeJalaliDateTimeToInstantOrNull(value: String): java.time.Instan
 private fun nativeTodayJalali(): String =
     JalaliCalendar.fromGregorian(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tehran")))
 
+internal fun nativeWorkflowStepHint(raw: String): String {
+    val value = raw.lowercase()
+    return when {
+        "جست" in value || "فهرست" in value -> "جست‌وجوی زنده در منبع همین زیرماژول؛ موارد مشابه را پیش از ساخت رکورد تازه بررسی کن."
+        "تشخیص مشابه" in value || "تکرار" in value -> "تطبیق شناسه، نام و تماس؛ سابقه قدیمی را بدون تأیید به رکورد جدید متصل نکن."
+        "انتخاب مشتری" in value || "انتخاب سازمان" in value || "انتخاب فرصت" in value -> "انتخاب رکورد معتبر و حفظ شناسه مرجع در تمام مراحل بعدی."
+        "پروفایل" in value || "ذی‌نفع" in value || "مشخصات" in value -> "تکمیل مشخصات هویتی و تصمیم‌گیر؛ موارد نامعلوم را حدس نزن."
+        "ویزیت" in value || "بازدید" in value || "گزارش" in value -> "ثبت گزارش در فرم مالک، اتصال به شناسه مشتری و حفظ تاریخ/محدوده واقعی."
+        "نیاز" in value || "مصرف" in value || "مقدار" in value || "تناوب" in value -> "ثبت مقدار، واحد، دوره و منبع؛ مشاهده واقعی را از برآورد جدا کن."
+        "قیمت" in value || "نسخه جاری" in value -> "کنترل نسخه معتبر، ارز، واحد و تاریخ اعتبار؛ تاریخچه قیمت حفظ شود."
+        "اقلام" in value || "محاسبه" in value || "جمع" in value -> "محاسبه ردیف و جمع کل با واحد/ارز یکسان؛ تخفیف و مالیات را کنترل کن."
+        "مسیر" in value || "توقف" in value -> "چیدن ترتیب توقف‌ها و اتصال هر توقف به مشتری واقعی؛ تکرار را هشدار بده."
+        "پیگیری" in value || "موعد" in value || "گام بعدی" in value -> "تعیین مسئول، موعد تهران و اقدام قابل سنجش؛ مأموریت و اعلان به همان شناسه متصل شوند."
+        "بازه" in value || "فیلتر" in value -> "انتخاب بازه و فیلترهای صریح؛ منبع و زمان خواندن را همراه نتیجه نگه دار."
+        "تجمیع" in value || "شاخص" in value || "قیف" in value -> "محاسبه فقط از رکوردهای برگشتی؛ مخرج، واحد و منبع شاخص مشخص باشد."
+        "مقایسه" in value || "نرمال" in value -> "یکسان‌سازی بازه، واحد و ارز پیش از مقایسه؛ داده ناکافی رتبه‌بندی نشود."
+        "جزئیات رکورد" in value || "drill" in value -> "رفتن از نتیجه به رکورد واقعی منبع و نمایش شناسه/فیلترهای مؤثر."
+        "کامل بودن داده" in value || "کیفیت داده" in value -> "تفکیک داده ناقص، جدول خالی و خطای دسترسی؛ صفر را از نبود داده جدا کن."
+        "شواهد" in value || "سند" in value -> "ثبت منبع، مالک، تاریخ و نوع سند؛ اعتبار اثبات‌نشده قطعی نمایش داده نشود."
+        "تأمین‌کننده" in value || "ظرفیت" in value || "احراز" in value -> "بررسی هویت، حوزه، ظرفیت، اعتبار مدارک و ریسک وابستگی."
+        "استعلام" in value || "پیشنهاد هر تأمین" in value -> "ثبت پیشنهاد واقعی و نرمال‌سازی واحد، ارز، حمل، مالیات و مهلت اعتبار."
+        "قرارداد" in value || "تعهدات" in value || "پیشنهاد تجاری" in value -> "اتصال قیمت و شواهد به نسخه پیشنهاد؛ دامنه، تعهد، زمان و استثناها کنترل شود."
+        "سلامت" in value || "انرژی" in value || "خواب" in value -> "ثبت فقط داده شخصی ارائه‌شده با واحد و زمان؛ خروجی تشخیصی تولید نکن."
+        "تمرین" in value || "عملکرد واقعی" in value || "ریکاوری" in value -> "ثبت عملکرد واقعی و شدت؛ برنامه از اجرا جدا و ریکاوری بررسی شود."
+        "درآمد" in value || "هزینه" in value || "بودجه" in value || "جریان نقدی" in value -> "تفکیک درآمد، هزینه و انتقال؛ مازاد فقط از تراکنش‌های ثبت‌شده محاسبه شود."
+        "عادت" in value || "استمرار" in value -> "ثبت انجام یا عدم انجام و مانع؛ استمرار فقط از روزهای ثبت‌شده محاسبه شود."
+        "یادگیری" in value || "مهارت" in value || "جلسه" in value || "آزمون" in value -> "ثبت مهارت، منبع، زمان و خروجی قابل سنجش؛ پیشرفت بدون شواهد ادعا نشود."
+        "روز" in value || "وظیفه" in value || "زمان‌بندی" in value || "اولویت" in value -> "تطبیق تعهدات با ظرفیت روز؛ کار انجام‌نشده خودکار تکمیل نشود."
+        "ریسک" in value || "شدت" in value || "هشدار" in value -> "ثبت شدت، دلیل، منبع و مالک؛ هشدار احتمالی از قطعی جدا باشد."
+        "پیش‌نمایش" in value || "بازبینی" in value || "مرور" in value -> "مرور کامل داده، ارتباط‌ها و نتیجه؛ خطاها پیش از ثبت اصلاح شوند."
+        "تأیید" in value || "نهایی" in value || "ثبت" in value -> "ثبت فقط پس از تأیید صریح؛ سپس همان رکورد و ارتباط‌های وابسته دوباره خوانده شوند."
+        "خروجی" in value -> "خروجی فقط از داده واقعی و فیلترشده؛ ردیف خالی یا ساختگی اضافه نکن."
+        else -> "اجرای این گام در فرم تخصصی همین زیرماژول؛ داده و شناسه مرجع در تمام انتقال‌ها حفظ شود."
+    }
+}
+
 @Composable
 internal fun NativeHomePortalScreen(
     modules: List<ModuleItem>,
@@ -513,6 +549,9 @@ internal fun NativeWorkflowWorkspaceScreen(
                 val stageOperations = current.optJSONArray("operations")
                 val stageValidation = current.optJSONArray("validation") ?: specialized.optJSONArray("validation_rules")
                 val stageOutputs = current.optJSONArray("outputs") ?: specialized.optJSONArray("outputs")
+                val sequenceStart = safeStageIndex * execution.length() / maxOf(1, stages.length())
+                val sequenceEnd = maxOf(sequenceStart + 1, (safeStageIndex + 1) * execution.length() / maxOf(1, stages.length())).coerceAtMost(execution.length())
+                val stepHints = if (execution.length() > 0) (sequenceStart until sequenceEnd).map { nativeWorkflowStepHint(execution.optString(it)) } else listOf(nativeWorkflowStepHint(currentLabel))
                 val interaction = specialized.optJSONObject("interaction_contract") ?: JSONObject()
                 val handoffs = specialized.optJSONArray("handoff_rules")
                 fun valuesOf(array: JSONArray?): String = if (array == null) "" else
@@ -575,6 +614,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                     if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
                     val operationText = valuesOf(stageOperations).ifBlank { currentLabel + "؛ انجام عملیات در فرم تخصصی همین صفحه." }
                     Text("عملیات: $operationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
                     val validationText = valuesOf(stageValidation)
                     if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
                     val outputText = valuesOf(stageOutputs)
