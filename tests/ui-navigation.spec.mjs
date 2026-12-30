@@ -2263,6 +2263,8 @@ test("manager can open the same 20-row historical daily form from a red archive 
 test("visit form and archive actions are exclusive to CRM and customers", async ({ page }) => {
   await installSupabaseMock(page, true, null, false, true);
   await page.setViewportSize({ width: 390, height: 844 });
+  // The application intentionally restores the last workspace; isolate this navigation test from that persisted state.
+  await page.addInitScript(() => localStorage.removeItem("alfa-dragon-navigation-state-v1"));
   await page.goto("/");
   for (const moduleKey of ["taj.sales", "taj.missions", "taj.reports", "taj.actions"]) {
     await page.goto("/");
