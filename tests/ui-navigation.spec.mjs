@@ -2227,3 +2227,18 @@ test("manager can open the same 20-row historical daily form from a red archive 
   await expect(stage.locator("text=ویرایش فرم روزانه")).toBeVisible();
   await expect(stage.locator("text=تأیید نهایی و ذخیره فرم روزانه")).toBeVisible();
 });
+
+
+test("visit form and archive actions are exclusive to CRM and customers", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  for (const moduleKey of ["taj.sales", "taj.missions", "taj.reports", "taj.actions"]) {
+    await page.locator('.dashboard-child-card[data-module-key="' + moduleKey + '"]').click();
+    await expect(page.locator(".crm-new-report-launch")).toHaveCount(0);
+    await expect(page.locator(".crm-history-launch")).toHaveCount(0);
+    await expect(page.locator('[data-table-name="visit_reports"]')).toHaveCount(0);
+    await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  }
+});
