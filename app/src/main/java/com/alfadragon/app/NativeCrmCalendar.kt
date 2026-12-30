@@ -48,7 +48,8 @@ internal fun NativeCrmCalendar(
     canManage: Boolean,
     api: ApiClient,
     onResumeDraft: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onRequestPdf: (String) -> Unit
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
@@ -257,18 +258,22 @@ internal fun NativeCrmCalendar(
                                 Text("مرز جنوب: ${first.optString("south_boundary_snapshot").ifBlank { "ثبت نشده" }}")
                                 Text("مرز شرق: ${first.optString("east_boundary_snapshot").ifBlank { "ثبت نشده" }}")
                                 Text("مرز غرب: ${first.optString("west_boundary_snapshot").ifBlank { "ثبت نشده" }}")
-                                selectedReports.take(20).forEachIndexed { index, report ->
+                                (0 until 20).forEach { index ->
+                                    val report = selectedReports.getOrNull(index)
                                     Card(Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
-                                            Text(report.optString("cafe_name_snapshot").ifBlank { "گزارش مستقل" }, fontWeight = FontWeight.SemiBold)
-                                            Text("مدیر: ${report.optString("manager_name_snapshot").ifBlank { "ثبت نشده" }}")
-                                            Text("آدرس: ${report.optString("address_snapshot").ifBlank { "ثبت نشده" }}")
-                                            Text("تماس: ${report.optString("phone_snapshot").ifBlank { "ثبت نشده" }}")
-                                            Text("لاین مصرفی: ${report.optString("needs_snapshot").ifBlank { "ثبت نشده" }}")
-                                            Text("گزارش مذاکره: ${report.optString("report_text").ifBlank { "ثبت نشده" }}")
+                                            Text(report?.optString("cafe_name_snapshot").orEmpty(), fontWeight = FontWeight.SemiBold)
+                                            Text("مدیر: ${report?.optString("manager_name_snapshot").orEmpty()}")
+                                            Text("آدرس: ${report?.optString("address_snapshot").orEmpty()}")
+                                            Text("تماس: ${report?.optString("phone_snapshot").orEmpty()}")
+                                            Text("لاین مصرفی: ${report?.optString("needs_snapshot").orEmpty()}")
+                                            Text("گزارش مذاکره: ${report?.optString("report_text").orEmpty()}")
                                         }
                                     }
+                                }
+                                Button(onClick = { onRequestPdf(iso) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("خروجی PDF گزارش ویزیت همین روز")
                                 }
                             }
                         }
