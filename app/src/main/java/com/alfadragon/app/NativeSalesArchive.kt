@@ -204,8 +204,8 @@ internal fun NativeSalesArchive(
                     for (day in 1..dayCount(month)) {
                         val iso = isoFor(month, day)
                         val rows = dayInvoices(iso)
-                        val color = if (rows.isEmpty()) listOf(Color(0xFFFFB8BE), Color(0xFFD34C58), Color(0xFF25282B))
-                            else listOf(Color(0xFFB9FFE0), Color(0xFF53D8C8), Color(0xFF176D7B))
+                        val color = if (rows.isEmpty()) listOf(Color(0xFF25282B), Color(0xFFD34C58), Color(0xFFFFB8BE))
+                            else listOf(Color(0xFF176D7B), Color(0xFF53D8C8), Color(0xFFB9FFE0))
                         Row(
                             Modifier.fillMaxWidth().background(Brush.horizontalGradient(color), RoundedCornerShape(9.dp))
                                 .clickable { selectedDate = iso; selectedCafeId = null }
