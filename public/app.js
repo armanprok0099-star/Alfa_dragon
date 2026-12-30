@@ -6120,9 +6120,9 @@ function renderSpecializedFlow(content, module, workflow) {
       "taj.missions":["daily_missions","daily_missions","mission_stops","mission_stops","visit_reports","customer_followups","daily_missions","daily_missions"],
       "taj.reports":["visit_reports","visit_reports","cafes","visit_reports","operation_events","daily_operation_reports"],
       "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts"],
-      "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_requirements","alfa_followups","alfa_opportunities","alfa_opportunities"],
+      "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_requirements","alfa_opportunities","alfa_opportunities","alfa_opportunities"],
       "alfa.requirements":["alfa_opportunities","alfa_requirements","alfa_requirements","alfa_requirements","alfa_evidence","alfa_requirements","alfa_requirements","alfa_requirements"],
-      "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence"],
+      "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_accounts","alfa_opportunities","alfa_evidence","alfa_evidence"],
       "alfa.suppliers":["alfa_suppliers","alfa_suppliers","alfa_evidence","alfa_suppliers","alfa_suppliers","alfa_suppliers","alfa_suppliers"],
       "alfa.quotes":["alfa_requirements","alfa_suppliers","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes","alfa_supplier_quotes"],
       "alfa.proposals":["alfa_opportunities","alfa_proposals","alfa_supplier_quotes","alfa_proposals","alfa_proposals","alfa_proposals","alfa_proposals","alfa_contracts"],
@@ -6130,11 +6130,11 @@ function renderSpecializedFlow(content, module, workflow) {
       "alfa.analytics":["alfa_pipeline_summary","alfa_pipeline_summary","alfa_opportunities","alfa_priority_accounts","alfa_pipeline_summary","alfa_priority_accounts","alfa_pipeline_summary"],
       "growth.health":["growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs","growth_health_logs"],
       "growth.fitness":["growth_goals","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts","growth_workouts"],
-      "growth.routine":["growth_days","growth_days","daily_tasks","growth_days","daily_tasks","growth_days","growth_days"],
+      "growth.routine":["growth_days","growth_actions","daily_tasks","daily_tasks","daily_tasks","growth_days","operation_events"],
       "growth.finance":["growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_finance_entries","growth_goals","growth_finance_entries","growth_finance_entries"],
       "growth.learning":["growth_learning_sessions","growth_goals","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions","growth_learning_sessions"],
       "growth.habits":["growth_habits","growth_habits","growth_habit_logs","growth_habit_logs","growth_habit_logs","growth_habits","growth_habits"],
-      "smart.overview":["operation_events","operation_events","cafes","operation_events","operation_events","operation_events"],
+      "smart.overview":["alfa_pipeline_summary","operation_events","alfa_accounts","operation_events","visit_reports","growth_goals"],
       "smart.cross_analysis":["operation_events","operation_events","cafes","visit_reports","alfa_opportunities","growth_goals","operation_events"],
       "smart.risks":["customer_followups","followup_notifications","daily_missions","alfa_followups","alfa_opportunities","growth_habit_logs","operation_events"],
       "smart.priorities":["customer_followups","daily_missions","alfa_priority_accounts","alfa_opportunities","growth_goals","growth_actions","operation_events"]
@@ -6145,7 +6145,8 @@ function renderSpecializedFlow(content, module, workflow) {
       const intent=id+" "+label;
       const entry=workflow.workflow?.operational_contract?.entry_table;
       const resources=stageResourceMap[module.module_key]||flow.required_source_tables||[];
-      const table=resources[index]||flow.required_source_tables?.[0]||entry||"";
+      const resourceIndex=Math.min(Math.max(0,resources.length-1),Math.floor(index*resources.length/Math.max(1,stageDefinitions.length)));
+      const table=resources[resourceIndex]||flow.required_source_tables?.[0]||entry||"";
       const visible=node=>!!node&&!node.hidden&&!node.classList.contains("hidden")&&node.getClientRects().length>0&&!node.closest(".hidden,[hidden]");
       const nodes=Array.from(content.querySelectorAll("[data-entry-table],[data-table-name]"));
       const byTable=table?nodes.find(node=>(node.dataset.entryTable===table||node.dataset.tableName===table)&&visible(node))||null:null;
@@ -6186,7 +6187,9 @@ function renderSpecializedFlow(content, module, workflow) {
       const to=Math.max(from+1,Math.floor((activeStage+1)*sequence.length/Math.max(1,stageDefinitions.length)));
       const mapped=sequence.slice(from,to);
       const detailParts=[];
-      const resource=(stageResourceMap[module.module_key]||flow.required_source_tables||[])[activeStage]||flow.required_source_tables?.[0]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
+      const resources=stageResourceMap[module.module_key]||flow.required_source_tables||[];
+      const resourceIndex=Math.min(Math.max(0,resources.length-1),Math.floor(activeStage*resources.length/Math.max(1,stageDefinitions.length)));
+      const resource=resources[resourceIndex]||flow.required_source_tables?.[0]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
       const interactionContract=flow.interaction_contract||{};
       if(stage.description)detailParts.push("هدف: "+stage.description);
       if(Array.isArray(stage.inputs)&&stage.inputs.length)detailParts.push("ورودی‌های لازم: "+stage.inputs.join("، "));
