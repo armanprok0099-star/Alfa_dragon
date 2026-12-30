@@ -2232,4 +2232,3 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
   border-radius:8px;color:#98733b;background:linear-gradient(145deg,#fff,#e8eeee);
   font-size:15px;box-shadow:0 3px 8px #08181918;
 }
-.crm-customer-register-panel .crm-customer-profile-head h4::before{content:none}
