@@ -219,9 +219,9 @@ internal fun NativeCrmCalendar(
                         val area = archiveReports.firstOrNull { it.optString("visit_date").take(10) == iso }
                             ?.optString("territory_name_snapshot").orEmpty()
                         val colors = when {
-                            isFinal -> listOf(Color(0xFF9DFFD0), Color(0xFF38C9B5), Color(0xFF176D7B))
-                            isDraft -> listOf(Color(0xFFFFEF91), Color(0xFFB5E8DC), Color(0xFF397E9B))
-                            else -> listOf(Color(0xFFFFB1B8), Color(0xFFD34C58), Color(0xFF25282B))
+                            isFinal -> listOf(Color(0xFF176D7B), Color(0xFF38C9B5), Color(0xFF9DFFD0))
+                            isDraft -> listOf(Color(0xFF397E9B), Color(0xFFB5E8DC), Color(0xFFFFEF91))
+                            else -> listOf(Color(0xFF25282B), Color(0xFFD34C58), Color(0xFFFFB1B8))
                         }
                         val labelDate = JalaliCalendar.fromGregorian(dateFor(month, day))
                         Row(
