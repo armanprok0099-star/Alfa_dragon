@@ -3374,7 +3374,8 @@ internal fun VisitReportDialog(
     reports: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    onPrepared: ((JSONObject) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val formKey = "visit:" + (existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: "new")
