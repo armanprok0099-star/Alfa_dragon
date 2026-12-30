@@ -46,7 +46,10 @@ assert 'row.address_snapshot' in pdf_worker and 'row.phone_snapshot' in pdf_work
 assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in pdf_worker
 assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
-assert '۱۴۰۵' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+calendar_source = (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+assert 'val archiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()' in calendar_source
+assert 'JalaliCalendar.toGregorian("$archiveYear/' in calendar_source
+assert '${archiveYear + 1}/01/01' in calendar_source
 assert 'ثبت پروفایل مشتری جدید' in activity
 assert 'مشاهده لیست مشتریان' in activity
 assert 'alfa_dragon_create_customer_profile' in activity
