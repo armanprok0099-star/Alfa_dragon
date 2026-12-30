@@ -173,7 +173,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     if(payload.from_date&&payload.to_date){
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
-    if(payload.module==="taj.crm"&&(payload.table_name==="visit_reports"||String(payload.title||"").includes("ویزیت"))) {
+    if(payload.table_name==="visit_reports"||(payload.module==="taj.crm"&&String(payload.title||"").includes("ویزیت"))) {
       const byDay=new Map<string,any[]>();
       reportRows.forEach((row:any)=>{
         const date=String(row.visit_date||payload.report_date||payload.to_date||payload.from_date||"").slice(0,10);
