@@ -1018,7 +1018,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
-                    canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canEditCustomerProfile = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "member"),
                     onNewStandalone = {
                         selectedCafe = null
@@ -1040,7 +1040,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         showVisitDialog = true
                     },
                     onNewInvoice = { cafe ->
-                        if (accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager")) {
+                        if (accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin")) {
                             pendingInvoiceCafeId = cafe.optString("id").takeIf { it.isNotBlank() }
                             currentModule = "taj.sales"
                             session?.userId?.let { store.setLastModule(it, "taj.sales") }
@@ -1052,7 +1052,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     products = data["products"] ?: JSONArray(),
                     prices = data["product_price_versions"] ?: JSONArray(),
                     organizationId = organizationId,
-                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     userId = session?.userId.orEmpty(),
                     store = store,
                     api = api,
@@ -1067,7 +1067,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     store = store,
                     refreshKey = refreshToken,
-                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
                     preselectedCafeId = pendingInvoiceCafeId,
@@ -1087,7 +1087,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     followupReminders = data["followup_notifications"] ?: JSONArray(),
                     tableErrors = tableErrors,
                     highlightMissionId = highlightedRecordId,
-                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
@@ -1105,8 +1105,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     store = store,
                     api = api,
-                    canManageFollowups = accessProfile == "taj_operator" || organizationRole in setOf("owner", "admin", "manager"),
-                    canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
+                    canManageFollowups = accessProfile == "taj_operator" || organizationRole in setOf("owner", "admin"),
+                    canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     onRefresh = { refreshToken++ },
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
