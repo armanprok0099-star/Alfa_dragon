@@ -1011,6 +1011,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         } else {
             when (currentModule) {
                 "taj.crm" -> CrmNativeScreen(
+                    organizationId = organizationId,
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
                     dailyForms = data["operation_events"] ?: JSONArray(),
@@ -1291,6 +1292,7 @@ private fun LoginScreen(
 
 @Composable
 private fun CrmNativeScreen(
+    organizationId: String?,
     cafes: JSONArray,
     reports: JSONArray,
     dailyForms: JSONArray,
@@ -1310,6 +1312,23 @@ private fun CrmNativeScreen(
     var photoTargetId by remember { mutableStateOf("") }
     var photoRefreshKey by remember { mutableStateOf(0) }
     var photoMessage by remember { mutableStateOf("") }
+    var showCustomerCreateDialog by remember { mutableStateOf(false) }
+    var showCustomerListDialog by remember { mutableStateOf(false) }
+    var newCafeName by remember { mutableStateOf("") }
+    var newCafePhone by remember { mutableStateOf("") }
+    var newCafeNeighborhood by remember { mutableStateOf("") }
+    var newCafeAddress by remember { mutableStateOf("") }
+    var newCafeCity by remember { mutableStateOf("تهران") }
+    var newCafeMonthly by remember { mutableStateOf("") }
+    var newCafeSupplier by remember { mutableStateOf("") }
+    var newCafeNeeds by remember { mutableStateOf("") }
+    var newCafeNotes by remember { mutableStateOf("") }
+    var newManagerName by remember { mutableStateOf("") }
+    var newManagerRole by remember { mutableStateOf("") }
+    var newManagerPhone by remember { mutableStateOf("") }
+    var newManagerNotes by remember { mutableStateOf("") }
+    var customerCreateBusy by remember { mutableStateOf(false) }
+    var customerCreateError by remember { mutableStateOf("") }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && photoTargetId.isNotBlank()) {
             runCatching { saveNativeProfileImage(context, userId, "customer", photoTargetId, uri) }
@@ -1378,7 +1397,11 @@ private fun CrmNativeScreen(
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { showCustomerCreateDialog = true; customerCreateError = "" }, modifier = Modifier.weight(1f)) { Text("ثبت پروفایل مشتری جدید") }
+            OutlinedButton(onClick = { showCustomerListDialog = true }, modifier = Modifier.weight(1f)) { Text("مشاهده لیست مشتریان") }
+        }
+        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت — فرم دو‌بخشی") }
         val todayIso = LocalDate.now(ZoneId.of("Asia/Tehran")).toString()
         val dailyDraft = store.nativeDraft(userId, "taj-daily-form:$todayIso")
         val hasVisitDraft = store.hasNativeDraft(userId, "visit:")
@@ -1406,6 +1429,19 @@ private fun CrmNativeScreen(
                             Text("محدوده: " + cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }, style = MaterialTheme.typography.bodySmall)
                             Text("لاین/نیاز: " + cafe.optString("needs_summary", "ثبت نشده"), style = MaterialTheme.typography.bodySmall)
                             Text("مشاهده پرونده و سوابق", style = MaterialTheme.typography.labelSmall)
+                            val profileStatus = cafe.optString("status").lowercase()
+                            val operationalStatus = cafe.optString("cooperation_status").lowercase()
+                            val statusKey = when {
+                                profileStatus in setOf("inactive", "archived") || operationalStatus == "temporarily_paused" -> "inactive"
+                                profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
+                                else -> "active"
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                listOf(Triple("active", "فعال", Color(0xFF0B9B68)), Triple("semi", "نیمه‌فعال", Color(0xFFD59A00)), Triple("inactive", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
+                                    val selected = key == statusKey
+                                    Text(label, modifier = Modifier.weight(1f).background(if (selected) tint else tint.copy(alpha = 0.13f), RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 6.dp), color = if (selected) Color.White else tint.copy(alpha = 0.55f), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                                }
+                            }
                         }
                         TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
                     }
@@ -1461,6 +1497,103 @@ private fun CrmNativeScreen(
                 }
             }
         }
+    }
+    if (showCustomerListDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomerListDialog = false },
+            title = { Text("لیست مشتریان TAJ") },
+            text = {
+                Column(Modifier.height(480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    filteredCafes.forEach { cafe ->
+                        Card(Modifier.fillMaxWidth().clickable { selectedProfile = cafe; showCustomerListDialog = false }) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
+                                Text("تماس: " + cafe.optString("phone").ifBlank { "ثبت نشده" }, style = MaterialTheme.typography.bodySmall)
+                                Text("نشانی: " + cafe.optString("address").ifBlank { "ثبت نشده" }, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    if (filteredCafes.isEmpty()) Text("مشتری‌ای با این جست‌وجو پیدا نشد.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showCustomerListDialog = false }) { Text("بستن") } }
+        )
+    }
+    if (showCustomerCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!customerCreateBusy) showCustomerCreateDialog = false },
+            title = { Text("ثبت پروفایل مشتری جدید") },
+            text = {
+                Column(Modifier.height(520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(newCafeName, { newCafeName = it }, label = { Text("نام کافه / مشتری *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafePhone, { newCafePhone = it }, label = { Text("شماره تماس کافه") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafeNeighborhood, { newCafeNeighborhood = it }, label = { Text("محله / محدوده") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafeAddress, { newCafeAddress = it }, label = { Text("آدرس کامل") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    OutlinedTextField(newCafeCity, { newCafeCity = it }, label = { Text("شهر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafeMonthly, { newCafeMonthly = it }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafeSupplier, { newCafeSupplier = it }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newCafeNeeds, { newCafeNeeds = it }, label = { Text("نیازها و لاین مصرفی") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    OutlinedTextField(newCafeNotes, { newCafeNotes = it }, label = { Text("توضیحات پرونده") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    Text("اطلاعات مدیر / مخاطب اصلی", fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(newManagerName, { newManagerName = it }, label = { Text("نام مدیر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newManagerRole, { newManagerRole = it }, label = { Text("سمت") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newManagerPhone, { newManagerPhone = it }, label = { Text("شماره مدیر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(newManagerNotes, { newManagerNotes = it }, label = { Text("توضیحات مخاطب") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    if (customerCreateError.isNotBlank()) Text(customerCreateError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !customerCreateBusy && canEditCustomerProfile && newCafeName.isNotBlank() &&
+                        (newCafeMonthly.isBlank() || (newCafeMonthly.replace(",", ".").toDoubleOrNull()?.let { it >= 0.0 && it.isFinite() } == true)),
+                    onClick = {
+                        customerCreateBusy = true
+                        customerCreateError = ""
+                        scope.launch {
+                            try {
+                                val org = organizationId?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("سازمان فعال در دسترس نیست.")
+                                val session = api.validSession()
+                                if (session.userId != userId) throw IllegalStateException("نشست کاربر با فرم تطبیق ندارد.")
+                                val monthly = newCafeMonthly.trim().replace(",", ".").toDoubleOrNull()
+                                val cafe = JSONObject()
+                                    .put("name", newCafeName.trim())
+                                    .put("phone", newCafePhone.trim().ifBlank { JSONObject.NULL })
+                                    .put("neighborhood", newCafeNeighborhood.trim().ifBlank { JSONObject.NULL })
+                                    .put("address", newCafeAddress.trim().ifBlank { JSONObject.NULL })
+                                    .put("city", newCafeCity.trim().ifBlank { "تهران" })
+                                    .put("monthly_consumption_kg", monthly ?: JSONObject.NULL)
+                                    .put("current_supplier", newCafeSupplier.trim().ifBlank { JSONObject.NULL })
+                                    .put("needs_summary", newCafeNeeds.trim().ifBlank { JSONObject.NULL })
+                                    .put("notes", newCafeNotes.trim().ifBlank { JSONObject.NULL })
+                                    .put("cooperation_status", "negotiation")
+                                val contact = if (newManagerName.isNotBlank()) JSONObject()
+                                    .put("full_name", newManagerName.trim())
+                                    .put("role_title", newManagerRole.trim().ifBlank { JSONObject.NULL })
+                                    .put("phone", newManagerPhone.trim().ifBlank { JSONObject.NULL })
+                                    .put("contact_role", "purchasing")
+                                    .put("is_decision_maker", true)
+                                    .put("notes", newManagerNotes.trim().ifBlank { JSONObject.NULL })
+                                else JSONObject.NULL
+                                val result = api.rpc("alfa_dragon_create_customer_profile", JSONObject()
+                                    .put("p_organization_id", org).put("p_cafe", cafe).put("p_contact", contact))
+                                if (!result.optBoolean("saved") || result.optString("cafe_id").isBlank()) {
+                                    throw IllegalStateException("ثبت پروفایل از سمت سرور تأیید نشد.")
+                                }
+                                onRefresh()
+                                showCustomerCreateDialog = false
+                                showCustomerListDialog = true
+                                newCafeName = ""; newCafePhone = ""; newCafeNeighborhood = ""; newCafeAddress = ""
+                                newCafeCity = "تهران"; newCafeMonthly = ""; newCafeSupplier = ""; newCafeNeeds = ""; newCafeNotes = ""
+                                newManagerName = ""; newManagerRole = ""; newManagerPhone = ""; newManagerNotes = ""
+                            } catch (e: Exception) {
+                                customerCreateError = e.message ?: "ثبت پروفایل ناموفق بود."
+                            } finally { customerCreateBusy = false }
+                        }
+                    }
+                ) { Text(if (customerCreateBusy) "در حال ثبت…" else "ثبت نهایی پروفایل") }
+            },
+            dismissButton = { TextButton(enabled = !customerCreateBusy, onClick = { showCustomerCreateDialog = false }) { Text("بستن") } }
+        )
     }
     selectedProfile?.let { cafe ->
         CustomerProfileDialog(
