@@ -2779,12 +2779,17 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
         else showHistoryEmptyDay(iso,monthKey,group);
       });
-      wrap.append(button);
       if(state!=="empty"&&canManageTarget){
         const edit=make("button","history-day-edit","✎");
-        edit.type="button";edit.setAttribute("aria-label","ویرایش گزارش "+date.label);        edit.addEventListener("click",()=>showHistoryDay(dayRows,iso,area,monthKey,group));
-        wrap.append(edit);
-      }
+        edit.type="button";edit.setAttribute("aria-label","ویرایش فرم روزانه "+date.label);
+        edit.addEventListener("click",()=>showHistoryDayEditor(dayRows,iso,area,monthKey,group));
+        wrap.append(button,edit);
+      }else if(state==="empty"&&canManageTarget){
+        const add=make("button","history-day-add","＋");
+        add.type="button";add.setAttribute("aria-label","افزودن گزارش برای "+date.label);
+        add.addEventListener("click",()=>showHistoryDayEditor([],iso,"",monthKey,group));
+        wrap.append(button,add);
+      }else wrap.append(button);
       grid.append(wrap);
     }
     historyBody.append(grid);
