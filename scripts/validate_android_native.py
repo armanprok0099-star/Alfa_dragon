@@ -355,7 +355,7 @@ assert 'event.optString("entity_table") != "taj_crm_daily_forms"' in crm_calenda
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
 assert 'NativeHistoricalDailyFormDialog(' in crm_calendar
 assert 'خروجی PDF گزارش ویزیت همین روز' in crm_calendar
-assert 'onRequestPdf = { dateIso -> requestCrmDayPdf(dateIso) }' in activity
+assert 'onRequestPdf = { fromDate, toDate -> requestCrmDayPdf(fromDate, toDate) }' in activity
 assert 'request_taj_crm_report_pdf' in activity
 assert 'canManage' in crm_calendar
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
