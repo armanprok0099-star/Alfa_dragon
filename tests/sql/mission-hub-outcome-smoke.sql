@@ -77,7 +77,7 @@ insert into auth.users (
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
 ) values (
   '00000000-0000-4000-8000-000000000956',
-  'authenticated','authenticated','ci-mission-manager-role@example.invalid','',
+  'authenticated','authenticated','ci-mission-admin-role@example.invalid','',
   now(),now(),now(),'{}'::jsonb,'{}'::jsonb
 );
 
@@ -92,7 +92,7 @@ values
 (
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000956',
-  'manager',
+  'admin',
   'active'
 );
 
@@ -121,8 +121,8 @@ insert into public.operational_missions (
 ),
 (
   '00000000-0000-4000-8000-000000000957',
-  'CI manager-role mission success outcome',
-  'Synthetic manager-role report test',
+  'CI admin-role mission success outcome',
+  'Synthetic admin-role report test',
   'planned','taj','taj.crm',
   '00000000-0000-4000-8000-000000000952',
   '00000000-0000-4000-8000-000000000956',
@@ -221,7 +221,7 @@ begin
   v_legacy := public.mission_hub_record_outcome(
     '00000000-0000-4000-8000-000000000957',
     'success',
-    'CI manager role: mission report saved within the assigned organization.',
+    'CI admin role: mission report saved within the assigned organization.',
     true
   );
   if v_legacy->>'status' <> 'completed'
