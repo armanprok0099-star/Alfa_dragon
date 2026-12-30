@@ -930,3 +930,18 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 
 #module-panel .crm-customer-card .crm-customer-edit:focus-visible,
 #module-panel .crm-customer-card .crm-customer-status-option:focus-visible{outline:2px solid #087f9b!important;outline-offset:2px!important}
+
+
+/* Restore real touch/click handling for all three customer lifecycle controls.
+   Older defensive rules disabled the whole footer and status strip, leaving visible
+   status pills inert. Keep only the decorative photo layer non-interactive. */
+#module-panel .crm-customer-card,
+#module-content .crm-customer-card{pointer-events:auto!important}
+#module-panel .crm-customer-card-footer,
+#module-content .crm-customer-card-footer{pointer-events:auto!important;position:relative!important;z-index:3!important}
+#module-panel .crm-customer-status-strip,
+#module-content .crm-customer-status-strip{pointer-events:auto!important;position:relative!important;z-index:4!important}
+#module-panel .crm-customer-status-option,
+#module-content .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:5!important;touch-action:manipulation}
+#module-panel .crm-customer-card>.crm-customer-edit,
+#module-content .crm-customer-card>.crm-customer-edit{pointer-events:auto!important;position:relative!important;z-index:6!important;touch-action:manipulation}
