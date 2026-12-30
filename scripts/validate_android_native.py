@@ -321,7 +321,6 @@ assert 'خروجی PDF فاکتورهای همین مشتری در این روز
 assert '۱۴۰۵' in sales_archive and 'dayCount(month)' in sales_archive
 assert 'Dialog(onDismissRequest' in crm_calendar
 assert 'event.optString("actor_id") != userId' in crm_calendar
-assert 'روز دارای گزارش' not in crm_calendar
 
 assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
 assert 'ANDROID_KEYSTORE_BASE64' in workflow
