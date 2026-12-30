@@ -1487,7 +1487,7 @@ private fun CrmNativeScreen(
                 onNewInvoice(cafe)
             }
         )
- 
+    }
     editingProfile?.let { cafe ->
         CustomerEditDialog(
             cafe = cafe,
@@ -1498,7 +1498,6 @@ private fun CrmNativeScreen(
             onSaved = { editingProfile = null; onRefresh() }
         )
     }
-   }
 }
 
 
