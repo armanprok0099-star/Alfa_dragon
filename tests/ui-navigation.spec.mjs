@@ -2321,3 +2321,52 @@ test("visit form and archive actions are exclusive to CRM and customers", async 
     await expect(page.locator('[data-table-name="visit_reports"]')).toHaveCount(0);
   }
 });
+
+
+test("CRM visit row opens a centered two-choice profile dialog and returns the selected existing customer to that row", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const form = stage.locator(".crm-new-report-window");
+  const row = form.locator(".crm-row-card").first();
+  const profileAction = row.locator(".crm-row-profile-action");
+  await expect(profileAction).toBeVisible();
+  await profileAction.click();
+  const chooser = stage.locator(".crm-row-profile-chooser");
+  await expect(chooser).toBeVisible();
+  await expect(chooser.getByRole("button", { name: "انتخاب مشتری موجود" })).toBeVisible();
+  await expect(chooser.getByRole("button", { name: "ثبت اطلاعات اولیه مشتری جدید" })).toBeVisible();
+  await chooser.getByRole("button", { name: "انتخاب مشتری موجود" }).click();
+  const directory = stage.locator(".crm-customer-list-dialog");
+  await expect(directory).toBeVisible();
+  await directory.locator(".crm-customer-card").filter({ hasText: "Taste" }).first().click();
+  await expect(directory).toBeHidden();
+  await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("Taste");
+  await expect(row.locator(".crm-profile-preview")).toContainText("taste-cafe");
+});
+
+test("CRM live cafe-name suggestions detect a one-character typo in existing profiles and visit history", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const form = stage.locator(".crm-new-report-window");
+  const row = form.locator(".crm-row-card").first();
+  const name = row.locator('[name="cafe_name_0"]');
+  await name.fill("کافه آزمایثی");
+  await expect(row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه آزمایشی" })).toBeVisible();
+  await row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه آزمایشی" }).click();
+  await expect(name).toHaveValue("کافه آزمایشی");
+  await name.fill("کافه دارای سابفه");
+  await expect(row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" })).toBeVisible();
+  await row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" }).click();
+  await expect(row.locator(".crm-profile-preview")).toContainText("سابقه");
+  await expect(row.locator(".crm-profile-preview")).toContainText("پروفایل فعلی");
+});
