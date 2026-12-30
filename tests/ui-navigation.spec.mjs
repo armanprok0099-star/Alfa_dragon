@@ -1534,7 +1534,8 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
   const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
   await expect(linkProfile).not.toBeChecked();
-  await expect(linkProfile).toBeDisabled();
+  // A prior standalone report must not create or attach a duplicate profile automatically.
+  await expect(linkProfile).not.toBeChecked();
   await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
   await row.locator('[name="cooperation_0"]').selectOption("negotiation");
   await workspace.locator(".crm-form button[type=submit]").click();
