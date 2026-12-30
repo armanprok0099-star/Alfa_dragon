@@ -1371,6 +1371,9 @@ private fun NativeSpecializedWorkflowNavigator(
         }
     }
     val interaction = specialized.optJSONObject("interaction_contract") ?: JSONObject()
+    val sequenceStart = index * execution.length() / maxOf(1, stages.length())
+    val sequenceEnd = maxOf(sequenceStart + 1, (index + 1) * execution.length() / maxOf(1, stages.length())).coerceAtMost(execution.length())
+    val stepHints = if (execution.length() > 0) (sequenceStart until sequenceEnd).map { nativeWorkflowStepHint(execution.optString(it)) } else listOf(nativeWorkflowStepHint(label))
     fun valuesOf(array: JSONArray?): String = if (array == null) "" else
         (0 until array.length()).map { array.optString(it).trim() }
             .filter { it.isNotBlank() && it != "null" }.joinToString(" • ")
@@ -1426,6 +1429,7 @@ private fun NativeSpecializedWorkflowNavigator(
         Text(label, color = Color(0xFFF0DDB7), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         val operations = valuesOf(current.optJSONArray("operations")).ifBlank { label + "؛ اجرای عملیات از فرم‌های همین صفحه." }
         Text("عملیات: $operations", color = Color(0xFFE0E9E3), style = MaterialTheme.typography.bodySmall)
+        Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
         val validation = valuesOf(current.optJSONArray("validation")).ifBlank { valuesOf(specialized.optJSONArray("validation_rules")) }
         if (validation.isNotBlank()) Text("کنترل‌ها: $validation", color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
         val outputs = valuesOf(current.optJSONArray("outputs")).ifBlank { valuesOf(specialized.optJSONArray("outputs")) }
