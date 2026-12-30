@@ -17,6 +17,15 @@ device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceS
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
 
+# TAJ CRM profile actions must retain customer identity when starting a new invoice;
+# CRM history must load beyond the bootstrap preview and remain searchable.
+assert 'onNewInvoice = { cafe ->' in activity
+assert 'preselectedCafeId = pendingInvoiceCafeId' in activity
+assert 'initialCafeId = preselectedCafeId' in activity
+assert 'صدور فاکتور برای همین مشتری' in activity
+assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
+assert 'val filteredReports = reportList.filter' in activity
+
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
 assert 'android.permission.SYSTEM_ALERT_WINDOW' not in manifest
