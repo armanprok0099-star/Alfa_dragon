@@ -173,7 +173,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     if(payload.from_date&&payload.to_date){
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
-    if(payload.module==="taj.crm"&&payload.table_name==="visit_reports") {
+    if(payload.module==="taj.crm"&&(payload.table_name==="visit_reports"||String(payload.title||"").includes("ویزیت"))) {
       const ordered=reportRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
       const first=ordered[0]||{};
       const fixedRows=[
