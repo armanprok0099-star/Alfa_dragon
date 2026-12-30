@@ -1687,7 +1687,8 @@ private fun ProductEditorDialog(
     userId: String,
     api: ApiClient,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    onPrepared: ((JSONObject) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val formKey = "product:" + (existingProduct?.optString("id")?.takeIf { it.isNotBlank() } ?: "new")
