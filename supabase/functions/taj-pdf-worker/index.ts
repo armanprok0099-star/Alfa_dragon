@@ -164,12 +164,15 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     const payload=(data.report_payload||{}) as Record<string,any>;
     const reportRows=Array.isArray(payload.rows)?payload.rows:[];
     const title=String(payload.title||"گزارش بخش عملیاتی");
-    const content:any[]=[
-      {text:"In the name of God",fontSize:12,bold:true,alignment:"center",margin:[0,0,0,12]},
-      {text:"جناب آقای مهندس آرمان علیزاده",fontSize:10,bold:true,alignment:"right",margin:[0,0,0,5]},
-      {text:"تاریخ: "+fa(payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
-      {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
-    ];
+    const isTajVisitTable=payload.table_name==="visit_reports"||(payload.module==="taj.crm"&&String(payload.title||"").includes("ویزیت"));
+    const content:any[]=isTajVisitTable
+      ? [{text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}]
+      : [
+          {text:"In the name of God",fontSize:12,bold:true,alignment:"center",margin:[0,0,0,12]},
+          {text:"جناب آقای مهندس آرمان علیزاده",fontSize:10,bold:true,alignment:"right",margin:[0,0,0,5]},
+          {text:"تاریخ: "+fa(payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
+          {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
+        ];
     if(payload.from_date&&payload.to_date){
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
@@ -204,15 +207,19 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
           layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#EAF5F7",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5},
           margin:[0,0,0,10]
         });
-        const rowSlots=Array.from({length:20},(_,index)=>ordered[index]||{});
-        content.push({text:"ردیف‌های گزارش ویزیت • ۲۰ جایگاه",fontSize:11,bold:true,alignment:"right",margin:[0,4,0,5]});
+        const actualRows=ordered.filter((row:any)=>row&&(
+          row.id||row.cafe_name_snapshot||row.manager_name_snapshot||row.address_snapshot||
+          row.phone_snapshot||row.needs_snapshot||row.report_text
+        ));
+        if(!actualRows.length)continue;
+        content.push({text:"ردیف‌های ثبت‌شده گزارش ویزیت • "+fa(actualRows.length)+" ردیف",fontSize:11,bold:true,alignment:"right",margin:[0,4,0,5]});
         content.push({
           table:{
             headerRows:1,
             widths:["7%","18%","14%","22%","14%","13%","12%"],
             body:[
               ["ردیف","نام کافه","نام مدیر","آدرس","شماره تماس","لاین مصرفی","گزارش مذاکره"],
-              ...rowSlots.map((row:any,index:number)=>[
+              ...actualRows.map((row:any,index:number)=>[
                 fa(index+1),
                 row.cafe_name_snapshot?fa(row.cafe_name_snapshot):"",
                 row.manager_name_snapshot?fa(row.manager_name_snapshot):"",
@@ -264,7 +271,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
       mission_stops:"توقف‌های مأموریت",
       operation_events:"رویدادها و سوابق اجرایی"
     };
-    for(const [tableName,tableRows] of Object.entries(relatedTables)){
+    for(const [tableName,tableRows] of Object.entries(isTajVisitTable?{}:relatedTables)){
       if(!Array.isArray(tableRows)||!tableRows.length)continue;
       content.push({text:relatedLabels[tableName]||tableName,fontSize:13,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
       tableRows.forEach((row:any,index:number)=>{
