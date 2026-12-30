@@ -1851,7 +1851,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     customerProfileDialog.replaceChildren();
     try{localStorage.removeItem(activeCustomerEditKey);}catch(_){}
   };
-  const openCustomerIdentityEditor=cafe=>{
+  const openCustomerIdentityEditor=(cafe,requestedStatus=null)=>{
     try{localStorage.setItem(activeCustomerEditKey,JSON.stringify({userId:state.session?.user?.id||null,cafeId:String(cafe.id),openedAt:Date.now()}));}catch(_){}
     const panel=make("section","crm-customer-profile-panel crm-customer-identity-editor");
     const head=make("header","crm-customer-profile-head");head.append(make("h4","","ویرایش اطلاعات هویتی مشتری"));
@@ -1879,6 +1879,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     cooperationField.value=["active","negotiation","near_purchase","unsuccessful","temporarily_paused"].includes(String(cafe.cooperation_status||""))
       ? (cafe.cooperation_status==="near_purchase"||cafe.cooperation_status==="unsuccessful"?"negotiation":cafe.cooperation_status)
       : (String(cafe.status||"")==="inactive"||String(cafe.status||"")==="archived"?"temporarily_paused":String(cafe.status||"")==="prospect"?"negotiation":"active");
+    if(["active","negotiation","temporarily_paused"].includes(String(requestedStatus||"")))cooperationField.value=requestedStatus;
     cooperationWrap.append(cooperationField);form.append(cooperationWrap);fields.cooperation_status=cooperationField;
     const profileDraftId="customer-profile:"+String(state.session?.user?.id||"anonymous")+":"+String(cafe.id);
     const draftButton=make("button","ghost crm-customer-edit-draft","پیش‌نویس • ذخیره خودکار فعال");draftButton.type="button";
@@ -2094,9 +2095,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       main.append(title,meta);
       const footer=make("div","crm-customer-card-footer");
       const statusStrip=make("div","crm-customer-status-strip");
-      [["active","فعال"],["semi","نیمه‌فعال"],["inactive","غیرفعال"]].forEach(([key,label])=>{
-        const item=make("span","crm-customer-status-option is-"+key+(status.key===key?" is-selected":"")+(status.key===key?"":" is-muted"),label);
-        item.setAttribute("aria-label","وضعیت "+label+(status.key===key?"، وضعیت فعلی مشتری":""));
+      [["active","فعال","active"],["semi","نیمه‌فعال","negotiation"],["inactive","غیرفعال","temporarily_paused"]].forEach(([key,label,dbStatus])=>{
+        const item=make("button","crm-customer-status-option is-"+key+(status.key===key?" is-selected":"")+(status.key===key?"":" is-muted"),label);
+        item.type="button";item.setAttribute("aria-label","وضعیت "+label+(status.key===key?"، وضعیت فعلی مشتری":""));
+        item.setAttribute("aria-pressed",String(status.key===key));item.title="بازکردن ویرایش وضعیت مشتری: "+label;
+        item.addEventListener("click",event=>{event.stopPropagation();openCustomerIdentityEditor(cafe,dbStatus);});
         statusStrip.append(item);
       });
       // Keep edit independent of the clipped footer/status row for reliable taps.
