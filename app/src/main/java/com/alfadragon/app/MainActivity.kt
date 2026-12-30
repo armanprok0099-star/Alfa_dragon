@@ -161,9 +161,7 @@ class MainActivity : ComponentActivity() {
                                 notificationRecordType.value = null
                                 notificationRecordId.value = null
                             },
-                            openSettings = {
-                                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                            }
+                            openSettings = { target -> DeviceBackgroundSettings.open(this@MainActivity, target) }
                         )
                     }
                 }
@@ -449,7 +447,30 @@ internal fun nativeNotificationDestinationAllowed(accessProfile: String, request
     accessProfile != "taj_operator" || requested == "taj" || requested.startsWith("taj.")
 
 @Composable
-private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: () -> Unit) {
+
+@Composable
+private fun DevicePermissionRow(
+    title: String,
+    status: String,
+    needsAction: Boolean,
+    description: String,
+    onSettings: () -> Unit
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(status, color = if (needsAction) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
+            }
+            Text(description, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onSettings) {
+                Text(if (title == "رضایت همگام‌سازی" || title == "تکمیل راه‌اندازی دستگاه") "تکمیل داخل برنامه" else "برو به تنظیمات")
+            }
+        }
+    }
+}
+
+private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificationModule: String?, notificationRecordType: String?, notificationRecordId: String?, authCallbackUrl: String?, onAuthCallbackHandled: () -> Unit, onNotificationHandled: () -> Unit, openSettings: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -936,7 +957,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Column(Modifier.padding(12.dp)) {
                     Text("اجرای پس‌زمینه این دستگاه محدود است.", fontWeight = FontWeight.SemiBold)
                     Text("وضعیت محدودیت پس‌زمینه در اندروید باید از تنظیمات خود برنامه اصلاح شود. اعلان‌ها مجوزی جداگانه و اختیاری دارند.")
-                    TextButton(onClick = openSettings) { Text("بازکردن تنظیمات برنامه") }
+                    TextButton(onClick = { openSettings("app") }) { Text("بازکردن تنظیمات برنامه") }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1118,12 +1139,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("دستگاه: ${Build.MANUFACTURER} ${Build.MODEL}")
                     Text("شناسه نصب همین دستگاه: ${store.deviceIdentity().take(8)}")
-                    Text("وضعیت اجرای پس‌زمینه: ${if (backgroundRestricted) "محدود توسط اندروید" else "محدودیت سیستمی گزارش نشده"}")
-                    Text("استثنای بهینه‌سازی باتری: ${if (batteryOptimizationExempt) "فعال" else "فعال نیست (و برای WorkManager اجباری نیست)"}")
-                    Text("اعلان‌ها: ${if (notificationGranted) "مجاز" else "غیرفعال (اختیاری)"}")
-                    Text("رضایت ثبت‌شده برای این دستگاه: ${if (store.backgroundConsent(session?.userId.orEmpty())) "فعال" else "ثبت نشده"}")
-                    Text("با تأیید شما، رضایت فقط برای همین نصب و همین دستگاه به حساب کاربری و پایگاه داده ارسال می‌شود. در دستگاه دیگر باید جداگانه تنظیم شود.")
-                    Text("برنامه ابتدا وضعیت واقعی محدودیت پس‌زمینه را بررسی می‌کند. WorkManager زمان اجرای دقیق را تضمین نمی‌کند و اندروید یا سازنده گوشی ممکن است اجرای دوره‌ای را به تعویق بیندازد.")
+                    DevicePermissionRow("اجرای پس‌زمینه", if (backgroundRestricted) "محدود" else "محدودیت سیستمی گزارش نشده", backgroundRestricted, "برای بررسی تنظیمات باتری و اجرای پس‌زمینه همین برنامه.") { openSettings("background") }
+                    DevicePermissionRow("محدودیت پس‌زمینه", if (backgroundRestricted) "فعال" else "غیرفعال", backgroundRestricted, "این وضعیت از خود Android خوانده می‌شود.") { openSettings("background") }
+                    DevicePermissionRow("بهینه‌سازی باتری", if (batteryOptimizationExempt) "مستثنا شده" else "مستثنا نشده؛ برای WorkManager الزامی نیست", !batteryOptimizationExempt, "این مورد اطلاعاتی است و به‌تنهایی شرط فعال‌سازی WorkManager نیست.") { openSettings("battery") }
+                    DevicePermissionRow("اعلان‌ها", if (notificationGranted) "مجاز" else "غیرفعال؛ اختیاری", !notificationGranted, "مجوز اعلان مستقل از اجرای دوره‌ای پس‌زمینه است.") { openSettings("notifications") }
+                    DevicePermissionRow("رضایت همگام‌سازی", if (store.backgroundConsent(session?.userId.orEmpty())) "ثبت شده" else "ثبت نشده", !store.backgroundConsent(session?.userId.orEmpty()), "این رضایت داخل ALFA DRAGON ثبت می‌شود، نه در تنظیمات Android.") { if (!busy) persistDeviceSetup(session?.userId.orEmpty(), true) }
+                    DevicePermissionRow("تکمیل راه‌اندازی دستگاه", if (store.setupCompleted(session?.userId.orEmpty())) "تکمیل شده" else "ناقص", !store.setupCompleted(session?.userId.orEmpty()), "این مرحله داخل برنامه و با تأیید سرور تکمیل می‌شود.") { if (!busy) persistDeviceSetup(session?.userId.orEmpty(), true) }
+                    Text("پس از بازگشت از تنظیمات، وضعیت‌ها دوباره از Android خوانده و با سرور همگام می‌شوند. WorkManager زمان اجرای دقیق را تضمین نمی‌کند.")
                     if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -1136,7 +1158,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     TextButton(enabled = !busy && Build.VERSION.SDK_INT >= 33 && !notificationGranted, onClick = {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }) { Text("فعال‌کردن اعلان‌ها (اختیاری)") }
-                    TextButton(enabled = !busy && backgroundRestricted, onClick = openSettings) { Text("رفع محدودیت در تنظیمات اندروید") }
+                    TextButton(enabled = !busy && backgroundRestricted, onClick = { openSettings("background") }) { Text("رفع محدودیت در تنظیمات اندروید") }
                     TextButton(enabled = !busy, onClick = {
                         backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
                         batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
