@@ -1,6 +1,7 @@
 package com.alfadragon.app
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +15,22 @@ import org.junit.runner.RunWith
 class NativeCustomerStatusButtonsTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun readOnlyUsersSeeStatusIndicatorsButCannotOpenTheEditor() {
+        val requestedStatus = mutableStateOf("")
+
+        composeRule.setContent {
+            NativeCustomerStatusButtons(selectedKey = "active", enabled = false) {
+                requestedStatus.value = it
+            }
+        }
+
+        val semiActive = composeRule.onNodeWithText("نیمه‌فعال")
+        semiActive.assertIsNotEnabled()
+        semiActive.performClick()
+        composeRule.runOnIdle { assertEquals("", requestedStatus.value) }
+    }
 
     @Test
     fun eachCustomerStatusButtonOpensTheEditorWithTheMatchingDatabaseValue() {
