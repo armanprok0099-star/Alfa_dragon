@@ -18,6 +18,7 @@ workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflo
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
 sales_archive = (ROOT / "app/src/main/java/com/alfadragon/app/NativeSalesArchive.kt").read_text(encoding="utf-8")
 crm_calendar = (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+historical_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeHistoricalDailyFormDialog.kt").read_text(encoding="utf-8")
 
 # TAJ CRM profile actions must retain customer identity when starting a new invoice;
 # CRM history must load beyond the bootstrap preview and remain searchable.
@@ -321,6 +322,12 @@ assert 'خروجی PDF فاکتورهای همین مشتری در این روز
 assert '۱۴۰۵' in sales_archive and 'dayCount(month)' in sales_archive
 assert 'Dialog(onDismissRequest' in crm_calendar
 assert 'event.optString("actor_id") != userId' in crm_calendar
+assert 'NativeHistoricalDailyFormDialog(' in crm_calendar
+assert 'canManage' in crm_calendar
+assert 'taj_crm_manager_daily_form_commit' in historical_crm
+assert '۲۰ ردیف' in historical_crm
+assert 'p_confirm", true' in historical_crm
+assert 'store.clearNativeDraft(userId, "taj-daily-form:$iso")' in crm_calendar
 
 assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
 assert 'ANDROID_KEYSTORE_BASE64' in workflow
