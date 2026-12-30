@@ -219,17 +219,23 @@ begin
     'manager_edited',true
   );
 
-  if v_existing.id is not null then
-    update public.operation_events
-       set payload=v_payload,result_status='succeeded',stage_key='final',event_type='taj_crm_daily_form_finalized'
-     where id=v_existing.id and organization_id=p_organization_id and actor_id=v_actor;
-  else
+  if v_existing.id is null then
     insert into public.operation_events(
       operation_id,organization_id,actor_id,module_key,entity_table,entity_id,
       stage_key,event_type,result_status,payload,timezone
     ) values (
       p_form_id,p_organization_id,v_actor,'taj.crm','taj_crm_daily_forms',p_form_id,
       'final','taj_crm_daily_form_finalized','succeeded',v_payload,'Asia/Tehran'
+    );
+  else
+    -- operation_events is append-only for authenticated clients. Preserve the
+    -- finalized header and append a separate manager-edit audit event instead.
+    insert into public.operation_events(
+      operation_id,organization_id,actor_id,module_key,entity_table,entity_id,
+      stage_key,event_type,result_status,payload,timezone
+    ) values (
+      pg_catalog.gen_random_uuid(),p_organization_id,v_actor,'taj.crm','taj_crm_daily_forms',p_form_id,
+      'manager_edit','taj_crm_daily_form_manager_edited','succeeded',v_payload,'Asia/Tehran'
     );
   end if;
 
