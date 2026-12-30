@@ -49,7 +49,7 @@ internal fun NativeCrmCalendar(
     api: ApiClient,
     onResumeDraft: () -> Unit,
     onRefresh: () -> Unit,
-    onRequestPdf: (String) -> Unit
+    onRequestPdf: (fromDate: String, toDate: String) -> Unit
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
@@ -242,6 +242,16 @@ internal fun NativeCrmCalendar(
                             }
                         }
                     }
+                    val monthStart = dateFor(month, 1).toString()
+                    val monthEnd = dateFor(month, dayCount(month)).toString()
+                    val monthHasFinalReports = archiveReports.any {
+                        it.optString("status") == "final" && it.optString("visit_date").take(10) in monthStart..monthEnd
+                    }
+                    if (monthHasFinalReports) {
+                        Button(onClick = { onRequestPdf(monthStart, monthEnd) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("خروجی PDF گزارش‌های ماه ${months[month - 1]}")
+                        }
+                    }
                 } else {
                     val iso = selectedDate!!
                     TextButton(onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
@@ -272,7 +282,7 @@ internal fun NativeCrmCalendar(
                                         }
                                     }
                                 }
-                                Button(onClick = { onRequestPdf(iso) }, modifier = Modifier.fillMaxWidth()) {
+                                Button(onClick = { onRequestPdf(iso, iso) }, modifier = Modifier.fillMaxWidth()) {
                                     Text("خروجی PDF گزارش ویزیت همین روز")
                                 }
                             }
