@@ -1,6 +1,6 @@
 -- Auditable success/failure reporting for customer follow-ups shown in the TAJ action center.
--- This narrow SECURITY DEFINER RPC enforces active organization membership and
--- the same role split used by the Native UI: TAJ operators or org managers.
+-- The scoped RPC follows the Native UI roles: TAJ operators (active owner/admin/member)
+-- or standard organization owners/admins. It does not rely on an unsupported manager role.
 
 create or replace function public.taj_crm_record_followup_outcome(
   p_followup_id uuid,
@@ -43,7 +43,7 @@ begin
       and (
         (v_dashboard_role = 'taj_operator' and om.role in ('owner','admin','member'))
         or
-        (v_dashboard_role <> 'taj_operator' and om.role in ('owner','admin','manager'))
+        (v_dashboard_role <> 'taj_operator' and om.role in ('owner','admin'))
       )
   ) then raise exception 'TAJ_FOLLOWUP_PERMISSION_REQUIRED' using errcode='42501'; end if;
 
