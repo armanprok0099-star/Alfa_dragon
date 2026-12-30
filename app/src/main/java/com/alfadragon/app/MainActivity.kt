@@ -4395,7 +4395,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.crm" -> listOf("cafes", "customer_contacts", "visit_reports", "territories", "territory_neighborhoods", "customer_followups", "taj_neighborhood_catalog", "operation_events", "generated_documents")
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
-    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "cafes", "customer_contacts", "customer_followups", "operation_events", "notifications", "followup_notifications")
+    "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "cafes", "customer_contacts", "customer_followups", "territories", "operation_events", "notifications", "followup_notifications")
     "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
     "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "followup_notifications", "operation_events")
     else -> listOf("organizations")
