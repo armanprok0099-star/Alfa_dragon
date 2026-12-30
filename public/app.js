@@ -2962,7 +2962,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   });
   
   const newReportPanel=make("section","crm-new-report-panel");
-  const newReportLaunch=make("button","primary crm-new-report-launch","＋ ثبت گزارش جدید");
+  const newReportLaunch=make("button","primary crm-new-report-launch","＋ ثبت گزارش ویزیت • فرم دو‌بخشی");
   newReportLaunch.type="button";
   newReportLaunch.disabled=true;
   const dailyFormNotice=make("p","workflow-read-warning crm-daily-form-status","");
