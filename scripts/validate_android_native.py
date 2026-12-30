@@ -25,6 +25,14 @@ assert 'android:allowBackup="false"' in manifest
 assert 'android:usesCleartextTraffic="false"' in manifest
 assert "WebView" not in activity, "The Android client must be native Compose, not a web wrapper."
 
+# Existing Native domain records must be editable through scoped, confirmed updates.
+assert 'NativeDomainRecordCard(moduleKey = moduleKey, record = record, table = primaryTable, api = api, onSaved = onSaved)' in workflow_workspace
+assert 'api.write(moduleKey, table, "update", payload, filters)' in workflow_workspace
+assert 'api.readPage(moduleKey, table, 5, JSONObject().put("id", record.optString("id")))' in workflow_workspace
+assert 'تأیید نهایی و ذخیرهٔ تغییرات' in workflow_workspace
+assert 'filters.put("organization_id", it)' in workflow_workspace
+assert 'مالکیت پرونده پس از ذخیره تأیید نشد' in workflow_workspace
+
 # Canonical live registry coverage: four roots plus twenty-five submodules.
 CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
 for module_key in CANONICAL_MODULE_KEYS:
