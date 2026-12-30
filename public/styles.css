@@ -2220,3 +2220,8 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
   .crm-customer-card,.specialized-flow,.module-panel:not(.hidden),.module-content>*,dialog[open],.crm-customer-profile-dialog[role="dialog"]:not([hidden]){animation:none!important}
   .crm-customer-card,.crm-customer-status-option,.crm-customer-edit,.workflow-stage-chip,.workflow-stage-progress-fill,.dashboard-quick-card{transition:none!important}
 }
+
+.dashboard-quick-card-missions::first-letter{font-size:23px;color:#e0c58e;text-shadow:0 0 14px #d8c18c66}
+.dashboard-quick-card-alerts::first-letter{font-size:23px;color:#e3c16f;text-shadow:0 0 14px #e3c16f77}
+.crm-customer-register-panel .crm-customer-profile-head h4::before{content:"▤";display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid #bca16b;border-radius:8px;color:#98733b;font-size:16px}
+.crm-customer-edit{font-family:Tahoma,"Segoe UI",sans-serif}
