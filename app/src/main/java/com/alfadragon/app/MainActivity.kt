@@ -1522,7 +1522,7 @@ private fun CrmNativeScreen(
                                 profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
                                 else -> "active"
                             }
-                            NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                            NativeCustomerStatusButtons(statusKey, enabled = canEditCustomerProfile) { requestedStatus ->
                                 showCustomerListDialog = false
                                 editingProfile = cafe
                                 editingProfileStatus = requestedStatus
@@ -1576,7 +1576,7 @@ private fun CrmNativeScreen(
                                     profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
                                     else -> "active"
                                 }
-                                NativeCustomerStatusButtons(statusKey) { requestedStatus ->
+                                NativeCustomerStatusButtons(statusKey, enabled = canEditCustomerProfile) { requestedStatus ->
                                     showCustomerListDialog = false
                                     editingProfile = cafe
                                     editingProfileStatus = requestedStatus
@@ -1761,6 +1761,7 @@ private fun NativeCrmHistoryFilter(
 @Composable
 internal fun NativeCustomerStatusButtons(
     selectedKey: String,
+    enabled: Boolean = true,
     onSelect: (databaseStatus: String) -> Unit
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1776,6 +1777,7 @@ internal fun NativeCustomerStatusButtons(
             }
             if (selectedKey == key) {
                 Button(
+                    enabled = enabled,
                     onClick = { onSelect(databaseStatus) },
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = tint,
@@ -1785,6 +1787,7 @@ internal fun NativeCustomerStatusButtons(
                 ) { Text(label, style = MaterialTheme.typography.labelSmall) }
             } else {
                 OutlinedButton(
+                    enabled = enabled,
                     onClick = { onSelect(databaseStatus) },
                     modifier = Modifier.weight(1f)
                 ) { Text(label, color = tint, style = MaterialTheme.typography.labelSmall) }
