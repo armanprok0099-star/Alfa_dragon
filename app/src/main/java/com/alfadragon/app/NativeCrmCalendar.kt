@@ -64,6 +64,7 @@ internal fun NativeCrmCalendar(
     var editorDate by remember { mutableStateOf<String?>(null) }
     var editorReports by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var editorDraft by remember { mutableStateOf<String?>(null) }
+    var editorDailyForms by remember { mutableStateOf(dailyForms) }
     val scope = rememberCoroutineScope()
 
     // RLS already limits operation_events to the active organization. Do not filter by actor:
@@ -141,6 +142,10 @@ internal fun NativeCrmCalendar(
                     .filter { it.optString("status") == "final" }
                     .sortedBy { it.optString("created_at") }
                 editorDraft = store.nativeDraft(userId, "taj-daily-form:$iso")
+                editorDailyForms = api.readAll("taj.crm", "operation_events", 500, JSONObject()
+                    .put("entity_table", "taj_crm_daily_forms")
+                    .put("event_type", "taj_crm_daily_form_finalized")
+                    .put("actor_id", userId))
                 editorDate = iso
             } catch (e: Exception) {
                 selectedMessage = e.message ?: "خواندن فرم روزانه برای ویرایش ناموفق بود."
@@ -263,7 +268,7 @@ internal fun NativeCrmCalendar(
         NativeHistoricalDailyFormDialog(
             dateIso = iso,
             reports = editorReports,
-            dailyForms = dailyForms,
+            dailyForms = editorDailyForms,
             localDraftJson = editorDraft,
             organizationId = organizationId,
             userId = userId,
