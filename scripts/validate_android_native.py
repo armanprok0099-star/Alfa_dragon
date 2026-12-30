@@ -25,6 +25,15 @@ assert 'initialCafeId = preselectedCafeId' in activity
 assert 'صدور فاکتور برای همین مشتری' in activity
 assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
 assert 'val filteredReports = reportList.filter' in activity
+assert 'var historyMonth by remember' in activity
+assert 'var historyVisitType by remember' in activity
+assert 'var historyCooperation by remember' in activity
+assert 'var historyStatus by remember' in activity
+assert 'var historyGrade by remember' in activity
+assert 'NativeCrmHistoryFilter("ماه شمسی"' in activity
+assert 'NativeCrmHistoryFilter("نوع ویزیت"' in activity
+assert 'NativeCrmHistoryFilter("درجه کافه"' in activity
+assert 'reportJalaliMonth(report)' in activity
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
