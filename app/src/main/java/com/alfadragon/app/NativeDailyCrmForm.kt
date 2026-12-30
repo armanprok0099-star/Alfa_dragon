@@ -143,7 +143,6 @@ internal fun NativeDailyCrmReportDialog(
                 JSONObject()
                     .put("entity_table", "taj_crm_daily_forms")
                     .put("event_type", "taj_crm_daily_form_finalized")
-                    .put("actor_id", userId)
             )
             for (index in 0 until headers.length()) {
                 val candidate = headers.optJSONObject(index) ?: continue
@@ -248,6 +247,18 @@ internal fun NativeDailyCrmReportDialog(
                                         }, enabled = !busy) { Text("حذف ردیف") }
                                     }
                                 }
+                                if (index == rows.lastIndex && rows.size < 20) {
+                                    TextButton(
+                                        onClick = {
+                                            selectedCafeForNext = null
+                                            cafeSearch = ""
+                                            showRowEditor = true
+                                            error = ""
+                                        },
+                                        enabled = statusChecked && !busy,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text("＋ افزودن ردیف ${rows.size + 1}") }
+                                }
                             }
                         }
                         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -256,7 +267,7 @@ internal fun NativeDailyCrmReportDialog(
                                 onClick = { showRowEditor = true; error = "" },
                                 enabled = statusChecked && !busy && rows.size < 20,
                                 modifier = Modifier.weight(1f)
-                            ) { Text("افزودن ردیف ${rows.size}/20") }
+                            ) { Text("＋ افزودن ردیف جدید • ${rows.size}/20") }
                             Button(
                                 onClick = { showPreview = true },
                                 enabled = statusChecked && !busy && rows.isNotEmpty() && territory != null,
