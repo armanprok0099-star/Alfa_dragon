@@ -1321,21 +1321,27 @@ private fun CrmNativeScreen(
     var photoMessage by remember { mutableStateOf("") }
     var showCustomerCreateDialog by remember { mutableStateOf(false) }
     var showCustomerListDialog by remember { mutableStateOf(false) }
-    var newCafeName by remember { mutableStateOf("") }
-    var newCafePhone by remember { mutableStateOf("") }
-    var newCafeNeighborhood by remember { mutableStateOf("") }
-    var newCafeAddress by remember { mutableStateOf("") }
-    var newCafeCity by remember { mutableStateOf("تهران") }
-    var newCafeMonthly by remember { mutableStateOf("") }
-    var newCafeSupplier by remember { mutableStateOf("") }
-    var newCafeNeeds by remember { mutableStateOf("") }
-    var newCafeNotes by remember { mutableStateOf("") }
-    var newManagerName by remember { mutableStateOf("") }
-    var newManagerRole by remember { mutableStateOf("") }
-    var newManagerPhone by remember { mutableStateOf("") }
-    var newManagerNotes by remember { mutableStateOf("") }
+    val customerCreateDraftKey = "customer-create:"
+    var newCafeName by rememberNativeDraftText(store, userId, customerCreateDraftKey, "name", "")
+    var newCafePhone by rememberNativeDraftText(store, userId, customerCreateDraftKey, "phone", "")
+    var newCafeNeighborhood by rememberNativeDraftText(store, userId, customerCreateDraftKey, "neighborhood", "")
+    var newCafeAddress by rememberNativeDraftText(store, userId, customerCreateDraftKey, "address", "")
+    var newCafeCity by rememberNativeDraftText(store, userId, customerCreateDraftKey, "city", "تهران")
+    var newCafeMonthly by rememberNativeDraftText(store, userId, customerCreateDraftKey, "monthly_consumption_kg", "")
+    var newCafeSupplier by rememberNativeDraftText(store, userId, customerCreateDraftKey, "current_supplier", "")
+    var newCafeNeeds by rememberNativeDraftText(store, userId, customerCreateDraftKey, "needs_summary", "")
+    var newCafeNotes by rememberNativeDraftText(store, userId, customerCreateDraftKey, "notes", "")
+    var newManagerName by rememberNativeDraftText(store, userId, customerCreateDraftKey, "manager_name", "")
+    var newManagerRole by rememberNativeDraftText(store, userId, customerCreateDraftKey, "manager_role", "")
+    var newManagerPhone by rememberNativeDraftText(store, userId, customerCreateDraftKey, "manager_phone", "")
+    var newManagerNotes by rememberNativeDraftText(store, userId, customerCreateDraftKey, "manager_notes", "")
     var customerCreateBusy by remember { mutableStateOf(false) }
     var customerCreateError by remember { mutableStateOf("") }
+    LaunchedEffect(userId) {
+        if (userId.isNotBlank() && store.lastNativeDialog(userId, "taj.crm") == "customer_create") {
+            showCustomerCreateDialog = true
+        }
+    }
     var pendingCrmPdf by remember { mutableStateOf<NativePdfDownload?>(null) }
     var crmPdfStatus by remember { mutableStateOf("") }
     var crmPdfSaving by remember { mutableStateOf(false) }
@@ -1464,7 +1470,11 @@ private fun CrmNativeScreen(
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { showCustomerCreateDialog = true; customerCreateError = "" }, modifier = Modifier.weight(1f)) { Text("ثبت پروفایل مشتری جدید") }
+            Button(onClick = {
+                customerCreateError = ""
+                store.setLastNativeDialog(userId, "taj.crm", "customer_create")
+                showCustomerCreateDialog = true
+            }, modifier = Modifier.weight(1f)) { Text("ثبت پروفایل مشتری جدید") }
             OutlinedButton(onClick = { showCustomerListDialog = true }, modifier = Modifier.weight(1f)) { Text("مشاهده لیست مشتریان") }
         }
         Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت — فرم دو‌بخشی") }
@@ -1577,7 +1587,12 @@ private fun CrmNativeScreen(
     }
     if (showCustomerCreateDialog) {
         AlertDialog(
-            onDismissRequest = { if (!customerCreateBusy) showCustomerCreateDialog = false },
+            onDismissRequest = {
+                if (!customerCreateBusy) {
+                    showCustomerCreateDialog = false
+                    store.setLastNativeDialog(userId, "taj.crm", null)
+                }
+            },
             title = { Text("ثبت پروفایل مشتری جدید") },
             text = {
                 Column(Modifier.height(520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1632,15 +1647,32 @@ private fun CrmNativeScreen(
                                 else JSONObject.NULL
                                 val result = api.rpc("alfa_dragon_create_customer_profile", JSONObject()
                                     .put("p_organization_id", org).put("p_cafe", cafe).put("p_contact", contact))
-                                if (!result.optBoolean("saved") || result.optString("cafe_id").isBlank()) {
+                                val savedCafeId = result.optString("cafe_id")
+                                if (!result.optBoolean("saved") || savedCafeId.isBlank()) {
                                     throw IllegalStateException("ثبت پروفایل از سمت سرور تأیید نشد.")
+                                }
+                                val savedCafeRows = api.read("taj.crm", "cafes", 1, JSONObject().put("id", savedCafeId).put("organization_id", org))
+                                val savedCafe = savedCafeRows.optJSONObject(0)
+                                    ?: throw IllegalStateException("ثبت پروفایل پاسخ داده شد، اما بازخوانی پرونده مشتری تأیید نشد.")
+                                if (savedCafe.optString("name").trim() != newCafeName.trim()) {
+                                    throw IllegalStateException("نام پرونده مشتری پس از ثبت با مقدار تأییدشده تطبیق ندارد.")
+                                }
+                                if (newManagerName.isNotBlank()) {
+                                    val savedContacts = api.readAll("taj.crm", "customer_contacts", 20, JSONObject().put("cafe_id", savedCafeId))
+                                    val contactVerified = (0 until savedContacts.length()).mapNotNull { savedContacts.optJSONObject(it) }
+                                        .any { it.optString("full_name").trim() == newManagerName.trim() &&
+                                            (newManagerPhone.isBlank() || it.optString("phone").trim() == newManagerPhone.trim()) }
+                                    if (!contactVerified) throw IllegalStateException("پرونده مشتری ثبت شد، اما بازخوانی مخاطب اصلی تأیید نشد.")
                                 }
                                 onRefresh()
                                 showCustomerCreateDialog = false
+                                store.setLastNativeDialog(userId, "taj.crm", null)
                                 showCustomerListDialog = true
                                 newCafeName = ""; newCafePhone = ""; newCafeNeighborhood = ""; newCafeAddress = ""
                                 newCafeCity = "تهران"; newCafeMonthly = ""; newCafeSupplier = ""; newCafeNeeds = ""; newCafeNotes = ""
                                 newManagerName = ""; newManagerRole = ""; newManagerPhone = ""; newManagerNotes = ""
+                                kotlinx.coroutines.delay(250)
+                                store.clearNativeDrafts(userId, customerCreateDraftKey)
                             } catch (e: Exception) {
                                 customerCreateError = e.message ?: "ثبت پروفایل ناموفق بود."
                             } finally { customerCreateBusy = false }
@@ -1648,7 +1680,12 @@ private fun CrmNativeScreen(
                     }
                 ) { Text(if (customerCreateBusy) "در حال ثبت…" else "ثبت نهایی پروفایل") }
             },
-            dismissButton = { TextButton(enabled = !customerCreateBusy, onClick = { showCustomerCreateDialog = false }) { Text("بستن") } }
+            dismissButton = {
+                TextButton(enabled = !customerCreateBusy, onClick = {
+                    showCustomerCreateDialog = false
+                    store.setLastNativeDialog(userId, "taj.crm", null)
+                }) { Text("بستن") }
+            }
         )
     }
     selectedProfile?.let { cafe ->
