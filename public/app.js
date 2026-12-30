@@ -6144,8 +6144,8 @@ function renderSpecializedFlow(content, module, workflow) {
       const label=String(stage.label||stage.title||stage.description||"").toLocaleLowerCase("fa");
       const intent=id+" "+label;
       const entry=workflow.workflow?.operational_contract?.entry_table;
-      const resources=stageResourceMap[module.module_key]||[];
-      const table=resources[index]||entry||"";
+      const resources=stageResourceMap[module.module_key]||flow.required_source_tables||[];
+      const table=resources[index]||flow.required_source_tables?.[0]||entry||"";
       const visible=node=>!!node&&!node.hidden&&!node.classList.contains("hidden")&&node.getClientRects().length>0&&!node.closest(".hidden,[hidden]");
       const nodes=Array.from(content.querySelectorAll("[data-entry-table],[data-table-name]"));
       const byTable=table?nodes.find(node=>(node.dataset.entryTable===table||node.dataset.tableName===table)&&visible(node))||null:null;
@@ -6186,7 +6186,7 @@ function renderSpecializedFlow(content, module, workflow) {
       const to=Math.max(from+1,Math.floor((activeStage+1)*sequence.length/Math.max(1,stageDefinitions.length)));
       const mapped=sequence.slice(from,to);
       const detailParts=[];
-      const resource=(stageResourceMap[module.module_key]||[])[activeStage]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
+      const resource=(stageResourceMap[module.module_key]||flow.required_source_tables||[])[activeStage]||flow.required_source_tables?.[0]||workflow.workflow?.operational_contract?.entry_table||"منبع عملیاتی تعریف‌شده در قرارداد زیرماژول";
       const interactionContract=flow.interaction_contract||{};
       if(stage.description)detailParts.push("هدف: "+stage.description);
       if(Array.isArray(stage.inputs)&&stage.inputs.length)detailParts.push("ورودی‌های لازم: "+stage.inputs.join("، "));
