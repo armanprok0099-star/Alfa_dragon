@@ -572,7 +572,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 )
             }
             items(filteredRecords, key = { it.optString("id") }) { record ->
-                NativeDomainRecordCard(moduleKey = moduleKey, record = record)
+                NativeDomainRecordCard(moduleKey = moduleKey, record = record, table = primaryTable, api = api, onSaved = onSaved)
             }
         }
         if (moduleKey.startsWith("smart.")) {
@@ -2860,8 +2860,13 @@ private fun nativeDisplayWorkflowValue(key: String, value: String): String {
 }
 
 @Composable
-private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
+private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject, table: String, api: ApiClient, onSaved: () -> Unit) {
     var expanded by remember(record.optString("id")) { mutableStateOf(false) }
+    var editing by remember(record.optString("id")) { mutableStateOf(false) }
+    var saving by remember(record.optString("id")) { mutableStateOf(false) }
+    var editError by remember(record.optString("id")) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val editableValues = remember(record.optString("id")) { mutableStateMapOf<String, String>() }
     val title = when (moduleKey) {
         "alfa.accounts" -> record.optString("account_name")
         "alfa.opportunities" -> record.optString("title")
@@ -2913,8 +2918,136 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject) {
                     Text("$key: $value", style = MaterialTheme.typography.bodySmall)
                 }
                 Text("شناسه: ${record.optString("id")}", style = MaterialTheme.typography.labelSmall)
+                if (table.isNotBlank() && record.optString("id").isNotBlank()) {
+                    TextButton(onClick = {
+                        editing = !editing
+                        editError = ""
+                        if (editing) fields.forEach { key ->
+                            val value = record.opt(key)
+                            editableValues[key] = if (value == null || value == JSONObject.NULL) "" else value.toString()
+                        }
+                    }, enabled = !saving) { Text(if (editing) "بستن ویرایش" else "ویرایش پرونده") }
+                }
+                if (editing) {
+                    Text("فقط فیلدهای مجاز همین پرونده تغییر می‌کنند؛ شناسه و سازمان دست‌نخورده می‌مانند.", style = MaterialTheme.typography.bodySmall)
+                    fields.forEach { key ->
+                        val original = record.opt(key)
+                        if (original == null || original == JSONObject.NULL || original is String || original is Number) {
+                            OutlinedTextField(
+                                value = editableValues[key].orEmpty(),
+                                onValueChange = { editableValues[key] = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(nativeWorkflowEditLabel(key)) },
+                                minLines = if (key in setOf("notes", "address", "evidence_summary", "expected_result", "source_notes", "capacity_notes", "payment_terms", "delivery_terms", "objection", "commitment")) 2 else 1
+                            )
+                        }
+                    }
+                    if (editError.isNotBlank()) Text(editError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { editing = false }, enabled = !saving) { Text("لغو تغییرات") }
+                    TextButton(onClick = {
+                        val payload = JSONObject()
+                        var invalid = ""
+                        fields.forEach { key ->
+                            val original = record.opt(key)
+                            val raw = editableValues[key].orEmpty().trim()
+                            if (original == null || original == JSONObject.NULL || original is String) {
+                                payload.put(key, raw)
+                                if (raw.isBlank() && original is String && key in nativeWorkflowRequiredFields(moduleKey)) invalid = nativeWorkflowEditLabel(key)
+                            } else if (original is Number) {
+                                if (raw.isBlank()) {
+                                    if (key in nativeWorkflowRequiredFields(moduleKey)) invalid = nativeWorkflowEditLabel(key) else payload.put(key, JSONObject.NULL)
+                                } else {
+                                    val parsed: Number? = if (original is Int || original is Long) raw.toLongOrNull() else raw.toDoubleOrNull()
+                                    if (parsed == null || (parsed is Double && !parsed.isFinite())) invalid = nativeWorkflowEditLabel(key) else payload.put(key, parsed)
+                                }
+                            }
+                        }
+                        if (invalid.isNotBlank()) {
+                            editError = "مقدار «$invalid» معتبر نیست یا خالی مانده است."
+                        } else if (payload.length() == 0) {
+                            editError = "تغییری برای ذخیره وجود ندارد."
+                        } else {
+                            saving = true
+                            editError = ""
+                            scope.launch {
+                                try {
+                                    val session = api.validSession()
+                                    val filters = JSONObject().put("id", record.optString("id"))
+                                    record.optString("organization_id").takeIf { it.isNotBlank() }?.let { filters.put("organization_id", it) }
+                                    record.optString("user_id").takeIf { it.isNotBlank() }?.let { filters.put("user_id", it) }
+                                    api.write(moduleKey, table, "update", payload, filters)
+                                    val reread = api.readPage(moduleKey, table, 5, JSONObject().put("id", record.optString("id")))
+                                    val rows = reread.optJSONArray("rows") ?: JSONArray()
+                                    val updated = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                                        .firstOrNull { it.optString("id") == record.optString("id") }
+                                        ?: throw IllegalStateException("پرونده پس از ذخیره در بازخوانی پیدا نشد.")
+                                    if (updated.optString("organization_id") != record.optString("organization_id") ||
+                                        (record.has("user_id") && updated.optString("user_id") != session.userId)
+                                    ) throw IllegalStateException("مالکیت پرونده پس از ذخیره تأیید نشد.")
+                                    payload.keys().forEach { key ->
+                                        val expected = payload.opt(key)
+                                        val actual = updated.opt(key)
+                                        if (expected == JSONObject.NULL) {
+                                            if (actual != null && actual != JSONObject.NULL && actual.toString().isNotBlank()) throw IllegalStateException("تطبیق فیلد ${nativeWorkflowEditLabel(key)} ناموفق بود.")
+                                        } else if (actual == null || actual.toString() != expected.toString()) {
+                                            throw IllegalStateException("تطبیق فیلد ${nativeWorkflowEditLabel(key)} ناموفق بود.")
+                                        }
+                                    }
+                                    editing = false
+                                    expanded = false
+                                    onSaved()
+                                } catch (e: Exception) {
+                                    editError = e.message ?: "ذخیرهٔ تغییرات ناموفق بود."
+                                } finally { saving = false }
+                            }
+                        }
+                    }, enabled = !saving) { Text(if (saving) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیرهٔ تغییرات") }
+                }
             }
         }
     }
 }
 
+
+private fun nativeWorkflowRequiredFields(moduleKey: String): Set<String> = when (moduleKey) {
+    "alfa.accounts" -> setOf("account_name", "account_type", "contact_status", "priority_score")
+    "alfa.opportunities" -> setOf("title", "opportunity_type", "stage", "currency", "probability_percent", "evidence_quality")
+    "alfa.requirements" -> setOf("product_category", "unit", "certainty")
+    "alfa.evidence" -> setOf("account_id", "evidence_type", "title", "currency", "verification_status")
+    "alfa.suppliers" -> setOf("supplier_name", "supplier_type", "verification_status")
+    "alfa.quotes" -> setOf("supplier_id", "product_or_service", "unit", "unit_price", "currency", "quote_status")
+    "alfa.proposals" -> setOf("opportunity_id", "proposal_type", "currency", "status")
+    "alfa.followups" -> setOf("account_id", "channel", "interaction_at")
+    "growth.finance" -> setOf("entry_date", "entry_type", "category", "amount", "currency")
+    "growth.fitness" -> setOf("workout_date", "workout_type")
+    "growth.habits" -> setOf("name", "target_per_week", "is_active", "starts_on")
+    "growth.health" -> setOf("log_date", "morning_mobility_done", "exercise_done")
+    "growth.learning" -> setOf("title", "skill", "expected_result", "starts_on", "duration_days", "status")
+    "growth.routine" -> setOf("task_date", "title", "sort_order", "is_completed")
+    else -> emptySet()
+}
+
+private fun nativeWorkflowEditLabel(key: String): String = when (key) {
+    "account_name" -> "نام سازمان"
+    "title" -> "عنوان"
+    "notes" -> "یادداشت"
+    "address" -> "نشانی"
+    "amount" -> "مبلغ"
+    "category" -> "دسته"
+    "status" -> "وضعیت"
+    "stage" -> "مرحله"
+    "next_action_at" -> "زمان اقدام بعدی (ISO)"
+    "expected_decision_date" -> "تاریخ تصمیم (ISO)"
+    "entry_date" -> "تاریخ ثبت (ISO)"
+    "workout_date" -> "تاریخ تمرین (ISO)"
+    "log_date" -> "تاریخ گزارش (ISO)"
+    "task_date" -> "تاریخ وظیفه (ISO)"
+    "starts_on" -> "تاریخ شروع (ISO)"
+    "ends_on" -> "تاریخ پایان (ISO)"
+    "deadline_on" -> "مهلت (ISO)"
+    "quote_valid_until" -> "اعتبار قیمت (ISO)"
+    "validity_until" -> "اعتبار پیشنهاد (ISO)"
+    "interaction_at" -> "زمان تعامل (ISO)"
+    "sent_at" -> "زمان ارسال (ISO)"
+    else -> key.replace('_', ' ')
+}
