@@ -83,6 +83,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1309,6 +1310,7 @@ private fun CrmNativeScreen(
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var photoTargetId by remember { mutableStateOf("") }
     var photoRefreshKey by remember { mutableStateOf(0) }
     var photoMessage by remember { mutableStateOf("") }
