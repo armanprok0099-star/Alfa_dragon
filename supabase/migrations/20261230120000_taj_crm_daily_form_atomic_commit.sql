@@ -6,7 +6,6 @@
 create unique index if not exists operation_events_taj_crm_daily_form_once_per_day
 on public.operation_events (
   organization_id,
-  actor_id,
   ((payload->>'report_date'))
 )
 where entity_table='taj_crm_daily_forms'
