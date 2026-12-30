@@ -114,6 +114,7 @@ internal fun NativeMissionPlanDialog(
     fun persistDraft() {
         if (!completed && userId.isNotBlank()) {
             store.setNativeDraft(userId, formKey, draftJson())
+            store.setNativeDraft(userId, "$formKey:_touched", "true")
         }
     }
 
@@ -198,7 +199,7 @@ internal fun NativeMissionPlanDialog(
                 .put("id", missionId)
                 .put("organization_id", organizationId)
                 .put("mission_date", dateIso)
-                .put("territory_id", territoryId.ifBlank { JSONObject.NULL })
+                .put("territory_id", if (territoryId.isBlank()) JSONObject.NULL else territoryId)
                 .put("territory_name_snapshot", territoryName.trim())
                 .put("north_boundary", north.trim())
                 .put("south_boundary", south.trim())
@@ -256,6 +257,7 @@ internal fun NativeMissionPlanDialog(
                 throw IllegalStateException("مأموریت و توقف‌ها ثبت شدند، اما همگام‌سازی خودکار با مرکز مأموریت تأیید نشد. پیش‌نویس حفظ شد و از ثبت مجدد خودداری کن.")
             }
             completed = true
+            store.clearNativeDrafts(userId, "$formKey:")
             store.clearNativeDraft(userId, formKey)
             message = "مأموریت، ${stops.size} توقف و اتصال مرکز مأموریت با موفقیت بازخوانی شدند."
             onSaved()
