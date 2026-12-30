@@ -25,14 +25,15 @@ assert 'initialCafeId = preselectedCafeId' in activity
 assert 'صدور فاکتور برای همین مشتری' in activity
 assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
 assert 'val filteredReports = reportList.filter' in activity
-assert 'var historyMonth by remember' in activity
-assert 'var historyVisitType by remember' in activity
-assert 'var historyCooperation by remember' in activity
-assert 'var historyStatus by remember' in activity
-assert 'var historyGrade by remember' in activity
-assert 'NativeCrmHistoryFilter("ماه شمسی"' in activity
-assert 'NativeCrmHistoryFilter("نوع ویزیت"' in activity
-assert 'NativeCrmHistoryFilter("درجه کافه"' in activity
+assert 'NativeCrmCalendar(' in activity
+assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+assert '۱۴۰۵' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
+assert 'ثبت پروفایل مشتری جدید' in activity
+assert 'مشاهده لیست مشتریان' in activity
+assert 'alfa_dragon_create_customer_profile' in activity
+assert 'نیمه‌فعال' in activity and 'غیرفعال' in activity and 'فعال' in activity
+assert 'crm-customer-status-strip' not in activity
 assert 'reportJalaliMonth(report)' in activity
 assert 'private fun CustomerEditDialog(' in activity
 assert 'canEditCustomerProfile = accessProfile != "taj_operator"' in activity
