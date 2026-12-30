@@ -19,11 +19,26 @@ values (
   'active'
 );
 
+insert into auth.users (
+  id,aud,role,email,encrypted_password,email_confirmed_at,
+  created_at,updated_at,raw_app_meta_data,raw_user_meta_data
+) values (
+  '00000000-0000-4000-8000-000000000968',
+  'authenticated','authenticated','ci-taj-followup-manager@example.invalid','',
+  now(),now(),now(),'{}'::jsonb,'{}'::jsonb
+);
+
 insert into public.organization_members (organization_id,user_id,role,status)
-values (
+values
+(
   '00000000-0000-4000-8000-000000000962',
   '00000000-0000-4000-8000-000000000961',
   'member','active'
+),
+(
+  '00000000-0000-4000-8000-000000000962',
+  '00000000-0000-4000-8000-000000000968',
+  'manager','active'
 );
 
 insert into public.territories (id,name,organization_id)
@@ -81,6 +96,15 @@ insert into public.customer_followups (
   '00000000-0000-4000-8000-000000000962',
   '00000000-0000-4000-8000-000000000961',
   '00000000-0000-4000-8000-000000000961'
+),
+(
+  '00000000-0000-4000-8000-000000000969',
+  '00000000-0000-4000-8000-000000000964',
+  now() - interval '1 minute',
+  'CI manager follow-up','Manager follow-up details','open',
+  '00000000-0000-4000-8000-000000000962',
+  '00000000-0000-4000-8000-000000000968',
+  '00000000-0000-4000-8000-000000000968'
 );
 
 set local role authenticated;
@@ -148,13 +172,30 @@ begin
       and details like '%CI failure:%'
   ) then raise exception 'TAJ_FOLLOWUP_FAILURE_STATE_NOT_PERSISTED'; end if;
 
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000968',true);
+  perform set_config(
+    'request.jwt.claims',
+    '{"sub":"00000000-0000-4000-8000-000000000968","role":"authenticated","app_metadata":{}}',
+    true
+  );
+  v_success := public.taj_crm_record_followup_outcome(
+    '00000000-0000-4000-8000-000000000969',
+    'success',
+    'CI manager: customer confirmed the next visit.',
+    true
+  );
+  if v_success->>'status' <> 'done' or v_success->>'outcome' <> 'success' then
+    raise exception 'TAJ_FOLLOWUP_MANAGER_RPC_INVALID: %',v_success;
+  end if;
+
   if (select count(*) from public.operation_events
       where entity_table='customer_followups'
         and entity_id in (
           '00000000-0000-4000-8000-000000000965',
-          '00000000-0000-4000-8000-000000000966'
+          '00000000-0000-4000-8000-000000000966',
+          '00000000-0000-4000-8000-000000000969'
         )
-        and event_type in ('customer_followup_completed','customer_followup_non_execution_report')) <> 2 then
+        and event_type in ('customer_followup_completed','customer_followup_non_execution_report')) <> 3 then
     raise exception 'TAJ_FOLLOWUP_AUDIT_EVENTS_MISSING';
   end if;
 end;
