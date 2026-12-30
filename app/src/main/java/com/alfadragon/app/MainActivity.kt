@@ -1342,7 +1342,8 @@ private fun NativeSpecializedWorkflowNavigator(
     moduleKey: String,
     workflow: JSONObject?,
     store: SecureSessionStore?,
-    userId: String
+    userId: String,
+    onOpenRelated: (String) -> Unit
 ) {
     val body = workflow?.optJSONObject("workflow") ?: JSONObject()
     val specialized = body.optJSONObject("specialized_flow") ?: JSONObject()
@@ -1438,6 +1439,14 @@ private fun NativeSpecializedWorkflowNavigator(
         if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
         val handoffs = valuesOf(specialized.optJSONArray("handoff_rules"))
         if (handoffs.isNotBlank()) Text("اتصال بین‌بخشی: $handoffs", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
+        val related = specialized.optJSONArray("related_modules") ?: JSONArray()
+        if (related.length() > 0) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items((0 until related.length()).map { related.optString(it) }.filter { it.isNotBlank() && it != moduleKey }.distinct()) { target ->
+                    TextButton(onClick = { onOpenRelated(target) }) { Text("↗ " + moduleTitle(target)) }
+                }
+            }
+        }
         val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
         val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
         Text("امنیت: $security • راستی‌آزمایی: $verify", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
