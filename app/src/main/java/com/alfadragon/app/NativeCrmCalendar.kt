@@ -62,7 +62,8 @@ internal fun NativeCrmCalendar(
             for (index in 0 until dailyForms.length()) {
                 val event = dailyForms.optJSONObject(index) ?: continue
                 if (event.optString("entity_table") != "taj_crm_daily_forms" ||
-                    event.optString("event_type") != "taj_crm_daily_form_finalized"
+                    event.optString("event_type") != "taj_crm_daily_form_finalized" ||
+                    event.optString("actor_id") != userId
                 ) continue
                 val date = event.optJSONObject("payload")?.optString("report_date").orEmpty()
                 if (date.isNotBlank()) add(date)
