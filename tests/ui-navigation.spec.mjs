@@ -2209,3 +2209,21 @@ test("CRM visit form and archive are separate modal actions, not inline content"
   await expect(stage.locator(".crm-history-dialog")).toBeVisible();
   await expect(stage.locator(".crm-history-dialog")).toContainText("انتخاب ماه");
 });
+
+
+test("manager can open the same 20-row historical daily form from a red archive day", async ({ page }) => {
+  await installSupabaseMock(page, true, "admin", false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-history-launch").click();
+  await stage.locator(".history-month-choice").first().click();
+  const plus = stage.locator(".history-day-add").first();
+  await expect(plus).toBeVisible();
+  await plus.click();
+  await expect(stage.locator(".history-manager-row")).toHaveCount(20);
+  await expect(stage.locator("text=ویرایش فرم روزانه")).toBeVisible();
+  await expect(stage.locator("text=تأیید نهایی و ذخیره فرم روزانه")).toBeVisible();
+});
