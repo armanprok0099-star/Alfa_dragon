@@ -321,7 +321,8 @@ assert 'خروجی PDF فروش ماه' in sales_archive
 assert 'خروجی PDF فاکتورهای همین مشتری در این روز' in sales_archive
 assert '۱۴۰۵' in sales_archive and 'dayCount(month)' in sales_archive
 assert 'Dialog(onDismissRequest' in crm_calendar
-assert 'event.optString("actor_id") != userId' in crm_calendar
+assert 'event.optString("entity_table") != "taj_crm_daily_forms"' in crm_calendar
+assert 'taj_crm_manager_daily_form_commit' in historical_crm
 assert 'NativeHistoricalDailyFormDialog(' in crm_calendar
 assert 'canManage' in crm_calendar
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
