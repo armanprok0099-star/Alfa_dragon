@@ -1550,7 +1550,12 @@ private fun CrmNativeScreen(
             text = {
                 Column(Modifier.height(480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     filteredCafes.forEach { cafe ->
-                        Card(Modifier.fillMaxWidth().clickable { selectedProfile = cafe; showCustomerListDialog = false }) {
+                        Card(Modifier.fillMaxWidth().clickable {
+                            selectedProfile = cafe
+                            showCustomerListDialog = false
+                            store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
+                            store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                        }) {
                             Column(Modifier.padding(10.dp)) {
                                 Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
                                 Text("تماس: " + cafe.optString("phone").ifBlank { "ثبت نشده" }, style = MaterialTheme.typography.bodySmall)
