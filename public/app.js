@@ -2657,11 +2657,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   );
   const showHistoryDayEditor = async (rows,dateKey,area,monthKey,group) => {
     if(!canManageTarget){showHistoryDay(rows,dateKey,area,monthKey,group);return;}
-    const headerResult=await supabase.from("operation_events").select("*")
-      .eq("organization_id",orgId).eq("entity_table","taj_crm_daily_forms")
-      .eq("event_type","taj_crm_daily_form_finalized").order("created_at",{ascending:false}).limit(500);
-    if(headerResult.error){historyBody.replaceChildren(make("p","message","خواندن سربرگ فرم روزانه ناموفق بود: "+(headerResult.error.message||"خطای نامشخص")));return;}
-    operationEvents.splice(0,operationEvents.length,...(headerResult.data||[]));
+    if(rows.length){
+      const headerResult=await supabase.from("operation_events").select("*")
+        .eq("organization_id",orgId).eq("entity_table","taj_crm_daily_forms")
+        .eq("event_type","taj_crm_daily_form_finalized").order("created_at",{ascending:false}).limit(500);
+      if(headerResult.error){historyBody.replaceChildren(make("p","message","خواندن سربرگ فرم روزانه ناموفق بود: "+(headerResult.error.message||"خطای نامشخص")));return;}
+      operationEvents.splice(0,operationEvents.length,...(headerResult.data||[]));
+    }
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به مشاهده گزارش روز");
     back.type="button";back.addEventListener("click",()=>rows.length?showHistoryDay(rows,dateKey,area,monthKey,group):showHistoryEmptyDay(dateKey,monthKey,group));
