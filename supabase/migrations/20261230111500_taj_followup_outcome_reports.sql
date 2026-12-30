@@ -1,5 +1,5 @@
 -- Auditable success/failure reporting for customer follow-ups shown in the TAJ action center.
--- This is branch-only until a separately approved production release.
+-- SECURITY INVOKER preserves the caller's RLS boundary.
 
 create or replace function public.taj_crm_record_followup_outcome(
   p_followup_id uuid,
@@ -9,7 +9,7 @@ create or replace function public.taj_crm_record_followup_outcome(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
