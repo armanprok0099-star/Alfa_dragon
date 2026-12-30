@@ -1,5 +1,6 @@
 -- Auditable success/failure reporting for customer follow-ups shown in the TAJ action center.
--- SECURITY INVOKER preserves the caller's RLS boundary.
+-- This narrow SECURITY DEFINER RPC enforces active organization membership and
+-- the same role split used by the Native UI: TAJ operators or org managers.
 
 create or replace function public.taj_crm_record_followup_outcome(
   p_followup_id uuid,
@@ -9,11 +10,12 @@ create or replace function public.taj_crm_record_followup_outcome(
 )
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
   v_actor uuid := auth.uid();
+  v_dashboard_role text := coalesce(auth.jwt()->'app_metadata'->>'dashboard_role','');
   v_followup public.customer_followups%rowtype;
   v_report text := btrim(coalesce(p_report_text, ''));
   v_event_id uuid;
@@ -25,25 +27,29 @@ begin
   if p_outcome not in ('success','failure') then raise exception 'INVALID_FOLLOWUP_OUTCOME' using errcode='22023'; end if;
   if length(v_report) < 3 then raise exception 'FOLLOWUP_REPORT_REQUIRED' using errcode='22023'; end if;
 
-  -- SELECT FOR UPDATE is subject to the UPDATE policy too. Set the transaction-
-  -- local CRM write context first; membership and role authorization still gate
-  -- visibility through the existing RLS helper below.
-  perform pg_catalog.set_config('app.taj_crm_write','on',true);
-
   select * into v_followup
   from public.customer_followups
   where id = p_followup_id
   for update;
 
   if not found then raise exception 'FOLLOWUP_NOT_FOUND' using errcode='P0002'; end if;
+
+  if not exists (
+    select 1
+    from public.organization_members om
+    where om.organization_id = v_followup.organization_id
+      and om.user_id = v_actor
+      and om.status = 'active'
+      and (
+        (v_dashboard_role = 'taj_operator' and om.role in ('owner','admin','member'))
+        or
+        (v_dashboard_role <> 'taj_operator' and om.role in ('owner','admin','manager'))
+      )
+  ) then raise exception 'TAJ_FOLLOWUP_PERMISSION_REQUIRED' using errcode='42501'; end if;
+
   if v_followup.status in ('done','completed','cancelled') then raise exception 'FOLLOWUP_ALREADY_COMPLETED' using errcode='22023'; end if;
   if v_followup.due_at is not null and v_followup.due_at > pg_catalog.now() then
     raise exception 'FOLLOWUP_NOT_DUE_YET' using errcode='22023';
-  end if;
-
-  if not private.can_write_taj_crm_org(v_followup.organization_id)
-     and not private.can_manage_org(v_followup.organization_id) then
-    raise exception 'TAJ_CRM_WRITE_PERMISSION_REQUIRED' using errcode='42501';
   end if;
 
   v_next_status := case when p_outcome = 'success' then 'done' else 'open' end;
@@ -51,6 +57,7 @@ begin
   from public.operational_missions
   where source_record_type = 'customer_followups'
     and source_record_id = v_followup.id
+    and organization_id = v_followup.organization_id
   order by created_at desc
   limit 1;
 
@@ -63,7 +70,8 @@ begin
       ),
       updated_by = v_actor,
       updated_at = pg_catalog.now()
-  where id = v_followup.id;
+  where id = v_followup.id
+    and organization_id = v_followup.organization_id;
 
   insert into public.operation_events(
     operation_id,organization_id,actor_id,module_key,entity_table,entity_id,
