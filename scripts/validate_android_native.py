@@ -29,6 +29,10 @@ assert 'صدور فاکتور برای همین مشتری' in activity
 assert 'api.readAll("taj.crm", "visit_reports", 500, JSONObject())' in activity
 assert 'val filteredReports = reportList.filter' in activity
 assert 'NativeCrmCalendar(' in activity
+assert 'onRequestPdf: (fromDate: String, toDate: String) -> Unit' in crm_calendar
+assert 'onRequestPdf(monthStart, monthEnd)' in crm_calendar
+assert 'fun requestCrmDayPdf(fromDateIso: String, toDateIso: String)' in activity
+assert 'val byDay=new Map<string,any[]>()' in worker
 assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in worker
 assert 'payload.module==="taj.crm"' in worker and 'Array.from({length:20}' in worker
 assert 'row.cafe_name_snapshot' in worker and 'row.manager_name_snapshot' in worker
