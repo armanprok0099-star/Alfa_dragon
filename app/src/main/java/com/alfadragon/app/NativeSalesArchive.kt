@@ -255,8 +255,7 @@ internal fun NativeSalesArchive(
                 } else {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso).filter { it.optString("cafe_id").ifBlank { it.optString("customer_name_snapshot") } == selectedCafeId }
-                    Dialog(onDismissRequest = { selectedCafeId = null }) {
-                        Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("فاکتور مشتری • ${jalaliFor(iso)}", fontWeight = FontWeight.Bold)
@@ -280,7 +279,6 @@ internal fun NativeSalesArchive(
                                 Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
                             }
                         }
-                    }
                 }
             }
         }
