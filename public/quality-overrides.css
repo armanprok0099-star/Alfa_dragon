@@ -894,3 +894,11 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-panel .crm-customer-status-option.is-muted{opacity:.34!important;filter:saturate(.38)!important;box-shadow:none!important}
 #module-panel .crm-customer-status-option.is-selected{opacity:1!important;filter:saturate(1.35) contrast(1.08)!important;box-shadow:0 0 0 1px #fff,0 0 13px currentColor!important}
 @media(max-width:420px){#module-panel .crm-customer-status-option{font-size:9px!important;padding:4px 3px!important}}
+
+.history-day-add{flex:0 0 32px;align-self:center;min-height:34px;border:1px solid #e34f59;border-radius:8px;background:linear-gradient(145deg,#fff1f1,#ffd0d3);color:#9e1d2b;font-size:1.1rem;font-weight:900;box-shadow:0 0 10px rgba(230,70,83,.25)}
+.history-manager-row{border:1px solid #b8d8df;border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.history-manager-rows{display:grid;gap:8px}
+.history-visit-row{border:1px solid #c7dce1;border-radius:12px;background:linear-gradient(120deg,#fff,#f2fafb);padding:10px;margin:7px 0}
+.history-visit-field{margin:4px 0;line-height:1.55;overflow-wrap:anywhere}
+.history-manager-territory{border:1px solid #a9d8df;border-radius:12px;padding:10px;background:#f4fcfd}
+@media(max-width:520px){.history-day-add{flex-basis:28px}.history-manager-row{padding:8px}}
