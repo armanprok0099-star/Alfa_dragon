@@ -1525,6 +1525,9 @@ private fun CrmNativeScreen(
                     onRequestPdf = { dateIso -> requestCrmDayPdf(dateIso) }
                 )
             }
+            if (crmPdfStatus.isNotBlank()) {
+                item { Text(if (crmPdfSaving) "در حال ذخیره PDF…" else crmPdfStatus, style = MaterialTheme.typography.bodySmall) }
+            }
         }
     }
     if (showCustomerListDialog) {
