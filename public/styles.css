@@ -2225,3 +2225,11 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 .dashboard-quick-card-alerts::first-letter{font-size:23px;color:#e3c16f;text-shadow:0 0 14px #e3c16f77}
 .crm-customer-register-panel .crm-customer-profile-head h4::before{content:"▤";display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid #bca16b;border-radius:8px;color:#98733b;font-size:16px}
 .crm-customer-edit{font-family:Tahoma,"Segoe UI",sans-serif}
+
+:is(.crm-new-report-panel,.taj-sales-workspace,.operational-workspace,.crm-customer-register-panel,.crm-customer-identity-editor) :is(h3,h4)::before{
+  content:"▤";display:inline-grid;place-items:center;vertical-align:middle;
+  width:27px;height:27px;margin-inline-end:8px;border:1px solid #bca16b;
+  border-radius:8px;color:#98733b;background:linear-gradient(145deg,#fff,#e8eeee);
+  font-size:15px;box-shadow:0 3px 8px #08181918;
+}
+.crm-customer-register-panel .crm-customer-profile-head h4::before{content:none}
