@@ -494,6 +494,13 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
+    const rootSteps=page.locator(".root-module-workflow-step");
+    await expect(rootSteps).toHaveCount(children.length);
+    await expect(page.locator(".root-module-workflow h3")).toContainText(root.title||root.module_key);
+    await rootSteps.first().click();
+    await expect(page.locator("#module-panel")).toBeVisible();
+    await page.locator(".orbit-back").click();
+    await expect(page.locator(".root-module-workflow")).toBeVisible();
 
       for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
