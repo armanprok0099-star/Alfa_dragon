@@ -6100,8 +6100,7 @@ function renderSpecializedFlow(content, module, workflow) {
       "taj.sales":["cafes","product_price_versions","invoice_items","invoice_items","products","invoices","invoices","invoices"],
       "taj.missions":["daily_missions","daily_missions","mission_stops","mission_stops","visit_reports","customer_followups","daily_missions","daily_missions"],
       "taj.reports":["visit_reports","visit_reports","cafes","visit_reports","operation_events","daily_operation_reports"],
-      "taj.actions":["customer_followups","daily_missions","mission_stops","operation_events","cafes"],
-      "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_evidence","alfa_accounts","alfa_accounts","alfa_accounts"],
+      "alfa.accounts":["alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts","alfa_accounts"],
       "alfa.opportunities":["alfa_accounts","alfa_opportunities","alfa_opportunities","alfa_opportunities","alfa_requirements","alfa_followups","alfa_opportunities","alfa_opportunities"],
       "alfa.requirements":["alfa_opportunities","alfa_requirements","alfa_requirements","alfa_requirements","alfa_evidence","alfa_requirements","alfa_requirements","alfa_requirements"],
       "alfa.evidence":["alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence","alfa_evidence"],
@@ -6184,7 +6183,7 @@ function renderSpecializedFlow(content, module, workflow) {
       detailText.textContent=detailParts.join("\n");
       const sourceTables=Array.isArray(stage.source_tables)&&stage.source_tables.length?stage.source_tables:[resource];
       const handoff=Array.isArray(flow.handoff_rules)&&flow.handoff_rules.length?flow.handoff_rules.join(" ← "):"انتقال فقط به ماژول مرتبط طبق قرارداد زیرماژول";
-      detailMeta.textContent="منبع داده: "+sourceTables.join("، ")+". امنیت: "+(operationContract.security||"JWT/RLS طبق قرارداد موجود")+". بازخوانی پس از ثبت: "+(operationContract.verify_after_write||"طبق قرارداد ثبت").". انتقال مرحله داده‌ای را ثبت نمی‌کند؛ عملیات واقعی فقط از فرم و پس از اعتبارسنجی و تأیید اجرا می‌شود. مسیر ارتباطی: "+handoff+".";
+      detailMeta.textContent="منبع داده: "+sourceTables.join("، ")+". امنیت: "+(operationContract.security||"JWT/RLS طبق قرارداد موجود")+". بازخوانی پس از ثبت: "+(operationContract.verify_after_write||"طبق قرارداد ثبت")+". انتقال مرحله داده‌ای را ثبت نمی‌کند؛ عملیات واقعی فقط از فرم و پس از اعتبارسنجی و تأیید اجرا می‌شود. مسیر ارتباطی: "+handoff+".";
       const target=stageTarget(stage,activeStage);
       jump.disabled=!target;
       jump.textContent=target?"↗ رفتن به عملیات مرتبط":"بخش اجرایی این مرحله در این صفحه موجود نیست";
