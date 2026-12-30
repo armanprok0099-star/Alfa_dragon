@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,13 @@ internal fun NativeSalesArchive(
     var rangeResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var rangeCalculated by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(invoicesPreview, invoiceItemsPreview) {
+        invoices = (0 until invoicesPreview.length()).mapNotNull { invoicesPreview.optJSONObject(it) }
+            .filter { it.optString("status") == "final" }
+        invoiceItems = (0 until invoiceItemsPreview.length()).mapNotNull { invoiceItemsPreview.optJSONObject(it) }
+        archiveLoaded = false
+    }
 
     fun dayCount(month: Int): Int {
         val start = JalaliCalendar.toGregorian("1405/${month.toString().padStart(2, '0')}/01")
