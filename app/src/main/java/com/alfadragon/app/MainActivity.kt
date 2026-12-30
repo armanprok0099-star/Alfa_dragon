@@ -1460,16 +1460,6 @@ private fun CrmNativeScreen(
             }
         }
     }
-    editingProfile?.let { cafe ->
-        CustomerEditDialog(
-            cafe = cafe,
-            store = store,
-            userId = userId,
-            api = api,
-            onDismiss = { editingProfile = null },
-            onSaved = { editingProfile = null; onRefresh() }
-        )
-    }
     selectedProfile?.let { cafe ->
         CustomerProfileDialog(
             cafe = cafe,
@@ -1497,7 +1487,18 @@ private fun CrmNativeScreen(
                 onNewInvoice(cafe)
             }
         )
+ 
+    editingProfile?.let { cafe ->
+        CustomerEditDialog(
+            cafe = cafe,
+            store = store,
+            userId = userId,
+            api = api,
+            onDismiss = { editingProfile = null },
+            onSaved = { editingProfile = null; onRefresh() }
+        )
     }
+   }
 }
 
 
