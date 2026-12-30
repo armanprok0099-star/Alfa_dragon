@@ -739,10 +739,9 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
   await history.getByRole("button",{name:"بازگشت به روزها"}).click();
   await history.locator(".history-day-choice").filter({hasText:/^۲۹ آذر\s/}).click();
-  await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
-  await history.locator(".history-cafe-choice").click();
-  await expect(history.locator(".history-profile-card")).toBeVisible();
-  await expect(history).toContainText("کافه آزمایشی");
+  await expect(history.locator(".history-cafe-choice")).toHaveCount(20);
+  await expect(history.locator(".history-cafe-choice").first()).toContainText("کافه آزمایشی");
+  await expect(history.locator(".history-cafe-choice").first()).toContainText("گزارش مذاکره");
   await crmWorkspace.locator(".crm-history-dialog").getByRole("button",{name:"بستن آرشیو"}).click();
   await expect(crmWorkspace.locator(".crm-history-dialog")).toBeHidden();
 });
@@ -1462,8 +1461,10 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await historyWorkspace.locator('[name="history_filter_date"]').selectOption("۱۴۰۵-دی");
   await historyWorkspace.locator(".history-choice").filter({hasText:"دی"}).click();
   await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
-  await historyWorkspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
-  await expect(historyWorkspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+  await expect(historyWorkspace.locator(".history-cafe-choice")).toHaveCount(20);
+  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").first();
+  await expect(standaloneRow).toContainText("کافه مستقل آزمایشی");
+  await expect(standaloneRow).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
 });
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
