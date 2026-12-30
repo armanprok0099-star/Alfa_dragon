@@ -2188,3 +2188,24 @@ test("TAJ CRM exposes the customer actions and all three lifecycle indicators vi
     await expect(strip.locator(".crm-customer-status-option.is-" + status)).toBeVisible();
   }
 });
+
+
+test("CRM visit form and archive are separate modal actions, not inline content", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const formLaunch = stage.locator(".crm-new-report-launch");
+  const historyLaunch = stage.locator(".crm-history-launch");
+  await expect(formLaunch).toBeVisible();
+  await expect(formLaunch).toContainText("ثبت گزارش ویزیت");
+  await expect(historyLaunch).toBeVisible();
+  await formLaunch.click();
+  await expect(stage.locator(".crm-new-report-window")).toBeVisible();
+  await stage.locator(".crm-new-report-window-close").click();
+  await historyLaunch.click();
+  await expect(stage.locator(".crm-history-dialog")).toBeVisible();
+  await expect(stage.locator(".crm-history-dialog")).toContainText("انتخاب ماه");
+});
