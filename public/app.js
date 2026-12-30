@@ -1699,6 +1699,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const invoiceItems = tables.invoice_items || [];
   const contacts = tables.customer_contacts || [];
   const allReports = tables.visit_reports || [];
+  const operationEvents = tables.operation_events || [];
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
   const historySchemaReady = allReports.length === 0
@@ -2632,6 +2633,125 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     if(!visibleGroups.length)grid.append(make("p","empty-state","ماه انتخاب‌شده در سال ۱۴۰۵ وجود ندارد."));
     historyBody.append(grid);
+  };
+  const dailyFormEventFor = dateKey => operationEvents.find(event =>
+    event.entity_table === "taj_crm_daily_forms" &&
+    event.event_type === "taj_crm_daily_form_finalized" &&
+    event.actor_id === state.session?.user?.id &&
+    event.payload?.report_date === dateKey
+  );
+  const showHistoryDayEditor = (rows,dateKey,area,monthKey,group) => {
+    if(!canManageTarget){showHistoryDay(rows,dateKey,area,monthKey,group);return;}
+    historyBody.replaceChildren();
+    const back=make("button","ghost orbit-back","← بازگشت به مشاهده گزارش روز");
+    back.type="button";back.addEventListener("click",()=>rows.length?showHistoryDay(rows,dateKey,area,monthKey,group):showHistoryEmptyDay(dateKey,monthKey,group));
+    historyBody.append(back,make("h5","","ویرایش فرم روزانه • "+jalali(dateKey+"T12:00:00+03:30").label));
+    const first=rows[0]||null;
+    const event=dailyFormEventFor(dateKey);
+    const formId=event?.entity_id||event?.payload?.form_id||crypto.randomUUID();
+    const territoryId=first?.territory_id||event?.payload?.territory_id||null;
+    const territoryPanel=make("section","history-territory history-manager-territory");
+    const areaInput=addField(territoryPanel,"نام محدوده ویزیت","history_manager_area","text",true);
+    areaInput.value=first?.territory_name_snapshot||area||event?.payload?.territory_name||"";
+    const boundaryFields={};
+    [["north","مرز شمالی"],["south","مرز جنوبی"],["east","مرز شرقی"],["west","مرز غربی"]].forEach(([key,label])=>{
+      const input=addField(territoryPanel,label,"history_manager_"+key,"text");
+      input.value=boundaryFor(first||{},key)||"";
+      boundaryFields[key]=input;
+    });
+    historyBody.append(territoryPanel);
+    const ordered=rows.slice().sort((x,y)=>Number(x.visit_number||0)-Number(y.visit_number||0));
+    const editorList=make("div","history-manager-rows");
+    const editors=[];
+    for(let index=0;index<20;index++){
+      const original=ordered[index]||null;
+      const card=make("section","history-manager-row");
+      card.append(make("b","","ردیف "+String(index+1).toLocaleString("fa-IR")));
+      const name=addField(card,"نام کافه","history_manager_cafe_"+index,"text");
+      const manager=addField(card,"نام مدیر","history_manager_contact_"+index,"text");
+      const address=addField(card,"آدرس","history_manager_address_"+index,"textarea");
+      const phone=addField(card,"شماره تماس","history_manager_phone_"+index,"tel");
+      const needs=addField(card,"لاین‌های مصرفی","history_manager_needs_"+index,"textarea");
+      const report=addField(card,"گزارش مذاکره","history_manager_report_"+index,"textarea");
+      name.value=original?.cafe_name_snapshot||"";
+      manager.value=original?.manager_name_snapshot||"";
+      address.value=original?.address_snapshot||"";
+      phone.value=original?.phone_snapshot||"";
+      needs.value=original?.needs_snapshot||"";
+      report.value=original?.report_text||"";
+      editors.push({original,name,manager,address,phone,needs,report});
+      editorList.append(card);
+    }
+    historyBody.append(editorList);
+    const preview=make("pre","history-edit-preview hidden","");
+    const message=make("p","message","");
+    const previewButton=make("button","ghost","پیش‌نمایش فرم روزانه");
+    previewButton.type="button";
+    const confirm=make("button","primary","تأیید نهایی و ذخیره فرم روزانه");
+    confirm.type="button";confirm.disabled=true;
+    previewButton.addEventListener("click",()=>{
+      const rowsPayload=editors.map(item=>({
+        report_id:item.original?.id||null,
+        operation_id:item.original?.operation_id||crypto.randomUUID(),
+        cafe_id:item.original?.cafe_id||null,
+        cafe_name_snapshot:item.name.value.trim(),
+        manager_name_snapshot:item.manager.value.trim(),
+        address_snapshot:item.address.value.trim(),
+        phone_snapshot:item.phone.value.trim(),
+        needs_snapshot:item.needs.value.trim(),
+        report_text:item.report.value.trim(),
+        cooperation_status:item.original?.cooperation_status||"negotiation",
+        cafe_grade_snapshot:item.original?.cafe_grade_snapshot||null
+      })).filter(item=>item.report_id||item.cafe_name_snapshot||item.report_text||item.phone_snapshot||item.address_snapshot);
+      preview.textContent="تاریخ: "+jalali(dateKey+"T12:00:00+03:30").label+
+        "\nمحدوده: "+areaInput.value+
+        "\nتعداد ردیف‌های دارای اطلاعات: "+rowsPayload.length+
+        "\n\n"+rowsPayload.map((row,index)=>(index+1)+". "+row.cafe_name_snapshot+" • "+row.manager_name_snapshot+" • "+row.report_text).join("\n");
+      preview.classList.remove("hidden");
+      confirm.disabled=!areaInput.value.trim()||rowsPayload.length===0;
+      message.textContent=confirm.disabled?"نام محدوده و حداقل یک ردیف معتبر لازم است.":"پیش‌نمایش آماده است؛ ذخیره فقط با مجوز مدیر انجام می‌شود.";
+    });
+    confirm.addEventListener("click",async()=>{
+      if(confirm.disabled)return;
+      confirm.disabled=true;previewButton.disabled=true;message.textContent="در حال ذخیره فرم روزانه با مجوز مدیر…";
+      try{
+        const rowsPayload=editors.map(item=>({
+          report_id:item.original?.id||null,
+          operation_id:item.original?.operation_id||crypto.randomUUID(),
+          cafe_id:item.original?.cafe_id||null,
+          cafe_name_snapshot:item.name.value.trim(),
+          manager_name_snapshot:item.manager.value.trim(),
+          address_snapshot:item.address.value.trim(),
+          phone_snapshot:item.phone.value.trim(),
+          needs_snapshot:item.needs.value.trim(),
+          report_text:item.report.value.trim(),
+          cooperation_status:item.original?.cooperation_status||"negotiation",
+          cafe_grade_snapshot:item.original?.cafe_grade_snapshot||null
+        })).filter(item=>item.report_id||item.cafe_name_snapshot||item.report_text||item.phone_snapshot||item.address_snapshot);
+        const {data,error}=await supabase.rpc("taj_crm_manager_daily_form_commit",{
+          p_organization_id:orgId,
+          p_form_id:formId,
+          p_report_date:dateKey,
+          p_territory_id:territoryId,
+          p_territory:{name:areaInput.value.trim(),north_boundary:boundaryFields.north.value.trim(),south_boundary:boundaryFields.south.value.trim(),east_boundary:boundaryFields.east.value.trim(),west_boundary:boundaryFields.west.value.trim()},
+          p_rows:rowsPayload,
+          p_confirm:true
+        });
+        if(error)throw error;
+        if(!data?.saved)throw new Error("تأیید ذخیره فرم روزانه از سرور دریافت نشد.");
+        const reread=await supabase.from("visit_reports").select("*").eq("organization_id",orgId).eq("visit_date",dateKey).order("created_at",{ascending:true});
+        if(reread.error)throw reread.error;
+        const refreshed=reread.data||[];
+        const retained=allReports.filter(report=>reportDateKey(report)!==dateKey);
+        allReports.splice(0,allReports.length,...retained,...refreshed);
+        message.textContent="فرم روزانه ذخیره و از دیتابیس بازخوانی شد.";
+        showHistoryDay(refreshed,dateKey,areaInput.value.trim(),monthKey,group);
+      }catch(error){
+        message.textContent="ذخیره فرم روزانه ناموفق بود: "+(error.message||"خطای نامشخص");
+        confirm.disabled=false;previewButton.disabled=false;
+      }
+    });
+    historyBody.append(previewButton,preview,confirm,message);
   };
   const showHistoryDays = (monthKey,group) => {
     historyBody.replaceChildren();
