@@ -248,7 +248,7 @@ private fun NativeHeaderSquare(symbol: String, tint: Color, enabled: Boolean = t
                 drawLine(iconColor, Offset(center.x, center.y + gap), Offset(center.x, center.y + radius + 2.dp.toPx()), strokeWidth = stroke)
                 drawCircle(iconColor, radius = 1.4.dp.toPx(), center = center)
             }
-            else -> Text("×", color = iconColor, fontWeight = FontWeight.Black)
+            else -> Text(symbol, color = iconColor, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -933,7 +933,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             }
             Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("×", Color.White, enabled = currentModule != "home") {
+            NativeHeaderSquare("→", Color.White, enabled = currentModule != "home") {
                 when {
                     showVisitDialog -> {
                         showVisitDialog = false
@@ -1066,6 +1066,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     followups = data["customer_followups"] ?: JSONArray(),
                     events = data["operation_events"] ?: JSONArray(),
                     followupReminders = data["followup_notifications"] ?: JSONArray(),
+                    tableErrors = tableErrors,
                     highlightMissionId = highlightedRecordId,
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     store = store,
@@ -1077,7 +1078,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
-                    missions = data["operational_missions"] ?: JSONArray()
+                    missions = data["operational_missions"] ?: JSONArray(),
+                    tableErrors = tableErrors,
+                    onRefresh = { refreshToken++ }
                 )
                 "taj.actions" -> ActionsNativeScreen(
                     userId = session?.userId.orEmpty(),
@@ -2515,6 +2518,7 @@ private fun MissionsNativeScreen(
     followups: JSONArray,
     events: JSONArray,
     followupReminders: JSONArray,
+    tableErrors: Map<String, String>,
     highlightMissionId: String?,
     canManage: Boolean,
     store: SecureSessionStore,
@@ -2551,7 +2555,21 @@ private fun MissionsNativeScreen(
     Column(Modifier.fillMaxSize()) {
         Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
+        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                tableErrors.forEach { (table, message) -> Text("$table: $message", style = MaterialTheme.typography.bodySmall) }
+                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
+            }
+        }
         if (clockTick > 0L) Text("بررسی موعدها به‌صورت لحظه‌ای فعال است", style = MaterialTheme.typography.labelSmall)
+        if (missionRows.isEmpty() && events.length() == 0) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("هنوز مأموریت یا گزارش مأموریتی برای نمایش دریافت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("اگر انتظار داری سوابق قبلی دیده شوند، اتصال و دسترسی داده‌ها را دوباره بررسی کن.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره") }
+            }
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(missionRows) { mission ->
                 val missionId = mission.optString("id")
@@ -2886,7 +2904,7 @@ private fun MissionCompletionDialog(
 }
 
 @Composable
-private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray) {
+private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, onRefresh: () -> Unit) {
     val context = LocalContext.current
     var pendingPdfText by remember { mutableStateOf("") }
     var exportMessage by remember { mutableStateOf("") }
@@ -2933,6 +2951,20 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
     }
     Column(Modifier.fillMaxSize()) {
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                tableErrors.forEach { (table, message) -> Text("$table: $message", style = MaterialTheme.typography.bodySmall) }
+                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
+            }
+        }
+        if (reports.length() == 0 && invoices.length() == 0 && missions.length() == 0) Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("هنوز گزارشی برای نمایش دریافت نشده است.", fontWeight = FontWeight.SemiBold)
+                Text("این وضعیت به معنی تکمیل بودن داده‌ها نیست؛ در صورت انتظار سوابق قبلی، دوباره بارگذاری کن.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره") }
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("خروجی شامل خلاصه و حداکثر ۲۰ گزارش آخر ویزیت است.", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
