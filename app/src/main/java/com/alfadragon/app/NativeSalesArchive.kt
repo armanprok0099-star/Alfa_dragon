@@ -244,23 +244,32 @@ internal fun NativeSalesArchive(
                 } else {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso).filter { it.optString("cafe_id").ifBlank { it.optString("customer_name_snapshot") } == selectedCafeId }
-                    TextButton(onClick = { selectedCafeId = null }) { Text("‹ بازگشت به مشتریان روز") }
-                    rows.forEach { invoice ->
+                    Dialog(onDismissRequest = { selectedCafeId = null }) {
                         Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(cafeName(invoice), fontWeight = FontWeight.Bold)
-                                Text("تاریخ سفارش: ${jalaliFor(iso)}")
-                                val items = invoiceItems.filter { it.optString("invoice_id") == invoice.optString("id") }.sortedBy { it.optInt("sort_order", 0) }
-                                Text("اقلام سفارش • تعداد/واحد • قیمت واحد • جمع ردیف", fontWeight = FontWeight.SemiBold)
-                                items.forEachIndexed { index, item ->
-                                    Text("${index + 1}. ${item.optString("product_name_snapshot")} • ${item.optString("quantity")} ${item.optString("unit")} • ${item.optString("unit_price")} • ${item.optString("line_total")}")
+                            Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("فاکتور مشتری • ${jalaliFor(iso)}", fontWeight = FontWeight.Bold)
+                                    TextButton(onClick = { selectedCafeId = null }) { Text("× بستن") }
                                 }
-                                Text("قیمت کل فاکتور: ${invoice.optString("total")} ${invoice.optString("currency")}", fontWeight = FontWeight.Bold)
+                                rows.forEach { invoice ->
+                                    Card(Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(cafeName(invoice), fontWeight = FontWeight.Bold)
+                                            Text("تاریخ سفارش: ${jalaliFor(iso)}")
+                                            val items = invoiceItems.filter { it.optString("invoice_id") == invoice.optString("id") }.sortedBy { it.optInt("sort_order", 0) }
+                                            Text("اقلام سفارش • تعداد/واحد • قیمت واحد • جمع ردیف", fontWeight = FontWeight.SemiBold)
+                                            items.forEachIndexed { index, item ->
+                                                Text("${index + 1}. ${item.optString("product_name_snapshot")} • ${item.optString("quantity")} ${item.optString("unit")} • ${item.optString("unit_price")} • ${item.optString("line_total")}")
+                                            }
+                                            Text("قیمت کل فاکتور: ${invoice.optString("total")} ${invoice.optString("currency")}", fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                val cafeUuid = rows.firstOrNull { it.optString("cafe_id").isNotBlank() }?.optString("cafe_id")
+                                Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
                             }
                         }
                     }
-                    val cafeUuid = rows.firstOrNull { it.optString("cafe_id").isNotBlank() }?.optString("cafe_id")
-                    Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
                 }
             }
         }
