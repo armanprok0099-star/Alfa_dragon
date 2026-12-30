@@ -324,6 +324,9 @@ assert 'Dialog(onDismissRequest' in crm_calendar
 assert 'event.optString("entity_table") != "taj_crm_daily_forms"' in crm_calendar
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
 assert 'NativeHistoricalDailyFormDialog(' in crm_calendar
+assert 'خروجی PDF گزارش ویزیت همین روز' in crm_calendar
+assert 'onRequestPdf = { dateIso -> requestCrmDayPdf(dateIso) }' in activity
+assert 'request_taj_crm_report_pdf' in activity
 assert 'canManage' in crm_calendar
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
 assert '۲۰ ردیف' in historical_crm
