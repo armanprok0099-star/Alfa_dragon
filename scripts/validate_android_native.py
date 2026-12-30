@@ -15,6 +15,7 @@ workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encod
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
+daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
@@ -248,6 +249,22 @@ assert 'background_execution_allowed' in api
 assert 'background_restricted' in api
 assert 'battery_optimization_exempt' in api
 assert 'permission_setup_completed_at' in device_migration
+
+# The Native TAJ CRM must preserve the approved one-form-per-Tehran-day,
+# up-to-20-row workflow with local draft recovery and atomic server commit.
+assert 'val rows = remember { mutableStateListOf<JSONObject>() }' in daily_crm
+assert 'formKey = "taj-daily-form:$todayIso"' in daily_crm
+assert 'store.nativeDraft(userId, formKey)' in daily_crm
+assert 'store.setNativeDraft(userId, formKey, payload.toString())' in daily_crm
+assert 'rows.size < 20' in daily_crm
+assert 'تعداد ردیف‌ها: ${rows.size}/20' in daily_crm
+assert 'taj_crm_daily_form_finalized' in daily_crm
+assert 'payload.optString("report_date") == todayIso' in daily_crm
+assert 'crm_daily_form_commit' in daily_crm
+assert 'confirm_final_write", true' in daily_crm
+assert 'data.optInt("row_count") != rows.size' in daily_crm
+assert 'api.read("taj.crm", "visit_reports"' in daily_crm
+assert 'store.clearNativeDraft(userId, formKey)' in daily_crm
 
 assert 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in gradle
 assert 'ANDROID_KEYSTORE_BASE64' in workflow
