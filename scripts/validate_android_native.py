@@ -40,7 +40,7 @@ assert 'onRequestPdf(monthStart, monthEnd)' in crm_calendar
 assert 'fun requestCrmDayPdf(fromDateIso: String, toDateIso: String)' in activity
 assert 'const byDay=new Map<string,any[]>();' in pdf_worker
 assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in pdf_worker
-assert 'payload.module==="taj.crm"' in pdf_worker and 'Array.from({length:20}' in pdf_worker
+assert 'payload.module==="taj.crm"' in pdf_worker and 'const actualRows=ordered.filter' in pdf_worker and 'Array.from({length:20}' not in pdf_worker
 assert 'row.cafe_name_snapshot' in pdf_worker and 'row.manager_name_snapshot' in pdf_worker
 assert 'row.address_snapshot' in pdf_worker and 'row.phone_snapshot' in pdf_worker
 assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in pdf_worker
