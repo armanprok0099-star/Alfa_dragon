@@ -1728,6 +1728,26 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
     .replace(/[أإآٱ]/g,"ا").replace(/[ةۀ]/g,"ه").replace(/[\u064B-\u065F\u0670]/g,"")
     .replace(/[\u200c\u200f\u200eـ]/g,"").replace(/\s+/g," ").trim();
+  let pendingProfileRow=null;
+  const editDistanceAtMostOne=(left,right)=>{
+    const a=normalizeCustomerSearch(left),b=normalizeCustomerSearch(right);
+    if(!a||!b||Math.abs(a.length-b.length)>1)return false;
+    let i=0,j=0,edits=0;
+    while(i<a.length&&j<b.length){
+      if(a[i]===b[j]){i++;j++;continue;}
+      if(++edits>1)return false;
+      if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}
+    }
+    if(i<a.length||j<b.length)edits++;
+    return edits<=1;
+  };
+  const cafeNameMatches=(typed,name)=>{
+    const q=normalizeCustomerSearch(typed),candidate=normalizeCustomerSearch(name);
+    if(q.length<2||!candidate)return false;
+    if(candidate.includes(q))return true;
+    const prefix=candidate.slice(0,q.length);
+    return editDistanceAtMostOne(q,prefix)||(q.length>=4&&editDistanceAtMostOne(q,candidate));
+  };
   const customerVisitsFor=cafe=>finalReports.filter(report=>report.cafe_id===cafe.id||
     (!report.cafe_id&&normalizeCustomerSearch(report.cafe_name_snapshot)===normalizeCustomerSearch(cafe.name)));
   const customerInvoicesFor=cafe=>invoices.filter(invoice=>invoice.cafe_id===cafe.id);
@@ -2116,7 +2136,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const edit=make("button","crm-customer-edit","✎");edit.type="button";edit.title="ویرایش اطلاعات هویتی مشتری";edit.setAttribute("aria-label","ویرایش اطلاعات "+(cafe.name||"مشتری"));
       edit.addEventListener("click",event=>{event.stopPropagation();openCustomerIdentityEditor(cafe);});
       footer.append(statusStrip);card.append(avatar,main,footer,edit);
-      card.addEventListener("click",event=>{if(!event.target.closest("button"))openCustomerProfile(cafe);});
+      card.addEventListener("click",event=>{
+        if(event.target.closest("button"))return;
+        if(pendingProfileRow){
+          pendingProfileRow.selectExistingCafe(cafe);
+          pendingProfileRow=null;
+          if(customerListDialog.open)customerListDialog.close();
+          return;
+        }
+        openCustomerProfile(cafe);
+      });
       customerGrid.append(card);
     });
   };
@@ -2301,7 +2330,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       registerForm.reset();registerFields.city.value="تهران";registerForm.dataset.pending="";
       registerPreview.classList.add("hidden");registerConfirm.disabled=true;
       renderCustomerDirectory();
-      if(!customerListDialog.open)customerListDialog.showModal();
+      const createdCafe=cafes.find(item=>String(item.id)===String(data.cafe_id));
+      if(pendingProfileRow&&createdCafe){
+        pendingProfileRow.selectExistingCafe(createdCafe);
+        pendingProfileRow=null;
+      }else if(!customerListDialog.open)customerListDialog.showModal();
       registerMessage.textContent="پروفایل مشتری ثبت و از دیتابیس بازخوانی شد.";
     }catch(error){
       registerMessage.textContent=profileSaved
@@ -2320,7 +2353,41 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(!customerRegisterDialog.open)customerRegisterDialog.showModal();
     await restoreCustomerRegisterDraft();
   });
-  section.append(customerActionBar,customerListDialog,customerRegisterDialog);
+  const profileChooserDialog=document.createElement("dialog");
+  profileChooserDialog.className="crm-row-profile-chooser";
+  profileChooserDialog.setAttribute("aria-label","انتخاب یا ثبت پروفایل مشتری");
+  const profileChooserPanel=make("section","crm-row-profile-chooser-panel");
+  const profileChooserHead=make("header","crm-customer-profile-head");
+  profileChooserHead.append(make("h4","","انتخاب مسیر پروفایل مشتری"));
+  const profileChooserClose=make("button","crm-customer-profile-close","×");
+  profileChooserClose.type="button";profileChooserClose.setAttribute("aria-label","بستن انتخاب پروفایل");
+  profileChooserClose.addEventListener("click",()=>{pendingProfileRow=null;profileChooserDialog.close();});
+  profileChooserHead.append(profileChooserClose);
+  const profileChooserExisting=make("button","primary crm-row-choose-existing","انتخاب مشتری موجود");
+  profileChooserExisting.type="button";
+  profileChooserExisting.addEventListener("click",()=>{
+    if(!pendingProfileRow)return;
+    profileChooserDialog.close();
+    customerSearch.value="";
+    renderCustomerDirectory();
+    if(!customerListDialog.open)customerListDialog.showModal();
+    customerSearch.focus();
+  });
+  const profileChooserNew=make("button","ghost crm-row-create-new","ثبت اطلاعات اولیه مشتری جدید");
+  profileChooserNew.type="button";
+  profileChooserNew.addEventListener("click",async()=>{
+    if(!pendingProfileRow)return;
+    profileChooserDialog.close();
+    registerForm.reset();registerFields.city.value="تهران";registerForm.dataset.pending="";
+    registerPreview.classList.add("hidden");registerConfirm.disabled=true;registerMessage.textContent="";
+    if(!state.session?.user?.id||!orgId)registerMessage.textContent="برای ثبت، نشست احراز‌شده و سازمان مجاز لازم است.";
+    if(!customerRegisterDialog.open)customerRegisterDialog.showModal();
+    await restoreCustomerRegisterDraft();
+  });
+  profileChooserPanel.append(profileChooserHead,profileChooserExisting,profileChooserNew);
+  profileChooserDialog.append(profileChooserPanel);
+  profileChooserDialog.addEventListener("click",event=>{if(event.target===profileChooserDialog){pendingProfileRow=null;profileChooserDialog.close();}});
+  section.append(customerActionBar,customerListDialog,customerRegisterDialog,profileChooserDialog);
   if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
     const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
     if(activeCafe){
@@ -3306,6 +3373,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     rowToggle.setAttribute("aria-expanded", String(firstRow));
     rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + (firstRow ? "  ▴" : "  ▾");
     const rowBody = make("div", "crm-row-body" + (firstRow ? "" : " hidden"));
+    const profileAction=make("button","ghost crm-row-profile-action","انتخاب / ثبت پروفایل");
+    profileAction.type="button";
+    profileAction.addEventListener("click",()=>{
+      pendingProfileRow=row;
+      if(!profileChooserDialog.open)profileChooserDialog.showModal();
+    });
+    const rowHeader=make("div","crm-row-header");
+    rowHeader.style.display="flex";rowHeader.style.alignItems="center";rowHeader.style.gap="8px";
+    rowToggle.style.flex="1 1 auto";profileAction.style.flex="0 0 auto";
+    rowHeader.append(rowToggle,profileAction);
     rowToggle.addEventListener("click", () => {
       const shouldOpen = rowBody.classList.contains("hidden");
       rowStates.forEach(other => {
@@ -3320,7 +3397,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       }
       scheduleDraftAutosave();
     });
-    card.append(rowToggle, rowBody);
+    card.append(rowHeader, rowBody);
     const name = addField(rowBody, "نام کافه", "cafe_name_" + i, "text", false);
     name.placeholder = "نام مشتری را وارد کن";
     const suggestions = make("div", "crm-suggestions");
@@ -3448,27 +3525,43 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     };
     name.addEventListener("input", () => {
       row.cafe = null; row.contact = null; row.temporaryId = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = false;
-      const q = name.value.trim().toLocaleLowerCase("fa");
+      const q = name.value.trim();
+      const normalizedQuery=normalizeCustomerSearch(q);
       suggestions.replaceChildren();
       rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
-      if (!q) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▾"; return; }
-      const matches = cafes.filter(c => (c.name || "").toLocaleLowerCase("fa").includes(q) || (c.cafe_code || "").toLowerCase().includes(q)).slice(0,8);
-      for (const c of matches) {
-        const b = make("button", "crm-suggestion", c.name + " • " + (c.cafe_code || c.id));
-        b.type = "button";
-        b.addEventListener("click", () => selectExistingCafe(c));
+      if (!normalizedQuery) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▾"; return; }
+      const cafeMatches=cafes.filter(c=>cafeNameMatches(q,c.name)||String(c.cafe_code||"").toLocaleLowerCase("fa").includes(normalizedQuery)).slice(0,8);
+      const historyNames=[...new Set(allReports.filter(report=>report.status!=="deleted"&&cafeNameMatches(q,report.cafe_name_snapshot)).map(report=>String(report.cafe_name_snapshot||"").trim()).filter(Boolean))];
+      const shownNames=new Set();
+      for(const c of cafeMatches){
+        shownNames.add(normalizeCustomerSearch(c.name));
+        const b=make("button","crm-suggestion",c.name+" • "+(c.cafe_code||c.id));
+        b.type="button";b.addEventListener("click",()=>selectExistingCafe(c));suggestions.append(b);
+      }
+      for(const historyName of historyNames){
+        const key=normalizeCustomerSearch(historyName);
+        if(shownNames.has(key))continue;
+        shownNames.add(key);
+        const b=make("button","crm-suggestion",historyName+" • سابقه گزارش ویزیت");
+        b.type="button";
+        b.addEventListener("click",()=>{
+          const matched=matchExistingHistory(report=>normalizeCustomerSearch(report.cafe_name_snapshot)===key);
+          if(!matched)markKnownWithoutProfile("سابقه این نام در گزارش‌ها وجود دارد؛ برای جلوگیری از ساخت شناسه تکراری، ابتدا سابقه باید به پروفایل معتبر متصل شود.");
+        });
         suggestions.append(b);
       }
-      const exactMatches = cafes.filter(c => normalizeCommand(c.name) === normalizeCommand(name.value));
-      if (exactMatches.length === 1) {
+      const exactMatches=cafes.filter(c=>normalizeCustomerSearch(c.name)===normalizedQuery);
+      if(exactMatches.length===1){
         selectExistingCafe(exactMatches[0]);
-      } else if (exactMatches.length > 1 || matches.length) {
-        suggestions.append(make("small", "muted", exactMatches.length > 1 ? "چند پرونده با نام یکسان پیدا شد؛ پرونده درست را انتخاب کن." : "برای اتصال شناسه صحیح، یکی از نتایج را انتخاب کن."));
-      } else if (matchExistingHistory(report => normalizeCommand(report.cafe_name_snapshot) === normalizeCommand(name.value))) {
+      }else if(exactMatches.length>1){
+        suggestions.append(make("small","muted","چند پرونده با نام یکسان پیدا شد؛ شناسه و اطلاعات تماس را بررسی و پرونده درست را انتخاب کن."));
+      }else if(cafeMatches.length||historyNames.length){
+        suggestions.append(make("small","muted","نام‌های مشابه از پروفایل‌ها و سوابق ویزیت پیدا شدند؛ قبل از ساخت شناسه جدید، نتیجه درست را انتخاب و بررسی کن."));
+      }else if(matchExistingHistory(report=>normalizeCustomerSearch(report.cafe_name_snapshot)===normalizedQuery)){
         return;
-      } else {
+      }else{
         setNew();
-        suggestions.append(make("small", "muted", "مشتری جدید؛ اگر نام و اطلاعاتش در سوابق نبود، پرونده و شناسه دائمی در ثبت نهایی خودکار ساخته می‌شود."));
+        suggestions.append(make("small","muted","در منابع بارگذاری‌شده تطبیق مشابهی پیدا نشد؛ با این حال ثبت جدید فقط پس از بررسی نهایی انجام شود."));
       }
     });
     phone.addEventListener("change", () => {
