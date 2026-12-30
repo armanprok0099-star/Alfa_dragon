@@ -38,9 +38,9 @@ assert 'fun requestCrmDayPdf(fromDateIso: String, toDateIso: String)' in activit
 assert 'const byDay=new Map<string,any[]>();' in pdf_worker
 assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in pdf_worker
 assert 'payload.module==="taj.crm"' in pdf_worker and 'Array.from({length:20}' in pdf_worker
-assert 'row.cafe_name_snapshot' in pdf_worker and 'row.manager_name_snapshot' in worker
-assert 'row.address_snapshot' in pdf_worker and 'row.phone_snapshot' in worker
-assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in worker
+assert 'row.cafe_name_snapshot' in pdf_worker and 'row.manager_name_snapshot' in pdf_worker
+assert 'row.address_snapshot' in pdf_worker and 'row.phone_snapshot' in pdf_worker
+assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in pdf_worker
 assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert '۱۴۰۵' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
