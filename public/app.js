@@ -2701,6 +2701,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     previewButton.type="button";
     const confirm=make("button","primary","تأیید نهایی و ذخیره فرم روزانه");
     confirm.type="button";confirm.disabled=true;
+    [areaInput,...Object.values(boundaryFields)].forEach(input=>input.addEventListener("input",()=>{
+      confirm.disabled=true;preview.classList.add("hidden");message.textContent="تغییرات محدوده انجام شد؛ پیش‌نمایش را دوباره بساز.";
+    }));
     previewButton.addEventListener("click",()=>{
       const rowsPayload=editors.map(item=>({
         report_id:item.original?.id||null,
