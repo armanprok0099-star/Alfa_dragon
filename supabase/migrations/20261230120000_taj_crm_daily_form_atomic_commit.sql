@@ -59,21 +59,22 @@ begin
     raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501';
   end if;
 
+  -- A single finalized form is allowed per organization and Tehran day,
+  -- even when multiple organization members are signed in concurrently.
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(p_organization_id::text || ':' || v_actor::text || ':' || p_report_date::text,0)
+    pg_catalog.hashtextextended(p_organization_id::text || ':' || p_report_date::text,0)
   );
 
   select * into v_existing
   from public.operation_events
   where organization_id=p_organization_id
-    and actor_id=v_actor
     and entity_table='taj_crm_daily_forms'
     and event_type='taj_crm_daily_form_finalized'
     and payload->>'report_date'=p_report_date::text
   limit 1;
 
   if found then
-    if v_existing.entity_id=p_form_id then
+    if v_existing.entity_id=p_form_id and v_existing.actor_id=v_actor then
       return jsonb_build_object(
         'saved',true,
         'idempotent_replay',true,
