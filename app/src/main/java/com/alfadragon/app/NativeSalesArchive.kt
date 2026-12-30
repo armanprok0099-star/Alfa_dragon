@@ -79,6 +79,7 @@ internal fun NativeSalesArchive(
             ?: invoice.optString("customer_name_snapshot").ifBlank { "مشتری" }
 
     fun loadArchive() {
+        if (archiveLoaded || loading) return
         loading = true
         error = ""
         scope.launch {
@@ -107,7 +108,7 @@ internal fun NativeSalesArchive(
             selectedMonth = null
             selectedDate = null
             selectedCafeId = null
-            if (invoices.isEmpty()) loadArchive()
+            if (!archiveLoaded) loadArchive()
         }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده سوابق فاکتورها • سال ۱۴۰۵") }
     }
 
@@ -121,7 +122,7 @@ internal fun NativeSalesArchive(
                 Text("بازه را با تاریخ شمسی تهران مشخص کن.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(fromJalali, { fromJalali = it; rangeCalculated = false }, label = { Text("از تاریخ (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(toJalali, { toJalali = it; rangeCalculated = false }, label = { Text("تا تاریخ (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Button(enabled = !loading, onClick = {
+                Button(enabled = !loading && archiveLoaded, onClick = {
                     try {
                         val from = JalaliCalendar.toGregorian(fromJalali).toString()
                         val to = JalaliCalendar.toGregorian(toJalali).toString()
@@ -142,15 +143,17 @@ internal fun NativeSalesArchive(
                             Text("جمع فروش: ${rows.sumOf { it.optDouble("total", 0.0) }.toLong()} ${if (currency == "IRR") "ریال" else "تومان"}", fontWeight = FontWeight.Bold)
                         }
                         Text("تعداد فاکتور: ${rangeResults.size}")
-                        val rangeTotal = rangeResults.sumOf { it.optDouble("total", 0.0) }
-                        Text("میانگین مبلغ هر فاکتور: ${(rangeTotal / rangeResults.size).toLong()}", style = MaterialTheme.typography.bodySmall)
+                        totals.forEach { (currency, rows) ->
+                            val currencyLabel = if (currency == "IRR") "ریال" else "تومان"
+                            Text("میانگین مبلغ هر فاکتور ($currencyLabel): ${(rows.sumOf { it.optDouble("total", 0.0) } / rows.size).toLong()}", style = MaterialTheme.typography.bodySmall)
+                        }
                         val selectedIds = rangeResults.map { it.optString("id") }.toSet()
                         val productGroups = invoiceItems.filter { it.optString("invoice_id") in selectedIds }
-                            .groupBy { it.optString("product_name_snapshot").ifBlank { "محصول ثبت‌شده" } }
+                            .groupBy { it.optString("product_name_snapshot").ifBlank { "محصول ثبت‌شده" } to it.optString("unit").ifBlank { "واحد ثبت‌نشده" } }
                         if (productGroups.isNotEmpty()) {
                             Text("تحلیل اقلام فروخته‌شده در بازه", fontWeight = FontWeight.SemiBold)
-                            productGroups.forEach { (product, items) ->
-                                Text("$product • مقدار: ${items.sumOf { it.optDouble("quantity", 0.0) }} kg • مبلغ: ${items.sumOf { it.optDouble("line_total", 0.0) }.toLong()}", style = MaterialTheme.typography.bodySmall)
+                            productGroups.forEach { (productKey, items) ->
+                                Text("${productKey.first} • مقدار: ${items.sumOf { it.optDouble("quantity", 0.0) }} ${productKey.second} • مبلغ: ${items.sumOf { it.optDouble("line_total", 0.0) }.toLong()}", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         rangeResults.sortedBy { it.optString("issue_date") }.forEach { invoice ->
