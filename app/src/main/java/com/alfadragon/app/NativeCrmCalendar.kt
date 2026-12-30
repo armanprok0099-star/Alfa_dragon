@@ -1,16 +1,15 @@
 package com.alfadragon.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,9 +22,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -45,8 +44,8 @@ internal fun NativeCrmCalendar(
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
-    val currentJalali = JalaliCalendar.fromGregorian(today)
-    var monthKey by remember { mutableStateOf(currentJalali.substringBeforeLast("/")) }
+    val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    var selectedMonth by remember { mutableStateOf<Int?>(null) }
     var selectedDate by remember { mutableStateOf<String?>(null) }
     var selectedStatus by remember { mutableStateOf("none") }
     var selectedDraftCount by remember { mutableStateOf(0) }
@@ -55,12 +54,13 @@ internal fun NativeCrmCalendar(
     var selectedMessage by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    val finalDates = remember(dailyForms, reports, userId) {
+    // RLS already limits operation_events to the active organization. Do not filter by actor:
+    // daily uniqueness is organization + Tehran date, not one form per individual user.
+    val finalDates = remember(dailyForms, reports) {
         buildSet {
             for (index in 0 until dailyForms.length()) {
                 val event = dailyForms.optJSONObject(index) ?: continue
-                if (event.optString("actor_id") != userId ||
-                    event.optString("entity_table") != "taj_crm_daily_forms" ||
+                if (event.optString("entity_table") != "taj_crm_daily_forms" ||
                     event.optString("event_type") != "taj_crm_daily_form_finalized"
                 ) continue
                 val date = event.optJSONObject("payload")?.optString("report_date").orEmpty()
@@ -75,153 +75,142 @@ internal fun NativeCrmCalendar(
         }
     }
 
-    val year = monthKey.substringBefore("/").toInt()
-    val month = monthKey.substringAfter("/").toInt()
-    val monthStart = JalaliCalendar.toGregorian("$year/${month.toString().padStart(2, '0')}/01")
-    val nextYear = if (month == 12) year + 1 else year
-    val nextMonth = if (month == 12) 1 else month + 1
-    val nextMonthStart = JalaliCalendar.toGregorian("$nextYear/${nextMonth.toString().padStart(2, '0')}/01")
-    val daysInMonth = ChronoUnit.DAYS.between(monthStart, nextMonthStart).toInt()
-    val leadingCells = (monthStart.dayOfWeek.value + 1) % 7
-    val cells = buildList<Int?> {
-        repeat(leadingCells) { add(null) }
-        repeat(daysInMonth) { add(it + 1) }
-    }
-    val draftDates = remember(monthKey, daysInMonth, userId) {
-        buildSet {
-            for (day in 1..daysInMonth) {
-                val iso = JalaliCalendar.toGregorian("$year/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}").toString()
-                if (!store.nativeDraft(userId, "taj-daily-form:$iso").isNullOrBlank()) add(iso)
-            }
-        }
-    }
-    val monthLabel = JalaliCalendar.fromGregorian(monthStart).substringBeforeLast("/")
+    fun dateFor(month: Int, day: Int): LocalDate =
+        JalaliCalendar.toGregorian("1405/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}")
 
-    fun shiftMonth(delta: Int) {
-        val total = year * 12 + (month - 1) + delta
-        val shiftedYear = Math.floorDiv(total, 12)
-        val shiftedMonth = Math.floorMod(total, 12) + 1
-        monthKey = "$shiftedYear/${shiftedMonth.toString().padStart(2, '0')}"
-        selectedDate = null
-        selectedStatus = "none"
+    fun dayCount(month: Int): Int {
+        val start = dateFor(month, 1)
+        val next = if (month == 12) JalaliCalendar.toGregorian("1406/01/01") else dateFor(month + 1, 1)
+        return ChronoUnit.DAYS.between(start, next).toInt()
+    }
+
+    fun openDay(iso: String) {
+        selectedDate = iso
         selectedReports = emptyList()
         selectedMessage = ""
+        selectedDraftCount = 0
+        if (finalDates.contains(iso)) {
+            selectedStatus = "final"
+            loading = true
+            scope.launch {
+                try {
+                    val dayRows = api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("visit_date", iso))
+                    selectedReports = (0 until dayRows.length()).mapNotNull { dayRows.optJSONObject(it) }
+                        .filter { it.optString("status") == "final" }
+                        .sortedBy { it.optInt("visit_number", 0) }
+                } catch (e: Exception) {
+                    selectedMessage = e.message ?: "خواندن گزارش‌های این روز ناموفق بود."
+                } finally {
+                    loading = false
+                }
+            }
+        } else {
+            val saved = store.nativeDraft(userId, "taj-daily-form:$iso")
+            if (!saved.isNullOrBlank()) {
+                selectedStatus = "draft"
+                selectedDraftCount = runCatching {
+                    JSONObject(saved).optJSONArray("rows")?.length() ?: 0
+                }.getOrDefault(0)
+            } else {
+                selectedStatus = "none"
+            }
+        }
     }
 
     Card(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text("تقویم ماهانه گزارش‌های TAJ", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { shiftMonth(-1) }) { Text("‹") }
-                Text(monthLabel, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { shiftMonth(1) }) { Text("›") }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach { label ->
-                    Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+            if (selectedMonth == null) {
+                Text("سوابق گزارش ویزیت • سال ۱۴۰۵", fontWeight = FontWeight.SemiBold)
+                months.forEachIndexed { index, month ->
+                    val monthNumber = index + 1
+                    val count = (1..dayCount(monthNumber)).count { day ->
+                        val iso = dateFor(monthNumber, day).toString()
+                        finalDates.contains(iso) || !store.nativeDraft(userId, "taj-daily-form:$iso").isNullOrBlank()
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().background(
+                            Brush.horizontalGradient(listOf(Color(0xFFEAF9FC), Color(0xFFC9EAF1), Color(0xFFF9FCFD))),
+                            RoundedCornerShape(10.dp)
+                        ).clickable { selectedMonth = monthNumber },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text("$month ۱۴۰۵", fontWeight = FontWeight.Bold, color = Color(0xFF173B49))
+                            Text(if (count == 0) "اطلاعاتی وجود ندارد" else "$count روز دارای گزارش یا پیش‌نویس", style = MaterialTheme.typography.labelSmall, color = Color(0xFF47636D))
+                        }
+                        Text("›", modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF1C7187))
+                    }
                 }
-            }
-            cells.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    week.forEach { day ->
-                        if (day == null) {
-                            Spacer(Modifier.weight(1f).height(34.dp))
-                        } else {
-                            val iso = JalaliCalendar.toGregorian("$year/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}").toString()
-                            val isFinal = finalDates.contains(iso)
-                            val isDraft = draftDates.contains(iso)
-                            val background = when {
-                                isFinal -> Color(0xFF2E7D32)
-                                isDraft -> Color(0xFFFFC107)
-                                else -> MaterialTheme.colorScheme.surfaceVariant
+            } else {
+                val month = selectedMonth!!
+                TextButton(onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
+                Text("${months[month - 1]} ۱۴۰۵ • انتخاب یک روز", fontWeight = FontWeight.SemiBold)
+                if (selectedDate == null) {
+                    (1..dayCount(month)).forEach { day ->
+                        val iso = dateFor(month, day).toString()
+                        val isFinal = finalDates.contains(iso)
+                        val draft = store.nativeDraft(userId, "taj-daily-form:$iso")
+                        val isDraft = !isFinal && !draft.isNullOrBlank()
+                        val area = reports.firstOrNull { it.optString("visit_date").take(10) == iso }
+                            ?.optString("territory_name_snapshot").orEmpty()
+                        val colors = when {
+                            isFinal -> listOf(Color(0xFF9DFFD0), Color(0xFF38C9B5), Color(0xFF176D7B))
+                            isDraft -> listOf(Color(0xFFFFEF91), Color(0xFFB5E8DC), Color(0xFF397E9B))
+                            else -> listOf(Color(0xFFFFB1B8), Color(0xFFD34C58), Color(0xFF25282B))
+                        }
+                        val labelDate = JalaliCalendar.fromGregorian(dateFor(month, day))
+                        Row(
+                            Modifier.fillMaxWidth().background(Brush.horizontalGradient(colors), RoundedCornerShape(9.dp))
+                                .clickable { openDay(iso) }.padding(horizontal = 11.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("$day ${months[month - 1]}  •  $labelDate", color = Color(0xFF152A30), fontWeight = FontWeight.Bold)
+                                Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "بدون گزارش" }, color = Color(0xFF172D32), style = MaterialTheme.typography.labelSmall)
                             }
-                            val foreground = when {
-                                isFinal -> Color.White
-                                isDraft -> Color.Black
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                            Button(
-                                onClick = {
-                                    selectedDate = iso
-                                    selectedReports = emptyList()
-                                    selectedMessage = ""
-                                    selectedDraftCount = 0
-                                    if (isFinal) {
-                                        selectedStatus = "final"
-                                        loading = true
-                                        scope.launch {
-                                            try {
-                                                val dayRows = api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("visit_date", iso))
-                                                selectedReports = (0 until dayRows.length()).mapNotNull { dayRows.optJSONObject(it) }
-                                                    .sortedByDescending { it.optString("created_at") }
-                                            } catch (e: Exception) {
-                                                selectedMessage = e.message ?: "خواندن گزارش‌های این روز ناموفق بود."
-                                            } finally {
-                                                loading = false
-                                            }
-                                        }
-                                    } else if (isDraft) {
-                                        selectedStatus = "draft"
-                                        val saved = store.nativeDraft(userId, "taj-daily-form:$iso")
-                                        selectedDraftCount = runCatching {
-                                            JSONObject(saved ?: "{}").optJSONArray("rows")?.length() ?: 0
-                                        }.getOrDefault(0)
-                                    } else {
-                                        selectedStatus = "none"
-                                    }
-                                },
-                                modifier = Modifier.weight(1f).height(34.dp),
-                                contentPadding = PaddingValues(0.dp),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground)
-                            ) {
-                                Text(day.toString(), style = MaterialTheme.typography.labelSmall)
-                            }
+                            Text("›", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
                         }
                     }
-                    repeat(7 - week.size) { Spacer(Modifier.weight(1f).height(34.dp)) }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("● نهایی", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall)
-                Text("● پیش‌نویس", color = Color(0xFFFFC107), style = MaterialTheme.typography.labelSmall)
-                Text("خالی", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-            }
-            selectedDate?.let { iso ->
-                Text("روز انتخاب‌شده: ${JalaliCalendar.fromGregorian(LocalDate.parse(iso))}", fontWeight = FontWeight.SemiBold)
-                when {
-                    loading -> Text("در حال دریافت گزارش‌های این روز…")
-                    selectedStatus == "final" -> {
-                        if (selectedReports.isEmpty()) {
-                            Text(selectedMessage.ifBlank { "برای این روز فرم نهایی ثبت شده، اما ردیفی برای نمایش دریافت نشد." }, style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            Text("${selectedReports.size} گزارش نهایی", style = MaterialTheme.typography.labelSmall)
-                            selectedReports.take(20).forEach { report ->
-                                Card(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
-                                        Text(report.optString("report_text"), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    val iso = selectedDate!!
+                    TextButton(onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
+                    Text("گزارش روز ${JalaliCalendar.fromGregorian(LocalDate.parse(iso))}", fontWeight = FontWeight.Bold)
+                    when {
+                        loading -> Text("در حال دریافت گزارش‌های این روز…")
+                        selectedStatus == "final" -> {
+                            if (selectedReports.isEmpty()) {
+                                Text(selectedMessage.ifBlank { "فرم نهایی ثبت شده، اما ردیفی برای نمایش دریافت نشد." }, style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                val first = selectedReports.first()
+                                Text("محدوده: ${first.optString("territory_name_snapshot").ifBlank { "ثبت نشده" }}", fontWeight = FontWeight.SemiBold)
+                                Text("مرز شمال: ${first.optString("north_boundary_snapshot").ifBlank { "ثبت نشده" }}")
+                                Text("مرز جنوب: ${first.optString("south_boundary_snapshot").ifBlank { "ثبت نشده" }}")
+                                Text("مرز شرق: ${first.optString("east_boundary_snapshot").ifBlank { "ثبت نشده" }}")
+                                Text("مرز غرب: ${first.optString("west_boundary_snapshot").ifBlank { "ثبت نشده" }}")
+                                selectedReports.take(20).forEachIndexed { index, report ->
+                                    Card(Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
+                                            Text(report.optString("cafe_name_snapshot").ifBlank { "گزارش مستقل" }, fontWeight = FontWeight.SemiBold)
+                                            Text("مدیر: ${report.optString("manager_name_snapshot").ifBlank { "ثبت نشده" }}")
+                                            Text("آدرس: ${report.optString("address_snapshot").ifBlank { "ثبت نشده" }}")
+                                            Text("تماس: ${report.optString("phone_snapshot").ifBlank { "ثبت نشده" }}")
+                                            Text("لاین مصرفی: ${report.optString("needs_snapshot").ifBlank { "ثبت نشده" }}")
+                                            Text("گزارش مذاکره: ${report.optString("report_text").ifBlank { "ثبت نشده" }}")
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    selectedStatus == "draft" -> {
-                        Text("پیش‌نویس محلی: $selectedDraftCount ردیف", style = MaterialTheme.typography.bodySmall)
-                        if (iso == todayIso) {
-                            Button(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس امروز") }
-                        } else {
-                            Text("این پیش‌نویس متعلق به روز دیگری است و از اینجا فقط قابل بازبینی است.", style = MaterialTheme.typography.bodySmall)
+                        selectedStatus == "draft" -> {
+                            Text("پیش‌نویس این روز: $selectedDraftCount ردیف", style = MaterialTheme.typography.bodySmall)
+                            if (iso == todayIso) Button(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس امروز") }
                         }
+                        else -> Text("هیچ موردی برای تاریخ انتخابی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
                     }
-                    else -> Text("برای این روز گزارش یا پیش‌نویس ثبت‌شده‌ای وجود ندارد.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
