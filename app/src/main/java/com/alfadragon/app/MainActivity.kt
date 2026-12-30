@@ -2430,68 +2430,7 @@ private fun SalesNativeScreen(
                 Text("پیش‌نویس فاکتور • " + (draftCustomerName.ifBlank { "مشتری انتخاب‌نشده" }) + (draftDate.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""))
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items((0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }) { invoice ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text("فاکتور شماره ${invoice.optString("invoice_number")}", fontWeight = FontWeight.SemiBold)
-                        Text(invoice.optString("customer_name_snapshot", "مشتری"))
-                        Text("مبلغ: ${invoice.optString("total")} • ${invoice.optString("currency")}")
-                        Text("تاریخ: ${formatJalaliDate(invoice.optString("issue_date"))} • وضعیت: ${invoice.optString("status")}", style = MaterialTheme.typography.bodySmall)
-                        if (invoice.optString("status") == "final" && featuresReady && canManage) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(enabled = pdfBusyId != invoice.optString("id"), onClick = {
-                                    val invoiceId = invoice.optString("id")
-                                    pdfBusyId = invoiceId
-                                    error = ""
-                                    scope.launch {
-                                        try {
-                                            val request = api.rpc("request_taj_invoice_pdf", JSONObject().put("p_invoice_id", invoiceId))
-                                            val documentId = request.optString("document_id").ifBlank { request.optString("id") }
-                                            if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF برنگشت.")
-                                            var document: JSONObject? = null
-                                            for (attempt in 0 until 90) {
-                                                val rows = api.read("taj.sales", "generated_documents", 1, JSONObject().put("id", documentId))
-                                                document = rows.optJSONObject(0)
-                                                when (document?.optString("status")) {
-                                                    "ready" -> break
-                                                    "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "تولید PDF ناموفق بود." } ?: "تولید PDF ناموفق بود.")
-                                                }
-                                                delay(1000)
-                                            }
-                                            if (document?.optString("status") != "ready") throw IllegalStateException("PDF هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.")
-                                            val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
-                                            val url = signed.optString("signed_url")
-                                            if (url.isBlank()) throw IllegalStateException("لینک امن PDF دریافت نشد.")
-                                            pendingPdfDownload = NativePdfDownload(
-                                                signedUrl = url,
-                                                fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-invoice-$invoiceId.pdf" })
-                                            )
-                                            showPdfSaveConfirmation = true
-                                        } catch (e: Exception) { error = e.message ?: "دریافت PDF ناموفق بود." }
-                                        finally { pdfBusyId = "" }
-                                    }
-                                }) { Text(if (pdfBusyId == invoice.optString("id")) "در حال آماده‌سازی…" else "دریافت PDF") }
-                                OutlinedButton(onClick = {
-                                voidInvoice = invoice
-                                store.setLastNativeDialog(userId, "taj.sales", "void_invoice")
-                                store.setLastNativeDialogPayload(userId, "taj.sales", invoice.optString("id"))
-                            }) { Text("ابطال فاکتور") }
-                            }
-                            if (canManage && store.hasNativeDraft(userId, "invoice-void:${invoice.optString("id")}:")) {
-                                TextButton(onClick = {
-                                    voidInvoice = invoice
-                                    store.setLastNativeDialog(userId, "taj.sales", "void_invoice")
-                                    store.setLastNativeDialogPayload(userId, "taj.sales", invoice.optString("id"))
-                                }) { Text("ادامه پیش‌نویس گزارش ابطال") }
-                            }
-                        } else if (invoice.optString("status") == "final" && !featuresReady) {
-                            Text("PDF و ابطال پس از اجرای مهاجرت فاکتور فعال می‌شوند.", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-        }
+        Text("سوابق فاکتورها و جزئیات سفارش‌ها فقط از پنجره مستقل آرشیو فروش باز می‌شوند.", style = MaterialTheme.typography.bodySmall)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
     }
     if (createInvoice) {
