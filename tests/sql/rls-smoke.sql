@@ -221,6 +221,7 @@ DECLARE
   progress_count integer;
   growth_insert_denied boolean := false;
   direct_cafe_write_denied boolean := false;
+  direct_crm_rpc_denied boolean := false;
   rpc_result jsonb;
   profile_result jsonb;
   profile_cafe_count integer;
@@ -331,6 +332,33 @@ BEGIN
   END;
   IF NOT direct_cafe_write_denied THEN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
+  END IF;
+
+  BEGIN
+    PERFORM public.alfa_dragon_commit_crm_visit(
+      p_organization_id => '00000000-0000-0000-0000-000000000201',
+      p_operation_id => '00000000-0000-0000-0000-000000000501',
+      p_territory_id => NULL,
+      p_territory => '{"name":"CI synthetic territory"}'::jsonb,
+      p_cafe_id => NULL,
+      p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
+      p_contact_id => NULL,
+      p_contact => NULL,
+      p_update_profile => false,
+      p_visit => '{"visit_type":"new","report_text":"Direct CRM RPC must be blocked","cooperation_status":"negotiation"}'::jsonb,
+      p_followup => NULL,
+      p_events => '[]'::jsonb
+    );
+    RAISE EXCEPTION 'Direct low-level CRM visit RPC bypassed the daily-form boundary';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM='DAILY_FORM_RPC_REQUIRED' THEN
+      direct_crm_rpc_denied := true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT direct_crm_rpc_denied THEN
+    RAISE EXCEPTION 'Direct low-level CRM visit RPC was not blocked';
   END IF;
 
   rpc_result := public.taj_crm_daily_form_commit(

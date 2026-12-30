@@ -514,7 +514,14 @@ Deno.serve(async (req: Request) => {
       p_events: Array.isArray(body.events) ? body.events : []
     };
     const { data, error } = await userDb.rpc("alfa_dragon_commit_crm_visit", args);
-    if (error) return json(req, error.code === "42501" ? 403 : 400, { error: "CRM_COMMIT_FAILED", code: error.code, message: error.message });
+    if (error) {
+      const dailyFormRequired = String(error.message ?? "").includes("DAILY_FORM_RPC_REQUIRED");
+      return json(req, dailyFormRequired ? 409 : error.code === "42501" ? 403 : 400, {
+        error: dailyFormRequired ? "CRM_DAILY_FORM_REQUIRED" : "CRM_COMMIT_FAILED",
+        code: error.code,
+        message: error.message
+      });
+    }
     return json(req, 200, { saved: true, data });
   }
 
