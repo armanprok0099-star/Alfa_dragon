@@ -4,6 +4,7 @@ ROOT = Path(__file__).resolve().parents[1]
 manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 activity = (ROOT / "app/src/main/java/com/alfadragon/app/MainActivity.kt").read_text(encoding="utf-8")
 worker = (ROOT / "app/src/main/java/com/alfadragon/app/BackgroundSyncWorker.kt").read_text(encoding="utf-8")
+pdf_worker = (ROOT / "supabase/functions/taj-pdf-worker/index.ts").read_text(encoding="utf-8")
 store = (ROOT / "app/src/main/java/com/alfadragon/app/SecureSessionStore.kt").read_text(encoding="utf-8")
 device_state = (ROOT / "app/src/main/java/com/alfadragon/app/DeviceBackgroundState.kt").read_text(encoding="utf-8")
 settings_helper = (ROOT / "app/src/main/java/com/alfadragon/app/DeviceBackgroundSettings.kt").read_text(encoding="utf-8")
@@ -34,12 +35,12 @@ assert 'Dialog(onDismissRequest = { selectedCafeId = null })' in sales_archive
 assert 'onRequestPdf: (fromDate: String, toDate: String) -> Unit' in crm_calendar
 assert 'onRequestPdf(monthStart, monthEnd)' in crm_calendar
 assert 'fun requestCrmDayPdf(fromDateIso: String, toDateIso: String)' in activity
-assert 'const byDay=new Map<string,any[]>();' in worker
-assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in worker
-assert 'payload.module==="taj.crm"' in worker and 'Array.from({length:20}' in worker
-assert 'row.cafe_name_snapshot' in worker and 'row.manager_name_snapshot' in worker
-assert 'row.address_snapshot' in worker and 'row.phone_snapshot' in worker
-assert 'row.needs_snapshot' in worker and 'row.report_text' in worker
+assert 'const byDay=new Map<string,any[]>();' in pdf_worker
+assert 'type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)' in pdf_worker
+assert 'payload.module==="taj.crm"' in pdf_worker and 'Array.from({length:20}' in pdf_worker
+assert 'row.cafe_name_snapshot' in pdf_worker and 'row.manager_name_snapshot' in worker
+assert 'row.address_snapshot' in pdf_worker and 'row.phone_snapshot' in worker
+assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in worker
 assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert '۱۴۰۵' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
