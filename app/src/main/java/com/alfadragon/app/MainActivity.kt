@@ -933,7 +933,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             }
             Spacer(Modifier.size(7.dp))
-            NativeHeaderSquare("→", Color.White, enabled = currentModule != "home") {
+            NativeHeaderSquare("←", Color.White, enabled = currentModule != "home") {
                 when {
                     showVisitDialog -> {
                         showVisitDialog = false
