@@ -6139,6 +6139,40 @@ function renderSpecializedFlow(content, module, workflow) {
       "smart.risks":["customer_followups","followup_notifications","daily_missions","alfa_followups","alfa_opportunities","growth_habit_logs","operation_events"],
       "smart.priorities":["customer_followups","daily_missions","alfa_priority_accounts","alfa_opportunities","growth_goals","growth_actions","operation_events"]
     };
+    function stageOperationHint(value) {
+      const label=String(value||"").toLocaleLowerCase("fa");
+      if(/جست.?وجو|فهرست/.test(label))return "جست‌وجوی زنده در منبع همان زیرماژول؛ موارد مشابه را پیش از ساخت رکورد تازه بررسی کن.";
+      if(/تشخیص مشابه|تکرار/.test(label))return "تطبیق شناسه، نام و اطلاعات تماس؛ رکورد قدیمی را بدون تأیید به مورد جدید متصل نکن.";
+      if(/انتخاب مشتری|انتخاب سازمان|انتخاب فرصت|انتخاب تأمین/.test(label))return "انتخاب رکورد معتبر و نگهداری شناسه مرجع برای تمام مراحل بعدی.";
+      if(/پروفایل|ذی.?نفع|مشخصات/.test(label))return "تکمیل مشخصات هویتی و تصمیم‌گیر؛ داده نامعلوم را حدس نزن و خالی/نامشخص نگه دار.";
+      if(/گزارش ویزیت|گزارش بازدید|ثبت گزارش/.test(label))return "ثبت گزارش در فرم مالک، اتصال به شناسه مشتری و حفظ تاریخ/محدوده واقعی.";
+      if(/نیاز|مصرف|مقدار|تناوب|استاندارد/.test(label))return "ثبت مقدار، واحد، دوره و منبع؛ داده مشاهده‌شده را از برآورد و فرضیه جدا کن.";
+      if(/قیمت|نسخه جاری/.test(label))return "کنترل نسخه معتبر، ارز، واحد و تاریخ اعتبار؛ نسخه‌های قبلی را حفظ کن.";
+      if(/اقلام|محاسبه|جمع|شرایط/.test(label))return "محاسبه ردیف و جمع کل با واحد/ارز یکسان؛ تخفیف و مالیات را اعتبارسنجی کن.";
+      if(/مسیر|توقف/.test(label))return "چیدن ترتیب توقف‌ها و اتصال هر توقف به مشتری واقعی؛ توقف تکراری را هشدار بده.";
+      if(/پیگیری|موعد|گام بعدی/.test(label))return "تعیین مسئول، موعد تهران و اقدام قابل سنجش؛ مأموریت و اعلان را به همان شناسه وصل کن.";
+      if(/بازه|فیلتر/.test(label))return "انتخاب بازه و فیلترهای صریح؛ منبع و زمان خواندن را همراه نتیجه نگه دار.";
+      if(/تجمیع|شاخص|قیف|نرخ تبدیل/.test(label))return "محاسبه فقط از رکوردهای برگشتی؛ مخرج، واحد و منبع هر شاخص را مشخص کن.";
+      if(/مقایسه|نرمال.?سازی/.test(label))return "یکسان‌سازی بازه، واحد و ارز پیش از مقایسه؛ داده ناکافی را رتبه‌بندی نکن.";
+      if(/جزئیات رکورد|drill.?down|رکورد مبنا/.test(label))return "رفتن از نتیجه به رکورد منبع و نمایش شناسه/فیلترهای مؤثر.";
+      if(/کامل بودن داده|کیفیت داده|اعتبارسنجی/.test(label))return "تفکیک داده ناقص، جدول خالی و خطای دسترسی؛ صفر را از نبود داده جدا کن.";
+      if(/شواهد|سند|فراداده/.test(label))return "ثبت منبع، مالک، تاریخ و نوع سند؛ اعتبار اثبات‌نشده را قطعی نمایش نده.";
+      if(/تأمین‌کننده|ظرفیت|احراز/.test(label))return "بررسی هویت، حوزه، ظرفیت، اعتبار مدارک و ریسک وابستگی.";
+      if(/استعلام|پیشنهاد هر تأمین/.test(label))return "ثبت پیشنهاد واقعی و نرمال‌سازی واحد، ارز، حمل، مالیات و مهلت اعتبار.";
+      if(/پیشنهاد تجاری|قرارداد|تعهدات/.test(label))return "اتصال قیمت و شواهد به نسخه پیشنهاد؛ دامنه، تعهد، زمان و استثناها را کنترل کن.";
+      if(/سلامت|انرژی|خواب|بازیابی/.test(label))return "ثبت فقط داده شخصی ارائه‌شده با واحد و زمان؛ خروجی تشخیصی تولید نکن.";
+      if(/تمرین|عملکرد واقعی|ریکاوری/.test(label))return "ثبت عملکرد واقعی و شدت؛ برنامه را از اجرا جدا و ریکاوری را بررسی کن.";
+      if(/درآمد|هزینه|بودجه|مازاد|جریان نقدی/.test(label))return "تفکیک درآمد، هزینه و انتقال؛ مازاد را فقط از تراکنش‌های ثبت‌شده محاسبه کن.";
+      if(/عادت|استمرار/.test(label))return "ثبت انجام یا عدم انجام و مانع؛ استمرار را فقط از روزهای ثبت‌شده محاسبه کن.";
+      if(/یادگیری|مهارت|جلسه|آزمون/.test(label))return "ثبت مهارت، منبع، زمان و خروجی قابل سنجش؛ پیشرفت بدون شواهد ادعا نشود.";
+      if(/روز|وظیفه|زمان.?بندی|اولویت/.test(label))return "تطبیق تعهدات با ظرفیت روز؛ کار انجام‌نشده را خودکار تکمیل نکن.";
+      if(/ریسک|شدت|هشدار/.test(label))return "ثبت شدت، دلیل، منبع و مالک؛ هشدار احتمالی را از قطعی جدا کن.";
+      if(/اولویت|رتبه.?بندی|ظرفیت/.test(label))return "امتیازدهی شفاف اثر، فوریت، هزینه و اطمینان؛ ظرفیت و وابستگی را لحاظ کن.";
+      if(/پیش.?نمایش|بازبینی|مرور/.test(label))return "مرور کامل داده، ارتباط‌ها و نتیجه؛ خطاها را پیش از ثبت اصلاح کن.";
+      if(/تأیید|نهایی|ثبت/.test(label))return "ثبت فقط پس از تأیید صریح؛ سپس همان رکورد و ارتباط‌های وابسته را دوباره بخوان.";
+      if(/خروجی|گزارش/.test(label))return "خروجی فقط از داده واقعی و فیلترشده؛ ردیف خالی یا ساختگی اضافه نکن.";
+      return "اجرای این گام در فرم تخصصی همین زیرماژول؛ داده و شناسه مرجع را در تمام انتقال‌ها حفظ کن.";
+    }
     function stageTarget(stage,index) {
       const id=String(stage.id||"").toLowerCase();
       const label=String(stage.label||stage.title||stage.description||"").toLocaleLowerCase("fa");
@@ -6201,7 +6235,10 @@ function renderSpecializedFlow(content, module, workflow) {
       else if(Array.isArray(flow.outputs)&&flow.outputs.length)detailParts.push("خروجی نهایی زیرماژول: "+flow.outputs.join("، "));
       if(Array.isArray(stage.api_operations)&&stage.api_operations.length)detailParts.push("عملیات API: "+stage.api_operations.join("، "));
       if(Array.isArray(stage.events)&&stage.events.length)detailParts.push("رویدادهای ثبت: "+stage.events.join("، "));
-      if(mapped.length)detailParts.push("توالی مصوب مرتبط: "+mapped.join(" ← "));
+      if(mapped.length){
+        detailParts.push("توالی مصوب مرتبط: "+mapped.join(" ← "));
+        detailParts.push("راهنمای عملیات این گام: "+mapped.map(stageOperationHint).join(" "));
+      }else detailParts.push("راهنمای عملیات: "+stageOperationHint(stage.label||stage.id));
       detailText.textContent=detailParts.join("\n");
       const sourceTables=Array.isArray(stage.source_tables)&&stage.source_tables.length?stage.source_tables:[resource];
       const handoff=Array.isArray(flow.handoff_rules)&&flow.handoff_rules.length?flow.handoff_rules.join(" ← "):"انتقال فقط به ماژول مرتبط طبق قرارداد زیرماژول";
