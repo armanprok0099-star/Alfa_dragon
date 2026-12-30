@@ -557,6 +557,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     val persistDeviceSetup: (String, Boolean) -> Unit = { userId, consent ->
         scope.launch {
             busy = true
+            val firstDeviceSetup = !store.setupCompleted(userId)
             try {
                 backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
                 batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
@@ -576,6 +577,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     if (!BackgroundSyncWorker.schedule(context)) throw IllegalStateException("اندروید ثبت اجرای دوره‌ای را تأیید نکرد.")
                     api.registerDevice(consent, true, "scheduled", notificationStatus(context), false, batteryOptimizationExempt)
                     setupDialog = false
+                    if (firstDeviceSetup) {
+                        currentModule = "home"
+                        store.setLastModule(userId, "home")
+                        highlightedRecordId = null
+                    }
                     error = if (!notificationGranted) "همگام‌سازی پس‌زمینه فعال است؛ اعلان‌ها مجوز جداگانه و اختیاری دارند." else ""
                 } else {
                     BackgroundSyncWorker.cancel(context)
