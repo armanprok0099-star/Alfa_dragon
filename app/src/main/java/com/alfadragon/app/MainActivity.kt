@@ -1045,6 +1045,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
+                    workflow = workflows["taj.crm"],
                     canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     canEditCustomerProfile = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "member"),
@@ -1084,6 +1085,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     store = store,
                     api = api,
+                    workflow = workflows["taj.products"],
                     onRefresh = { refreshToken++ }
                 )
                 "taj.sales" -> SalesNativeScreen(
@@ -1099,6 +1101,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     canManage = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     featuresReady = data.containsKey("taj_sales_targets") && data.containsKey("generated_documents"),
                     api = api,
+                    workflow = workflows["taj.sales"],
                     preselectedCafeId = pendingInvoiceCafeId,
                     onInvoiceFlowFinished = { pendingInvoiceCafeId = null },
                     onRefresh = { refreshToken++ }
@@ -1121,6 +1124,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
+                    workflow = workflows["taj.missions"],
                     onVisitCafe = { cafe ->
                         selectedCafe = cafe
                         currentModule = "taj.crm"
@@ -1137,6 +1141,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     invoices = data["invoices"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
                     tableErrors = tableErrors,
+                    workflow = workflows["taj.reports"],
+                    store = store,
+                    userId = session?.userId.orEmpty(),
                     onRefresh = { refreshToken++ }
                 )
                 "taj.actions" -> ActionsNativeScreen(
@@ -1146,6 +1153,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     canManageFollowups = (accessProfile == "taj_operator" && organizationRole in setOf("owner", "admin", "member")) || (accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin")),
                     canManageMissions = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin"),
                     onRefresh = { refreshToken++ },
+                    workflow = workflows["taj.actions"],
                     cafes = data["cafes"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     followups = data["customer_followups"] ?: JSONArray(),
@@ -1327,6 +1335,114 @@ private fun LoginScreen(
     }
 }
 
+
+@Composable
+private fun NativeSpecializedWorkflowNavigator(
+    moduleKey: String,
+    workflow: JSONObject?,
+    store: SecureSessionStore?,
+    userId: String
+) {
+    val body = workflow?.optJSONObject("workflow") ?: JSONObject()
+    val specialized = body.optJSONObject("specialized_flow") ?: JSONObject()
+    val execution = specialized.optJSONArray("execution_sequence") ?: JSONArray()
+    val stages = body.optJSONArray("stages")?.takeIf { it.length() > 0 } ?: JSONArray().apply {
+        for (index in 0 until execution.length()) {
+            val label = execution.optString(index)
+            if (label.isNotBlank()) put(JSONObject().put("id", "sequence_${index + 1}").put("label", label))
+        }
+    }
+    if (stages.length() == 0) return
+    var selected by remember(moduleKey, userId, workflow?.optInt("workflow_version", 0)) {
+        mutableStateOf(store?.nativeDraft(userId, "workflow-stage:$moduleKey")?.toIntOrNull()?.coerceAtLeast(0) ?: 0)
+    }
+    LaunchedEffect(selected, moduleKey, userId) {
+        if (store != null && userId.isNotBlank()) store.setNativeDraft(userId, "workflow-stage:$moduleKey", selected.toString())
+    }
+    val index = selected.coerceIn(0, stages.length() - 1)
+    val current = stages.optJSONObject(index) ?: JSONObject()
+    val label = current.optString("label", current.optString("id", "مرحله ${index + 1}"))
+    val required = specialized.optJSONArray("required_source_tables") ?: JSONArray()
+    val sources = current.optJSONArray("source_tables") ?: JSONArray().apply {
+        if (required.length() > 0) {
+            val sourceIndex = (index * required.length() / stages.length()).coerceIn(0, required.length() - 1)
+            put(required.optString(sourceIndex))
+        }
+    }
+    val interaction = specialized.optJSONObject("interaction_contract") ?: JSONObject()
+    fun valuesOf(array: JSONArray?): String = if (array == null) "" else
+        (0 until array.length()).map { array.optString(it).trim() }
+            .filter { it.isNotBlank() && it != "null" }.joinToString(" • ")
+    fun glyph(value: String): String = when {
+        value.contains("جست") || value.contains("انتخاب") -> "⌕"
+        value.contains("مشتری") || value.contains("پروفایل") || value.contains("سازمان") -> "♙"
+        value.contains("ویزیت") || value.contains("گزارش") -> "▤"
+        value.contains("محصول") || value.contains("قیمت") || value.contains("فاکتور") -> "◇"
+        value.contains("مأموریت") || value.contains("پیگیری") || value.contains("موعد") -> "◷"
+        value.contains("بازبینی") || value.contains("مرور") || value.contains("کنترل") -> "◉"
+        value.contains("تأیید") || value.contains("نهایی") || value.contains("ثبت") -> "✓"
+        else -> "◆"
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            .border(1.dp, Color(0xFF9FB8B3), RoundedCornerShape(17.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF172526), Color(0xFF243536), Color(0xFF10191A))), RoundedCornerShape(17.dp))
+            .padding(11.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("▤ گردش‌کار اختصاصی", color = Color(0xFFE6D1A1), fontWeight = FontWeight.Bold)
+            Text("مرحله ${index + 1} از ${stages.length()}", color = Color(0xFFBDD0C8), style = MaterialTheme.typography.labelSmall)
+        }
+        Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF3B4D4A), RoundedCornerShape(99.dp))) {
+            Box(Modifier.fillMaxWidth((index + 1).toFloat() / stages.length().toFloat()).height(5.dp)
+                .background(Color(0xFF9DFFCF), RoundedCornerShape(99.dp)))
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(stages.length()) { stageIndex ->
+                val stage = stages.optJSONObject(stageIndex) ?: JSONObject()
+                val stageLabel = stage.optString("label", stage.optString("id", "مرحله ${stageIndex + 1}"))
+                val active = stageIndex == index
+                Card(
+                    Modifier.clickable { selected = stageIndex }
+                        .border(1.dp, if (active) Color(0xFF9DFFCF) else Color(0xFF667C78), RoundedCornerShape(12.dp))
+                ) {
+                    Row(
+                        Modifier.background(if (active) Color(0xFF29483E) else Color(0xFF202F30))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(glyph(stageLabel), color = Color(0xFFE6CA8E), fontWeight = FontWeight.Bold)
+                        Column {
+                            Text("مرحله ${stageIndex + 1}", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
+                            Text(stageLabel, color = Color(0xFFF2F5F2), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+        Text(label, color = Color(0xFFF0DDB7), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        val operations = valuesOf(current.optJSONArray("operations")).ifBlank { label + "؛ اجرای عملیات از فرم‌های همین صفحه." }
+        Text("عملیات: $operations", color = Color(0xFFE0E9E3), style = MaterialTheme.typography.bodySmall)
+        val validation = valuesOf(current.optJSONArray("validation")).ifBlank { valuesOf(specialized.optJSONArray("validation_rules")) }
+        if (validation.isNotBlank()) Text("کنترل‌ها: $validation", color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
+        val outputs = valuesOf(current.optJSONArray("outputs")).ifBlank { valuesOf(specialized.optJSONArray("outputs")) }
+        if (outputs.isNotBlank()) Text("خروجی: $outputs", color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
+        val sourceText = valuesOf(sources)
+        if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
+        val handoffs = valuesOf(specialized.optJSONArray("handoff_rules"))
+        if (handoffs.isNotBlank()) Text("اتصال بین‌بخشی: $handoffs", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
+        val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
+        val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
+        Text("امنیت: $security • راستی‌آزمایی: $verify", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { selected = (index - 1).coerceAtLeast(0) }, enabled = index > 0) { Text("→ قبلی") }
+            TextButton(onClick = { selected = (index + 1).coerceAtMost(stages.length() - 1) }, enabled = index < stages.length() - 1) { Text("بعدی ←") }
+        }
+    }
+}
+
 @Composable
 private fun CrmNativeScreen(
     organizationId: String?,
@@ -1337,6 +1453,7 @@ private fun CrmNativeScreen(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    workflow: JSONObject?,
     canCreateInvoice: Boolean,
     canManage: Boolean,
     canEditCustomerProfile: Boolean,
@@ -1505,6 +1622,7 @@ private fun CrmNativeScreen(
     }
     val monthlyReports = filteredReports.groupBy(::reportJalaliMonth).toSortedMap(compareByDescending { it })
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.crm", workflow, store, userId)
         Text("مشتریان و گزارش‌های ویزیت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پرونده مشتری: ${cafes.length()} • گزارش ویزیت: ${reports.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
@@ -2100,6 +2218,7 @@ private fun ProductsNativeScreen(
     userId: String,
     store: SecureSessionStore,
     api: ApiClient,
+    workflow: JSONObject?,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2122,6 +2241,7 @@ private fun ProductsNativeScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.products", workflow, store, userId)
         Text("کاتالوگ و قیمت‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
@@ -2515,6 +2635,7 @@ private fun SalesNativeScreen(
     canManage: Boolean,
     featuresReady: Boolean,
     api: ApiClient,
+    workflow: JSONObject?,
     preselectedCafeId: String?,
     onInvoiceFlowFinished: () -> Unit,
     onRefresh: () -> Unit
@@ -2636,6 +2757,7 @@ private fun SalesNativeScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.sales", workflow, store, userId)
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
         if (featuresReady) {
@@ -3124,6 +3246,7 @@ private fun MissionsNativeScreen(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    workflow: JSONObject?,
     onVisitCafe: (JSONObject) -> Unit,
     onRefresh: () -> Unit
 ) {
@@ -3154,6 +3277,7 @@ private fun MissionsNativeScreen(
         )
     }
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.missions", workflow, store, userId)
         Text("مرکز مأموریت‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("مأموریت‌ها: ${missions.length()} • توقف‌ها: ${stops.length()} • گزارش رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
         if (canManage) {
@@ -3548,7 +3672,7 @@ private fun MissionCompletionDialog(
 }
 
 @Composable
-private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, onRefresh: () -> Unit) {
+private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, workflow: JSONObject?, store: SecureSessionStore, userId: String, onRefresh: () -> Unit) {
     val context = LocalContext.current
     var pendingPdfText by remember { mutableStateOf("") }
     var exportMessage by remember { mutableStateOf("") }
@@ -3587,6 +3711,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
         }
     }
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.reports", workflow, store, userId)
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3715,6 +3840,7 @@ private fun ActionsNativeScreen(
     userId: String,
     store: SecureSessionStore,
     api: ApiClient,
+    workflow: JSONObject?,
     canManageFollowups: Boolean,
     canManageMissions: Boolean,
     onRefresh: () -> Unit,
@@ -3745,6 +3871,7 @@ private fun ActionsNativeScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
+        NativeSpecializedWorkflowNavigator("taj.actions", workflow, store, userId)
         Text("مرکز اعلان‌ها و یادآوری‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
         if (clockTick > 0L) Text("موعد پیگیری‌ها به‌صورت لحظه‌ای بررسی می‌شود", style = MaterialTheme.typography.labelSmall)
