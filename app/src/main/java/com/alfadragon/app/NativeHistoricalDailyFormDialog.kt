@@ -86,8 +86,7 @@ internal fun NativeHistoricalDailyFormDialog(
     val draft = runCatching { localDraftJson?.let { JSONObject(it) } }.getOrNull()
     val draftTerritory = draft?.optJSONObject("territory") ?: JSONObject()
     val event = (0 until dailyForms.length()).mapNotNull { dailyForms.optJSONObject(it) }.firstOrNull {
-        it.optString("actor_id") == userId &&
-            it.optString("entity_table") == "taj_crm_daily_forms" &&
+        it.optString("entity_table") == "taj_crm_daily_forms" &&
             it.optString("event_type") == "taj_crm_daily_form_finalized" &&
             it.optJSONObject("payload")?.optString("report_date") == dateIso
     }
