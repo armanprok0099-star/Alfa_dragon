@@ -1,5 +1,5 @@
--- Branch-only migration: full success/failure mission reporting for Native and Web clients.
--- Do not apply to production until the user separately approves the release.
+-- Auditable success/failure reporting for Native and Web mission clients.
+-- SECURITY INVOKER preserves the caller's RLS boundary.
 
 create or replace function public.mission_hub_record_outcome(
   p_mission_id uuid,
@@ -9,7 +9,7 @@ create or replace function public.mission_hub_record_outcome(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -31,14 +31,9 @@ begin
   for update;
 
   if not found then raise exception 'MISSION_NOT_FOUND' using errcode='P0002'; end if;
-  if not exists (
-    select 1
-    from public.organization_members om
-    where om.organization_id = v_mission.organization_id
-      and om.user_id = v_actor
-      and om.status = 'active'
-      and om.role in ('owner','admin','manager')
-  ) then raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501'; end if;
+  if not private.can_manage_org(v_mission.organization_id) then
+    raise exception 'MANAGER_PERMISSION_REQUIRED' using errcode='42501';
+  end if;
 
   if v_mission.deadline_at is not null and v_mission.deadline_at > pg_catalog.now() then
     raise exception 'MISSION_NOT_DUE_YET' using errcode='22023';
@@ -47,11 +42,7 @@ begin
     raise exception 'MISSION_ALREADY_FINAL' using errcode='22023';
   end if;
 
-  v_module_key := coalesce(
-    nullif(v_mission.source_submodule,''),
-    nullif(v_mission.source_module,''),
-    'smart'
-  );
+  v_module_key := coalesce(nullif(v_mission.source_submodule,''),nullif(v_mission.source_module,''),'smart');
   v_next_status := case when p_outcome = 'success' then 'completed' else 'needs_followup' end;
 
   update public.operational_missions
@@ -83,7 +74,7 @@ begin
       'outcome', p_outcome,
       'report_text', v_report,
       'reported_by', v_actor,
-      'reported_by_email', (select u.email from auth.users u where u.id = v_actor),
+      'reported_by_email', (select auth.jwt() ->> 'email'),
       'reported_at', pg_catalog.now(),
       'previous_status', v_mission.status,
       'new_status', v_next_status
