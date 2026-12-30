@@ -2393,6 +2393,9 @@ test("TAJ new invoice recalculates row and final totals live from selected kg ba
   await expect(row.locator(".taj-sales-line-total")).toContainText("۲٬۵۰۰٬۰۰۰");
   await expect(dialog.locator(".taj-sales-totals")).toContainText("جمع اقلام: ۲٬۵۰۰٬۰۰۰");
   await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۲٬۵۰۰٬۰۰۰");
+  await quantity.fill("1.25");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۱٬۵۶۲٬۵۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۱٬۵۶۲٬۵۰۰");
   await quantity.fill("3");
   await expect(row.locator(".taj-sales-line-total")).toContainText("۳٬۷۵۰٬۰۰۰");
   await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۳٬۷۵۰٬۰۰۰");
