@@ -1621,7 +1621,7 @@ private fun CustomerEditDialog(
                                     updated.optString("needs_summary") != needs.trim() || updated.optString("current_supplier") != supplier.trim() ||
                                     updated.optString("notes") != notes.trim() ||
                                     (monthlyValue != null && kotlin.math.abs(updated.optDouble("monthly_consumption_kg") - monthlyValue) > 0.000001) ||
-                                    (monthlyValue == null && monthly.isNotBlank())
+                                    (monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))
                                 ) throw IllegalStateException("تطبیق اطلاعات مشتری پس از ذخیره ناموفق بود.")
                                 if (session.userId != userId) throw IllegalStateException("نشست کاربر با مالک فرم تطبیق ندارد.")
                                 store.clearNativeDrafts(userId, formKey)
