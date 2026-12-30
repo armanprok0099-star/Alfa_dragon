@@ -374,4 +374,21 @@ assert 'BackgroundSyncWorker.schedule(context)' in device_test
 assert 'getWorkInfosForUniqueWork' in device_test
 assert 'deviceIdentity()' in device_test
 
-print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing and emulator smoke test.")
+# Native TAJ mission planning must create a real daily route and real customer stops,
+# persist resumable progress, use server time, and verify source rows plus central sync.
+mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
+assert "NativeMissionPlanDialog(" in activity
+assert 'api.function(JSONObject().put("action", "server_time")' in mission_planner
+assert 'api.write("taj.missions", "daily_missions", "insert", missionRecord)' in mission_planner
+assert 'api.write("taj.missions", "mission_stops", "insert", stopRecord)' in mission_planner
+assert 'api.readAll("taj.missions", "mission_stops"' in mission_planner
+assert 'api.read("taj.missions", "operational_missions"' in mission_planner
+assert 'store.setNativeDraft(userId, formKey, draftJson())' in mission_planner
+assert 'store.setNativeDraft(userId, "$formKey:_touched", "true")' in mission_planner
+assert 'store.clearNativeDrafts(userId, "$formKey:")' in mission_planner
+assert "تأیید نهایی و ثبت مأموریت" in mission_planner
+assert "stops.size > 20" in mission_planner
+assert "stop_number" in mission_planner and "mission_id" in mission_planner
+assert 'territories = data["territories"] ?: JSONArray()' in activity
+
+print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing, TAJ mission planning and emulator smoke test.")
