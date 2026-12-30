@@ -1759,7 +1759,7 @@ private fun NativeCrmHistoryFilter(
 
 
 @Composable
-private fun NativeCustomerStatusButtons(
+internal fun NativeCustomerStatusButtons(
     selectedKey: String,
     onSelect: (databaseStatus: String) -> Unit
 ) {
