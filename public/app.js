@@ -2751,8 +2751,16 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         const reread=await supabase.from("visit_reports").select("*").eq("organization_id",orgId).eq("visit_date",dateKey).order("created_at",{ascending:true});
         if(reread.error)throw reread.error;
         const refreshed=reread.data||[];
+        const eventReread=await supabase.from("operation_events").select("*")
+          .eq("organization_id",orgId).eq("actor_id",state.session?.user?.id)
+          .eq("entity_table","taj_crm_daily_forms").eq("event_type","taj_crm_daily_form_finalized");
+        if(eventReread.error)throw eventReread.error;
+        const refreshedEvent=(eventReread.data||[]).find(item=>item.payload?.report_date===dateKey);
+        if(!refreshedEvent)throw new Error("بازخوانی سربرگ فرم روزانه تأیید نشد.");
         const retained=allReports.filter(report=>reportDateKey(report)!==dateKey);
         allReports.splice(0,allReports.length,...retained,...refreshed);
+        const retainedEvents=operationEvents.filter(item=>item.payload?.report_date!==dateKey);
+        operationEvents.splice(0,operationEvents.length,...retainedEvents,refreshedEvent);
         message.textContent="فرم روزانه ذخیره و از دیتابیس بازخوانی شد.";
         showHistoryDay(refreshed,dateKey,areaInput.value.trim(),monthKey,group);
       }catch(error){
