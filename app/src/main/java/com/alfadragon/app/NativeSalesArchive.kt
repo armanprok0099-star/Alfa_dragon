@@ -142,12 +142,26 @@ internal fun NativeSalesArchive(
                             Text("جمع فروش: ${rows.sumOf { it.optDouble("total", 0.0) }.toLong()} ${if (currency == "IRR") "ریال" else "تومان"}", fontWeight = FontWeight.Bold)
                         }
                         Text("تعداد فاکتور: ${rangeResults.size}")
+                        val rangeTotal = rangeResults.sumOf { it.optDouble("total", 0.0) }
+                        Text("میانگین مبلغ هر فاکتور: ${(rangeTotal / rangeResults.size).toLong()}", style = MaterialTheme.typography.bodySmall)
+                        val selectedIds = rangeResults.map { it.optString("id") }.toSet()
+                        val productGroups = invoiceItems.filter { it.optString("invoice_id") in selectedIds }
+                            .groupBy { it.optString("product_name_snapshot").ifBlank { "محصول ثبت‌شده" } }
+                        if (productGroups.isNotEmpty()) {
+                            Text("تحلیل اقلام فروخته‌شده در بازه", fontWeight = FontWeight.SemiBold)
+                            productGroups.forEach { (product, items) ->
+                                Text("$product • مقدار: ${items.sumOf { it.optDouble("quantity", 0.0) }} kg • مبلغ: ${items.sumOf { it.optDouble("line_total", 0.0) }.toLong()}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         rangeResults.sortedBy { it.optString("issue_date") }.forEach { invoice ->
                             Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(9.dp)) {
+                                Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(cafeName(invoice), fontWeight = FontWeight.SemiBold)
                                     Text("تاریخ: ${jalaliFor(invoice.optString("issue_date").take(10))}")
-                                    Text("جمع فاکتور: ${invoice.optString("total")} ${invoice.optString("currency")}")
+                                    invoiceItems.filter { it.optString("invoice_id") == invoice.optString("id") }.sortedBy { it.optInt("sort_order", 0) }.forEach { item ->
+                                        Text("${item.optString("product_name_snapshot")} • ${item.optString("quantity")} ${item.optString("unit")} × ${item.optString("unit_price")} = ${item.optString("line_total")}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text("جمع فاکتور: ${invoice.optString("total")} ${invoice.optString("currency")}", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
