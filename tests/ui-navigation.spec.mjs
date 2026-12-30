@@ -2370,3 +2370,35 @@ test("CRM live cafe-name suggestions detect a one-character typo in existing pro
   await expect(row.locator(".crm-profile-preview")).toContainText("سابقه");
   await expect(row.locator(".crm-profile-preview")).toContainText("پروفایل فعلی");
 });
+
+
+test("TAJ new invoice recalculates row and final totals live from selected kg base price and quantity", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
+  const workspace=page.locator(".taj-sales-workspace");
+  await expect(workspace).toBeVisible({timeout:15000});
+  await workspace.locator(".taj-sales-open-invoice").click();
+  const dialog=workspace.locator(".taj-sales-invoice-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[name="sales_cafe_id"]').selectOption("taste-cafe");
+  const row=dialog.locator(".taj-sales-line").first();
+  await row.locator("select").nth(0).selectOption("test-product");
+  await expect(row.locator("select").nth(1)).toHaveValue("test-price");
+  await expect(row.locator(".taj-sales-price-meta")).toContainText("۱٬۲۵۰٬۰۰۰");
+  const quantity=row.locator('input[type="number"]');
+  await quantity.fill("2");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۲٬۵۰۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals")).toContainText("جمع اقلام: ۲٬۵۰۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۲٬۵۰۰٬۰۰۰");
+  await quantity.fill("3");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۳٬۷۵۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۳٬۷۵۰٬۰۰۰");
+  await dialog.locator('[name="sales_discount"]').fill("100000");
+  await dialog.locator('[name="sales_tax"]').fill("50000");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۳٬۷۰۰٬۰۰۰");
+  await dialog.locator(".taj-sales-form button[type=submit]").click();
+  await expect(dialog.locator(".operational-preview")).toContainText("مبلغ نهایی: ۳٬۷۰۰٬۰۰۰");
+});
