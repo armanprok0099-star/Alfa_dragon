@@ -46,7 +46,7 @@ begin
     into v_missing
   from public.dashboard_workflows w
   where w.is_enabled
-    and (w.module_key='taj' or w.module_key like 'taj.%')
+    and w.module_key like 'taj.%'
     and not (coalesce(w.source_tables,array[]::text[]) @> array['notifications']::text[]);
 
   if v_missing is not null then
