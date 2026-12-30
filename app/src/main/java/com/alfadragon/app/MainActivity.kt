@@ -984,6 +984,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 "taj.crm" -> CrmNativeScreen(
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
+                    dailyForms = data["operation_events"] ?: JSONArray(),
                     contacts = data["customer_contacts"] ?: JSONArray(),
                     store = store,
                     userId = session?.userId.orEmpty(),
@@ -1247,6 +1248,7 @@ private fun LoginScreen(
 private fun CrmNativeScreen(
     cafes: JSONArray,
     reports: JSONArray,
+    dailyForms: JSONArray,
     contacts: JSONArray,
     store: SecureSessionStore,
     userId: String,
@@ -1298,15 +1300,14 @@ private fun CrmNativeScreen(
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(8.dp))
         Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش جدید") }
-        if (store.hasNativeDraft(userId, "visit:")) {
-            val savedCafeId = store.lastNativeDialogPayload(userId, "taj.crm").orEmpty()
-            val draftKey = if (savedCafeId.isNotBlank() && savedCafeId != "new") "visit:$savedCafeId" else "visit:new"
-            val savedCafeName = cafeList.firstOrNull { it.optString("id") == savedCafeId }?.optString("name").orEmpty()
-            val savedDraftCustomerName = store.nativeDraft(userId, "$draftKey:customer_name").orEmpty()
-            val draftCustomer = if (savedDraftCustomerName.isNotBlank()) savedDraftCustomerName else savedCafeName.ifBlank { "مشتری جدید" }
+        val todayIso = LocalDate.now(ZoneId.of("Asia/Tehran")).toString()
+        val dailyDraft = store.nativeDraft(userId, "taj-daily-form:$todayIso")
+        val hasVisitDraft = store.hasNativeDraft(userId, "visit:")
+        if (!dailyDraft.isNullOrBlank() || hasVisitDraft) {
+            val dailyDraftCount = runCatching { JSONObject(dailyDraft ?: "{}").optJSONArray("rows")?.length() ?: 0 }.getOrDefault(0)
             val draftDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))
             TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
-                Text("پیش‌نویس گزارش • $draftCustomer • $draftDate")
+                Text("پیش‌نویس فرم روزانه • $dailyDraftCount ردیف • $draftDate")
             }
         }
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -1332,6 +1333,16 @@ private fun CrmNativeScreen(
                 }
             }
             item { Text("سوابق گزارشات بر اساس ماه شمسی", fontWeight = FontWeight.SemiBold) }
+            item {
+                NativeCrmCalendar(
+                    dailyForms = dailyForms,
+                    reports = reportList,
+                    store = store,
+                    userId = userId,
+                    api = api,
+                    onResumeDraft = onResumeDraft
+                )
+            }
             monthlyReports.forEach { (month, rows) ->
                 item { Text(month, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
                 items(rows) { report ->
