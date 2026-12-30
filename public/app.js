@@ -3463,58 +3463,100 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   confirm.addEventListener("click", async () => {
     if (!pendingRows.length || confirm.disabled || !visitDateReady) return;
     confirm.disabled = true; previewButton.disabled = true;
-    formMessage.textContent = "ثبت ردیف‌ها به‌ترتیب با نشست کاربر و RLS آغاز شد؛ با اولین خطا متوقف می‌شود.";
-    let territoryId = territories.find(t => t.name === areaName.value.trim() && t.organization_id === orgId)?.id || null;
-    let saved = 0;
-    for (const p of pendingRows) {
-      try {
-        const payload = {
-          action:"crm_commit", module_key:"taj.crm", confirm_final_write:true,
-          organization_id:orgId, operation_id:(p.row.operationId||(p.row.operationId=crypto.randomUUID())),
-          territory_id:territoryId,
-          territory: {
-            name:areaName.value.trim(),
-            north_boundary:north.value.trim(), south_boundary:south.value.trim(),
-            east_boundary:east.value.trim(), west_boundary:west.value.trim()
-          },
-          cafe_id:p.cafe_id, create_profile:p.create_profile, cafe:p.cafe, contact_id:p.contact_id, contact:p.contact,
-          update_profile:false, visit:{...p.visit, expected_visit_date:todayIso}, followup:p.followup,
-          events:[{stage_key:"confirm",event_type:"crm_visit_committed",result_status:"succeeded",payload:{source:"crm_three_section_workspace",row:p.row.index+1}}]
-        };
-        const result = await api(payload);
-        const ids = result.data || {};
-        if (!ids.visit_report_id) throw new Error("شناسه گزارش از API برنگشت.");
-        if ((p.cafe_id || p.create_profile) && !ids.cafe_id) throw new Error("پرونده مشتری مورد انتظار ساخته یا متصل نشد.");
-        if (!p.cafe_id && !p.create_profile && ids.cafe_id !== null) throw new Error("گزارش مستقل به‌طور غیرمنتظره به پرونده مشتری متصل شد.");
-        territoryId = ids.territory_id || territoryId;
-        const checks = [api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:ids.visit_report_id},limit:1})];
-        if (ids.cafe_id) checks.push(api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:ids.cafe_id},limit:1}));        if (p.followup) checks.push(api({action:"read",module_key:"taj.crm",table:"customer_followups",filters:{visit_report_id:ids.visit_report_id},limit:5}));
-        const verified = await Promise.all(checks);
-        const reportRow = verified[0].rows?.[0];
-        if (!reportRow || reportRow.cafe_id !== (ids.cafe_id || null) || !reportRow.visit_date) throw new Error("بازخوانی گزارش، اتصال اختیاری یا تاریخ رسمی را تأیید نکرد.");
-        if (ids.cafe_id && !verified[1].rows?.length) throw new Error("بازخوانی پرونده مشتری ثبت‌شده تأیید نشد.");
-        if (p.followup) {
-          const followups = verified[ids.cafe_id ? 2 : 1].rows || [];
-          if (!followups.length || followups.some(f => f.visit_report_id !== ids.visit_report_id || f.cafe_id !== (ids.cafe_id || null))) throw new Error("ذخیره و اتصال پیگیری به همین گزارش تأیید نشد.");
+    const formId = draftId || crypto.randomUUID();
+    draftId = formId;
+    draftCreatedAt = draftCreatedAt || new Date().toISOString();
+    const territoryId = territories.find(t => t.name === areaName.value.trim() && t.organization_id === orgId)?.id || null;
+    const batchRows = pendingRows.map(p => {
+      const operationId = p.row.operationId || (p.row.operationId = crypto.randomUUID());
+      return {
+        operation_id: operationId,
+        cafe_id: p.cafe_id,
+        create_profile: p.create_profile,
+        cafe: p.cafe,
+        contact_id: p.contact_id,
+        contact: p.contact,
+        visit: p.visit,
+        followup: p.followup,
+        events: [{
+          stage_key:"confirm",
+          event_type:"crm_visit_committed",
+          result_status:"succeeded",
+          payload:{source:"crm_three_section_workspace",row:p.row.index+1,form_id:formId}
+        }]
+      };
+    });
+    await saveDraftSnapshot({silent:true});
+    formMessage.textContent = "پیش‌نمایش تأیید شد؛ ثبت حداکثر ۲۰ ردیف در یک تراکنش اتمیک آغاز شد.";
+    try {
+      const result = await api({
+        action:"crm_daily_form_commit",
+        module_key:"taj.crm",
+        confirm_final_write:true,
+        organization_id:orgId,
+        form_id:formId,
+        report_date:todayIso,
+        territory_id:territoryId,
+        territory:{
+          name:areaName.value.trim(),
+          north_boundary:north.value.trim(),
+          south_boundary:south.value.trim(),
+          east_boundary:east.value.trim(),
+          west_boundary:west.value.trim()
+        },
+        rows:batchRows
+      });
+      const savedData = result.data || {};
+      const savedRows = Array.isArray(savedData.rows) ? savedData.rows : [];
+      if (!result.saved || !savedData.saved || Number(savedData.row_count) !== batchRows.length || savedRows.length !== batchRows.length) {
+        throw new Error("تأیید نهایی فرم روزانه از سرور کامل برنگشت.");
+      }
+      const verified = await Promise.all(savedRows.map(async (savedRow, index) => {
+        if (!savedRow.visit_report_id) throw new Error("شناسه گزارش ردیف " + (index+1) + " دریافت نشد.");
+        const p = pendingRows[index];
+        const requests = [
+          api({action:"read",module_key:"taj.crm",table:"visit_reports",filters:{id:savedRow.visit_report_id},limit:1})
+        ];
+        if (savedRow.cafe_id) requests.push(api({action:"read",module_key:"taj.crm",table:"cafes",filters:{id:savedRow.cafe_id},limit:1}));
+        if (p.followup) requests.push(api({action:"read",module_key:"taj.crm",table:"customer_followups",filters:{visit_report_id:savedRow.visit_report_id},limit:5}));
+        const results = await Promise.all(requests);
+        const reportRow = results[0].rows?.[0];
+        if (!reportRow || reportRow.cafe_id !== (savedRow.cafe_id || null) || String(reportRow.visit_date || "").slice(0,10) !== todayIso) {
+          throw new Error("بازخوانی گزارش ردیف " + (index+1) + " تأیید نشد.");
         }
-        saved++;
-        p.row.finalized=true;
-        await saveDraftSnapshot({silent:true});
-      } catch (error) {
-        await saveDraftSnapshot({silent:true});
-        formMessage.textContent = "ثبت پس از " + saved + " ردیف متوقف شد. ردیف " + (p.row.index+1) + ": " + error.message + ". برای جلوگیری از ثبت تکراری، دوباره تأیید نکن؛ ابتدا گزارشات را بازخوانی کن.";
-        showMessage("CRM: بخشی از ثبت‌ها موفق شد و ادامه به علت خطا متوقف شد؛ وضعیت با بازخوانی بررسی شود.");
-        await openModule(module).catch(()=>{});
-        return;
+        if (savedRow.cafe_id && !results[1].rows?.length) throw new Error("بازخوانی پرونده مشتری ردیف " + (index+1) + " تأیید نشد.");
+        if (p.followup) {
+          const followups = results[savedRow.cafe_id ? 2 : 1].rows || [];
+          if (!followups.length || followups.some(f => f.visit_report_id !== savedRow.visit_report_id || f.cafe_id !== (savedRow.cafe_id || null))) {
+            throw new Error("بازخوانی پیگیری ردیف " + (index+1) + " تأیید نشد.");
+          }
+        }
+        return true;
+      }));
+      if (verified.length !== batchRows.length) throw new Error("تطبیق نهایی همه ردیف‌ها کامل نشد.");
+      pendingRows.forEach(p => { p.row.finalized = true; });
+      formMessage.textContent = savedRows.length + " ردیف در یک تراکنش ثبت و همه شناسه‌ها دوباره از Supabase خوانده شدند.";
+      if(draftId){await deleteLocalCrmDraft(draftId).catch(()=>{});draftId=null;draftCreatedAt=null;await renderDraftList();}
+      pendingRows = [];
+      clearActiveCrmReport();
+      workspaceRestoreSuppressedFor=module.module_key;
+      await openModule(module);
+      showMessage("CRM: فرم روزانه به‌صورت اتمیک نهایی و همه ردیف‌ها بازخوانی شدند.");
+    } catch (error) {
+      await saveDraftSnapshot({silent:true});
+      const dailyLocked = String(error?.message || error).includes("DAILY_FORM_ALREADY_FINAL");
+      formMessage.textContent = dailyLocked
+        ? "برای امروز قبلاً فرم نهایی ثبت شده است؛ فرم جدید مجاز نیست. گزارش نهایی را از تاریخچه بازبینی کن."
+        : "ثبت یکپارچه انجام نشد یا بازخوانی کامل نبود: " + (error?.message || error) + ". پیش‌نویس و شناسه فرم حفظ شد؛ تکرار امن با همان شناسه انجام می‌شود.";
+      confirm.disabled = dailyLocked;
+      previewButton.disabled = dailyLocked;
+      showMessage(dailyLocked ? "فرم روزانه امروز قبلاً نهایی شده است." : "ثبت فرم روزانه تأیید نشد؛ پیش‌نویس حفظ شد.");
+    } finally {
+      if (!formMessage.textContent.includes("قبلاً فرم نهایی")) {
+        confirm.disabled = false;
+        previewButton.disabled = false;
       }
     }
-    formMessage.textContent = saved + " گزارش با موفقیت ثبت و هر کدام از همان شناسه‌ها دوباره از Supabase خوانده شدند.";
-    if(draftId){await deleteLocalCrmDraft(draftId).catch(()=>{});draftId=null;draftCreatedAt=null;await renderDraftList();}
-    pendingRows = [];
-    clearActiveCrmReport();
-    workspaceRestoreSuppressedFor=module.module_key;
-      await openModule(module);
-    showMessage("CRM: ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود.");
   });
   reportDialogBody.append(listPanel);
   section.append(newReportPanel);

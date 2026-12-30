@@ -457,6 +457,33 @@ Deno.serve(async (req: Request) => {
     return json(req, 200, { saved: true, data });
   }
 
+  if (action === "crm_daily_form_commit") {
+    if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
+    if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_DAILY_FORM_COMMIT_NOT_ALLOWED" });
+    if (body.confirm_final_write !== true) return json(req, 409, { error: "FINAL_CONFIRMATION_REQUIRED" });
+    const rows = Array.isArray(body.rows) ? body.rows : [];
+    if (rows.length < 1 || rows.length > 20) return json(req, 400, { error: "DAILY_FORM_ROW_COUNT_INVALID" });
+    const args = {
+      p_organization_id: body.organization_id,
+      p_form_id: body.form_id,
+      p_report_date: body.report_date,
+      p_territory_id: body.territory_id ?? null,
+      p_territory: body.territory ?? {},
+      p_rows: rows,
+      p_confirm: true
+    };
+    const { data, error } = await userDb.rpc("taj_crm_daily_form_commit", args);
+    if (error) {
+      const locked = String(error.message ?? "").includes("DAILY_FORM_ALREADY_FINAL");
+      return json(req, locked ? 409 : error.code === "42501" ? 403 : 400, {
+        error: locked ? "DAILY_FORM_ALREADY_FINAL" : "CRM_DAILY_FORM_COMMIT_FAILED",
+        code: error.code,
+        message: error.message
+      });
+    }
+    return json(req, 200, { saved: true, data });
+  }
+
   if (action === "crm_commit") {
     if (!authData.user) return json(req, 401, { error: "AUTH_REQUIRED_FOR_USER_SCOPED_OPERATION" });
     if (moduleKey !== "taj.crm" || workflow.write_policy !== "confirm") return json(req, 403, { error: "CRM_COMMIT_NOT_ALLOWED" });
