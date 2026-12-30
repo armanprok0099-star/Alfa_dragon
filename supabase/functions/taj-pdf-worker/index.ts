@@ -211,7 +211,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
           row.id||row.cafe_name_snapshot||row.manager_name_snapshot||row.address_snapshot||
           row.phone_snapshot||row.needs_snapshot||row.report_text
         ));
-        if(!actualRows.length)continue;
+        if(!actualRows.length)return;
         content.push({text:"ردیف‌های ثبت‌شده گزارش ویزیت • "+fa(actualRows.length)+" ردیف",fontSize:11,bold:true,alignment:"right",margin:[0,4,0,5]});
         content.push({
           table:{
