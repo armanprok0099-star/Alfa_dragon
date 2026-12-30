@@ -1312,6 +1312,18 @@ private fun CrmNativeScreen(
     }
     var search by remember { mutableStateOf("") }
     var historySearch by remember { mutableStateOf("") }
+    var historyRows by remember(userId) { mutableStateOf<List<JSONObject>?>(null) }
+    var historyLoadError by remember(userId) { mutableStateOf("") }
+    LaunchedEffect(userId) {
+        try {
+            val loaded = api.readAll("taj.crm", "visit_reports", 500, JSONObject())
+            historyRows = (0 until loaded.length()).mapNotNull { loaded.optJSONObject(it) }
+            historyLoadError = ""
+        } catch (e: Exception) {
+            historyRows = null
+            historyLoadError = e.message ?: "تاریخچه کامل در دسترس نیست؛ داده‌های بارگذاری‌شده نمایش داده می‌شوند."
+        }
+    }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     var selectedProfile by remember(userId, cafes) {
         mutableStateOf(
@@ -1321,8 +1333,8 @@ private fun CrmNativeScreen(
             } else null
         )
     }
-    val reportList = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
-        .sortedByDescending { it.optString("visit_date") }.take(20)
+    val reportList = (historyRows ?: (0 until reports.length()).mapNotNull { reports.optJSONObject(it) })
+        .sortedByDescending { it.optString("visit_date") }
     val filteredReports = reportList.filter { report ->
         val term = historySearch.trim()
         term.isBlank() || report.toString().contains(term, ignoreCase = true)
@@ -1379,6 +1391,7 @@ private fun CrmNativeScreen(
                 }
             }
             item { Text("سوابق گزارشات بر اساس ماه شمسی • ${filteredReports.size} مورد", fontWeight = FontWeight.SemiBold) }
+            if (historyLoadError.isNotBlank()) item { Text(historyLoadError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
             item {
                 OutlinedTextField(
                     value = historySearch,
