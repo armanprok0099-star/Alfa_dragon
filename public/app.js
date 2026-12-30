@@ -2182,7 +2182,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   customerRegisterDialog.setAttribute("aria-label","ثبت پروفایل مشتری جدید");
   const registerPanel=make("section","crm-customer-register-panel");
   const registerHead=make("header","crm-customer-profile-head");
-  registerHead.append(make("h4","","▤ ثبت پروفایل مشتری جدید"));
+  registerHead.append(make("h4","","ثبت پروفایل مشتری جدید"));
   const registerClose=make("button","crm-customer-profile-close","×");registerClose.type="button";
   registerClose.setAttribute("aria-label","بستن فرم ثبت مشتری");
   registerClose.addEventListener("click",()=>customerRegisterDialog.close());
