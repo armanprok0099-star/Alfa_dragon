@@ -71,7 +71,7 @@ manager_daily_migration = (ROOT / "supabase/migrations/20261230130000_taj_crm_ma
 manager_start = manager_daily_migration.index("create or replace function public.taj_crm_manager_daily_form_commit")
 manager_body_start = manager_daily_migration.index("as $function$", manager_start)
 manager_signature = manager_daily_migration[manager_start:manager_body_start]
-assert "SECURITY INVOKER" in manager_signature
+assert "security invoker" in manager_signature.lower()
 assert "private.can_manage_org(p_organization_id)" in manager_daily_migration
 assert "app.taj_crm_historical_daily_form" in manager_daily_migration
 assert "p_report_date < date '2026-03-21' or p_report_date > v_today" in manager_daily_migration
