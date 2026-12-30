@@ -1496,6 +1496,7 @@ private fun CrmNativeScreen(
                             val operationalStatus = cafe.optString("cooperation_status").lowercase()
                             val statusKey = when {
                                 profileStatus in setOf("inactive", "archived") || operationalStatus == "temporarily_paused" -> "inactive"
+                                operationalStatus == "active" -> "active"
                                 profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
                                 else -> "active"
                             }
@@ -1541,6 +1542,27 @@ private fun CrmNativeScreen(
                                 Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
                                 Text("تماس: " + cafe.optString("phone").ifBlank { "ثبت نشده" }, style = MaterialTheme.typography.bodySmall)
                                 Text("نشانی: " + cafe.optString("address").ifBlank { "ثبت نشده" }, style = MaterialTheme.typography.bodySmall)
+                                val profileStatus = cafe.optString("status").lowercase()
+                                val operationalStatus = cafe.optString("cooperation_status").lowercase()
+                                val statusKey = when {
+                                    profileStatus in setOf("inactive", "archived") || operationalStatus == "temporarily_paused" -> "inactive"
+                                    operationalStatus == "active" -> "active"
+                                    profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
+                                    else -> "active"
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf(Triple("active", "فعال", Color(0xFF0B9B68)),
+                                        Triple("semi", "نیمه‌فعال", Color(0xFFD59A00)),
+                                        Triple("inactive", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
+                                        val selected = key == statusKey
+                                        Text(label, modifier = Modifier.weight(1f)
+                                            .background(if (selected) tint else tint.copy(alpha = 0.13f), RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 5.dp, vertical = 6.dp),
+                                            color = if (selected) Color.White else tint.copy(alpha = 0.55f),
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                            style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                                    }
+                                }
                             }
                         }
                     }
@@ -1712,6 +1734,15 @@ private fun CustomerEditDialog(
     var monthly by rememberNativeDraftText(store, userId, formKey, "monthly_consumption_kg", cafe.optString("monthly_consumption_kg"))
     var supplier by rememberNativeDraftText(store, userId, formKey, "current_supplier", cafe.optString("current_supplier"))
     var notes by rememberNativeDraftText(store, userId, formKey, "notes", cafe.optString("notes"))
+    val initialCooperationStatus = when {
+        cafe.optString("status").lowercase() in setOf("inactive", "archived") ||
+            cafe.optString("cooperation_status").lowercase() == "temporarily_paused" -> "temporarily_paused"
+        cafe.optString("cooperation_status").lowercase() == "active" -> "active"
+        cafe.optString("status").lowercase() == "prospect" ||
+            cafe.optString("cooperation_status").lowercase() in setOf("negotiation", "near_purchase", "unsuccessful") -> "negotiation"
+        else -> "active"
+    }
+    var cooperationStatus by rememberNativeDraftText(store, userId, formKey, "cooperation_status", initialCooperationStatus)
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -1731,6 +1762,22 @@ private fun CustomerEditDialog(
                 OutlinedTextField(monthly, { monthly = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("یادداشت پرونده") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                Text("وضعیت فعالیت مشتری", fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(Triple("active", "فعال", Color(0xFF0B9B68)),
+                        Triple("negotiation", "نیمه‌فعال", Color(0xFFD59A00)),
+                        Triple("temporarily_paused", "غیرفعال", Color(0xFFC63848))).forEach { (key, label, tint) ->
+                        if (cooperationStatus == key) {
+                            Button(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f)) {
+                                Text(label, style = MaterialTheme.typography.labelSmall)
+                            }
+                        } else {
+                            OutlinedButton(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f)) {
+                                Text(label, color = tint, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
                 if (preview) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(10.dp)) {
@@ -1743,6 +1790,11 @@ private fun CustomerEditDialog(
                             Text("مصرف ماهانه: " + monthly + " kg")
                             Text("تأمین‌کننده: " + supplier)
                             Text("یادداشت: " + notes)
+                            Text("وضعیت فعالیت: " + when (cooperationStatus) {
+                                "active" -> "فعال"
+                                "temporarily_paused" -> "غیرفعال"
+                                else -> "نیمه‌فعال"
+                            })
                         }
                     }
                 }
@@ -1773,6 +1825,7 @@ private fun CustomerEditDialog(
                                     .put("monthly_consumption_kg", monthlyValue ?: JSONObject.NULL)
                                     .put("current_supplier", supplier.trim())
                                     .put("notes", notes.trim())
+                                    .put("cooperation_status", cooperationStatus)
                                 val filters = JSONObject().put("id", cafeId).put("organization_id", organizationId)
                                 api.write("taj.crm", "cafes", "update", payload, filters)
                                 val reread = api.read("taj.crm", "cafes", 2, filters)
@@ -1784,6 +1837,7 @@ private fun CustomerEditDialog(
                                     updated.optString("neighborhood") != neighborhood.trim() || updated.optString("city") != city.trim() ||
                                     updated.optString("needs_summary") != needs.trim() || updated.optString("current_supplier") != supplier.trim() ||
                                     updated.optString("notes") != notes.trim() ||
+                                    updated.optString("cooperation_status") != cooperationStatus ||
                                     (monthlyValue != null && kotlin.math.abs(updated.optDouble("monthly_consumption_kg") - monthlyValue) > 0.000001) ||
                                     (monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))
                                 ) throw IllegalStateException("تطبیق اطلاعات مشتری پس از ذخیره ناموفق بود.")
