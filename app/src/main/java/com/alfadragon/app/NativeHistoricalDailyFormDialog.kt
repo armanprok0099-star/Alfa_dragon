@@ -35,6 +35,7 @@ private class NativeHistoricalRow(report: JSONObject? = null, draft: JSONObject?
     val reportId = report?.optString("id")?.takeIf { it.isNotBlank() }
     val operationId = report?.optString("operation_id")?.takeIf { it.isNotBlank() }
         ?: draft?.optString("operation_id")?.takeIf { it.isNotBlank() }
+        ?: UUID.randomUUID().toString()
     val cafeId = report?.optString("cafe_id")?.takeIf { it.isNotBlank() && it != "null" }
         ?: draft?.optString("cafe_id")?.takeIf { it.isNotBlank() && it != "null" }
     private val cafe = draft?.optJSONObject("cafe") ?: JSONObject()
@@ -54,7 +55,7 @@ private class NativeHistoricalRow(report: JSONObject? = null, draft: JSONObject?
             address.isNotBlank() || phone.isNotBlank() || needs.isNotBlank()
         return JSONObject()
             .put("report_id", reportId ?: JSONObject.NULL)
-            .put("operation_id", operationId ?: UUID.randomUUID().toString())
+            .put("operation_id", operationId)
             .put("cafe_id", cafeId ?: JSONObject.NULL)
             .put("cafe_name_snapshot", cafeName.trim())
             .put("manager_name_snapshot", managerName.trim())
