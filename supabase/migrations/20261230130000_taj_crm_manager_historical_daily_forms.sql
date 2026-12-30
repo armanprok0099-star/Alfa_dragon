@@ -100,7 +100,6 @@ begin
   select * into v_existing
   from public.operation_events
   where organization_id=p_organization_id
-    and actor_id=v_actor
     and entity_table='taj_crm_daily_forms'
     and event_type='taj_crm_daily_form_finalized'
     and payload->>'report_date'=p_report_date::text
