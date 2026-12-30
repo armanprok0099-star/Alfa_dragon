@@ -249,7 +249,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
   const content: any[] = [
     { text: "In the name of God", fontSize: 12, bold: true, alignment: "center", margin: [0, 0, 0, 12] },
     { text: "جناب آقای مهندس آرمان علیزاده", fontSize: 10, bold: true, alignment: "right", margin: [0, 0, 0, 5] },
-    { text: "تاریخ: " + fa(new Date().toISOString().slice(0, 10)), fontSize: 9, alignment: "right", margin: [0, 0, 0, 14] },
+    { text: "تاریخ: " + fa(type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)), fontSize: 9, alignment: "right", margin: [0, 0, 0, 14] },
     { text: title, fontSize: 16, bold: true, alignment: "right", color: "#183B56", margin: [0, 0, 0, 10] },
   ];
   const extraRows = Object.entries(extra).filter(([k]) => !k.startsWith("__"))
