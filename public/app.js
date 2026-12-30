@@ -6325,9 +6325,13 @@ async function openModule(module) {
   // The overdue-action center is read-only and has a fixed, explicit source contract.
   // Keep it operational even if an older registry snapshot omits source_tables.
   if(module.module_key==="taj.actions"){
-    for(const table of ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"]){
+    for(const table of ["cafes","customer_followups","operational_missions","daily_missions","mission_stops","notifications","organizations"]){
       if(!sourceTables.includes(table))sourceTables.push(table);
     }
+  }
+  if(module.module_key==="taj.missions"||module.module_key==="taj.actions"){
+    const visitIndex=sourceTables.indexOf("visit_reports");
+    if(visitIndex>=0)sourceTables.splice(visitIndex,1);
   }
   const allowedWriteTables=workflow.workflow?.operational_contract?.write_tables||[];
   if(module.module_key.startsWith("alfa.")&&allowedWriteTables.some(table=>OPERATIONAL_FORMS[table])&&!sourceTables.includes("organizations"))sourceTables.push("organizations");
