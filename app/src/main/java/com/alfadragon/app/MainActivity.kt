@@ -3336,14 +3336,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             appendLine("فاکتورها: " + invoices.length())
             appendLine("مأموریت‌ها: " + missions.length())
             appendLine("")
-            appendLine("آخرین گزارش‌های ویزیت")
-            (0 until minOf(reports.length(), 20)).mapNotNull { reports.optJSONObject(it) }.forEachIndexed { index, report ->
-                appendLine("")
-                appendLine((index + 1).toString() + ". " + report.optString("cafe_name_snapshot", "گزارش مستقل"))
-                appendLine("تاریخ: " + formatJalaliDate(report.optString("visit_date")) +
-                    " • وضعیت همکاری: " + cooperationLabel(report.optString("cooperation_status")))
-                report.optString("report_text").takeIf { it.isNotBlank() }?.let { appendLine(it) }
-            }
+            appendLine("این خروجی فقط شاخص‌های تجمیعی را نمایش می‌دهد؛ سوابق و جزئیات گزارش ویزیت منحصراً در CRM و مشتریان قرار دارد.")
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -3363,7 +3356,7 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("خروجی شامل خلاصه و حداکثر ۲۰ گزارش آخر ویزیت است.", style = MaterialTheme.typography.bodySmall)
+            Text("خروجی شامل شاخص‌های تجمیعی مشتریان، ویزیت، فروش و مأموریت است.", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
                 pendingPdfText = reportText
                 exportMessage = ""
@@ -3385,13 +3378,12 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
                     SummaryCard("مأموریت‌ها", missions.length().toString(), Modifier.weight(1f))
                 }
             }
-            item { Text("آخرین گزارش‌های ویزیت", fontWeight = FontWeight.SemiBold) }
-            items((0 until minOf(reports.length(), 20)).mapNotNull { reports.optJSONObject(it) }) { report ->
+            item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(report.optString("cafe_name_snapshot", "گزارش مستقل"), fontWeight = FontWeight.SemiBold)
-                        Text(report.optString("report_text", ""))
-                        Text(formatJalaliDate(report.optString("visit_date")) + " • " + cooperationLabel(report.optString("cooperation_status")), style = MaterialTheme.typography.labelSmall)
+                        Text("تحلیل تجمیعی ویزیت", fontWeight = FontWeight.SemiBold)
+                        Text("تعداد گزارش‌های ثبت‌شده: ${reports.length()}")
+                        Text("برای مشاهده، ویرایش یا PDF هر روز، فقط از CRM و مشتریان استفاده کن.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
