@@ -139,6 +139,33 @@ class NativeDeviceStateTest {
     }
 
     @Test
+    fun nativeCustomerCreationDraftAndOpenFormRestoreForSameUserOnly() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "customer-create-user-a-$suffix"
+        val userB = "customer-create-user-b-$suffix"
+        val formKey = "customer-create:"
+        val store = SecureSessionStore(context)
+
+        store.setNativeDraft(userA, "$formKey:name", "کافه آزمایشی")
+        store.setNativeDraft(userA, "$formKey:manager_name", "مدیر آزمایشی")
+        store.setNativeDraft(userA, "$formKey:_touched", "true")
+        store.setLastNativeDialog(userA, "taj.crm", "customer_create")
+
+        val restored = SecureSessionStore(context)
+        assertTrue(restored.hasNativeDraft(userA, formKey))
+        assertEquals("کافه آزمایشی", restored.nativeDraft(userA, "$formKey:name"))
+        assertEquals("مدیر آزمایشی", restored.nativeDraft(userA, "$formKey:manager_name"))
+        assertEquals("customer_create", restored.lastNativeDialog(userA, "taj.crm"))
+        assertNull(restored.nativeDraft(userB, "$formKey:name"))
+        assertNull(restored.lastNativeDialog(userB, "taj.crm"))
+
+        restored.clearNativeDrafts(userA, formKey)
+        restored.setLastNativeDialog(userA, "taj.crm", null)
+        assertFalse(SecureSessionStore(context).hasNativeDraft(userA, formKey))
+        assertNull(SecureSessionStore(context).lastNativeDialog(userA, "taj.crm"))
+    }
+
+    @Test
     fun workflowDraftPayloadIsRestoredAndClearedAsAWholeForm() {
         val userId = "workflow-draft-" + UUID.randomUUID().toString()
         val formKey = "native-workflow:alfa-accounts"
