@@ -2026,6 +2026,31 @@ test("specialist module one-character draft persists locally without timeout and
 });
 
 
+test("TAJ CRM customer profile actions and three-state activity editor are visible and functional", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await expect(stage.locator(".crm-customer-register-launch")).toBeVisible();
+  await expect(stage.locator(".crm-customer-list-launch")).toBeVisible();
+  await stage.locator(".crm-customer-list-launch").click();
+  const card=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(card).toBeVisible();
+  const statusStrip=card.locator(".crm-customer-status-strip");
+  await expect(statusStrip.locator(".crm-customer-status-option")).toHaveCount(3);
+  await expect(statusStrip.locator(".crm-customer-status-option.is-selected")).toHaveCount(1);
+  await card.locator(".crm-customer-edit").click();
+  const form=stage.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  const status=form.locator('[name="cooperation_status"]');
+  await expect(status).toBeVisible();
+  await expect(status.locator("option")).toHaveCount(3);
+  await status.selectOption("temporarily_paused");
+  await form.getByRole("button",{name:"پیش‌نمایش تغییرات"}).click();
+  await expect(form.locator(".crm-customer-edit-preview")).toContainText("temporarily_paused");
+});
+
 test("TAJ customer identity profile keeps a one-character local draft when the editor is reopened", async ({ page }) => {
   await installSupabaseMock(page,true,null,false,true);
   await page.setViewportSize({width:390,height:844});
