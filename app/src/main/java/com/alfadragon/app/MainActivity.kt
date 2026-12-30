@@ -1065,6 +1065,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     products = data["products"] ?: JSONArray(),
                     prices = data["product_price_versions"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
+                    invoiceItems = data["invoice_items"] ?: JSONArray(),
                     organizationId = organizationId,
                     userId = session?.userId.orEmpty(),
                     store = store,
@@ -2235,6 +2236,7 @@ private fun SalesNativeScreen(
     products: JSONArray,
     prices: JSONArray,
     invoices: JSONArray,
+    invoiceItems: JSONArray,
     organizationId: String?,
     userId: String,
     store: SecureSessionStore,
@@ -2297,6 +2299,43 @@ private fun SalesNativeScreen(
             }
         }
     }
+    fun requestSalesArchivePdf(fromDate: String, toDate: String, cafeId: String?) {
+        if (organizationId.isNullOrBlank()) { error = "سازمان فعال برای PDF مشخص نیست."; return }
+        pdfBusyId = "sales-archive"
+        error = ""
+        scope.launch {
+            try {
+                val args = JSONObject().put("p_organization_id", organizationId)
+                    .put("p_from_date", fromDate).put("p_to_date", toDate)
+                    .put("p_cafe_id", cafeId ?: JSONObject.NULL)
+                val request = api.rpc("request_taj_sales_report_pdf", args)
+                val documentId = request.optString("document_id").ifBlank { request.optString("id") }
+                if (documentId.isBlank()) throw IllegalStateException("شناسه سند گزارش فروش برنگشت.")
+                var document: JSONObject? = null
+                for (attempt in 0 until 90) {
+                    val rows = api.read("taj.sales", "generated_documents", 1, JSONObject().put("id", documentId))
+                    document = rows.optJSONObject(0)
+                    when (document?.optString("status")) {
+                        "ready" -> break
+                        "failed" -> throw IllegalStateException(document?.optString("error_message")?.ifBlank { "تولید PDF گزارش فروش ناموفق بود." } ?: "تولید PDF گزارش فروش ناموفق بود.")
+                    }
+                    delay(1000)
+                }
+                if (document?.optString("status") != "ready") throw IllegalStateException("PDF گزارش فروش هنوز آماده نیست؛ دوباره وضعیت را بررسی کن.")
+                val signed = api.edgeFunction("taj-pdf-worker", JSONObject().put("action", "signed_url").put("document_id", documentId))
+                val url = signed.optString("signed_url")
+                if (url.isBlank()) throw IllegalStateException("لینک امن PDF گزارش فروش دریافت نشد.")
+                pendingPdfDownload = NativePdfDownload(
+                    signedUrl = url,
+                    fileName = uniqueNativePdfFileName(document?.optString("file_name").orEmpty().ifBlank { "alfa-dragon-sales-report-$fromDate-$toDate.pdf" })
+                )
+                showPdfSaveConfirmation = true
+            } catch (e: Exception) {
+                error = e.message ?: "دریافت PDF گزارش فروش ناموفق بود."
+            } finally { pdfBusyId = "" }
+        }
+    }
+
     val todayTehran = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
     val jalaliParts = remember { JalaliCalendar.fromGregorian(todayTehran).split("/") }
     val jalaliYear = jalaliParts[0].toInt()
@@ -2369,6 +2408,13 @@ private fun SalesNativeScreen(
                 else "پوشه ذخیره PDF برای این دستگاه تنظیم شده است؛ هر بار تأیید جداگانه نمایش داده می‌شود."
             },
             style = MaterialTheme.typography.labelSmall
+        )
+        NativeSalesArchive(
+            cafes = cafes,
+            invoicesPreview = invoices,
+            invoiceItemsPreview = invoiceItems,
+            api = api,
+            onRequestPdf = { from, to, cafeId -> requestSalesArchivePdf(from, to, cafeId) }
         )
         Button(
             onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") },
