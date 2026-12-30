@@ -1018,6 +1018,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     userId = session?.userId.orEmpty(),
                     api = api,
+                    canCreateInvoice = accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager"),
                     onNewStandalone = {
                         selectedCafe = null
                         store.setLastNativeDialog(session?.userId.orEmpty(), "taj.crm", "visit")
@@ -1038,9 +1039,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         showVisitDialog = true
                     },
                     onNewInvoice = { cafe ->
-                        pendingInvoiceCafeId = cafe.optString("id").takeIf { it.isNotBlank() }
-                        currentModule = "taj.sales"
-                        session?.userId?.let { store.setLastModule(it, "taj.sales") }
+                        if (accessProfile != "taj_operator" && organizationRole in setOf("owner", "admin", "manager")) {
+                            pendingInvoiceCafeId = cafe.optString("id").takeIf { it.isNotBlank() }
+                            currentModule = "taj.sales"
+                            session?.userId?.let { store.setLastModule(it, "taj.sales") }
+                        } else error = "این نقش مجوز صدور فاکتور ندارد."
                     }
                 )
                 "taj.products" -> ProductsNativeScreen(
@@ -1293,6 +1296,7 @@ private fun CrmNativeScreen(
     store: SecureSessionStore,
     userId: String,
     api: ApiClient,
+    canCreateInvoice: Boolean,
     onNewStandalone: () -> Unit,
     onResumeDraft: () -> Unit,
     onVisitCafe: (JSONObject) -> Unit,
@@ -1433,6 +1437,7 @@ private fun CrmNativeScreen(
             reports = reportList,
             contacts = contacts,
             api = api,
+            canCreateInvoice = canCreateInvoice,
             onDismiss = {
                 selectedProfile = null
                 store.setLastNativeDialog(userId, "taj.crm", null)
@@ -1460,6 +1465,7 @@ private fun CustomerProfileDialog(
     reports: List<JSONObject>,
     contacts: JSONArray,
     api: ApiClient,
+    canCreateInvoice: Boolean,
     onDismiss: () -> Unit,
     onNewVisit: () -> Unit,
     onNewInvoice: () -> Unit
@@ -1527,7 +1533,7 @@ private fun CustomerProfileDialog(
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت جدید") }
-                OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
+                if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
