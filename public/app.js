@@ -2828,7 +2828,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const ordered=rows.length?rows.slice().sort((x,y)=>Number(x.visit_number||0)-Number(y.visit_number||0)||String(x.created_at||"").localeCompare(String(y.created_at||""))):
       (draftPayload.rows||[]).map(row=>({
         cafe_name_snapshot:row.name,manager_name_snapshot:row.contactName,address_snapshot:row.address,
-        phone_snapshot:row.phone,needs_snapshot:row.needs,report_text:row.report,
+        phone_snapshot:row.phone,mobile_phone_snapshot:row.phone,landline_phone_snapshot:row.landlinePhone||null,
+        needs_snapshot:row.needs,report_text:row.report,conversion_probability:row.conversionProbability||"unknown",
         cafe_id:row.cafeId,operation_id:row.operationId,cooperation_status:row.cooperation,
         cafe_grade_snapshot:row.cafeGrade
       }));
@@ -2841,19 +2842,27 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const name=addField(card,"نام کافه","history_manager_cafe_"+index,"text");
       const manager=addField(card,"نام مدیر","history_manager_contact_"+index,"text");
       const address=addField(card,"آدرس","history_manager_address_"+index,"textarea");
-      const phone=addField(card,"شماره تماس","history_manager_phone_"+index,"tel");
+      const mobilePhone=addField(card,"شماره موبایل","history_manager_mobile_"+index,"tel");
+      const landlinePhone=addField(card,"شماره ثابت","history_manager_landline_"+index,"tel");
       const needs=addField(card,"لاین‌های مصرفی","history_manager_needs_"+index,"textarea");
-      const report=addField(card,"گزارش مذاکره","history_manager_report_"+index,"textarea");
+      const report=addField(card,"خلاصه مذاکره و نتیجه ویزیت","history_manager_report_"+index,"textarea");
+      const conversionProbability=addField(card,"احتمال تبدیل مشتری","history_manager_probability_"+index,"select",true,[
+        {value:"near_purchase",label:"نزدیک به خرید"},
+        {value:"low_interest",label:"تمایل کم"},
+        {value:"unknown",label:"نامشخص"}
+      ]);
       name.value=original?.cafe_name_snapshot||"";
       manager.value=original?.manager_name_snapshot||"";
       address.value=original?.address_snapshot||"";
-      phone.value=original?.phone_snapshot||"";
+      mobilePhone.value=original?.mobile_phone_snapshot||original?.phone_snapshot||"";
+      landlinePhone.value=original?.landline_phone_snapshot||"";
       needs.value=original?.needs_snapshot||"";
       report.value=original?.report_text||"";
-      [name,manager,address,phone,needs,report].forEach(input=>input.addEventListener("input",()=>{
+      conversionProbability.value=original?.conversion_probability||"unknown";
+      [name,manager,address,mobilePhone,landlinePhone,needs,report,conversionProbability].forEach(input=>input.addEventListener("input",()=>{
         confirm.disabled=true;preview.classList.add("hidden");message.textContent="تغییرات جدید انجام شد؛ پیش‌نمایش را دوباره بساز.";
       }));
-      editors.push({original,name,manager,address,phone,needs,report});
+      editors.push({original,name,manager,address,mobilePhone,landlinePhone,needs,report,conversionProbability});
       editorList.append(card);
     }
     historyBody.append(editorList);
@@ -2867,6 +2876,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       confirm.disabled=true;preview.classList.add("hidden");message.textContent="تغییرات محدوده انجام شد؛ پیش‌نمایش را دوباره بساز.";
     }));
     previewButton.addEventListener("click",()=>{
+      if(!historySchemaReady){message.textContent="ساختار جدید احتمال تبدیل و شماره‌های جداگانه هنوز در دیتابیس فعال نیست؛ ذخیره تاریخی قفل است.";return;}
       const rowsPayload=editors.map(item=>({
         report_id:item.original?.id||null,
         operation_id:item.original?.operation_id||crypto.randomUUID(),
@@ -2874,9 +2884,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         cafe_name_snapshot:item.name.value.trim(),
         manager_name_snapshot:item.manager.value.trim(),
         address_snapshot:item.address.value.trim(),
-        phone_snapshot:item.phone.value.trim(),
+        phone_snapshot:item.mobilePhone.value.trim()||item.landlinePhone.value.trim(),
+          mobile_phone_snapshot:item.mobilePhone.value.trim(),
+          landline_phone_snapshot:item.landlinePhone.value.trim(),
         needs_snapshot:item.needs.value.trim(),
         report_text:item.report.value.trim(),
+          conversion_probability:item.conversionProbability.value,
         cooperation_status:item.original?.cooperation_status||"negotiation",
         cafe_grade_snapshot:item.original?.cafe_grade_snapshot||null
       })).filter(item=>item.report_id||item.cafe_name_snapshot||item.report_text||item.phone_snapshot||item.address_snapshot);
@@ -2885,9 +2898,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         "\nتعداد ردیف‌های دارای اطلاعات: "+rowsPayload.length+
         "\n\n"+rowsPayload.map((row,index)=>(index+1)+". "+row.cafe_name_snapshot+" • "+row.manager_name_snapshot+" • "+row.report_text).join("\n");
       preview.classList.remove("hidden");
-      const invalidNewRow=rowsPayload.some(item=>!item.report_id&&(!item.cafe_name_snapshot||!item.report_text||item.report_text.length<3));
+      const invalidNewRow=rowsPayload.some(item=>!item.report_id&&(!item.cafe_name_snapshot||!item.report_text||item.report_text.length<3||!item.conversion_probability));
       confirm.disabled=!areaInput.value.trim()||rowsPayload.length===0||invalidNewRow;
-      message.textContent=invalidNewRow?"هر ردیف جدید باید نام کافه و حداقل سه نویسه گزارش مذاکره داشته باشد.":confirm.disabled?"نام محدوده و حداقل یک ردیف معتبر لازم است.":"پیش‌نمایش آماده است؛ ذخیره فقط با مجوز مدیر انجام می‌شود.";
+      message.textContent=invalidNewRow?"هر ردیف جدید باید نام کافه، خلاصه مذاکره و احتمال تبدیل داشته باشد.":confirm.disabled?"نام محدوده و حداقل یک ردیف معتبر لازم است.":"پیش‌نمایش آماده است؛ ذخیره فقط با مجوز مدیر انجام می‌شود.";
     });
     confirm.addEventListener("click",async()=>{
       if(confirm.disabled)return;
@@ -2900,9 +2913,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
           cafe_name_snapshot:item.name.value.trim(),
           manager_name_snapshot:item.manager.value.trim(),
           address_snapshot:item.address.value.trim(),
-          phone_snapshot:item.phone.value.trim(),
+          phone_snapshot:item.mobilePhone.value.trim()||item.landlinePhone.value.trim(),
+          mobile_phone_snapshot:item.mobilePhone.value.trim(),
+          landline_phone_snapshot:item.landlinePhone.value.trim(),
           needs_snapshot:item.needs.value.trim(),
           report_text:item.report.value.trim(),
+          conversion_probability:item.conversionProbability.value,
           cooperation_status:item.original?.cooperation_status||"negotiation",
           cafe_grade_snapshot:item.original?.cafe_grade_snapshot||null
         })).filter(item=>item.report_id||item.cafe_name_snapshot||item.report_text||item.phone_snapshot||item.address_snapshot);
