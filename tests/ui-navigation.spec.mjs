@@ -962,7 +962,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
   await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
-  await expect(actions).toHaveCount(10);
+  await expect(actions).toHaveCount(8);
   const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
   for(let i=0;i<labels.length;i++){
     await expect(actions.nth(i)).toContainText(labels[i]);
@@ -1024,13 +1024,9 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(await priceUnit.locator("option").evaluateAll(options=>options.map(option=>option.value))).toEqual(["","kg"]);
   await page.locator(".taj-products-back").click();
 
-  await actions.nth(8).click();
-  await expect(page.locator(".taj-products-panel:not(.hidden) [data-entry-table='operational_missions'] .operational-form")).toBeVisible();
-  await expect(page.locator(".taj-products-panel:not(.hidden) .module-notification-center")).toBeVisible();
-  await page.locator(".taj-products-back").click();
-  await actions.nth(9).click();
-  await expect(page.locator(".taj-products-panel:not(.hidden) .operation-event-form")).toBeVisible();
-  await page.locator(".taj-products-back").click();
+  await expect(page.locator(".taj-products-panel [data-entry-table='operational_missions']")).toHaveCount(0);
+  await expect(page.locator(".taj-products-panel .module-notification-center")).toHaveCount(0);
+  await expect(page.locator(".taj-products-panel .operation-event-form")).toHaveCount(0);
 
   await actions.nth(0).click();
   const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
