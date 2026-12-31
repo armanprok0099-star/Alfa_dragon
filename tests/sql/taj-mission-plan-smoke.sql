@@ -63,7 +63,9 @@ select set_config(
 do $mission_plan_check$
 declare
   v_date date := (pg_catalog.now() at time zone 'Asia/Tehran')::date + 1;
-  v_mission_id uuid := '00000000-0000-4000-8000-000000000986';
+  v_mission_id uuid := gen_random_uuid();
+  v_stop_one_id uuid := gen_random_uuid();
+  v_stop_two_id uuid := gen_random_uuid();
   v_result jsonb;
   v_retry jsonb;
   v_direct_write_blocked boolean := false;
@@ -71,7 +73,7 @@ begin
   begin
     insert into public.daily_missions(id,mission_date,territory_id,territory_name_snapshot,organization_id)
     values (
-      '00000000-0000-4000-8000-000000000989',
+      gen_random_uuid(),
       v_date,
       '00000000-0000-4000-8000-000000000983',
       'Forbidden direct mission',
@@ -96,14 +98,14 @@ begin
     'CI atomic route notes',
     jsonb_build_array(
       jsonb_build_object(
-        'id','00000000-0000-4000-8000-000000000987',
+        'id',v_stop_one_id,
         'stop_number',1,
         'cafe_id','00000000-0000-4000-8000-000000000984',
         'stop_type','existing',
         'notes','CI first stop'
       ),
       jsonb_build_object(
-        'id','00000000-0000-4000-8000-000000000988',
+        'id',v_stop_two_id,
         'stop_number',2,
         'cafe_id','00000000-0000-4000-8000-000000000985',
         'stop_type','new',
@@ -164,8 +166,8 @@ begin
     ),
     'CI atomic route notes',
     jsonb_build_array(
-      jsonb_build_object('id','00000000-0000-4000-8000-000000000987','stop_number',1,'cafe_id','00000000-0000-4000-8000-000000000984','stop_type','existing','notes','CI first stop'),
-      jsonb_build_object('id','00000000-0000-4000-8000-000000000988','stop_number',2,'cafe_id','00000000-0000-4000-8000-000000000985','stop_type','new','notes','CI second stop')
+      jsonb_build_object('id',v_stop_one_id,'stop_number',1,'cafe_id','00000000-0000-4000-8000-000000000984','stop_type','existing','notes','CI first stop'),
+      jsonb_build_object('id',v_stop_two_id,'stop_number',2,'cafe_id','00000000-0000-4000-8000-000000000985','stop_type','new','notes','CI second stop')
     ),
     true
   );
@@ -185,7 +187,7 @@ begin
   begin
     insert into public.daily_missions(id,mission_date,territory_id,territory_name_snapshot,organization_id)
     values (
-      '00000000-0000-4000-8000-000000000990',
+      gen_random_uuid(),
       v_date,
       '00000000-0000-4000-8000-000000000983',
       'Forbidden direct mission after RPC',
