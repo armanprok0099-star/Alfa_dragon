@@ -366,7 +366,7 @@ BEGIN
     p_form_id => '00000000-0000-0000-0000-000000000502',
     p_report_date => tehran_today,
     p_territory_id => NULL,
-    p_territory => '{"name":"CI synthetic territory"}'::jsonb,
+    p_territory => '{"name":"CI synthetic territory","north_boundary":"N","south_boundary":"S","east_boundary":"E","west_boundary":"W"}'::jsonb,
     p_rows => jsonb_build_array(jsonb_build_object(
       'operation_id','00000000-0000-0000-0000-000000000501',
       'cafe_id',NULL,
