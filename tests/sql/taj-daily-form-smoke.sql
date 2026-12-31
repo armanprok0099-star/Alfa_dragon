@@ -35,13 +35,13 @@ values (
   'N','S','E','W'
 );
 
-insert into public.cafes (id,name,territory_id,organization_id,city)
+insert into public.cafes (id,name,territory_id,organization_id,city,phone)
 values (
   '00000000-0000-4000-8000-000000000974',
   'CI Existing Daily Form Cafe',
   '00000000-0000-4000-8000-000000000973',
   '00000000-0000-4000-8000-000000000972',
-  'تهران'
+  'تهران','09120000099'
 );
 
 set local role authenticated;
@@ -147,6 +147,13 @@ begin
     select 1 from public.visit_reports
     where id=v_new_report_id and conversion_probability='low_interest'
   ) then raise exception 'TAJ_DAILY_FORM_NEW_CONVERSION_PROBABILITY_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_new_report_id
+      and mobile_phone_snapshot='09120000000'
+      and landline_phone_snapshot='09120000001'
+  ) then raise exception 'TAJ_DAILY_FORM_MOBILE_AND_LANDLINE_NOT_SAVED'; end if;
 
   if not exists (
     select 1 from public.cafes
