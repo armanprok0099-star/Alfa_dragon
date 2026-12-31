@@ -4497,7 +4497,7 @@ internal fun VisitReportDialog(
                         }
                     }
                 }
-                if (existingCafe == null) {
+                if (existingCafe == null && onPrepared == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it; preview = false })
                         Text("پس از تأیید، پرونده مشتری نیز ساخته شود")
