@@ -16,4 +16,6 @@ test("TAJ daily PDF uses one faithful data table without synthetic identity or m
   }
   assert.doesNotMatch(branch, /جناب آقای|In the name of God|fixedRows|relatedTables|رکورد مرتبط/, "identity and extra data sections are prohibited");
   assert.match(branch, /value===null\|\|value===undefined\?"":fa\(value\)/, "blank source fields must remain blank");
+  assert.match(branch, /cell\(row\.mobile_phone_snapshot\)/, "mobile number must come only from the stored mobile field");
+  assert.doesNotMatch(branch, /mobile_phone_snapshot\|\|row\.phone_snapshot/, "legacy generic phone must not be reclassified as mobile");
 });
