@@ -47,9 +47,18 @@ assert 'row.needs_snapshot' in pdf_worker and 'row.report_text' in pdf_worker
 assert 'مشاهده سوابق گزارشات' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 assert 'Dialog(onDismissRequest' in (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 calendar_source = (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
-assert 'val archiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()' in calendar_source
-assert 'JalaliCalendar.toGregorian("$archiveYear/' in calendar_source
-assert '${archiveYear + 1}/01/01' in calendar_source
+assert 'val currentArchiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()' in calendar_source
+assert 'var selectedYear by remember { mutableStateOf(currentArchiveYear) }' in calendar_source
+assert 'JalaliCalendar.toGregorian("$selectedYear/' in calendar_source
+assert '${selectedYear + 1}/01/01' in calendar_source
+assert 'store.nativeDraftKeys(userId, "taj-daily-form:")' in calendar_source
+assert 'archiveYears.forEach' in calendar_source
+assert 'TextAlign.Start' in calendar_source
+assert 'Color(0xFF32BD70)' in calendar_source and 'Color(0xFFFFD84D)' in calendar_source and 'Color(0xFFE05252)' in calendar_source
+assert 'disabledContainerColor = Color(0xFFE0E4E8)' in calendar_source
+assert 'area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }' in calendar_source
+assert '.put("p_confirm", true)' in activity
+assert 'cell(row.mobile_phone_snapshot)' in pdf_worker and 'cell(row.landline_phone_snapshot)' in pdf_worker
 assert 'ثبت پروفایل مشتری جدید' in activity
 assert 'مشاهده لیست مشتریان' in activity
 assert 'alfa_dragon_create_customer_profile' in activity
@@ -391,7 +400,8 @@ assert 'Dialog(onDismissRequest' in crm_calendar
 assert 'event.optString("entity_table") != "taj_crm_daily_forms"' in crm_calendar
 assert 'taj_crm_manager_daily_form_commit' in historical_crm
 assert 'NativeHistoricalDailyFormDialog(' in crm_calendar
-assert 'خروجی PDF گزارش ویزیت همین روز' in crm_calendar
+assert "onRequestPdf(iso, iso)" in crm_calendar
+assert 'Text("PDF", fontWeight = FontWeight.Black)' in crm_calendar
 assert 'onRequestPdf = { fromDate, toDate -> requestCrmDayPdf(fromDate, toDate) }' in activity
 assert 'request_taj_crm_report_pdf' in activity
 assert 'canManage' in crm_calendar

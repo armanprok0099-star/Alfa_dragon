@@ -10,7 +10,7 @@ on:
       - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222, feature/native-four-panel-parity-20261229]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/native-four-panel-parity-20261229, feature/stage3-crm-archive-pdf-20261231]
     paths:
       - "public/**"
       - "tests/**"
@@ -36,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run TAJ daily PDF fidelity contract tests
+        run: node --test tests/pdf/taj-daily-pdf-contract.test.mjs
       - name: Install Playwright test runner
         run: npm install --no-save @playwright/test
       - name: Set up Python

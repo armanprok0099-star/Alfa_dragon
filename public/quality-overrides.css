@@ -984,3 +984,93 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
 #module-content .crm-customer-card.ad-visual-editable .crm-customer-status-option,
 #module-panel .crm-customer-card.ad-visual-editable .crm-customer-edit,
 #module-content .crm-customer-card.ad-visual-editable .crm-customer-edit{touch-action:manipulation}
+
+/* Stage 3: Jalali archive days are a single RTL vertical column. */
+.crm-history-filterbar{direction:rtl;text-align:right}
+.history-day-grid{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  direction:rtl;
+}
+.history-day-cell{
+  display:flex;
+  flex-direction:row;
+  direction:rtl;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  text-align:right;
+}
+.history-day-button{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  padding:10px 14px;
+  direction:rtl;
+  text-align:right;
+  text-shadow:none;
+  color:#142d25;
+  border:1px solid rgba(20,50,35,.28);
+  border-radius:10px;
+}
+.history-day-button b,.history-day-button small{
+  display:block;
+  width:100%;
+  direction:rtl;
+  text-align:right;
+}
+.history-day-final .history-day-button{
+  background:#32bd70;
+  color:#092d19;
+  border-color:#16884a;
+  box-shadow:0 2px 8px rgba(28,145,78,.16);
+}
+.history-day-draft .history-day-button{
+  background:#ffd84d;
+  color:#382b00;
+  border-color:#d6a900;
+  box-shadow:0 2px 8px rgba(190,145,0,.14);
+}
+.history-day-empty .history-day-button{
+  background:#e05252;
+  color:#fff;
+  border-color:#b82e36;
+  box-shadow:0 2px 8px rgba(180,35,45,.14);
+}
+.history-day-edit,.history-day-add{
+  flex:0 0 38px;
+  align-self:stretch;
+  min-height:54px;
+}
+@media(max-width:520px){
+  .history-day-grid{grid-template-columns:none}
+  .history-day-cell{width:100%}
+  .history-day-button{min-height:54px}
+}
+
+/* TAJ PDF action keys: silver surface with pink PDF lettering. */
+.crm-history-pdf-scope-launch,
+.history-day-pdf{
+  min-width:64px;
+  padding:10px 18px;
+  border:1px solid #aeb8c2;
+  border-radius:10px;
+  background:linear-gradient(180deg,#ffffff 0%,#dfe4e9 52%,#c7cdd4 100%);
+  color:#d63384;
+  font-weight:900;
+  letter-spacing:.04em;
+  box-shadow:0 3px 9px rgba(58,68,78,.16),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.crm-history-pdf-scope-launch:hover,
+.history-day-pdf:hover{background:linear-gradient(180deg,#fff 0%,#e8dfe7 100%);color:#c21870}

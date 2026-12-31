@@ -2626,6 +2626,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   history.addEventListener("close",()=>{history.hidden=true;});
   historyToggle.addEventListener("click",()=>history.close());
   const historyFilters = make("div","crm-history-filterbar");
+  const historyYearFilter = addField(historyFilters,"سال شمسی","history_filter_year","select",false,[{value:"all",label:"همه سال‌ها"}]);
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
   const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
   historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
@@ -2645,7 +2646,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const territoryQuery = historyTerritoryFilter.value;
     return finalReports.filter(r => {
       const j = jalali(r.visit_date||r.finalized_at||r.created_at);
-      const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
+      const yearMatch = historyYearFilter.value === "all" || j.year === historyYearFilter.value;
+      const dateMatch = yearMatch && (monthKey === "all" || (j.year+"-"+j.month) === monthKey);
       const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const goalText = [r.goal_snapshot,r.visit_goal_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
@@ -2654,6 +2656,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
   };
   const historyFilterChanged = () => { if (!historyBody.classList.contains("hidden")) showHistoryMonths(); };
+  historyYearFilter.addEventListener("change",()=>{historyMonthFilter.value="all";historyFilterChanged();});
   for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter,historyTerritoryFilter]) {
     control.addEventListener("input",historyFilterChanged);
     control.addEventListener("change",historyFilterChanged);
@@ -2661,16 +2664,23 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
 
   const historyPdfExports=make("div","crm-pdf-exports");
   historyPdfExports.append(make("h5","","خروجی و بایگانی PDF"));
-  const historyPdfScopeButton=make("button","primary crm-history-pdf-scope-launch","ساخت PDF گزارش ویزیت بر اساس ماه یا بازه");
-  historyPdfScopeButton.type="button";historyPdfScopeButton.disabled=!orgId;
+  const historyPdfScopeButton=make("button","primary crm-history-pdf-scope-launch","PDF");
+  historyPdfScopeButton.type="button";historyPdfScopeButton.setAttribute("aria-label","ساخت PDF گزارش ویزیت بر اساس ماه یا بازه");historyPdfScopeButton.disabled=!orgId;
   const historyPdfScopeNote=make("p","data-meta crm-history-pdf-scope-note","");
   const historyPdfScopeDialog=document.createElement("dialog");historyPdfScopeDialog.className="crm-history-pdf-scope-dialog";historyPdfScopeDialog.setAttribute("aria-label","انتخاب محدوده PDF گزارش ویزیت");
   const historyPdfScopePanel=make("section","crm-history-pdf-scope-panel");
   const historyPdfScopeHead=make("header","crm-history-pdf-scope-head");historyPdfScopeHead.append(make("h4","","انتخاب محدوده گزارش ویزیت"));
   const historyPdfScopeClose=make("button","ghost","×");historyPdfScopeClose.type="button";historyPdfScopeClose.addEventListener("click",()=>historyPdfScopeDialog.close());historyPdfScopeHead.append(historyPdfScopeClose);
   const historyPdfScopeMode=make("select","crm-history-pdf-scope-mode");historyPdfScopeMode.append(new Option("یک ماه شمسی","month"),new Option("بازه دلخواه","range"));
+  const historyPdfScopeYear=make("select","crm-history-pdf-scope-year");
   const historyPdfScopeMonth=make("select","crm-history-pdf-scope-month");
-  ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"].forEach((name,index)=>historyPdfScopeMonth.append(new Option(name+" ۱۴۰۵",String(index+1))));
+  const historyPdfMonths=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  const refreshHistoryPdfMonths=()=>{
+    const year=historyPdfScopeYear.value;
+    historyPdfScopeMonth.replaceChildren();
+    historyPdfMonths.forEach((name,index)=>historyPdfScopeMonth.append(new Option(name+" "+year,String(index+1))));
+  };
+  historyPdfScopeYear.addEventListener("change",refreshHistoryPdfMonths);
   const historyPdfScopeFromWrap=make("label","form-field");historyPdfScopeFromWrap.append(make("span","","از تاریخ شمسی"));
   const historyPdfScopeFrom=createJalaliDateInput("date");historyPdfScopeFrom.setAttribute("aria-label","از تاریخ");attachJalaliCalendarPicker(historyPdfScopeFrom,historyPdfScopeFromWrap);historyPdfScopeFromWrap.append(historyPdfScopeFrom);
   const historyPdfScopeToWrap=make("label","form-field");historyPdfScopeToWrap.append(make("span","","تا تاریخ شمسی"));
@@ -2681,10 +2691,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyPdfScopeConfirm=make("button","primary","تأیید نهایی و ساخت PDF");historyPdfScopeConfirm.type="button";historyPdfScopeConfirm.disabled=true;
   const historyPdfScopeCancel=make("button","ghost","انصراف");historyPdfScopeCancel.type="button";historyPdfScopeCancel.addEventListener("click",()=>historyPdfScopeDialog.close());
   const historyPdfScopeFields=make("div","crm-history-pdf-scope-fields");
-  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeMonth,historyPdfScopeFromWrap,historyPdfScopeToWrap);
+  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeYear,historyPdfScopeMonth,historyPdfScopeFromWrap,historyPdfScopeToWrap);
   historyPdfScopeMode.addEventListener("change",()=>{
     const monthMode=historyPdfScopeMode.value==="month";
-    historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFromWrap.hidden=monthMode;historyPdfScopeToWrap.hidden=monthMode;
+    historyPdfScopeYear.hidden=!monthMode;historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFromWrap.hidden=monthMode;historyPdfScopeToWrap.hidden=monthMode;
     historyPdfScopeConfirm.disabled=true;historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";
   });
   historyPdfScopeMode.dispatchEvent(new Event("change"));
@@ -2692,8 +2702,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     let fromIso="",toIso="";
     if(historyPdfScopeMode.value==="month"){
       const month=Number(historyPdfScopeMonth.value);
-      fromIso=jalaliInputToIso("1405/"+String(month).padStart(2,"0")+"/01");
-      for(let day=1;day<=31;day++){const candidate=jalaliInputToIso("1405/"+String(month).padStart(2,"0")+"/"+String(day).padStart(2,"0"));if(!candidate)break;toIso=candidate;}
+      const year=String(historyPdfScopeYear.value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+      if(!year||!month){historyPdfScopeMessage.textContent="ابتدا سال و ماه معتبر را انتخاب کن.";historyPdfScopeConfirm.disabled=true;return;}
+      fromIso=jalaliInputToIso(year+"/"+String(month).padStart(2,"0")+"/01");
+      for(let day=1;day<=31;day++){const candidate=jalaliInputToIso(year+"/"+String(month).padStart(2,"0")+"/"+String(day).padStart(2,"0"));if(!candidate)break;toIso=candidate;}
     }else{
       try{fromIso=parseJalaliDateInput(historyPdfScopeFrom,"date");toIso=parseJalaliDateInput(historyPdfScopeTo,"date");}
       catch(error){historyPdfScopeMessage.textContent=error.message;historyPdfScopeConfirm.disabled=true;return;}
@@ -2714,7 +2726,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   });
   historyPdfScopePanel.append(historyPdfScopeHead,historyPdfScopeFields,historyPdfScopePreviewButton,historyPdfScopePreview,historyPdfScopeMessage,historyPdfScopeConfirm,historyPdfScopeCancel);
   historyPdfScopeDialog.append(historyPdfScopePanel);
-  historyPdfScopeButton.addEventListener("click",()=>{historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";historyPdfScopeConfirm.disabled=true;if(!historyPdfScopeDialog.open)historyPdfScopeDialog.showModal();});
+  historyPdfScopeButton.addEventListener("click",()=>{
+    const years=historyYearsFromData();
+    historyPdfScopeYear.replaceChildren();
+    years.forEach(year=>historyPdfScopeYear.append(new Option(year,year)));
+    historyPdfScopeYear.disabled=!years.length;
+    historyPdfScopeMode.options[0].disabled=!years.length;
+    if(years.length){historyPdfScopeYear.value=years[0];refreshHistoryPdfMonths();}
+    if(!years.length)historyPdfScopeMode.value="range";
+    historyPdfScopeMode.dispatchEvent(new Event("change"));
+    historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";historyPdfScopeConfirm.disabled=true;
+    if(!historyPdfScopeDialog.open)historyPdfScopeDialog.showModal();
+  });
   historyPdfExports.append(historyPdfScopeButton,historyPdfScopeNote);
   [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
     const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
@@ -2747,34 +2770,53 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     launch.addEventListener("click",showHistoryMonths);
     historyBody.append(launch);
   };
-  const history1405Months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  const historyMonths=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  const historyYearsFromData = () => [...new Set([
+    new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric"}).format(new Date()),
+    ...allReports.map(row=>jalali(row.visit_date||row.finalized_at||row.created_at).year),
+    ...[...localDailyDraftByDate.keys()].map(date=>jalali(date+"T12:00:00+03:30").year)
+  ].filter(year=>/^\d{4}$/.test(String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))))]
+    .sort((a,b)=>Number(String(b).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))-Number(String(a).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))));
+  const historyYearToAscii = year => String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   const showHistoryMonths = () => {
     historyBody.replaceChildren(historyFilters);
     const back=make("button","ghost orbit-back","← بازگشت");
     back.type="button";back.addEventListener("click",showHistoryHome);
-    historyBody.append(back,make("h5","","انتخاب ماه • سال ۱۴۰۵"));
-    history1405Months.forEach(name=>{
-      const value="۱۴۰۵-"+name;
-      if(![...historyMonthFilter.options].some(option=>option.value===value))historyMonthFilter.append(new Option(name+" ۱۴۰۵",value));
+    const years=historyYearsFromData();
+    historyBody.append(back,make("h5","","انتخاب ماه • ابتدا سال"));
+    const selectedYear=historyYearFilter.value||"all";
+    historyYearFilter.replaceChildren(new Option("همه سال‌ها","all"));
+    years.forEach(year=>historyYearFilter.append(new Option(year,year)));
+    if(years.includes(selectedYear))historyYearFilter.value=selectedYear;
+    else historyYearFilter.value="all";
+    const activeYear=historyYearFilter.value;
+    const previousMonth=historyMonthFilter.value;
+    const monthPlaceholder=new Option("انتخاب کن","");monthPlaceholder.disabled=true;
+    historyMonthFilter.replaceChildren(monthPlaceholder,new Option("تمام تاریخ‌ها","all"));
+    years.filter(year=>activeYear==="all"||year===activeYear).forEach(year=>{
+      historyMonths.forEach(name=>historyMonthFilter.append(new Option(name+" "+year,year+"-"+name)));
     });
+    if([...historyMonthFilter.options].some(option=>option.value===previousMonth))historyMonthFilter.value=previousMonth;
+    else historyMonthFilter.value="all";
     [...new Set(allReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name=>{
       if(![...historyTerritoryFilter.options].some(option=>option.value===name))historyTerritoryFilter.append(new Option(name,name));
     });
     const filteredReports=getFilteredHistoryReports();
-    const groups=new Map();
-    const monthReportsByKey=new Map();
-    history1405Months.forEach((name,index)=>{
-      const key="۱۴۰۵-"+name;
-      const reports=allReports.filter(r=>{
-        const date=jalali(r.visit_date||r.finalized_at||r.created_at);
-        return date.year==="۱۴۰۵"&&date.month===name;
+    const groups=new Map(), monthReportsByKey=new Map();
+    years.filter(year=>selectedYear==="all"||year===selectedYear).forEach(year=>{
+      historyMonths.forEach((name,index)=>{
+        const key=year+"-"+name;
+        const reports=allReports.filter(row=>{
+          const date=jalali(row.visit_date||row.finalized_at||row.created_at);
+          return date.year===year&&date.month===name;
+        });
+        const matched=filteredReports.filter(row=>{
+          const date=jalali(row.visit_date||row.finalized_at||row.created_at);
+          return date.year===year&&date.month===name;
+        });
+        groups.set(key,{year,month:name,monthNumber:index+1,reports});
+        monthReportsByKey.set(key,matched);
       });
-      const matched=filteredReports.filter(r=>{
-        const date=jalali(r.visit_date||r.finalized_at||r.created_at);
-        return date.year==="۱۴۰۵"&&date.month===name;
-      });
-      groups.set(key,{year:"۱۴۰۵",month:name,monthNumber:index+1,reports});
-      monthReportsByKey.set(key,matched);
     });
     const grid=make("div","history-choice-grid history-month-grid");
     const selectedMonth=historyMonthFilter.value;
@@ -2783,12 +2825,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     visibleGroups.forEach(([key,g])=>{
       const monthReports=monthReportsByKey.get(key)||[];
       const btn=make("button","history-choice history-month-choice");
-      btn.type="button";
-      btn.append(make("b","",g.month),make("small","",g.year+" • "+monthReports.length.toLocaleString("fa-IR")+" گزارش"));
-      btn.addEventListener("click",()=>showHistoryDays(key,g));
-      grid.append(btn);
+      btn.type="button";btn.append(make("b","",g.month),make("small","",g.year+" • "+monthReports.length.toLocaleString("fa-IR")+" گزارش"));
+      btn.addEventListener("click",()=>showHistoryDays(key,g));grid.append(btn);
     });
-    if(!visibleGroups.length)grid.append(make("p","empty-state","ماه انتخاب‌شده در سال ۱۴۰۵ وجود ندارد."));
+    if(!visibleGroups.length)grid.append(make("p","empty-state","برای سال و ماه انتخاب‌شده گزارشی در آرشیو وجود ندارد."));
     historyBody.append(grid);
   };
   const dailyFormEventFor = dateKey => operationEvents.find(event =>
@@ -2990,49 +3030,55 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       resume.addEventListener("click",async()=>{await restoreDraft(draft);reportDialog.hidden=false;if(!reportDialog.open)reportDialog.showModal();});
       historyBody.append(resume);
     }
+    const draftPdfButton=make("button","primary history-day-pdf","PDF");
+    draftPdfButton.type="button";draftPdfButton.disabled=true;
+    draftPdfButton.setAttribute("aria-label","PDF پیش‌نویس؛ پس از نهایی‌سازی فعال می‌شود");
+    historyBody.append(draftPdfButton,make("p","data-meta history-day-pdf-message","این مورد پیش‌نویس است؛ خروجی PDF نهایی فقط پس از ثبت نهایی گزارش فعال می‌شود."));
   };
   const showHistoryDays = (monthKey,group) => {
     historyBody.replaceChildren();
     const back=make("button","ghost orbit-back","← بازگشت به ماه‌ها");
     back.type="button";back.addEventListener("click",showHistoryMonths);
     historyBody.append(back,make("h5","","ماه "+group.month+" "+group.year));
-    const grid=make("div","history-choice-grid history-day-grid");
+    const list=make("div","history-choice-grid history-day-grid");
+    list.setAttribute("dir","rtl");
     let dayCount=0;
     for(let day=1;day<=31;day++){
-      const iso=jalaliInputToIso("1405/"+String(group.monthNumber).padStart(2,"0")+"/"+String(day).padStart(2,"0"));
+      const iso=jalaliInputToIso(historyYearToAscii(group.year)+"/"+String(group.monthNumber).padStart(2,"0")+"/"+String(day).padStart(2,"0"));
       if(!iso)break;
       dayCount++;
-      const dayRows=group.reports.filter(r=>reportDateKey(r)===iso);
+      const dayRows=group.reports.filter(row=>reportDateKey(row)===iso);
       const localDraft=localDailyDraftByDate.get(iso)||null;
-      const finalRows=dayRows.filter(r=>r.status===undefined||r.status==="final");
-      const draftRows=dayRows.filter(r=>r.status==="draft");
-      const state=finalRows.length?"final":(draftRows.length||localDraft)?"draft":"empty";
+      const dailyEvent=dailyFormEventFor(iso);
+      const finalRows=dayRows.filter(row=>row.status===undefined||row.status==="final");
+      const draftRows=dayRows.filter(row=>row.status==="draft");
+      const state=finalRows.length||dailyEvent?"final":(draftRows.length||localDraft)?"draft":"empty";
       const areas=[...new Set(dayRows.map(territoryNameFor).filter(Boolean))];
-      const area=areas.length===1?areas[0]:areas.length>1?"چند محدوده (سوابق قدیمی)":(localDraft?.payload?.area||"بدون گزارش");
+      const area=areas.length===1?areas[0]:areas.length>1?"چند محدوده (سوابق قدیمی)":
+        (localDraft?.payload?.area||dailyEvent?.payload?.territory_name||"");
       const date=jalali(iso+"T12:00:00+03:30");
       const wrap=make("div","history-day-cell history-day-"+state);
+      wrap.setAttribute("dir","rtl");
       const button=make("button","history-choice history-day-choice history-day-button");
-      button.type="button";
-      button.append(make("b","",date.day+" "+date.month),make("small",""," "+(state==="empty"?"هیچ موردی برای این تاریخ ثبت نشده":area)));
+      button.type="button";button.setAttribute("dir","rtl");
+      button.append(make("b","",date.day+" "+date.month+" • "),make("small","",state==="empty"?"":area));
       button.addEventListener("click",()=>{
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
         else if(localDraft)showHistoryDraftDay(localDraft,iso,monthKey,group);
         else showHistoryEmptyDay(iso,monthKey,group);
       });
       if(state!=="empty"&&canManageTarget){
-        const edit=make("button","history-day-edit","✎");
-        edit.type="button";edit.setAttribute("aria-label","ویرایش فرم روزانه "+date.label);
-        edit.addEventListener("click",()=>showHistoryDayEditor(dayRows,iso,area,monthKey,group));
-        wrap.append(button,edit);
+        const edit=make("button","history-day-edit","✎");edit.type="button";
+        edit.setAttribute("aria-label","ویرایش فرم روزانه "+date.label);
+        edit.addEventListener("click",()=>showHistoryDayEditor(dayRows,iso,area,monthKey,group));wrap.append(button,edit);
       }else if(state==="empty"&&canManageTarget){
-        const add=make("button","history-day-add","＋");
-        add.type="button";add.setAttribute("aria-label","افزودن گزارش برای "+date.label);
-        add.addEventListener("click",()=>showHistoryDayEditor([],iso,"",monthKey,group));
-        wrap.append(button,add);
+        const add=make("button","history-day-add","＋");add.type="button";
+        add.setAttribute("aria-label","افزودن گزارش برای "+date.label);
+        add.addEventListener("click",()=>showHistoryDayEditor([],iso,area,monthKey,group));wrap.append(button,add);
       }else wrap.append(button);
-      grid.append(wrap);
+      list.append(wrap);
     }
-    historyBody.append(grid);
+    historyBody.append(list);
     if(!dayCount)historyBody.append(make("p","empty-state","روزهای این ماه قابل محاسبه نیستند."));
   };
   const showHistoryEmptyDay=(iso,monthKey,group)=>{
@@ -3077,7 +3123,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       list.append(card);
     }
     historyBody.append(list);
-    const dayPdfButton=make("button","primary history-day-pdf","ساخت PDF همین روز");
+    const dayPdfButton=make("button","primary history-day-pdf","PDF");
     dayPdfButton.type="button";dayPdfButton.disabled=!orgId||!rows.some(row=>row.status==="final"||row.status===undefined);
     const dayPdfMessage=make("p","data-meta history-day-pdf-message","");
     dayPdfButton.addEventListener("click",()=>{

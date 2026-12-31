@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -53,11 +55,12 @@ internal fun NativeCrmCalendar(
 ) {
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val todayIso = today.toString()
-    val archiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()
-    val archiveYearLabel = archiveYear.toString().map { digit ->
+    val currentArchiveYear = JalaliCalendar.fromGregorian(today).substringBefore("/").toInt()
+    val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    var selectedYear by remember { mutableStateOf(currentArchiveYear) }
+    val archiveYearLabel = selectedYear.toString().map { digit ->
         if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit
     }.joinToString("")
-    val months = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
     var archiveOpen by remember { mutableStateOf(false) }
     var selectedMonth by remember { mutableStateOf<Int?>(null) }
     var selectedDate by remember { mutableStateOf<String?>(null) }
@@ -96,12 +99,28 @@ internal fun NativeCrmCalendar(
         }
     }
 
+    val localDraftKeys = store.nativeDraftKeys(userId, "taj-daily-form:")
+    val archiveYears = remember(finalDates, localDraftKeys, currentArchiveYear) {
+        buildSet {
+            add(currentArchiveYear)
+            finalDates.forEach { iso ->
+                runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(iso.take(10))).substringBefore("/").toInt() }
+                    .getOrNull()?.let { add(it) }
+            }
+            localDraftKeys.forEach { key ->
+                val iso = key.substringAfter("taj-daily-form:", "")
+                runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(iso.take(10))).substringBefore("/").toInt() }
+                    .getOrNull()?.let(::add)
+            }
+        }.sortedDescending()
+    }
+
     fun dateFor(month: Int, day: Int): LocalDate =
-        JalaliCalendar.toGregorian("$archiveYear/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}")
+        JalaliCalendar.toGregorian("$selectedYear/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}")
 
     fun dayCount(month: Int): Int {
         val start = dateFor(month, 1)
-        val next = if (month == 12) JalaliCalendar.toGregorian("${archiveYear + 1}/01/01") else dateFor(month + 1, 1)
+        val next = if (month == 12) JalaliCalendar.toGregorian("${selectedYear + 1}/01/01") else dateFor(month + 1, 1)
         return ChronoUnit.DAYS.between(start, next).toInt()
     }
 
@@ -162,6 +181,7 @@ internal fun NativeCrmCalendar(
     Column(Modifier.fillMaxWidth()) {
         Button(onClick = {
             archiveOpen = true
+            selectedYear = currentArchiveYear
             selectedMonth = null
             selectedDate = null
             archiveLoading = true
@@ -189,7 +209,14 @@ internal fun NativeCrmCalendar(
             if (archiveLoading) Text("در حال دریافت سوابق واقعی گزارش و پیش‌نویس‌ها…")
             if (selectedMessage.isNotBlank()) Text(selectedMessage, color = MaterialTheme.colorScheme.error)
             if (selectedMonth == null) {
-                Text("سوابق گزارش ویزیت • سال $archiveYearLabel", fontWeight = FontWeight.SemiBold)
+                Text("سوابق گزارش ویزیت • انتخاب سال", fontWeight = FontWeight.SemiBold)
+                archiveYears.forEach { year ->
+                    val yearLabel = year.toString().map { digit -> if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit }.joinToString("")
+                    TextButton(onClick = { selectedYear = year; selectedMonth = null; selectedDate = null }) {
+                        Text(if (year == selectedYear) "✓ سال $yearLabel" else "سال $yearLabel")
+                    }
+                }
+                Text("ماه‌های سال $archiveYearLabel", fontWeight = FontWeight.SemiBold)
                 months.forEachIndexed { index, month ->
                     val monthNumber = index + 1
                     val count = (1..dayCount(monthNumber)).count { day ->
@@ -222,20 +249,21 @@ internal fun NativeCrmCalendar(
                         val isDraft = !isFinal && !draft.isNullOrBlank()
                         val area = archiveReports.firstOrNull { it.optString("visit_date").take(10) == iso }
                             ?.optString("territory_name_snapshot").orEmpty()
-                        val colors = when {
-                            isFinal -> listOf(Color(0xFF176D7B), Color(0xFF38C9B5), Color(0xFF9DFFD0))
-                            isDraft -> listOf(Color(0xFF397E9B), Color(0xFFB5E8DC), Color(0xFFFFEF91))
-                            else -> listOf(Color(0xFF25282B), Color(0xFFD34C58), Color(0xFFFFB1B8))
+                        val dayColor = when {
+                            isFinal -> Color(0xFF32BD70)
+                            isDraft -> Color(0xFFFFD84D)
+                            else -> Color(0xFFE05252)
                         }
+                        val dayTextColor = if (isFinal || isDraft) Color(0xFF172D22) else Color.White
                         val labelDate = JalaliCalendar.fromGregorian(dateFor(month, day))
                         Row(
-                            Modifier.fillMaxWidth().background(Brush.horizontalGradient(colors), RoundedCornerShape(9.dp))
+                            Modifier.fillMaxWidth().background(dayColor, RoundedCornerShape(9.dp))
                                 .padding(horizontal = 11.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(Modifier.weight(1f).clickable { openDay(iso) }.padding(vertical = 3.dp)) {
-                                Text("$day ${months[month - 1]}  •  $labelDate", color = Color(0xFF152A30), fontWeight = FontWeight.Bold)
-                                Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "بدون گزارش" }, color = Color(0xFF172D32), style = MaterialTheme.typography.labelSmall)
+                            Column(Modifier.weight(1f).clickable { openDay(iso) }.padding(vertical = 3.dp), horizontalAlignment = Alignment.Start) {
+                                Text("$day ${months[month - 1]}  •  $labelDate", modifier = Modifier.fillMaxWidth(), color = dayTextColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start)
+                                Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }, modifier = Modifier.fillMaxWidth(), color = dayTextColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start)
                             }
                             if (canManage) {
                                 TextButton(onClick = { openManagerEditor(iso) }) {
@@ -252,9 +280,12 @@ internal fun NativeCrmCalendar(
                         it.optString("status") == "final" && it.optString("visit_date").take(10) in monthStart..monthEnd
                     }
                     if (monthHasFinalReports) {
-                        Button(onClick = { onRequestPdf(monthStart, monthEnd) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("خروجی PDF گزارش‌های ماه ${months[month - 1]}")
-                        }
+                        Button(
+                            onClick = { onRequestPdf(monthStart, monthEnd) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E4E8), contentColor = Color(0xFFD63384))
+                        ) { Text("PDF", fontWeight = FontWeight.Black) }
                     }
                 } else {
                     val iso = selectedDate!!
@@ -286,14 +317,25 @@ internal fun NativeCrmCalendar(
                                         }
                                     }
                                 }
-                                Button(onClick = { onRequestPdf(iso, iso) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text("خروجی PDF گزارش ویزیت همین روز")
-                                }
+                                Button(
+                                    onClick = { onRequestPdf(iso, iso) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E4E8), contentColor = Color(0xFFD63384))
+                                ) { Text("PDF", fontWeight = FontWeight.Black) }
                             }
                         }
                         selectedStatus == "draft" -> {
                             Text("پیش‌نویس این روز: $selectedDraftCount ردیف", style = MaterialTheme.typography.bodySmall)
                             if (iso == todayIso) Button(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس امروز") }
+                            Button(
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFFE0E4E8), disabledContentColor = Color(0xFFD63384))
+                            ) { Text("PDF", fontWeight = FontWeight.Black) }
+                            Text("این مورد پیش‌نویس است؛ PDF نهایی پس از ثبت نهایی فعال می‌شود.", style = MaterialTheme.typography.labelSmall)
                         }
                         else -> Text("هیچ موردی برای تاریخ انتخابی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
                     }
