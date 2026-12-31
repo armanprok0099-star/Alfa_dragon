@@ -365,7 +365,7 @@ begin
         nullif(v_result->>'cafe_id','')::uuid,
         nullif(v_result->>'visit_report_id','')::uuid,
         (v_visit->>'follow_up_at')::timestamptz,
-        v_visit->>'report_text',
+        coalesce(nullif(v_row#>>'{followup,details}',''),v_visit->>'report_text'),
         v_visit->>'visit_type'
       );
     end if;
