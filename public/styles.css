@@ -2384,12 +2384,12 @@ body>footer{pointer-events:none!important}
   border-color:#171717!important;
   box-shadow:0 0 8px #ff168d,0 0 22px #ff741766!important;
 }
-.top-actions button,#logout,#back-home,
+.top-actions button:not(.hidden),#logout:not(.hidden),#back-home,
 #module-panel[data-module-key^="taj"] .orbit-back,
 #module-panel[data-module-key^="taj"] .dashboard-level-back,
 #module-panel[data-module-key^="taj"] .taj-visual-settings-trigger,
 #module-panel[data-module-key^="taj"] .crm-customer-photo-add,
-#module-panel[data-module-key^="taj"] .module-content button.ghost{
+#module-panel[data-module-key^="taj"] .module-content button.ghost:not(.hidden){
   display:inline-flex;align-items:center;justify-content:center;
   min-height:42px;padding:9px 16px;
   color:#fff!important;-webkit-text-stroke:.65px #111!important;
