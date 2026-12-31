@@ -35,7 +35,7 @@ BEGIN
   END IF;
   IF p_report_ids IS NULL OR cardinality(p_report_ids) < 1 OR cardinality(p_report_ids) > 100
      OR array_position(p_report_ids, NULL) IS NOT NULL
-     OR (SELECT count(DISTINCT report_id) FROM unnest(p_report_ids) AS report_id) <> cardinality(p_report_ids) THEN
+     OR (SELECT count(DISTINCT report_id) FROM unnest(p_report_ids) AS u(report_id)) <> cardinality(p_report_ids) THEN
     RAISE EXCEPTION 'LEGACY_REPORT_IDS_INVALID' USING errcode='22023';
   END IF;
 
