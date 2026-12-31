@@ -4374,11 +4374,9 @@ private fun ReportsNativeScreen(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { fromDateText = ""; toDateText = ""; territoryFilter = "all"; filterError = "" }) { Text("پاک‌کردن فیلتر") }
-                    TextButton(onClick = {
-                        filterError = if (rangeValid) "" else "بازه تاریخ شمسی معتبر نیست یا تاریخ شروع بعد از تاریخ پایان است."
-                    }) { Text("اعمال فیلتر") }
+                    Text("تغییر فیلترها بلافاصله اعمال می‌شود.", style = MaterialTheme.typography.labelSmall)
                 }
                 if (!rangeValid) Text("تاریخ شمسی را بررسی کن؛ تاریخ شروع نباید بعد از تاریخ پایان باشد.", color = MaterialTheme.colorScheme.error)
                 if (filterError.isNotBlank()) Text(filterError, color = MaterialTheme.colorScheme.error)
