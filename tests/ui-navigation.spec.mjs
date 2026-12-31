@@ -1405,7 +1405,7 @@ test("TAJ CRM locks a second daily form after the current day is finalized", asy
   await expect(workspace.locator(".crm-history-launch")).toBeEnabled();
 });
 
-test("TAJ CRM can commit a standalone visit without creating a customer profile", async ({ page }) => {
+test("TAJ CRM captures separate conversion probability and creates a new customer profile", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1421,14 +1421,15 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await workspace.locator('[name="east_boundary"]').fill("شرق آزمایشی");
   await workspace.locator('[name="west_boundary"]').fill("غرب آزمایشی");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).not.toBeChecked();
+  await row.locator('[name="report_0"]').fill("خلاصه مذاکره برای آزمون احتمال تبدیل مشتری");
+  await row.locator('[name="conversion_probability_0"]').selectOption("near_purchase");
+  await expect(row.locator('[name="conversion_probability_0"]')).toHaveValue("near_purchase");
+  await expect(row.locator('[name="cooperation_0"]')).toBeHidden();
+  await expect(row.locator('[name="cafe_grade_0"]')).toBeHidden();
+  await expect(row.locator('.crm-profile-link-toggle')).toBeHidden();
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toBeVisible();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
@@ -1437,8 +1438,10 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   expect(commit.report_date).toBe("2026-12-27");
   expect(commit.rows).toHaveLength(1);
   expect(commit.rows[0].cafe_id).toBeNull();
-  expect(commit.rows[0].create_profile).toBe(false);
-  expect(commit.rows[0].visit.report_text).toContain("گزارش مستقل");
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].cafe.name).toBe("کافه مستقل آزمایشی");
+  expect(commit.rows[0].visit.report_text).toContain("خلاصه مذاکره");
+  expect(commit.rows[0].visit.conversion_probability).toBe("near_purchase");
   expect(commit.territory.north_boundary).toBe("شمال آزمایشی");
   expect(commit.territory.south_boundary).toBe("جنوب آزمایشی");
   expect(commit.territory.east_boundary).toBe("شرق آزمایشی");
