@@ -44,6 +44,33 @@ values (
   'تهران','09120000099'
 );
 
+insert into auth.users (
+  id,aud,role,email,encrypted_password,email_confirmed_at,
+  created_at,updated_at,raw_app_meta_data,raw_user_meta_data
+) values (
+  '00000000-0000-4000-8000-000000000982',
+  'authenticated','authenticated','ci-legacy-link-owner@example.invalid','',
+  now(),now(),now(),
+  '{"dashboard_role":"owner"}'::jsonb,'{}'::jsonb
+);
+
+insert into public.organization_members (organization_id,user_id,role,status)
+values (
+  '00000000-0000-4000-8000-000000000972',
+  '00000000-0000-4000-8000-000000000982',
+  'owner','active'
+);
+
+insert into public.visit_reports (
+  id,cafe_id,visit_type,cafe_name_snapshot,manager_name_snapshot,phone_snapshot,
+  address_snapshot,needs_snapshot,report_text,status,finalized_at,organization_id,updated_by
+) values (
+  '00000000-0000-4000-8000-000000000983',
+  null,'existing','CI Existing Daily Form Cafe','Legacy Manager','09120000099',
+  'Tehran legacy address','Espresso','Legacy unlinked visit report','final',now(),
+  '00000000-0000-4000-8000-000000000972','00000000-0000-4000-8000-000000000971'
+);
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000971',true);
 select set_config(
@@ -66,6 +93,10 @@ declare
   v_standalone_mission_id uuid;
   v_standalone_mission_stop_id uuid;
   v_mission_id uuid;
+  v_legacy_link_result jsonb;
+  v_legacy_link_blocked boolean := false;
+  v_legacy_retry_blocked boolean := false;
+  v_legacy_linked_cafe_id uuid;
   v_mission_stop_id uuid;
   v_expected_due timestamptz := ((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran';
 begin
@@ -379,6 +410,66 @@ begin
         and visit_date=v_date) <> 3 then
     raise exception 'TAJ_DAILY_FORM_DUPLICATED_VISIT_ROWS';
   end if;
+  -- Legacy final visit reports can only be linked by a manager after explicit confirmation.
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000982',true);
+  perform set_config(
+    'request.jwt.claims',
+    '{"sub":"00000000-0000-4000-8000-000000000982","role":"authenticated","app_metadata":{"dashboard_role":"owner"}}',
+    true
+  );
+  begin
+    perform public.taj_crm_link_unassigned_visit_history(
+      '00000000-0000-4000-8000-000000000972',
+      '00000000-0000-4000-8000-000000000974',
+      ARRAY['00000000-0000-4000-8000-000000000983']::uuid[],
+      false
+    );
+  exception when others then
+    if sqlerrm='LEGACY_HISTORY_LINK_CONFIRMATION_REQUIRED' then
+      v_legacy_link_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_legacy_link_blocked then
+    raise exception 'LEGACY_HISTORY_LINK_WITHOUT_CONFIRMATION_WAS_NOT_BLOCKED';
+  end if;
+
+  v_legacy_link_result := public.taj_crm_link_unassigned_visit_history(
+    '00000000-0000-4000-8000-000000000972',
+    '00000000-0000-4000-8000-000000000974',
+    ARRAY['00000000-0000-4000-8000-000000000983']::uuid[],
+    true
+  );
+  if not coalesce((v_legacy_link_result->>'saved')::boolean,false)
+     or (v_legacy_link_result->>'linked_count')::integer <> 1 then
+    raise exception 'LEGACY_HISTORY_LINK_RESULT_INVALID';
+  end if;
+  select cafe_id into v_legacy_linked_cafe_id
+  from public.visit_reports
+  where id='00000000-0000-4000-8000-000000000983'
+    and organization_id='00000000-0000-4000-8000-000000000972';
+  if v_legacy_linked_cafe_id <> '00000000-0000-4000-8000-000000000974'::uuid then
+    raise exception 'LEGACY_HISTORY_REPORT_NOT_LINKED_TO_SELECTED_CAFE_ID';
+  end if;
+  begin
+    perform public.taj_crm_link_unassigned_visit_history(
+      '00000000-0000-4000-8000-000000000972',
+      '00000000-0000-4000-8000-000000000974',
+      ARRAY['00000000-0000-4000-8000-000000000983']::uuid[],
+      true
+    );
+  exception when others then
+    if sqlerrm='LEGACY_HISTORY_ROWS_NOT_UNLINKED_OR_NAME_MISMATCH' then
+      v_legacy_retry_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_legacy_retry_blocked then
+    raise exception 'LEGACY_HISTORY_RELINK_WAS_NOT_BLOCKED';
+  end if;
+
 end;
 $daily_form_check$;
 
