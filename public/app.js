@@ -2754,7 +2754,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyYearsFromData = () => [...new Set([
     ...allReports.map(row=>jalali(row.visit_date||row.finalized_at||row.created_at).year),
     ...[...localDailyDraftByDate.keys()].map(date=>jalali(date+"T12:00:00+03:30").year)
-  ].filter(year=>/^\\d{4}$/.test(String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))))]
+  ].filter(year=>/^\d{4}$/.test(String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))))]
     .sort((a,b)=>Number(String(b).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))-Number(String(a).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))));
   const historyYearToAscii = year => String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   const showHistoryMonths = () => {
