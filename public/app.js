@@ -6386,7 +6386,7 @@ function renderSpecializedFlow(content, module, workflow) {
   const heading = make("div", "specialized-flow-heading");
   heading.append(
     make("div", "specialized-flow-kicker", "SPECIALIZED WORKFLOW"),
-    make("h3", "specialized-flow-title", "گردش‌کار تخصصی"),
+    make("h3", "specialized-flow-title", "گردش کار اختصاصی"),
     make("p", "specialized-flow-purpose", safeText(flow.purpose))
   );
   section.append(heading);
