@@ -100,12 +100,9 @@ internal fun NativeDailyCrmReportDialog(
             val matched = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
                 .firstOrNull { it.optString("name").trim().equals(value.trim(), ignoreCase = true) }
             territoryId = matched?.optString("id")?.takeIf { it.isNotBlank() }
-            if (matched != null) {
-                listOf("north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary ->
-                    updated.put(boundary, matched.optString(boundary))
-                }
-                territory = updated
-            }
+            // The selected area may identify an existing territory, but boundaries
+            // are always entered manually on a new daily form.
+            if (matched != null) territory = updated
         }
         persistDraft()
     }
@@ -189,10 +186,10 @@ internal fun NativeDailyCrmReportDialog(
                 if (territory == null && cafeTerritory != null) {
                     territory = JSONObject()
                         .put("name", cafeTerritory.optString("name"))
-                        .put("north_boundary", cafeTerritory.optString("north_boundary"))
-                        .put("south_boundary", cafeTerritory.optString("south_boundary"))
-                        .put("east_boundary", cafeTerritory.optString("east_boundary"))
-                        .put("west_boundary", cafeTerritory.optString("west_boundary"))
+                        .put("north_boundary", "")
+                        .put("south_boundary", "")
+                        .put("east_boundary", "")
+                        .put("west_boundary", "")
                     territoryId = cafeTerritory.optString("id")
                 }
                 showRowEditor = true
@@ -292,7 +289,7 @@ internal fun NativeDailyCrmReportDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(label) },
                                 singleLine = true,
-                                enabled = rows.isEmpty() && !busy && territoryId == null
+                                enabled = rows.isEmpty() && !busy
                             )
                         }
                         if (rows.isEmpty()) {
