@@ -394,7 +394,7 @@ internal fun NativeDailyCrmReportDialog(
                     .put("contact_id", payload.opt("contact_id") ?: JSONObject.NULL)
                     .put("contact", payload.opt("contact") ?: JSONObject.NULL)
                     .put("visit", payload.optJSONObject("visit") ?: JSONObject())
-                    .put("followup", payload.opt("followup") ?: JSONObject.NULL)
+                    .put("followup", JSONObject.NULL)
                     .put("events", payload.optJSONArray("events") ?: JSONArray())
                 rows.add(row)
                 persistDraft()
@@ -459,8 +459,18 @@ internal fun NativeDailyCrmReportDialog(
                                     if (cafeId != null && api.read("taj.crm", "cafes", 1, JSONObject().put("id", cafeId)).length() == 0) {
                                         throw IllegalStateException("بازخوانی پرونده مشتری ردیف ${index + 1} تأیید نشد.")
                                     }
-                                    if (rows[index].optJSONObject("followup") != null && api.read("taj.crm", "customer_followups", 5, JSONObject().put("visit_report_id", reportId)).length() == 0) {
-                                        throw IllegalStateException("بازخوانی پیگیری ردیف ${index + 1} تأیید نشد.")
+                                    val nextVisitAt = rows[index].optJSONObject("visit")?.optString("follow_up_at").orEmpty()
+                                    if (nextVisitAt.isNotBlank() && nextVisitAt != "null") {
+                                        val missionId = savedRow.optString("mission_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: throw IllegalStateException("شناسه مأموریت مراجعه بعدی ردیف ${index + 1} برنگشت.")
+                                        val missionStopId = savedRow.optString("mission_stop_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: throw IllegalStateException("شناسه توقف مأموریت ردیف ${index + 1} برنگشت.")
+                                        if (api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId)).length() == 0) {
+                                            throw IllegalStateException("بازخوانی مأموریت ردیف ${index + 1} تأیید نشد.")
+                                        }
+                                        if (api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", missionStopId)).length() == 0) {
+                                            throw IllegalStateException("بازخوانی توقف مأموریت ردیف ${index + 1} تأیید نشد.")
+                                        }
                                     }
                                 }
                                 store.clearNativeDraft(userId, formKey)
