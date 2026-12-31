@@ -576,7 +576,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
-        await expect(productActions).toHaveCount(10);
+        await expect(productActions).toHaveCount(8);
         for(let actionIndex=0;actionIndex<8;actionIndex++){
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
@@ -1631,7 +1631,7 @@ test("TAJ CRM profile selection uses the row-local two-option chooser", async ({
   await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action").click();
-  const chooser = workspace.locator(".crm-row-profile-chooser");
+  const chooser = workspace.locator(".crm-row-profile-chooser[open]");
   await expect(chooser).toBeVisible();
   await expect(chooser.locator(".crm-row-choose-existing")).toBeVisible();
   await expect(chooser.locator(".crm-row-create-new")).toBeVisible();
@@ -2392,7 +2392,7 @@ test("CRM visit row opens a centered two-choice profile dialog and returns the s
   const profileAction = row.locator(".crm-row-profile-action");
   await expect(profileAction).toBeVisible();
   await profileAction.click();
-  const chooser = stage.locator(".crm-row-profile-chooser");
+  const chooser = stage.locator(".crm-row-profile-chooser[open]");
   await expect(chooser).toBeVisible();
   await expect(chooser.getByRole("button", { name: "انتخاب مشتری موجود" })).toBeVisible();
   await expect(chooser.getByRole("button", { name: "ثبت اطلاعات اولیه مشتری جدید" })).toBeVisible();
