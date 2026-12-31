@@ -596,7 +596,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       }
       const menu=page.locator("#module-content > .workspace-module-action-grid");
       await expect(menu).toBeVisible();
-      const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+      const guideStage=await openTopLevelAction(page,"راهنمای گردش‌کار");
       const flowCard=guideStage.locator(".specialized-flow");
       await expect(flowCard).toBeVisible();
       const appearance=await page.locator("#module-panel").evaluate(el=>{
@@ -2661,7 +2661,7 @@ test("TAJ submodule workflow is compact and its quick links are real keys", asyn
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const panel=page.locator('#module-panel[data-module-key="taj.crm"]');
   await expect(panel).toBeVisible();
-  await openTopLevelAction(page,"گردش‌کار تخصصی");
+  await openTopLevelAction(page,"راهنمای گردش‌کار");
   const flow=panel.locator('.specialized-flow-taj');
   await expect(flow).toBeVisible();
   await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش کار اختصاصی");
