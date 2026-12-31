@@ -117,7 +117,7 @@ begin
         'notes','CI second stop'
       )
     ),
-    true
+    p_confirm => true
   );
 
   if v_result->>'saved' <> 'true'
@@ -174,7 +174,7 @@ begin
       jsonb_build_object('id',v_stop_one_id,'stop_number',1,'cafe_id','00000000-0000-4000-8000-000000000994','stop_type','existing','notes','CI first stop'),
       jsonb_build_object('id',v_stop_two_id,'stop_number',2,'cafe_id','00000000-0000-4000-8000-000000000995','stop_type','new','notes','CI second stop')
     ),
-    true
+    p_confirm => true
   );
   if v_retry->>'idempotent_replay' <> 'true' or v_retry->>'stop_count' <> '2' then
     raise exception 'TAJ_MISSION_PLAN_IDEMPOTENT_REPLAY_INVALID: %',v_retry;
