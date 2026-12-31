@@ -554,11 +554,15 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm.locator(".crm-rows-panel .crm-form")).toBeVisible();
         await expect(crm.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
         const firstReport=crm.locator(".crm-row-body:not(.hidden)");
-        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='consumption_0']","[name='supplier_0']","[name='needs_0']","[name='manager_0']","[name='report_0']","[name='cooperation_0']","[name='followup_0']"]){
+        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='needs_0']","[name='manager_0']","[name='manager_phone_0']","[name='report_0']","[name='conversion_probability_0']","[name='followup_0']"]){
           await expect(firstReport.locator(field)).toBeVisible();
         }
+        for(const field of ["[name='consumption_0']","[name='supplier_0']","[name='cooperation_0']","[name='cafe_grade_0']","[name='no_cooperation_delay_0']","[name='followup_details_0']"]){
+          await expect(firstReport.locator(field)).toBeHidden();
+        }
+        await expect(firstReport.locator(".crm-row-profile-action")).toBeVisible();
         await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
-        expect(await firstReport.locator(".crm-field").count()).toBeGreaterThan(10);
+        expect(await firstReport.locator(".crm-field:visible").count()).toBeGreaterThan(6);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
         await closeTopLevelAction(page);
         await expectNoHorizontalOverflow(page);
@@ -1517,24 +1521,28 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل با پیگیری آینده");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="phone_0"]').fill("09120000000");
+  await row.locator('[name="manager_0"]').fill("مدیر پیگیری");
+  await row.locator('[name="manager_phone_0"]').fill("02112345678");
+  await row.locator('[name="report_0"]').fill("خلاصه مذاکره با پیگیری آینده");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await expect(row.locator('[name="followup_0"]')).toHaveAttribute("data-date-kind","date");
   await expect(row.locator(".jalali-calendar-trigger")).toBeVisible();
   await row.locator(".jalali-calendar-trigger").click();
   await expect(row.locator(".jalali-calendar-popover")).toBeVisible();
   await row.locator('[name="followup_0"]').fill("۱۴۰۵/۱۰/۰۷");
   await row.locator(".jalali-calendar-trigger").click();
-  await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
+  await row.locator(".crm-register-followup").click();
   await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
   expect(commit.action).toBe("crm_daily_form_commit");
   expect(commit.rows[0].cafe_id).toBeNull();
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].visit.conversion_probability).toBe("unknown");
   expect(commit.rows[0].followup).toBeTruthy();
   expect(commit.rows[0].followup.due_at).toContain("2026-12-28");
   await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
