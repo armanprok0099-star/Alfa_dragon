@@ -4511,8 +4511,17 @@ internal fun VisitReportDialog(
                             Text("مشتری: $name")
                             Text("محدوده: $area")
                             Text("گزارش: $report")
-                            Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: ${cafeGrade.ifBlank { "ثبت نشده" }}")
-                            if (followupDate.isNotBlank()) Text("مراجعه بعدی: $followupDate • $followupDetails")
+                            if (onPrepared != null) {
+                                Text("احتمال تبدیل: " + when (conversionProbability) {
+                                    "near_purchase" -> "نزدیک به خرید"
+                                    "low_interest" -> "تمایل کم"
+                                    "unknown" -> "نامشخص"
+                                    else -> "ثبت نشده"
+                                })
+                            } else {
+                                Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: ${cafeGrade.ifBlank { "ثبت نشده" }}")
+                            }
+                            if (followupDate.isNotBlank()) Text("مراجعه بعدی: $followupDate")
                             Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
                         }
                     }
