@@ -61,6 +61,8 @@ declare
   v_blocked boolean := false;
   v_existing_report_id uuid;
   v_new_report_id uuid;
+  v_mission_id uuid;
+  v_mission_stop_id uuid;
 begin
   v_result := public.taj_crm_daily_form_commit(
     '00000000-0000-4000-8000-000000000972',
@@ -80,6 +82,7 @@ begin
         'contact',null,'contact_id',null,'followup',null,'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','existing','report_text','CI daily form existing customer visit.',
+          'follow_up_at',((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran',
           'cooperation_status','active','cafe_grade','A','conversion_probability','near_purchase'
         )
       ),
@@ -122,6 +125,37 @@ begin
 
   v_existing_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
   v_new_report_id := (v_result#>>'{rows,1,visit_report_id}')::uuid;
+  v_mission_id := (v_result#>>'{rows,0,mission_id}')::uuid;
+  v_mission_stop_id := (v_result#>>'{rows,0,mission_stop_id}')::uuid;
+  if v_mission_id is null or v_mission_stop_id is null then
+    raise exception 'TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION';
+  end if;
+  if not exists (
+    select 1 from public.daily_missions
+    where id=v_mission_id
+      and organization_id='00000000-0000-4000-8000-000000000972'
+      and mission_date=v_date+2
+      and territory_id='00000000-0000-4000-8000-000000000973'
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_NOT_SAVED'; end if;
+  if not exists (
+    select 1 from public.mission_stops
+    where id=v_mission_stop_id
+      and mission_id=v_mission_id
+      and cafe_id='00000000-0000-4000-8000-000000000974'
+      and organization_id='00000000-0000-4000-8000-000000000972'
+      and stop_type='existing'
+      and status='pending'
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED'; end if;
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_existing_report_id
+      and mission_id=v_mission_id
+      and mission_stop_id=v_mission_stop_id
+  ) then raise exception 'TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED'; end if;
+  if exists (
+    select 1 from public.customer_followups
+    where visit_report_id=v_existing_report_id
+  ) then raise exception 'TAJ_DAILY_FORM_CREATED_DUPLICATE_CUSTOMER_FOLLOWUP'; end if;
 
   if not exists (
     select 1 from public.visit_reports
