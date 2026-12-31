@@ -63,9 +63,9 @@ select set_config(
 do $mission_plan_check$
 declare
   v_date date := (pg_catalog.now() at time zone 'Asia/Tehran')::date + 1;
-  v_mission_id uuid := '00000000-0000-4000-8000-000000000996';
-  v_stop_one_id uuid := '00000000-0000-4000-8000-000000000997';
-  v_stop_two_id uuid := '00000000-0000-4000-8000-000000000998';
+  v_mission_id uuid := gen_random_uuid();
+  v_stop_one_id uuid := gen_random_uuid();
+  v_stop_two_id uuid := gen_random_uuid();
   v_result jsonb;
   v_retry jsonb;
   v_direct_write_blocked boolean := false;
