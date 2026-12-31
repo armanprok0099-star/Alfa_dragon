@@ -3061,7 +3061,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       wrap.setAttribute("dir","rtl");
       const button=make("button","history-choice history-day-choice history-day-button");
       button.type="button";button.setAttribute("dir","rtl");
-      button.append(make("b","",date.day+" "+date.month+" • "),make("small","",state==="empty"?"بدون گزارش یا پیش‌نویس":area));
+      button.append(make("b","",date.day+" "+date.month+" • "),make("small","",state==="empty"?"":area));
       button.addEventListener("click",()=>{
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
         else if(localDraft)showHistoryDraftDay(localDraft,iso,monthKey,group);
