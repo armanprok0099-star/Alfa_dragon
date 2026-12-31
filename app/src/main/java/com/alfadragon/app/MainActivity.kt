@@ -1579,7 +1579,8 @@ private fun CrmNativeScreen(
                 val request = api.rpc("request_taj_crm_report_pdf", JSONObject()
                     .put("p_organization_id", organizationId)
                     .put("p_from_date", fromDateIso)
-                    .put("p_to_date", toDateIso))
+                    .put("p_to_date", toDateIso)
+                    .put("p_confirm", true))
                 val documentId = request.optString("document_id").ifBlank { request.optString("id") }
                 if (documentId.isBlank()) throw IllegalStateException("شناسه سند PDF از سرور برنگشت.")
                 var document: JSONObject? = null
