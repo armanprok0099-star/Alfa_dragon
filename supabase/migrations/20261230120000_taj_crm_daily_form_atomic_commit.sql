@@ -155,7 +155,18 @@ begin
       true
     );
     perform pg_catalog.set_config('app.taj_crm_mobile_phone', coalesce(nullif(v_row#>>'{cafe,phone}',''),''), true);
-    perform pg_catalog.set_config('app.taj_crm_landline_phone', coalesce(nullif(v_row#>>'{contact,phone}',''),''), true);
+    perform pg_catalog.set_config(
+      'app.taj_crm_landline_phone',
+      coalesce(
+        nullif(v_row#>>'{contact,phone}',''),
+        (select cc.phone from public.customer_contacts cc
+          where cc.id=nullif(v_row->>'contact_id','')::uuid
+            and cc.organization_id=p_organization_id
+          limit 1),
+        ''
+      ),
+      true
+    );
 
     v_result := public.alfa_dragon_commit_crm_visit(
       p_organization_id,
