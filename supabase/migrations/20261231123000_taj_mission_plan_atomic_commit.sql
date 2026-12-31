@@ -81,14 +81,14 @@ begin
     raise exception 'MISSION_TERRITORY_NOT_FOUND' using errcode='P0002';
   end if;
 
+  -- The advisory lock serializes retries for this exact mission ID; SELECT FOR UPDATE would require broader UPDATE RLS access.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_organization_id::text || ':' || p_mission_date::text || ':' || p_mission_id::text,0)
   );
 
   select * into v_existing_mission
   from public.daily_missions
-  where id=p_mission_id and organization_id=p_organization_id
-  ;
+  where id=p_mission_id and organization_id=p_organization_id;
 
   if found then
     if v_existing_mission.mission_date is distinct from p_mission_date
