@@ -385,6 +385,13 @@ assert 'confirm_final_write", true' in daily_crm
 assert 'data.optInt("row_count") != rows.size' in daily_crm
 assert 'api.read("taj.crm", "visit_reports"' in daily_crm
 assert 'store.clearNativeDraft(userId, formKey)' in daily_crm
+assert 'if (finalized || formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return' in daily_crm
+assert 'Lifecycle.Event.ON_STOP' in daily_crm
+assert 'LocalLifecycleOwner.current' in daily_crm
+assert 'north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary' not in daily_crm
+assert '.put("north_boundary", "")' in daily_crm and '.put("west_boundary", "")' in daily_crm
+assert 'territoryId == null' not in daily_crm
+assert 'شناسه فرم:' not in daily_crm
 assert 'NativeSalesArchive(' in activity
 assert 'relatedReportRows' not in activity
 assert 'گزارش‌های ویزیت مرتبط' not in activity
