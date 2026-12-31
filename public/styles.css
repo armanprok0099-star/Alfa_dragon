@@ -2384,7 +2384,7 @@ body>footer{pointer-events:none!important}
   border-color:#171717!important;
   box-shadow:0 0 8px #ff168d,0 0 22px #ff741766!important;
 }
-#logout,#back-home,
+.top-actions button,#logout,#back-home,
 #module-panel[data-module-key^="taj"] .orbit-back,
 #module-panel[data-module-key^="taj"] .dashboard-level-back,
 #module-panel[data-module-key^="taj"] .taj-visual-settings-trigger,
