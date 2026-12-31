@@ -4500,7 +4500,7 @@ internal fun VisitReportDialog(
                             followupRegistered = false
                             error = e.message ?: "تاریخ شمسی معتبر نیست."
                         }
-                    }) { Text(if (followupRegistered) "در صف مأموریت" else "افزودن به مأموریت‌ها") }
+                    }) { Text(if (followupRegistered) "در انتظار ثبت نهایی" else "افزودن به مأموریت‌ها") }
                 }
                 if (onPrepared == null) {
                     OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
