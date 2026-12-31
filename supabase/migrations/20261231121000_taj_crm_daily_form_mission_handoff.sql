@@ -187,7 +187,7 @@ begin
     select 1 from public.mission_stops s
     where s.id=p_mission_stop_id
       and s.mission_id=p_mission_id
-      and s.cafe_id=p_cafe_id
+      and s.cafe_id is not distinct from p_cafe_id
       and s.organization_id=p_organization_id
   ) then
     raise exception 'MISSION_LINK_TARGET_NOT_FOUND' using errcode='P0002';
