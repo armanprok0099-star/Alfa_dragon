@@ -169,6 +169,58 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     const reportRows=Array.isArray(payload.rows)?payload.rows:[];
     const title=String(payload.title||"گزارش بخش عملیاتی");
     const isTajVisitTable=payload.table_name==="visit_reports"||(payload.module==="taj.crm"&&String(payload.title||"").includes("ویزیت"));
+    if(isTajVisitTable){
+      const byDay=new Map<string,any[]>();
+      reportRows.forEach((row:any)=>{
+        const date=String(row.visit_date||payload.report_date||payload.to_date||payload.from_date||"").slice(0,10);
+        if(!byDay.has(date))byDay.set(date,[]);
+        byDay.get(date)!.push(row);
+      });
+      const dayEntries=[...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+      const content:any[]=[];
+      dayEntries.forEach(([date,dayRows],dayIndex)=>{
+        const ordered=dayRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
+        const first=ordered[0]||{};
+        const territory=String(first.territory_name_snapshot||payload.territory_name||"");
+        content.push({
+          text:String(payload.title||"گزارش ویزیت روزانه TAJ")+" • "+fa(date),
+          fontSize:15,bold:true,alignment:"right",color:"#244b70",
+          margin:[0,dayIndex?0:0,0,4],
+          ...(dayIndex?{pageBreak:"before"}:{})
+        });
+        if(territory)content.push({text:"محدوده: "+fa(territory),fontSize:10,alignment:"right",margin:[0,0,0,8]});
+        const cell=(value:any)=>value===null||value===undefined?"":fa(value);
+        content.push({
+          table:{
+            headerRows:1,
+            widths:["16%","13%","18%","13%","13%","13%","14%"],
+            body:[
+              ["نام کافه","نام مدیر","آدرس","شماره موبایل","شماره ثابت","لاین‌های مصرفی","گزارش مذاکره"],
+              ...ordered.map((row:any)=>[
+                cell(row.cafe_name_snapshot),
+                cell(row.manager_name_snapshot),
+                cell(row.address_snapshot),
+                cell(row.mobile_phone_snapshot||row.phone_snapshot),
+                cell(row.landline_phone_snapshot),
+                cell(row.needs_snapshot),
+                cell(row.report_text)
+              ])
+            ]
+          },
+          layout:{
+            fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",
+            hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",
+            paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5
+          }
+        });
+      });
+      return {
+        pageSize:"A4",pageMargins:[30,36,30,42],rtl:true,
+        defaultStyle:{font:"Cairo",fontSize:8,lineHeight:1.25},
+        content,
+        footer:(currentPage:number,pageCount:number)=>({text:"صفحه "+fa(currentPage)+" از "+fa(pageCount),alignment:"center",fontSize:8,color:"#64748B",margin:[0,12,0,0]})
+      };
+    }
     const content:any[]=isTajVisitTable
       ? [{text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}]
       : [
