@@ -3382,7 +3382,7 @@ private fun SalesInvoiceDialog(
                             }
                             Box {
                                 OutlinedButton(onClick = { openPriceIndex = index }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(selectedPrice?.let { it.optString("price") + " " + it.optString("currency") + " • " + it.optString("price_label") } ?: "انتخاب نسخه قیمت جاری")
+                                    Text(selectedPrice?.let { it.optString("price") + " " + it.optString("currency") + " • " + it.optString("price_label") } ?: "انتخاب نسخه قیمت معتبر در تاریخ صدور")
                                 }
                                 DropdownMenu(expanded = openPriceIndex == index, onDismissRequest = { openPriceIndex = -1 }) {
                                     priceList.filter { version ->
