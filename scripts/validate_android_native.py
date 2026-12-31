@@ -73,8 +73,10 @@ assert 'Color(0xFF0B9B68)' in activity and 'Color(0xFFD59A00)' in activity and '
 # A finalized daily form is organization/day scoped, never actor-filtered in the client.
 assert '.put("event_type", "taj_crm_daily_form_finalized")' in daily_crm
 assert '.put("actor_id", userId)' not in daily_crm
-assert '＋ افزودن ردیف ${rows.size + 1}' in daily_crm
-assert '＋ افزودن ردیف جدید • ${rows.size}/20' in daily_crm
+# The native form adds rows progressively with a plus control after the last row, up to 20.
+assert 'if (index == rows.lastIndex && rows.size < 20)' in daily_crm
+assert 'OutlinedButton(' in daily_crm and 'showRowEditor = true' in daily_crm
+assert 'rows.isNotEmpty()' in daily_crm and 'پیش‌نمایش نهایی' in daily_crm
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
