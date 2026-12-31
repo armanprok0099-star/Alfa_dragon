@@ -311,7 +311,29 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
           { text: String(label), bold: true, alignment: "right" },
           { text: fa(value), alignment: "right" },
         ])
-    : displayRows(data, ["created_at", "updated_at"]);
+    : type === "visit_report"
+      ? [
+          ["محدوده", data.territory_name_snapshot],
+          ["شمال", data.north_boundary_snapshot],
+          ["جنوب", data.south_boundary_snapshot],
+          ["شرق", data.east_boundary_snapshot],
+          ["غرب", data.west_boundary_snapshot],
+          ["تاریخ گزارش (شمسی تهران)", data.visit_date],
+          ["نام کافه", data.cafe_name_snapshot],
+          ["نام مدیر", data.manager_name_snapshot],
+          ["شماره موبایل", data.mobile_phone_snapshot],
+          ["شماره ثابت", data.landline_phone_snapshot],
+          ["نشانی", data.address_snapshot],
+          ["لاین / محصولات مصرفی", data.needs_snapshot],
+          ["خلاصه مذاکره و نتیجه ویزیت", data.report_text],
+          ["تاریخ مراجعه بعدی", data.follow_up_at],
+          ["احتمال تبدیل مشتری", ({ near_purchase: "نزدیک به خرید", low_interest: "تمایل کم", unknown: "نامشخص" } as Record<string, string>)[String(data.conversion_probability)] || null],
+        ].filter(([, value]) => value !== null && value !== undefined && value !== "")
+          .map(([label, value]) => [
+            { text: String(label), bold: true, alignment: "right" },
+            { text: label === "احتمال تبدیل مشتری" ? String(value) : fa(value), alignment: "right" },
+          ])
+      : displayRows(data, ["created_at", "updated_at"]);
   const content: any[] = [
     { text: "In the name of God", fontSize: 12, bold: true, alignment: "center", margin: [0, 0, 0, 12] },
     { text: "جناب آقای مهندس آرمان علیزاده", fontSize: 10, bold: true, alignment: "right", margin: [0, 0, 0, 5] },
