@@ -2658,7 +2658,7 @@ test("TAJ submodule workflow is compact and its quick links are real keys", asyn
   await expect(panel).toBeVisible();
   const flow=panel.locator('.specialized-flow-taj');
   await expect(flow).toBeVisible();
-  await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش‌کار تخصصی");
+  await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش کار اختصاصی");
   await expect(flow.locator('.specialized-flow-purpose')).toBeHidden();
   await expect(flow.locator('.specialized-flow-policy')).toBeHidden();
   await expect(flow.locator('.specialized-flow-grid')).toBeHidden();
