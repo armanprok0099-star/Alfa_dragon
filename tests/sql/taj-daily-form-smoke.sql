@@ -59,11 +59,37 @@ declare
   v_result jsonb;
   v_retry jsonb;
   v_blocked boolean := false;
+  v_invalid_territory_blocked boolean := false;
   v_existing_report_id uuid;
   v_new_report_id uuid;
   v_followup_id uuid;
   v_expected_due timestamptz := ((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran';
 begin
+  -- The RPC must reject a missing boundary even when a client bypasses the UI.
+  begin
+    perform public.taj_crm_daily_form_commit(
+      '00000000-0000-4000-8000-000000000972',
+      '00000000-0000-4000-8000-000000000980',
+      v_date,
+      '00000000-0000-4000-8000-000000000973',
+      jsonb_build_object(
+        'name','CI Daily Form Territory',
+        'north_boundary','N','south_boundary','S','east_boundary','E'
+      ),
+      jsonb_build_array('{}'::jsonb),
+      true
+    );
+  exception when others then
+    if sqlerrm='DAILY_FORM_TERRITORY_REQUIRED' then
+      v_invalid_territory_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_invalid_territory_blocked then
+    raise exception 'DAILY_FORM_MISSING_WEST_BOUNDARY_WAS_NOT_BLOCKED';
+  end if;
+
   v_result := public.taj_crm_daily_form_commit(
     '00000000-0000-4000-8000-000000000972',
     v_form_id,
