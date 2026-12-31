@@ -347,6 +347,11 @@ internal fun NativeDailyCrmReportDialog(
                             error = ""
                             try {
                                 persistDraft()
+                                val schemaProbe = api.read("taj.crm", "visit_reports", 1, JSONObject())
+                                val schemaRow = schemaProbe.optJSONObject(0)
+                                if (schemaRow == null || !schemaRow.has("conversion_probability")) {
+                                    throw IllegalStateException("ساختار جدید احتمال تبدیل هنوز در پایگاه داده فعال نیست؛ برای جلوگیری از ثبت ناقص، ثبت نهایی قفل شد.")
+                                }
                                 val rowArray = JSONArray()
                                 rows.forEach { rowArray.put(it) }
                                 val result = api.function(
