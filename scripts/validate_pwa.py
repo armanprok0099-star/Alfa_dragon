@@ -63,6 +63,12 @@ assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate t
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert 'userDb.rpc("alfa_dragon_server_time")' in edge_api, "CRM report date must use the authenticated database clock"
 assert "visit_date" in app and "crm-profile-link-toggle" in app, "CRM must support authoritative visit dates and optional profile linkage"
+daily_lock_start = app.index('const dailyStatus = await api({')
+daily_lock_end = app.index('});', daily_lock_start)
+daily_lock_query = app[daily_lock_start:daily_lock_end]
+assert 'organization_id:orgId' in daily_lock_query, "Daily CRM finalization lock must be scoped to the active organization"
+assert 'actor_id:userId' not in daily_lock_query, "Daily CRM finalization lock must not be scoped to the current actor"
+assert 'filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",organization_id:orgId}' in daily_lock_query
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 for control_id in parser.buttons:
     assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
