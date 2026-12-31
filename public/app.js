@@ -2444,6 +2444,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   customerRegisterDialog.append(registerPanel);
   customerRegisterDialog.addEventListener("click",event=>{if(event.target===customerRegisterDialog)customerRegisterDialog.close();});
   registerCustomerLaunch.addEventListener("click",async()=>{
+    rejectedManualIdentityQuery="";
     registerForm.reset();registerFields.city.value="تهران";registerForm.dataset.pending="";
     registerPreview.classList.add("hidden");registerConfirm.disabled=true;registerMessage.textContent="";
     if(!state.session?.user?.id||!orgId)registerMessage.textContent="برای ثبت، نشست احراز‌شده و سازمان مجاز لازم است.";
