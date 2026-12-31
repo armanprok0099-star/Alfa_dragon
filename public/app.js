@@ -3537,10 +3537,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       if(inactive&&!followupDate.value){
         followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
       }
+      syncFollowupDetailsVisibility();
     });
     noCooperationDelay.addEventListener("change",()=>{
       if(cooperation.value!=="unsuccessful")return;
       followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
+      syncFollowupDetailsVisibility();
     });
     const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const registerFollowupButton = make("button","ghost crm-register-followup","افزودن موعد به مأموریت‌ها");
