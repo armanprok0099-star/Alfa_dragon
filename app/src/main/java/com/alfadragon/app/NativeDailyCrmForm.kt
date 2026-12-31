@@ -263,7 +263,8 @@ internal fun NativeDailyCrmReportDialog(
                             onValueChange = { updateTerritoryField("name", it); error = "" },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("نام محدوده") },
-                            singleLine = true
+                            singleLine = true,
+                            enabled = rows.isEmpty() && !busy
                         )
                         listOf("north_boundary" to "مرز شمالی", "south_boundary" to "مرز جنوبی", "east_boundary" to "مرز شرقی", "west_boundary" to "مرز غربی").forEach { (key, label) ->
                             OutlinedTextField(
@@ -271,7 +272,8 @@ internal fun NativeDailyCrmReportDialog(
                                 onValueChange = { updateTerritoryField(key, it); error = "" },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(label) },
-                                singleLine = true
+                                singleLine = true,
+                                enabled = rows.isEmpty() && !busy
                             )
                         }
                         if (rows.isEmpty()) {
