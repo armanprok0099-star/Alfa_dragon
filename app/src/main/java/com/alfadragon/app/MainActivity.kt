@@ -2462,7 +2462,7 @@ private fun ProductPriceDialog(
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش ثبت", fontWeight = FontWeight.Bold)
                             Text("محصول: ${product.optString("name")}")
-                            Text("عنوان: $label • واحد: $unit • ارز: $currency")
+                            Text("عنوان: $label • واحد: kg • ارز: $currency")
                             Text("مبلغ: $price • شروع: $effectiveDate")
                         }
                     }
@@ -2472,7 +2472,7 @@ private fun ProductPriceDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = label.isNotBlank() && unit.isNotBlank() && price.isNotBlank() && effectiveDate.isNotBlank()) { Text("پیش‌نمایش") }
+                Button(onClick = { preview = true }, enabled = label.isNotBlank() && price.isNotBlank() && effectiveDate.isNotBlank()) { Text("پیش‌نمایش") }
             } else {
                 Button(enabled = !busy, onClick = {
                     val orgId = organizationId
