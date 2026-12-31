@@ -154,6 +154,8 @@ begin
       raise exception 'HISTORICAL_DAILY_FORM_CONVERSION_PROBABILITY_REQUIRED:%',v_row_index using errcode='22023';
     end if;
     perform pg_catalog.set_config('app.taj_crm_conversion_probability',v_conversion_probability,true);
+    perform pg_catalog.set_config('app.taj_crm_mobile_phone',coalesce(v_mobile_phone,''),true);
+    perform pg_catalog.set_config('app.taj_crm_landline_phone',coalesce(v_landline_phone,''),true);
     v_visit_type := case when v_cafe_id is null then 'new' else 'existing' end;
     v_grade := nullif(v_row->>'cafe_grade_snapshot','');
 
