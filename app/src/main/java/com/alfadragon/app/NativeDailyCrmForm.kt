@@ -93,6 +93,23 @@ internal fun NativeDailyCrmReportDialog(
         store.setNativeDraft(userId, formKey, payload.toString())
     }
 
+    fun updateTerritoryField(key: String, value: String) {
+        val updated = JSONObject(territory?.toString() ?: "{}").put(key, value)
+        territory = updated
+        if (key == "name") {
+            territoryId = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+                .firstOrNull { it.optString("name").trim().equals(value.trim(), ignoreCase = true) }
+                ?.optString("id")?.takeIf { it.isNotBlank() }
+        }
+        persistDraft()
+    }
+
+    fun territoryReady(): Boolean {
+        val header = territory ?: return false
+        return listOf("name", "north_boundary", "south_boundary", "east_boundary", "west_boundary")
+            .all { header.optString(it).isNotBlank() }
+    }
+
     fun sameTerritory(left: JSONObject, right: JSONObject): Boolean {
         val fields = listOf("name", "north_boundary", "south_boundary", "east_boundary", "west_boundary")
         return fields.all { key ->
@@ -160,9 +177,7 @@ internal fun NativeDailyCrmReportDialog(
                 }
             }
             statusChecked = true
-            if (!finalized && rows.isEmpty()) {
-                if (existingCafe != null) showRowEditor = true else showProfileChooser = true
-            }
+            if (!finalized && rows.isEmpty() && existingCafe != null) showRowEditor = true
         } catch (e: Exception) {
             error = e.message ?: "وضعیت فرم روزانه از سرور تأیید نشد."
         } finally {
@@ -242,8 +257,31 @@ internal fun NativeDailyCrmReportDialog(
                     }
                     else -> {
                         Text("حداکثر ۲۰ ردیف؛ تمام ردیف‌ها با یک تأیید و در یک تراکنش ثبت می‌شوند.")
-                        territory?.let {
-                            Text("محدودهٔ مشترک: ${it.optString("name")}", style = MaterialTheme.typography.bodySmall)
+                        Text("مشخصات محدودهٔ مشترک فرم", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        OutlinedTextField(
+                            value = territory?.optString("name").orEmpty(),
+                            onValueChange = { updateTerritoryField("name", it); error = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("نام محدوده") },
+                            singleLine = true
+                        )
+                        listOf("north_boundary" to "مرز شمالی", "south_boundary" to "مرز جنوبی", "east_boundary" to "مرز شرقی", "west_boundary" to "مرز غربی").forEach { (key, label) ->
+                            OutlinedTextField(
+                                value = territory?.optString(key).orEmpty(),
+                                onValueChange = { updateTerritoryField(key, it); error = "" },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(label) },
+                                singleLine = true
+                            )
+                        }
+                        if (rows.isEmpty()) {
+                            Button(
+                                onClick = {
+                                    if (!territoryReady()) error = "نام محدوده و هر چهار مرز شمال، جنوب، شرق و غرب را تکمیل کن."
+                                    else showProfileChooser = true
+                                },
+                                enabled = statusChecked && !busy
+                            ) { Text("افزودن ردیف اول و انتخاب پروفایل") }
                         }
                         if (showExistingCafePicker) {
                             OutlinedTextField(
@@ -296,8 +334,8 @@ internal fun NativeDailyCrmReportDialog(
                                         onClick = {
                                             selectedCafeForNext = null
                                             cafeSearch = ""
-                                            showProfileChooser = true
-                                            error = ""
+                                            if (!territoryReady()) error = "ابتدا سربرگ محدوده و چهار مرز آن را کامل کن."
+                                            else showProfileChooser = true
                                         },
                                         enabled = statusChecked && !busy,
                                         modifier = Modifier.align(Alignment.End).size(44.dp),
@@ -366,14 +404,13 @@ internal fun NativeDailyCrmReportDialog(
             store = store,
             userId = userId,
             territories = territories,
+            sharedTerritory = territory,
+            sharedTerritoryId = territoryId,
             territoryNeighborhoods = territoryNeighborhoods,
             contacts = contacts,
             reports = reports,
             api = api,
-            onDismiss = {
-                showRowEditor = false
-                if (rows.isEmpty() && !finalized) showProfileChooser = true
-            },
+            onDismiss = { showRowEditor = false },
             onSaved = {},
             onPrepared = { payload ->
                 val rowTerritory = payload.optJSONObject("territory") ?: throw IllegalArgumentException("محدودهٔ گزارش مشخص نیست.")
