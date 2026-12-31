@@ -1421,6 +1421,9 @@ test("TAJ CRM captures separate conversion probability and creates a new custome
   await workspace.locator('[name="east_boundary"]').fill("شرق آزمایشی");
   await workspace.locator('[name="west_boundary"]').fill("غرب آزمایشی");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
+  await row.locator('[name="phone_0"]').fill("09120000000");
+  await row.locator('[name="manager_0"]').fill("مدیر آزمون");
+  await row.locator('[name="manager_phone_0"]').fill("02112345678");
   await row.locator('[name="report_0"]').fill("خلاصه مذاکره برای آزمون احتمال تبدیل مشتری");
   await row.locator('[name="conversion_probability_0"]').selectOption("near_purchase");
   await expect(row.locator('[name="conversion_probability_0"]')).toHaveValue("near_purchase");
@@ -1440,6 +1443,8 @@ test("TAJ CRM captures separate conversion probability and creates a new custome
   expect(commit.rows[0].cafe_id).toBeNull();
   expect(commit.rows[0].create_profile).toBe(true);
   expect(commit.rows[0].cafe.name).toBe("کافه مستقل آزمایشی");
+  expect(commit.rows[0].cafe.phone).toBe("09120000000");
+  expect(commit.rows[0].contact.phone).toBe("02112345678");
   expect(commit.rows[0].visit.report_text).toContain("خلاصه مذاکره");
   expect(commit.rows[0].visit.conversion_probability).toBe("near_purchase");
   expect(commit.territory.north_boundary).toBe("شمال آزمایشی");
