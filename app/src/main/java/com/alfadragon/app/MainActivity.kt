@@ -1167,6 +1167,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     cafes = data["cafes"] ?: JSONArray(),
                     reports = data["visit_reports"] ?: JSONArray(),
                     invoices = data["invoices"] ?: JSONArray(),
+                    followups = data["customer_followups"] ?: JSONArray(),
                     missions = data["operational_missions"] ?: JSONArray(),
                     tableErrors = tableErrors,
                     workflow = workflows["taj.reports"],
@@ -4069,6 +4070,7 @@ private fun ReportsNativeScreen(
     cafes: JSONArray,
     reports: JSONArray,
     invoices: JSONArray,
+    followups: JSONArray,
     missions: JSONArray,
     tableErrors: Map<String, String>,
     workflow: JSONObject?,
@@ -4116,6 +4118,7 @@ private fun ReportsNativeScreen(
 
     val allReports = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
     val allInvoices = (0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }
+    val allFollowups = (0 until followups.length()).mapNotNull { followups.optJSONObject(it) }
     val allMissions = (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }
     val filteredReports = allReports.filter { row ->
         val date = row.optString("visit_date").take(10)
@@ -4129,6 +4132,15 @@ private fun ReportsNativeScreen(
     val filteredMissions = allMissions.filter { row ->
         val date = row.optString("deadline_at").take(10).ifBlank { row.optString("created_at").take(10) }
         rangeValid && (fromIso == null || date >= fromIso) && (toIso == null || date <= toIso)
+    }
+    val filteredFollowups = allFollowups.filter { row ->
+        val date = row.optString("due_at").take(10)
+        rangeValid && (fromIso == null || date >= fromIso) && (toIso == null || date <= toIso)
+    }
+    val openFollowups = filteredFollowups.count { it.optString("status") !in setOf("done", "completed", "cancelled", "closed") }
+    val overdueFollowups = filteredFollowups.count { row ->
+        row.optString("status") !in setOf("done", "completed", "cancelled", "closed") &&
+            row.optString("due_at").take(10).isNotBlank() && row.optString("due_at").take(10) < todayTehran.toString()
     }
     val weeklyDays = (6 downTo 0).map { todayTehran.minusDays(it.toLong()) }
     val weeklyTrend = weeklyDays.map { day ->
@@ -4154,9 +4166,12 @@ private fun ReportsNativeScreen(
         filteredMissions.forEach { row ->
             add(Triple(row.optString("deadline_at").take(10).ifBlank { row.optString("created_at").take(10) }, "مأموریت", row.optString("title").ifBlank { "مأموریت TAJ" }))
         }
+        filteredFollowups.forEach { row ->
+            add(Triple(row.optString("due_at").take(10), "پیگیری", row.optString("title").ifBlank { "پیگیری مشتری" }))
+        }
     }.sortedByDescending { it.first }.take(12)
 
-    val reportText = remember(filteredReports, filteredInvoices, filteredMissions, cafes, weeklyTrend, cooperationCounts, regionCounts, revenueByCurrency, fromDateText, toDateText, territoryFilter) {
+    val reportText = remember(filteredReports, filteredInvoices, filteredFollowups, filteredMissions, cafes, weeklyTrend, cooperationCounts, regionCounts, revenueByCurrency, fromDateText, toDateText, territoryFilter) {
         buildString {
             appendLine("گزارش مدیریتی TAJ")
             appendLine("تاریخ تولید: " + JalaliCalendar.fromGregorian(todayTehran))
@@ -4168,6 +4183,8 @@ private fun ReportsNativeScreen(
             appendLine("گزارش‌های ویزیت در فیلتر: " + filteredReports.size)
             appendLine("فاکتورهای در فیلتر: " + filteredInvoices.size)
             appendLine("مأموریت‌های در فیلتر: " + filteredMissions.size)
+            appendLine("پیگیری‌های باز در فیلتر: " + openFollowups)
+            appendLine("پیگیری‌های عقب‌افتاده در فیلتر: " + overdueFollowups)
             appendLine("فروش به تفکیک ارز:")
             revenueByCurrency.forEach { (currency, amount) -> appendLine(currency + ": " + amount.toPlainString()) }
             appendLine("")
@@ -4241,7 +4258,18 @@ private fun ReportsNativeScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SummaryCard("فاکتور در فیلتر", filteredInvoices.size.toString(), Modifier.weight(1f))
+                    SummaryCard("پیگیری باز", openFollowups.toString(), Modifier.weight(1f))
                     SummaryCard("مأموریت در فیلتر", filteredMissions.size.toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("وضعیت پیگیری‌ها", fontWeight = FontWeight.SemiBold)
+                        Text("باز: " + openFollowups)
+                        Text("عقب‌افتاده: " + overdueFollowups)
+                        Text("کل پیگیری‌های در بازه: " + filteredFollowups.size)
+                    }
                 }
             }
             item {
@@ -5312,7 +5340,7 @@ private fun tablesFor(moduleKey: String): List<String> = when (moduleKey) {
     "taj.products" -> listOf("products", "product_price_versions")
     "taj.sales" -> listOf("cafes", "products", "product_price_versions", "invoices", "invoice_items", "taj_sales_targets", "generated_documents")
     "taj.missions" -> listOf("operational_missions", "daily_missions", "mission_stops", "mission_requirements", "cafes", "customer_contacts", "customer_followups", "territories", "operation_events", "notifications", "followup_notifications")
-    "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions")
+    "taj.reports" -> listOf("visit_reports", "cafes", "invoices", "invoice_items", "operational_missions", "customer_followups")
     "taj.actions" -> listOf("cafes", "customer_contacts", "customer_followups", "operational_missions", "mission_stops", "notifications", "followup_notifications", "operation_events")
     else -> listOf("organizations")
 }
