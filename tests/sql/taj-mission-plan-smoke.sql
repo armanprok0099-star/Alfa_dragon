@@ -39,14 +39,14 @@ insert into public.cafes (id,name,territory_id,organization_id,city,phone)
 values
 (
   '00000000-0000-4000-8000-000000000984',
-  'CI Atomic Plan Cafe One 20261231',
+  'Northstar Coffee House',
   '00000000-0000-4000-8000-000000000983',
   '00000000-0000-4000-8000-000000000982',
   'تهران','09991231231'
 ),
 (
   '00000000-0000-4000-8000-000000000985',
-  'CI Atomic Plan Cafe Two 20261231',
+  'Blue Harbor Espresso Lab',
   '00000000-0000-4000-8000-000000000983',
   '00000000-0000-4000-8000-000000000982',
   'تهران','09991231232'
