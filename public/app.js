@@ -2768,6 +2768,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     years.forEach(year=>historyYearFilter.append(new Option(year,year)));
     if(years.includes(selectedYear))historyYearFilter.value=selectedYear;
     else historyYearFilter.value="all";
+    const activeYear=historyYearFilter.value;
+    const previousMonth=historyMonthFilter.value;
+    historyMonthFilter.replaceChildren(new Option("تمام تاریخ‌ها","all"));
+    years.filter(year=>activeYear==="all"||year===activeYear).forEach(year=>{
+      historyMonths.forEach(name=>historyMonthFilter.append(new Option(name+" "+year,year+"-"+name)));
+    });
+    if([...historyMonthFilter.options].some(option=>option.value===previousMonth))historyMonthFilter.value=previousMonth;
+    else historyMonthFilter.value="all";
     [...new Set(allReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name=>{
       if(![...historyTerritoryFilter.options].some(option=>option.value===name))historyTerritoryFilter.append(new Option(name,name));
     });
