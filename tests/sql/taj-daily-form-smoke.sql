@@ -62,7 +62,8 @@ declare
   v_invalid_territory_blocked boolean := false;
   v_existing_report_id uuid;
   v_new_report_id uuid;
-  v_followup_id uuid;
+  v_mission_id uuid;
+  v_mission_stop_id uuid;
   v_expected_due timestamptz := ((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran';
 begin
   -- The RPC must reject a missing boundary even when a client bypasses the UI.
@@ -106,14 +107,11 @@ begin
         'create_profile',false,
         'cafe',jsonb_build_object('name','CI Existing Daily Form Cafe','city','تهران'),
         'contact',null,'contact_id',null,
-        'followup',jsonb_build_object(
-          'due_at',v_expected_due,
-          'title','CI next visit mission',
-          'details','CI mission handoff test'
-        ),
+        'followup',null,
         'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','existing','report_text','CI daily form existing customer visit.',
+          'follow_up_at',v_expected_due,
           'cooperation_status','active','cafe_grade','A','conversion_probability','near_purchase'
         )
       ),
@@ -156,28 +154,40 @@ begin
 
   v_existing_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
   v_new_report_id := (v_result#>>'{rows,1,visit_report_id}')::uuid;
-  v_followup_id := nullif(v_result#>>'{rows,0,followup_id}','')::uuid;
-  if v_followup_id is null then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_ID_MISSING'; end if;
+  v_mission_id := nullif(v_result#>>'{rows,0,mission_id}','')::uuid;
+  v_mission_stop_id := nullif(v_result#>>'{rows,0,mission_stop_id}','')::uuid;
+  if v_mission_id is null then raise exception 'TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION'; end if;
+  if v_mission_stop_id is null then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED'; end if;
 
   if not exists (
-    select 1 from public.customer_followups
-    where id=v_followup_id
+    select 1 from public.daily_missions
+    where id=v_mission_id
       and organization_id='00000000-0000-4000-8000-000000000972'
-      and cafe_id='00000000-0000-4000-8000-000000000974'
-      and visit_report_id=v_existing_report_id
-      and due_at=v_expected_due
-  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_NOT_SAVED'; end if;
+      and mission_date=v_date+2
+      and territory_id='00000000-0000-4000-8000-000000000973'
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_NOT_SAVED'; end if;
 
   if not exists (
-    select 1 from public.operational_missions
-    where organization_id='00000000-0000-4000-8000-000000000972'
-      and source_module='taj'
-      and source_submodule='taj.crm'
-      and source_record_type='customer_followups'
-      and source_record_id=v_followup_id
-      and deadline_at=v_expected_due
-      and status='planned'
-  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_NOT_CREATED'; end if;
+    select 1 from public.mission_stops
+    where id=v_mission_stop_id
+      and mission_id=v_mission_id
+      and cafe_id='00000000-0000-4000-8000-000000000974'
+      and organization_id='00000000-0000-4000-8000-000000000972'
+      and stop_type='existing'
+      and status='pending'
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_existing_report_id
+      and mission_id=v_mission_id
+      and mission_stop_id=v_mission_stop_id
+  ) then raise exception 'TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED'; end if;
+
+  if exists (
+    select 1 from public.customer_followups
+    where visit_report_id=v_existing_report_id
+  ) then raise exception 'TAJ_DAILY_FORM_CREATED_DUPLICATE_CUSTOMER_FOLLOWUP'; end if;
 
   if not exists (
     select 1 from public.visit_reports
