@@ -1114,6 +1114,7 @@ function renderModules(module) {
   restoreModulePanelPlacement();
   grid.replaceChildren();
   grid.className="root-grid dashboard-card-grid dashboard-child-cards";
+  grid.dataset.parentModuleKey=module.module_key||"";
   grid.style.removeProperty("min-height");
   grid.classList.remove("hidden");
   $("module-panel").classList.add("hidden");
@@ -1130,22 +1131,24 @@ function renderModules(module) {
   heading.append(back,make("span","eyebrow",(module.module_key||"").toUpperCase()),make("h2","",module.title||module.module_key),make("p","muted","زیرماژول موردنظر را انتخاب کن؛ سوابق و عملیات در پنل همان بخش باز می‌شوند."));
   grid.append(heading);
 
-  const rootFlow=make("section","root-module-workflow");
-  rootFlow.append(
-    make("div","root-module-workflow-kicker","MODULE EXECUTION PATH"),
-    make("h3","","مسیر اجرای ماژول "+(module.title||module.module_key)),
-    make("p","","زیرماژول‌ها بر اساس ترتیب ثبت‌شده در رجیستری مرتب شده‌اند؛ هر گام مستقیماً به فضای کاری همان بخش می‌رود و انتقال‌های تخصصی از داخل گردش‌کار آن بخش انجام می‌شوند.")
-  );
-  const rootFlowRail=make("div","root-module-workflow-rail");
-  children.forEach((child,index)=>{
-    const step=make("button","root-module-workflow-step");
-    step.type="button";
-    step.append(make("small","","گام "+String(index+1).padStart(2,"0")),make("b","",child.title||child.module_key),make("span","","ورود به عملیات  ↗"));
-    step.addEventListener("click",()=>openModule(child).catch(error=>showMessage("باز کردن زیرماژول ناموفق بود: "+error.message)));
-    rootFlowRail.append(step);
-  });
-  rootFlow.append(rootFlowRail);
-  grid.append(rootFlow);
+  if(module.module_key!=="taj"){
+    const rootFlow=make("section","root-module-workflow");
+    rootFlow.append(
+      make("div","root-module-workflow-kicker","MODULE EXECUTION PATH"),
+      make("h3","","مسیر اجرای ماژول "+(module.title||module.module_key)),
+      make("p","","زیرماژول‌ها بر اساس ترتیب ثبت‌شده در رجیستری مرتب شده‌اند؛ هر گام مستقیماً به فضای کاری همان بخش می‌رود و انتقال‌های تخصصی از داخل گردش‌کار آن بخش انجام می‌شوند.")
+    );
+    const rootFlowRail=make("div","root-module-workflow-rail");
+    children.forEach((child,index)=>{
+      const step=make("button","root-module-workflow-step");
+      step.type="button";
+      step.append(make("small","","گام "+String(index+1).padStart(2,"0")),make("b","",child.title||child.module_key),make("span","","ورود به عملیات  ↗"));
+      step.addEventListener("click",()=>openModule(child).catch(error=>showMessage("باز کردن زیرماژول ناموفق بود: "+error.message)));
+      rootFlowRail.append(step);
+    });
+    rootFlow.append(rootFlowRail);
+    grid.append(rootFlow);
+  }
 
   children.forEach(child=>{
     const card=moduleDashboardCard(child,"child");
@@ -6377,7 +6380,8 @@ function renderSpecializedFlow(content, module, workflow) {
   const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
   const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
   if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
-  const section = make("section", "specialized-flow");
+  const isTajSubmodule=String(module.module_key||"").startsWith("taj.");
+  const section = make("section", "specialized-flow"+(isTajSubmodule?" specialized-flow-taj":""));
   section.dataset.moduleKey = module.module_key;
   const heading = make("div", "specialized-flow-heading");
   heading.append(
@@ -6594,7 +6598,7 @@ function renderSpecializedFlow(content, module, workflow) {
   }
 
   const stages = usesSequenceAsStages ? [] : sequence;
-  if (stages.length) {
+  if (!isTajSubmodule && stages.length) {
     const block = make("div", "specialized-flow-block");
     block.append(make("h4", "", "مراحل اجرا"));
     const list = make("ol", "specialized-flow-steps");
@@ -6615,7 +6619,7 @@ function renderSpecializedFlow(content, module, workflow) {
   };
   addListBlock("کنترل‌های تخصصی", flow.validation_rules, "is-validation");
   addListBlock("خروجی‌های مورد انتظار", flow.outputs, "is-output");
-  if (grid.childElementCount) section.append(grid);
+  if (!isTajSubmodule && grid.childElementCount) section.append(grid);
 
   const related = Array.isArray(flow.related_modules) ? flow.related_modules : [];
   if (related.length) {
