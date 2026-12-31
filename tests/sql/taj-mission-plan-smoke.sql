@@ -86,11 +86,16 @@ begin
     raise exception 'TAJ_OPERATOR_DIRECT_MISSION_WRITE_WAS_NOT_BLOCKED';
   end if;
 
+  if exists (select 1 from public.daily_missions where id=v_mission_id and organization_id='00000000-0000-4000-8000-000000000992') then
+    raise exception 'TAJ_MISSION_PLAN_TEST_FIXTURE_COLLISION:%',v_mission_id;
+  end if;
+  raise notice 'TAJ_MISSION_PLAN_TEST_IDS mission=% organization=%',v_mission_id,'00000000-0000-4000-8000-000000000992';
+
   v_result := public.taj_mission_plan_commit(
-    '00000000-0000-4000-8000-000000000992',
-    v_mission_id,
-    v_date,
-    '00000000-0000-4000-8000-000000000993',
+    p_organization_id => '00000000-0000-4000-8000-000000000992',
+    p_mission_id => v_mission_id,
+    p_mission_date => v_date,
+    p_territory_id => '00000000-0000-4000-8000-000000000993',
     jsonb_build_object(
       'name','CI Mission Territory',
       'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
@@ -156,10 +161,10 @@ begin
   ) then raise exception 'TAJ_MISSION_PLAN_EVENT_NOT_SAVED'; end if;
 
   v_retry := public.taj_mission_plan_commit(
-    '00000000-0000-4000-8000-000000000992',
-    v_mission_id,
-    v_date,
-    '00000000-0000-4000-8000-000000000993',
+    p_organization_id => '00000000-0000-4000-8000-000000000992',
+    p_mission_id => v_mission_id,
+    p_mission_date => v_date,
+    p_territory_id => '00000000-0000-4000-8000-000000000993',
     jsonb_build_object(
       'name','CI Mission Territory',
       'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
