@@ -2701,7 +2701,19 @@ private fun ProductEditorDialog(
                     OutlinedButton(onClick = { groupMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(groupCode) { "coffee" -> "قهوه"; "powder" -> "پودر"; else -> "چای" }) }
                     DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
                         listOf("coffee" to "قهوه", "powder" to "پودر", "tea" to "چای").forEach { (value,label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { groupCode = value; invalidate(); groupMenu = false })
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                groupCode = value
+                                when (value) {
+                                    "coffee" -> {
+                                        productType = if (productType in setOf("single_origin", "blend")) productType else "blend"
+                                        if (productType == "blend" && arabica.isBlank() && robusta.isBlank()) { arabica = "50"; robusta = "50" }
+                                    }
+                                    "powder" -> { productType = "powder"; species = ""; arabica = ""; robusta = "" }
+                                    else -> { productType = "tea"; species = ""; arabica = ""; robusta = "" }
+                                }
+                                invalidate()
+                                groupMenu = false
+                            })
                         }
                     }
                 }
@@ -2709,24 +2721,49 @@ private fun ProductEditorDialog(
                 Box {
                     OutlinedButton(onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(productType) { "single_origin" -> "تک‌خاستگاه"; "blend" -> "ترکیبی"; "powder" -> "پودر"; else -> "چای" }) }
                     DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                        listOf("single_origin" to "تک‌خاستگاه", "blend" to "ترکیبی", "powder" to "پودر", "tea" to "چای").forEach { (value,label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { productType = value; invalidate(); typeMenu = false })
+                        val allowedTypes = when (groupCode) {
+                            "coffee" -> listOf("single_origin" to "تک‌خاستگاه", "blend" to "ترکیبی")
+                            "powder" -> listOf("powder" to "پودر")
+                            else -> listOf("tea" to "چای")
+                        }
+                        allowedTypes.forEach { (value,label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                productType = value
+                                if (value == "single_origin") {
+                                    if (species == "arabica") { arabica = "100"; robusta = "0" }
+                                    else if (species == "robusta") { arabica = "0"; robusta = "100" }
+                                    else { arabica = ""; robusta = "" }
+                                } else if (value == "blend") {
+                                    if (arabica.isBlank() && robusta.isBlank()) { arabica = "50"; robusta = "50" }
+                                } else { species = ""; arabica = ""; robusta = "" }
+                                invalidate()
+                                typeMenu = false
+                            })
                         }
                     }
                 }
                 OutlinedTextField(sku, { sku = it; invalidate() }, label = { Text("کد محصول") }, modifier = Modifier.fillMaxWidth())
-                Text("گونه", fontWeight = FontWeight.SemiBold)
-                Box {
-                    OutlinedButton(onClick = { speciesMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(species) { "arabica" -> "عربیکا"; "robusta" -> "روبوستا"; else -> "ثبت نشده" }) }
-                    DropdownMenu(expanded = speciesMenu, onDismissRequest = { speciesMenu = false }) {
-                        listOf("" to "ثبت نشده", "arabica" to "عربیکا", "robusta" to "روبوستا").forEach { (value,label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { species = value; invalidate(); speciesMenu = false })
+                if (groupCode == "coffee" && productType == "single_origin") {
+                    Text("گونه", fontWeight = FontWeight.SemiBold)
+                    Box {
+                        OutlinedButton(onClick = { speciesMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(species) { "arabica" -> "عربیکا"; "robusta" -> "روبوستا"; else -> "ثبت نشده" }) }
+                        DropdownMenu(expanded = speciesMenu, onDismissRequest = { speciesMenu = false }) {
+                            listOf("" to "ثبت نشده", "arabica" to "عربیکا", "robusta" to "روبوستا").forEach { (value,label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    species = value
+                                    if (value == "arabica") { arabica = "100"; robusta = "0" }
+                                    else if (value == "robusta") { arabica = "0"; robusta = "100" }
+                                    else { arabica = ""; robusta = "" }
+                                    invalidate()
+                                    speciesMenu = false
+                                })
+                            }
                         }
                     }
                 }
                 OutlinedTextField(originName, { originName = it; invalidate() }, label = { Text("خاستگاه") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(originCountry, { originCountry = it; invalidate() }, label = { Text("کشور مبدأ") }, modifier = Modifier.fillMaxWidth())
-                if (productType == "blend") {
+                if (groupCode == "coffee" && productType == "blend") {
                     val arabicaRatio = arabica.toFloatOrNull()?.coerceIn(0f, 100f) ?: 50f
                     Text("سازنده ترکیب قهوه", fontWeight = FontWeight.SemiBold)
                     Slider(
@@ -2741,9 +2778,12 @@ private fun ProductEditorDialog(
                         steps = 99
                     )
                     Text("عربیکا: " + arabica + "٪ • روبوستا: " + robusta + "٪")
+                    OutlinedTextField(arabica, { arabica = it; robusta = (100 - (it.toIntOrNull() ?: 0)).toString(); invalidate() }, label = { Text("درصد عربیکا") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(robusta, { robusta = it; arabica = (100 - (it.toIntOrNull() ?: 0)).toString(); invalidate() }, label = { Text("درصد روبوستا") }, modifier = Modifier.fillMaxWidth())
                 }
-                OutlinedTextField(arabica, { arabica = it; invalidate() }, label = { Text("درصد عربیکا") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(robusta, { robusta = it; invalidate() }, label = { Text("درصد روبوستا") }, modifier = Modifier.fillMaxWidth())
+                if (groupCode == "coffee" && productType == "single_origin") {
+                    Text("ترکیب خالص: عربیکا " + arabica + "٪ • روبوستا " + robusta + "٪", style = MaterialTheme.typography.bodySmall)
+                }
                 Text("درجه", fontWeight = FontWeight.SemiBold)
                 Box {
                     OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(grade.ifBlank { "ثبت نشده" }) }
@@ -2765,7 +2805,7 @@ private fun ProductEditorDialog(
                             Text("پیش‌نمایش مشخصات", fontWeight = FontWeight.Bold)
                             Text(name)
                             Text("$groupCode • $productType • $sku")
-                            Text("عربیکا: ${arabica.ifBlank { "—" }}٪ • روبوستا: ${robusta.ifBlank { "—" }}٪")
+                            if (groupCode == "coffee") Text("عربیکا: ${arabica.ifBlank { "—" }}٪ • روبوستا: ${robusta.ifBlank { "—" }}٪")
                             Text("وضعیت: ${if (isActive) "فعال" else "غیرفعال"}")
                         }
                     }
@@ -2783,15 +2823,16 @@ private fun ProductEditorDialog(
                             (groupCode == "powder" && productType == "powder") ||
                             (groupCode == "tea" && productType == "tea")
                         ) { "گروه محصول و نوع آن با یکدیگر سازگار نیستند." }
-                        val a = arabica.takeIf { it.isNotBlank() }?.toInt()
-                        val r = robusta.takeIf { it.isNotBlank() }?.toInt()
+                        val a = if (groupCode == "coffee") arabica.takeIf { it.isNotBlank() }?.toInt() else null
+                        val r = if (groupCode == "coffee") robusta.takeIf { it.isNotBlank() }?.toInt() else null
                         require(a == null || a in 0..100) { "درصد عربیکا باید بین صفر تا صد باشد." }
                         require(r == null || r in 0..100) { "درصد روبوستا باید بین صفر تا صد باشد." }
-                        if (productType == "blend") require(a != null && r != null && a + r == 100) { "در محصول ترکیبی، مجموع عربیکا و روبوستا باید دقیقاً ۱۰۰ باشد." }
-                        if (a != null && r != null) require(a + r == 100) { "مجموع درصد عربیکا و روبوستا باید ۱۰۰ باشد." }
-                        if (productType == "single_origin") require(species in setOf("arabica","robusta")) { "برای محصول تک‌خاستگاه، گونه عربیکا یا روبوستا را انتخاب کن." }
-                        if (productType == "single_origin" && species == "arabica") require(a == 100 && (r == null || r == 0)) { "برای عربیکای خالص باید ۱۰۰٪ عربیکا ثبت شود." }
-                        if (productType == "single_origin" && species == "robusta") require(r == 100 && (a == null || a == 0)) { "برای روبوستای خالص باید ۱۰۰٪ روبوستا ثبت شود." }
+                        if (groupCode == "coffee" && productType == "blend") require(a != null && r != null && a + r == 100) { "در محصول ترکیبی، مجموع عربیکا و روبوستا باید دقیقاً ۱۰۰ باشد." }
+                        if (groupCode == "coffee" && productType == "single_origin") {
+                            require(species in setOf("arabica","robusta")) { "برای محصول تک‌خاستگاه، گونه عربیکا یا روبوستا را انتخاب کن." }
+                            if (species == "arabica") require(a == 100 && r == 0) { "برای عربیکای خالص باید ۱۰۰٪ عربیکا ثبت شود." }
+                            if (species == "robusta") require(r == 100 && a == 0) { "برای روبوستای خالص باید ۱۰۰٪ روبوستا ثبت شود." }
+                        }
                         preview = true
                         error = ""
                     } catch (e: Exception) { error = e.message ?: "مشخصات محصول معتبر نیست." }
@@ -2811,11 +2852,11 @@ private fun ProductEditorDialog(
                                 .put("group_code", groupCode)
                                 .put("product_type", productType)
                                 .put("sku", optionalText(sku))
-                                .put("species", optionalText(species))
+                                .put("species", if (groupCode == "coffee" && productType == "single_origin") optionalText(species) else JSONObject.NULL)
                                 .put("origin_name", optionalText(originName))
                                 .put("origin_country", optionalText(originCountry))
-                                .put("arabica_percent", optionalNumber(arabica))
-                                .put("robusta_percent", optionalNumber(robusta))
+                                .put("arabica_percent", if (groupCode == "coffee") optionalNumber(arabica) else JSONObject.NULL)
+                                .put("robusta_percent", if (groupCode == "coffee") optionalNumber(robusta) else JSONObject.NULL)
                                 .put("grade", optionalText(grade))
                                 .put("default_unit", "kg")
                                 .put("description", optionalText(description))
