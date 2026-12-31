@@ -52,7 +52,7 @@ const FIELD_LABELS: Record<string, string> = {
   address_snapshot: "نشانی ثبت‌شده",
   needs_snapshot: "لاین / محصولات مصرفی", report_text: "خلاصه مذاکره و نتیجه ویزیت",
   conversion_probability: "احتمال تبدیل مشتری",
-  visit_number: "شماره ویزیت", visit_date: "تاریخ ویزیت (شمسی تهران)", follow_up_at: "زمان پیگیری",
+  visit_number: "شماره ویزیت", visit_date: "تاریخ ویزیت (شمسی تهران)", follow_up_at: "تاریخ مراجعه بعدی",
   customer_name_snapshot: "نام مشتری", invoice_number: "شماره فاکتور",
   issue_date: "تاریخ صدور", delivery_date: "تاریخ تحویل",
   subtotal: "جمع جزء", discount: "تخفیف", tax: "مالیات", total: "مبلغ نهایی",
