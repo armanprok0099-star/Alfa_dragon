@@ -3511,11 +3511,13 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         formMessage.textContent=error.message||"تاریخ مراجعه بعدی معتبر نیست.";
       }
     });
-    followupDate.addEventListener("input",()=>{
+    const clearFollowupRegistration=()=>{
       row.followupRegistered=false;
       registerFollowupButton.textContent="افزودن موعد به مأموریت‌ها";
       scheduleDraftAutosave();
-    });
+    };
+    followupDate.addEventListener("input",clearFollowupRegistration);
+    followupDate.addEventListener("change",clearFollowupRegistration);
     rowStates.push(row);
     const setNew = () => {
       row.cafe = null; row.contact = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = true;
