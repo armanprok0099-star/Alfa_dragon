@@ -91,6 +91,9 @@ assert 'sharedTerritory: JSONObject? = null' in activity
 assert 'sharedTerritoryId: String? = null' in activity
 # A next-visit date must resolve to a real daily mission and stop, not a legacy customer_followups surrogate.
 assert 'follow_up_at' in daily_crm
+assert '.put("followup", payload.optJSONObject("followup") ?: JSONObject.NULL)' in daily_crm
+assert 'expectedFollowupDetails' in daily_crm and 'missionStop.optString("notes") != expectedFollowupDetails' in daily_crm
+assert 'OutlinedTextField(\n                    followupDetails' in activity
 assert 'mission_id' in daily_crm and 'mission_stop_id' in daily_crm
 assert '"daily_missions"' in daily_crm and '"mission_stops"' in daily_crm
 assert 'taj_mission_plan_commit' in mission_planner
