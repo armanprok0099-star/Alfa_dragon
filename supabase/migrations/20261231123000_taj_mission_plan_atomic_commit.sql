@@ -88,7 +88,7 @@ begin
   select * into v_existing_mission
   from public.daily_missions
   where id=p_mission_id and organization_id=p_organization_id
-  for update;
+  ;
 
   if found then
     if v_existing_mission.mission_date is distinct from p_mission_date
