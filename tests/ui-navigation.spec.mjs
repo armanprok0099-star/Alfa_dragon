@@ -2466,5 +2466,18 @@ test("TAJ archive renders each Jalali day as one full-width right-aligned RTL ro
   await expect(stage.locator(".history-day-final")).toHaveCount(1);
   await expect(stage.locator(".history-day-empty")).toHaveCount(29);
   await stage.locator(".history-day-final .history-day-button").click();
-  await expect(stage.locator(".history-day-pdf")).toHaveText("PDF");
+  const pdfButton = stage.locator(".history-day-pdf");
+  await expect(pdfButton).toHaveText("PDF");
+  await pdfButton.click();
+  const confirmation = page.locator(".ad-pdf-confirm-dialog");
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: "تأیید نهایی و ساخت PDF" }).click();
+  await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.filter(item => item.name === "request_taj_crm_report_pdf").length)).toBe(1);
+  const pdfRequest = await page.evaluate(() => window.__qaPdfRequests.find(item => item.name === "request_taj_crm_report_pdf"));
+  expect(pdfRequest.args).toMatchObject({
+    p_from_date: "2026-12-20",
+    p_to_date: "2026-12-20",
+    p_confirm: true
+  });
+  await expect(page.locator("#ad-pdf-dialog")).toBeVisible({ timeout: 15000 });
 });
