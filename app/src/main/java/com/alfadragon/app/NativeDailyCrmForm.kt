@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -253,7 +255,7 @@ internal fun NativeDailyCrmReportDialog(
                                     }
                                 }
                                 if (index == rows.lastIndex && rows.size < 20) {
-                                    TextButton(
+                                    OutlinedButton(
                                         onClick = {
                                             selectedCafeForNext = null
                                             cafeSearch = ""
@@ -261,8 +263,9 @@ internal fun NativeDailyCrmReportDialog(
                                             error = ""
                                         },
                                         enabled = statusChecked && !busy,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) { Text("＋ افزودن ردیف ${rows.size + 1}") }
+                                        modifier = Modifier.align(Alignment.End).size(44.dp),
+                                        shape = CircleShape
+                                    ) { Text("＋") }
                                 }
                             }
                         }
