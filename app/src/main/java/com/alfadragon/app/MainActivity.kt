@@ -3374,13 +3374,29 @@ private fun SalesInvoiceDialog(
                         val savedInvoice = verified.optJSONObject(0) ?: throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
                         val verifiedItems = api.read("taj.sales", "invoice_items", 60, JSONObject().put("invoice_id", invoiceId))
                         if (verifiedItems.length() != invoiceLines.size) throw IllegalStateException("تعداد اقلام فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
-                        if (savedInvoice.optString("cafe_id") != cafeId || savedInvoice.optString("issue_date").take(10) != issue.toString() || savedInvoice.optString("delivery_date").take(10) != delivery.toString()) {
-                            throw IllegalStateException("مشتری یا تاریخ‌های فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        val expectedItemKeys = invoiceLines.map { line ->
+                            val quantity = parseAmount(line.optString("quantity")) ?: java.math.BigDecimal.ZERO
+                            line.optString("product_id") + "|" + line.optString("price_id") + "|" + quantity.stripTrailingZeros().toPlainString()
+                        }.sorted()
+                        val savedItemKeys = (0 until verifiedItems.length()).mapNotNull { index ->
+                            verifiedItems.optJSONObject(index)?.let { row ->
+                                val quantity = row.optString("quantity").toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() ?: "invalid"
+                                row.optString("product_id") + "|" + row.optString("price_version_id") + "|" + quantity
+                            }
+                        }.sorted()
+                        if (savedItemKeys != expectedItemKeys) throw IllegalStateException("محصول، نسخه قیمت یا مقدار یکی از اقلام پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        if (savedInvoice.optString("cafe_id") != cafeId || savedInvoice.optString("issue_date").take(10) != issue.toString() || savedInvoice.optString("delivery_date").take(10) != delivery.toString() || savedInvoice.optString("currency") != currency) {
+                            throw IllegalStateException("مشتری، ارز یا تاریخ‌های فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
                         }
                         val savedSubtotal = savedInvoice.optString("subtotal").toBigDecimalOrNull()
                         val savedTotal = savedInvoice.optString("total").toBigDecimalOrNull()
-                        if (savedSubtotal == null || savedSubtotal.compareTo(subtotal) != 0 || savedTotal == null || savedTotal.compareTo(finalTotal) != 0) {
-                            throw IllegalStateException("جمع اقلام یا مبلغ نهایی فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        val savedDiscount = savedInvoice.optString("discount").toBigDecimalOrNull()
+                        val savedTax = savedInvoice.optString("tax").toBigDecimalOrNull()
+                        if (savedSubtotal == null || savedSubtotal.compareTo(subtotal) != 0 || savedTotal == null || savedTotal.compareTo(finalTotal) != 0 ||
+                            savedDiscount == null || savedDiscount.compareTo(discountAmount) != 0 ||
+                            savedTax == null || savedTax.compareTo(taxAmount) != 0
+                        ) {
+                            throw IllegalStateException("جمع اقلام، تخفیف، مالیات یا مبلغ نهایی فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
                         }
                         store.clearNativeDrafts(userId, formKey)
                         onSaved()
