@@ -119,7 +119,38 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || (qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", conversion_probability: qaCrmCommits.at(-1)?.rows?.[0]?.visit?.conversion_probability || "unknown", mobile_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.phone || null, landline_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.contact?.phone || null, no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                     : table === "visit_reports" && seedVisitReports.length
-                      ? seedVisitReports
+                      ? [
+                          ...seedVisitReports,
+                          ...qaCrmCommits.flatMap((commit,commitIndex)=>(commit.rows||[]).map((row,rowIndex)=>({
+                            id:"test-committed-report-"+commitIndex+"-"+rowIndex,
+                            organization_id:"test-org",
+                            cafe_id:row.cafe_id||(row.create_profile?"test-new-cafe":null),
+                            territory_id:"test-territory",
+                            territory_name_snapshot:commit.territory?.name||"یوسف‌آباد",
+                            north_boundary_snapshot:commit.territory?.north_boundary||"شمال",
+                            south_boundary_snapshot:commit.territory?.south_boundary||"جنوب",
+                            east_boundary_snapshot:commit.territory?.east_boundary||"شرق",
+                            west_boundary_snapshot:commit.territory?.west_boundary||"غرب",
+                            cafe_name_snapshot:row.cafe?.name||"",
+                            manager_name_snapshot:row.contact?.full_name||"",
+                            phone_snapshot:row.cafe?.phone||row.contact?.phone||"",
+                            mobile_phone_snapshot:row.cafe?.phone||null,
+                            landline_phone_snapshot:row.contact?.phone||null,
+                            address_snapshot:row.cafe?.address||"",
+                            needs_snapshot:row.cafe?.needs_summary||"",
+                            report_text:row.visit?.report_text||"",
+                            conversion_probability:row.visit?.conversion_probability||"unknown",
+                            follow_up_at:row.followup?.due_at||row.visit?.follow_up_at||null,
+                            visit_type:row.visit?.visit_type||"new",
+                            status:"final",
+                            visit_date:commit.report_date||"2026-12-27",
+                            cafe_grade_snapshot:null,
+                            no_cooperation_followup_days:null,
+                            created_at:"2026-12-27T09:00:00Z",
+                            finalized_at:"2026-12-27T09:00:00Z",
+                            visit_number:seedVisitReports.length+rowIndex+1
+                          })))
+                        ]
                     : table === "customer_followups"
                       ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
                     : table === "organizations"
@@ -560,7 +591,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
         for(const field of ["[name='consumption_0']","[name='supplier_0']","[name='cooperation_0']","[name='cafe_grade_0']","[name='no_cooperation_delay_0']","[name='followup_details_0']"]){
           await expect(firstReport.locator(field)).toBeHidden();
         }
-        await expect(firstReport.locator(".crm-row-profile-action")).toBeVisible();
+        await expect(crm.locator(".crm-row-card").first().locator(".crm-row-profile-action")).toBeVisible();
         await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
         expect(await firstReport.locator(".crm-field:visible").count()).toBeGreaterThan(6);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
@@ -1485,7 +1516,7 @@ test("TAJ CRM prior standalone history remains visible without creating a duplic
   await historyWorkspace.locator(".history-choice").filter({hasText:"دی"}).click();
   await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
   await expect(historyWorkspace.locator(".history-cafe-choice")).toHaveCount(20);
-  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").first();
+  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").filter({hasText:"گزارش جدید برای مشتری دارای سابقه مستقل"}).first();
   await expect(standaloneRow).toContainText("کافه دارای سابقه");
   await expect(standaloneRow).toContainText("گزارش جدید برای مشتری دارای سابقه مستقل");
 });
@@ -1615,7 +1646,7 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   await phoneInput.fill("۰۹۱۲۳۴۵۶۷۸۹");
   await phoneInput.dispatchEvent("change");
   await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
-  await expect(row.locator(".crm-row-profile-action")).toBeVisible();
+  await expect(workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action")).toBeVisible();
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
@@ -1629,13 +1660,13 @@ test("TAJ CRM profile selection uses the row-local two-option chooser", async ({
   const workspace = stage.locator(".crm-workspace");
   await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
-  await row.locator(".crm-row-profile-action").click();
+  await workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action").click();
   const chooser = workspace.locator(".crm-row-profile-chooser");
   await expect(chooser).toBeVisible();
   await expect(chooser.locator(".crm-row-choose-existing")).toBeVisible();
   await expect(chooser.locator(".crm-row-create-new")).toBeVisible();
-  await expect(chooser.locator(".crm-row-profile-close")).toBeVisible();
-  await chooser.locator(".crm-row-profile-close").click();
+  await expect(chooser.locator(".crm-customer-profile-close")).toBeVisible();
+  await chooser.locator(".crm-customer-profile-close").click();
   await expect(chooser).toBeHidden();
 });
 
