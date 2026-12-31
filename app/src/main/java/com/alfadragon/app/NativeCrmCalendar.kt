@@ -99,7 +99,7 @@ internal fun NativeCrmCalendar(
         }
     }
 
-    val localDraftKeys = remember(userId) { store.nativeDraftKeys(userId, "taj-daily-form:") }
+    val localDraftKeys = store.nativeDraftKeys(userId, "taj-daily-form:")
     val archiveYears = remember(finalDates, localDraftKeys, currentArchiveYear) {
         buildSet {
             add(currentArchiveYear)
