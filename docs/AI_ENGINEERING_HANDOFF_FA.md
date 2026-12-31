@@ -1,8 +1,10 @@
 # ALFA DRAGON — AI Engineering Handoff
+
+> **وضعیت این سند: تاریخی و غیرمرجع (2026-12-31).** برای معماری و پذیرش فعلی، اسناد `native-final-parity-master-spec-fa.md` و `native-acceptance-gap-register-fa.md` مرجع‌اند. هر اشارهٔ قدیمی به Cloudflare، Firebase یا Netlify صرفاً سابقهٔ تاریخی است و مجوز استفاده، اتصال، بررسی پنل، پیکربندی، استقرار یا بازیابی از آن سرویس‌ها نیست.
 Version: 1.2 | Snapshot: 2026-12-24
 Repository: https://github.com/armanprok0099-star/Alfa_dragon
 Supabase project ref: lfzpyxfpktkpoemsivyj
-Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/ (GitHub Pages). The legacy Cloudflare Worker URL is not verified as disabled; this release candidate removes its application references but does not disable the external Worker.
+Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/ (GitHub Pages). GitHub Pages is the only approved hosting target. Cloudflare, Firebase and Netlify are prohibited for ALFA DRAGON; do not connect, configure, inspect, deploy to, or rely on them.
 
 > Purpose: Give a new AI agent enough verified context to understand the system, preserve boundaries, inspect source, and execute work in the correct order. This is an engineering handoff, not a credential bundle or a guarantee that every planned feature is deployed.
 
@@ -14,7 +16,7 @@ Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/ (GitHu
 - Current release candidate: PR #27, Draft, on `feature/in-place-submodule-workspaces-20261222`; not merged or deployed to Production. Local Qwen runtime and its app references have been removed from this branch.
 - Password recovery is integrated in the release candidate: reset email, `PASSWORD_RECOVERY` callback, new password update, local sign-out and callback/session race guard.
 - Latest checked GitHub Actions on commit `078168c187b85b98a3a380336b4ced3be5b12005`: dashboard, PWA, demo and backend passed. Later documentation-only commits are being revalidated.
-- Separate Cloudflare Workers Build check failed for the legacy Worker. This is not a successful deployment; the repository change does not disable the external Worker.
+- Historical infrastructure references are retained only for audit context. They are not active deployment targets and must not be used.
 - Backup date 2026-12-23: operational events, logical database snapshot and storage archives all `verified`; Dropbox remote hashes registered for all three; daily health `complete`, no missing types. Isolated database restore remains untested.
 - Supabase security findings: no critical security findings; warnings remain for leaked-password protection disabled and email OTP expiry over one hour. Do not alter auth settings without a separate reviewed change.
 - Runtime acceptance remains open: authenticated desktop/Android tests, all 24 child workflows, TAJ operator isolation and a real isolated restore.
@@ -45,9 +47,9 @@ Important inspected files:
 - docs/architecture-status-fa.md — infrastructure status and limitations.
 - docs/chatgpt-ui-shell-spec-fa.md — approved navigation, module catalog, interaction rules, bootstrap contract and ChatGPT Free-path constraints.
 - public/index.html, public/app.js — web/PWA shell source currently present in repository; inspect current branch before editing.
-- .github/workflows/validate-pwa.yml — current validation workflow; it checks JS syntax and PWA guardrails. It is NOT a Cloudflare deployment workflow.
+- .github/workflows/validate-pwa.yml — validation workflow; it checks JS syntax and PWA guardrails. It does not deploy the application.
 - scripts/validate_pwa.py — static validation.
-The repository is a versioned source/specification repository. Do not assume that a file in GitHub is deployed to Cloudflare.
+The repository is a versioned source repository. A successful CI run is not proof of GitHub Pages deployment; verify the Pages deployment and its commit.
 
 ## 3. Runtime and infrastructure
 ### Supabase
@@ -71,9 +73,11 @@ Active Edge Functions verified on 2026-12-24:
 
 Do not infer that verify_jwt=false means public business-data access is safe; inspect function-level authorization and token validation.
 
-### Frontend hosting and legacy Cloudflare
-Canonical frontend URL: https://armanprok0099-star.github.io/Alfa_dragon/
-The current release candidate removes legacy Cloudflare Worker and Firebase origins from the application source. The external Cloudflare Worker project is not disabled or deleted by a Git change. Its separate Workers Builds check failed on release-candidate commit `078168c187b85b98a3a380336b4ced3be5b12005`; this is not a successful deployment. The newest documentation-only commit has a separate check in progress. Do not treat GitHub Actions success as proof of deployment. No Cloudflare deployment credentials belong in Git.
+### Hosting مصوب
+- تنها مقصد مجاز انتشار وب: GitHub Pages در `https://armanprok0099-star.github.io/Alfa_dragon/`.
+- Cloudflare، Firebase و Netlify در این پروژه ممنوع‌اند؛ هیچ پنل، حساب، OAuth، تنظیمات، worker، Pages، دامنه، credential یا deployment آن‌ها نباید استفاده یا تغییر داده شود.
+- اعتبارسنجی GitHub Actions با انتشار GitHub Pages یکی نیست؛ وضعیت Pages باید فقط از شواهد خود GitHub Pages تأیید شود.
+- شاخه‌ها و فایل‌های تاریخی مرتبط با میزبانی‌های قدیمی، منبع اجرا یا مجوز بازفعال‌سازی نیستند.
 
 ### Dropbox backups
 A read-only live check on 2026-12-24 confirmed that the 2026-12-23 operational-events, logical-database and storage archives are all `verified`; each has a Dropbox copy with a registered `remote_content_hash`. The daily health record for 2026-12-23 is `complete` with no missing archive types. The backup worker verifies ZIP SHA-256 and checks extracted manifest/table/row or file counts before registering each archive. A separate isolated database restore has not been run; archive integrity is not the same as a full restore test. Never call a backup fully restore-tested unless an isolated restore test has succeeded.
@@ -216,8 +220,8 @@ For exact column definitions, nullability, defaults, constraints, foreign keys, 
 - Latest live counts: 29 products, 5 cafes, 4 contacts, 10 visit reports, 1 daily mission, 0 ALFA accounts and 0 GROWTH days. Chat-entered records are not automatically database rows; reconcile only with evidence.
 - alfa-dragon-api v15 is active and JWT-protected; it implements the unified bootstrap action with four-root validation. A real authenticated user-session end-to-end test is still pending.
 - The unified bootstrap response is implemented in API v15. It validates the four-root module/workflow registry, checks declared source tables, and returns a receipt. Its end-to-end behavior with a real user JWT remains untested because this chat tool context does not hold the user's Supabase session.
-- GitHub Actions validation checks JS syntax and PWA guardrails only; the latest PWA validation run #17 passed. It does not deploy Cloudflare.
-- No Netlify ALFA DRAGON site was found in the three currently connected Netlify accounts. The previously observed Cloudflare URL could not be verified with the currently connected tools. PWA source is updated in GitHub but no production deployment is claimed.
+- GitHub Actions validation checks JS syntax and PWA guardrails; deployment status must be verified separately in GitHub Pages.
+- This 2026-12-24 snapshot did not verify a production deployment. Current hosting decisions supersede this historical note: GitHub Pages only.
 - Latest Dropbox copies and recorded remote hashes match; the database snapshot manifest and extracted snapshot report 51 tables / 892 rows, and the storage archive manifest reports 107 objects. No isolated restore test has been performed.
 - Supabase Auth leaked-password protection is currently disabled (confirmed by the live security advisor). The connected Supabase tools do not expose an Auth-settings write operation; the owner must enable it in Supabase Dashboard > Authentication security settings.
 - A prior owner bootstrap configuration was changed during account troubleshooting. Verify current private.bootstrap_owner and auth membership state before any owner invite/reset operation. Never assume email/password state from an earlier chat.
@@ -240,11 +244,11 @@ P1 — Fix authentication and safe access
 5. Keep JWT validation and RLS intact.
 
 P2 — Make app/runtime state truthful
-1. Compare public source files in main with deployed Cloudflare artifact.
-2. Determine whether Workers or Pages is actually hosting the app; do not assume.
-3. Add deployment automation only after inspecting current Cloudflare configuration and account bindings.
-4. Keep deployment secrets in GitHub Actions Secrets only; never in repository files.
-5. Deploy a known commit and verify production URL, asset hashes and runtime logs.
+1. Confirm the GitHub Pages workflow and source branch (`main`, `/` root) against the approved deployment design.
+2. Run PWA and browser validation on the exact candidate commit.
+3. Verify GitHub Pages deployment status, URL, asset hashes and runtime logs.
+4. Keep all secrets out of repository files; use only approved GitHub repository secrets when a workflow requires them.
+5. Do not add any alternate hosting provider or deployment integration.
 
 P3 — Complete authenticated operational flow
 1. Implement/verify bootstrap registry validation.
@@ -286,8 +290,8 @@ Act as a senior engineer and technical operator, not a speculative code generato
 ## 11. Canonical links
 - GitHub repository: https://github.com/armanprok0099-star/Alfa_dragon
 - Supabase project dashboard: https://supabase.com/dashboard/project/lfzpyxfpktkpoemsivyj
-- Cloudflare dashboard: https://dash.cloudflare.com/
-- Previously observed app URL: https://alfa-dragon.armanprok0099.workers.dev
+- GitHub Pages: https://armanprok0099-star.github.io/Alfa_dragon/
+- Cloudflare/Firebase/Netlify links are intentionally excluded because these services are prohibited for this project.
 
 ## 12. Accuracy notice
 This document combines repository documentation, code inspection and live Supabase catalog introspection performed on 2026-12-04. Some status facts can change. The repository may not contain every deployed function source or every infrastructure setting. The live Supabase project and actual deployed artifact remain authoritative for runtime behavior. Refresh this handoff after material schema, API, deployment or security changes.
