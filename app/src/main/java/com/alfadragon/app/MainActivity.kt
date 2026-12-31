@@ -2177,8 +2177,8 @@ private fun CustomerEditDialog(
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val monthlyValue = monthly.trim().replace(",", ".").toDoubleOrNull()
-    val valid = name.isNotBlank() && (monthly.isBlank() || (monthlyValue != null && monthlyValue >= 0.0 && monthlyValue.isFinite()))
+    val monthlyValue = parseNativeDecimal(monthly)
+    val valid = name.isNotBlank() && (monthly.isBlank() || (monthlyValue != null && monthlyValue >= java.math.BigDecimal.ZERO))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { NativeDialogTitle("ویرایش پرونده مشتری • " + cafe.optString("name"), onDismiss) },
@@ -2270,14 +2270,15 @@ private fun CustomerEditDialog(
                                 val updated = (0 until reread.length()).mapNotNull { reread.optJSONObject(it) }
                                     .firstOrNull { it.optString("id") == cafeId }
                                     ?: throw IllegalStateException("بازخوانی مشتری پس از ذخیره انجام نشد.")
+                                val savedMonthly = if (updated.isNull("monthly_consumption_kg")) null else updated.optString("monthly_consumption_kg").toBigDecimalOrNull()
                                 if (updated.optString("organization_id") != organizationId || updated.optString("name") != name.trim() ||
                                     updated.optString("phone") != phone.trim() || updated.optString("address") != address.trim() ||
                                     updated.optString("neighborhood") != neighborhood.trim() || updated.optString("city") != city.trim() ||
                                     updated.optString("needs_summary") != needs.trim() || updated.optString("current_supplier") != supplier.trim() ||
                                     updated.optString("notes") != notes.trim() ||
                                     updated.optString("cooperation_status") != cooperationStatus ||
-                                    (monthlyValue != null && kotlin.math.abs(updated.optDouble("monthly_consumption_kg") - monthlyValue) > 0.000001) ||
-                                    (monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))
+                                    (monthlyValue != null && (savedMonthly == null || savedMonthly.compareTo(monthlyValue) != 0)) ||
+                                    (monthlyValue == null && monthly.isBlank() && savedMonthly != null)
                                 ) throw IllegalStateException("تطبیق اطلاعات مشتری پس از ذخیره ناموفق بود.")
                                 if (session.userId != userId) throw IllegalStateException("نشست کاربر با مالک فرم تطبیق ندارد.")
                                 store.clearNativeDrafts(userId, formKey)
