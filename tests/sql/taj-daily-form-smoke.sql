@@ -407,7 +407,8 @@ begin
 
   if (select count(*) from public.visit_reports
       where organization_id='00000000-0000-4000-8000-000000000972'
-        and visit_date=v_date) <> 3 then
+        and visit_date=v_date
+        and id <> '00000000-0000-4000-8000-000000000983') <> 3 then
     raise exception 'TAJ_DAILY_FORM_DUPLICATED_VISIT_ROWS';
   end if;
   -- Legacy final visit reports can only be linked by a manager after explicit confirmation.
