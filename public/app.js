@@ -3423,12 +3423,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const profileTitle = make("b", "", "پروفایل مشتری");
     const profileMeta = make("p", "muted", "هنوز مشتری انتخاب نشده است.");
     const address = addField(profile, "آدرس", "address_" + i);
-    const phone = addField(profile, "شماره موبایل / تماس", "phone_" + i, "tel");
+    const phone = addField(profile, "شماره موبایل", "phone_" + i, "tel");
     const consumption = addField(profile, "مصرف ماهانه (کیلوگرم)", "consumption_" + i, "number");
     const supplier = addField(profile, "تأمین‌کننده فعلی", "supplier_" + i);
     const needs = addField(profile, "لاین / نیاز مصرفی", "needs_" + i, "textarea");
-    const contactName = addField(profile, "مدیر / مخاطب", "manager_" + i);
-    const contactPhone = addField(profile, "شماره مخاطب", "manager_phone_" + i, "tel");
+    const contactName = addField(profile, "نام مدیر", "manager_" + i);
+    const contactPhone = addField(profile, "شماره ثابت / تماس دوم", "manager_phone_" + i, "tel");
     const keyInsight = make("p", "crm-key-insight", "نکته کلیدی از سوابق: —");
     profile.prepend(profileTitle, profileMeta);
     profile.append(keyInsight);
@@ -3749,7 +3749,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     rowStates.forEach((row,index)=>{
       row.cafe=null;row.contact=null;row.temporaryId=null;row.knownWithoutProfile=false;row.operationId=null;row.finalized=false;
       row.name.value="";row.address.value="";row.phone.value="";row.consumption.value="";row.supplier.value="";row.needs.value="";
-      row.contactName.value="";row.contactPhone.value="";row.report.value="";row.cafeGrade.value="";row.cooperation.value="";
+      row.contactName.value="";row.contactPhone.value="";row.report.value="";row.conversionProbability.value="";row.cafeGrade.value="";row.cooperation.value="";
       row.noCooperationDelay.value="";row.noCooperationDelay.disabled=true;row.noCooperationDelay.classList.add("hidden");
       row.followupDate.value="";row.followupDetails.value="";row.linkProfile.checked=false;row.linkProfile.disabled=false;
       for(const field of [row.address,row.phone,row.consumption,row.supplier,row.needs,row.contactName,row.contactPhone])field.readOnly=false;
