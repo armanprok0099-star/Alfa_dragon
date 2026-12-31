@@ -451,6 +451,7 @@ internal fun NativeDailyCrmReportDialog(
             territoryNeighborhoods = territoryNeighborhoods,
             contacts = contacts,
             reports = reports,
+            cafes = cafes,
             api = api,
             onDismiss = { showRowEditor = false },
             onSaved = {},
