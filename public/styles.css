@@ -2279,3 +2279,77 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 .crm-identity-match-actions{display:flex;gap:10px;justify-content:stretch;flex-wrap:wrap}
 .crm-identity-match-actions button{flex:1;min-width:145px}
 @media(max-width:520px){.crm-row-profile-chooser-panel{padding:14px}.crm-identity-match-actions{display:grid;grid-template-columns:1fr}}
+
+
+/* ALFA DRAGON approved TAJ visual identity and device-local personalization */
+:root{
+  --taj-bg:#FF7417;--taj-silver:#777F89;--taj-pink:#FF168D;
+}
+#module-panel[data-module-key="taj"],
+#module-panel[data-module-key^="taj."]{
+  color:#fff!important;
+  background:linear-gradient(135deg,#fff 0%,#fff8f2 14%,var(--taj-bg) 100%)!important;
+  border:3px solid var(--taj-pink)!important;
+  box-shadow:0 0 12px var(--taj-pink),0 0 30px color-mix(in srgb,var(--taj-pink) 55%,transparent),0 24px 70px #0005!important;
+}
+#module-panel[data-module-key^="taj"]::before{display:none!important}
+#module-panel[data-module-key^="taj"] .panel-head,
+#module-panel[data-module-key^="taj"] .module-content{background:transparent!important;color:#fff!important}
+#module-panel[data-module-key^="taj"] .module-card,
+#module-panel[data-module-key^="taj"] .data-table-card,
+#module-panel[data-module-key^="taj"] .read-summary,
+#module-panel[data-module-key^="taj"] .workflow-box,
+#module-panel[data-module-key^="taj"] .crm-workspace,
+#module-panel[data-module-key^="taj"] .operational-workspace,
+#module-panel[data-module-key^="taj"] .taj-sales-workspace,
+#module-panel[data-module-key^="taj"] .crm-customer-register-panel{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--taj-silver) 92%,white),var(--taj-silver))!important;
+  color:#fff!important;border:2px solid var(--taj-pink)!important;
+  box-shadow:0 0 9px color-mix(in srgb,var(--taj-pink) 85%,transparent),inset 0 1px #ffffffa8!important;
+}
+#module-panel[data-module-key^="taj"] :is(.module-card,.data-table-card,.read-summary,.workflow-box,.crm-workspace,.operational-workspace,.taj-sales-workspace,.crm-customer-register-panel) :is(h1,h2,h3,h4,b,strong,label,span,p,small,td,th,button){
+  color:#fff!important;-webkit-text-stroke:.35px #111;text-shadow:0 1px 1px #0009;
+}
+#module-panel[data-module-key^="taj"] :is(button,.ghost,.primary,.module-card,.module-card:hover){
+  border:2px solid var(--taj-pink)!important;box-shadow:0 0 9px var(--taj-pink)!important;
+}
+#module-panel[data-module-key^="taj"] .primary{background:linear-gradient(110deg,#ff168d,#ff7417)!important;color:#fff!important}
+#module-panel[data-module-key^="taj"] :is(input,textarea,select){
+  background:#fff!important;color:#171717!important;border:2px solid var(--taj-pink)!important;
+  -webkit-text-stroke:0!important;text-shadow:none!important;
+}
+#module-panel[data-module-key^="taj"] .orbit-back,
+#module-panel[data-module-key^="taj"] .taj-visual-settings-trigger{
+  display:inline-flex;align-items:center;justify-content:center;min-height:42px;
+  background:linear-gradient(135deg,#777f89,#59616b)!important;color:#fff!important;
+  border:2px solid var(--taj-pink)!important;border-radius:12px!important;
+}
+#module-panel[data-module-key^="taj"] .panel-head h2,
+#module-panel[data-module-key^="taj"] .module-content>h1,
+#module-panel[data-module-key^="taj"] .module-content>h2{
+  color:#fff!important;-webkit-text-stroke:1px #111;text-shadow:0 2px 3px #000b;
+}
+:root[data-taj-font="condensed"] #module-panel[data-module-key^="taj"]{font-family:"Arial Narrow","Roboto Condensed",Tahoma,sans-serif;letter-spacing:-.25px}
+:root[data-taj-font="heavy"] #module-panel[data-module-key^="taj"]{font-family:Tahoma,sans-serif;font-weight:900}
+:root[data-taj-font="modern"] #module-panel[data-module-key^="taj"]{font-family:"Segoe UI",Tahoma,sans-serif;letter-spacing:-.1px}
+:root[data-taj-font="classic"] #module-panel[data-module-key^="taj"]{font-family:Georgia,Tahoma,serif}
+:root[data-taj-outline="thin"] #module-panel[data-module-key^="taj"] :is(h1,h2,h3,h4,b,strong,span,p){-webkit-text-stroke:.35px #000}
+:root[data-taj-outline="medium"] #module-panel[data-module-key^="taj"] :is(h1,h2,h3,h4,b,strong,span,p){-webkit-text-stroke:.7px #000}
+:root[data-taj-outline="thick"] #module-panel[data-module-key^="taj"] :is(h1,h2,h3,h4,b,strong,span,p){-webkit-text-stroke:1.15px #000;text-shadow:0 2px 3px #000c}
+:root[data-taj-glow="low"] #module-panel[data-module-key^="taj"]{box-shadow:0 0 4px var(--taj-pink)!important}
+:root[data-taj-glow="medium"] #module-panel[data-module-key^="taj"]{box-shadow:0 0 9px var(--taj-pink),0 0 18px var(--taj-pink)!important}
+:root[data-taj-glow="high"] #module-panel[data-module-key^="taj"]{box-shadow:0 0 14px var(--taj-pink),0 0 34px var(--taj-pink),0 0 52px color-mix(in srgb,var(--taj-pink) 50%,transparent)!important}
+.taj-visual-settings-dialog{
+  width:min(560px,calc(100vw - 24px));max-height:88dvh;overflow:auto;margin:auto;
+  border:3px solid #FF168D;border-radius:18px;padding:18px;
+  color:#fff;background:linear-gradient(145deg,#777F89,#555e68);
+  box-shadow:0 0 18px #FF168D,0 20px 70px #000b;
+}
+.taj-visual-settings-dialog::backdrop{background:#111b;backdrop-filter:blur(5px)}
+.taj-visual-settings-dialog header,.taj-visual-settings-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.taj-visual-settings-dialog header{margin-bottom:14px;font-size:17px}
+.taj-visual-settings-dialog label{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:10px;margin:10px 0;font-weight:800}
+.taj-visual-settings-dialog select{width:100%;min-height:42px;border:2px solid #FF168D;border-radius:9px;padding:8px;background:#fff;color:#111}
+.taj-visual-settings-actions{margin-top:16px}
+.taj-visual-settings-dialog button{border:2px solid #FF168D}
+@media(max-width:520px){.taj-visual-settings-dialog{padding:13px}.taj-visual-settings-dialog label{grid-template-columns:1fr}.taj-visual-settings-actions{display:grid;grid-template-columns:1fr}}
