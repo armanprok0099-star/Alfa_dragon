@@ -2353,3 +2353,7 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 .taj-visual-settings-actions{margin-top:16px}
 .taj-visual-settings-dialog button{border:2px solid #FF168D}
 @media(max-width:520px){.taj-visual-settings-dialog{padding:13px}.taj-visual-settings-dialog label{grid-template-columns:1fr}.taj-visual-settings-actions{display:grid;grid-template-columns:1fr}}
+
+:root[data-taj-mark="dragon"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"🐉";margin-inline-end:9px}
+:root[data-taj-mark="monogram"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"AD";font-weight:1000;letter-spacing:-2px;margin-inline-end:9px}
+:root[data-taj-mark="geometric"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"♢";font-weight:1000;margin-inline-end:9px}
