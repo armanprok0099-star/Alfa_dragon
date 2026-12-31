@@ -3340,7 +3340,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       action:"read",
       module_key:"taj.crm",
       table:"operation_events",
-      filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",actor_id:userId,organization_id:orgId},
+      filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",organization_id:orgId},
       limit:500
     });
     dailyFormHeader = (dailyStatus.rows || []).find(event => event.payload?.report_date === serverTodayIso) || null;
