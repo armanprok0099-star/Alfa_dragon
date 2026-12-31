@@ -393,7 +393,8 @@ assert 'Lifecycle.Event.ON_STOP' in daily_crm
 assert 'LocalLifecycleOwner.current' in daily_crm
 assert 'north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary' not in daily_crm
 assert '.put("north_boundary", "")' in daily_crm and '.put("west_boundary", "")' in daily_crm
-assert 'territoryId == null' not in daily_crm
+assert 'else if (territoryId == null)' in daily_crm
+assert 'territoryId = payload.opt("territory_id")?.toString()?.takeIf' in daily_crm
 assert 'شناسه فرم:' not in daily_crm
 assert 'NativeSalesArchive(' in activity
 assert 'relatedReportRows' not in activity
