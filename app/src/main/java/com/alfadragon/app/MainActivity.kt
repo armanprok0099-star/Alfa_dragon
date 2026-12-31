@@ -3393,8 +3393,8 @@ private fun SalesInvoiceDialog(
                         val savedDiscount = savedInvoice.optString("discount").toBigDecimalOrNull()
                         val savedTax = savedInvoice.optString("tax").toBigDecimalOrNull()
                         if (savedSubtotal == null || savedSubtotal.compareTo(subtotal) != 0 || savedTotal == null || savedTotal.compareTo(finalTotal) != 0 ||
-                            savedDiscount == null || savedDiscount.compareTo(discountAmount) != 0 ||
-                            savedTax == null || savedTax.compareTo(taxAmount) != 0
+                            savedDiscount == null || savedDiscount.compareTo(discountValue) != 0 ||
+                            savedTax == null || savedTax.compareTo(taxValue) != 0
                         ) {
                             throw IllegalStateException("جمع اقلام، تخفیف، مالیات یا مبلغ نهایی فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
                         }
