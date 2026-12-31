@@ -2357,3 +2357,19 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 :root[data-taj-mark="dragon"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"🐉";margin-inline-end:9px}
 :root[data-taj-mark="monogram"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"AD";font-weight:1000;letter-spacing:-2px;margin-inline-end:9px}
 :root[data-taj-mark="geometric"] #module-panel[data-module-key^="taj"] .panel-head h2::before{content:"♢";font-weight:1000;margin-inline-end:9px}
+
+
+/* TAJ interaction hit-area corrections: keep decorative footer clear of controls and stop hover jitter. */
+body>footer{pointer-events:none!important}
+#module-panel[data-module-key^="taj"] .taj-products-back{
+  animation:none!important;transition:none!important;transform:none!important;
+  will-change:auto!important;position:relative;z-index:2;
+}
+#module-panel[data-module-key^="taj"] .taj-products-back:hover,
+#module-panel[data-module-key^="taj"] .taj-products-back:active{
+  animation:none!important;transition:none!important;transform:none!important;
+}
+.domain-operational-cockpit .workspace-action-grid{
+  position:relative;z-index:2;padding-bottom:24px;
+}
+.domain-operational-cockpit .workspace-action-card{scroll-margin-block:24px 120px}
