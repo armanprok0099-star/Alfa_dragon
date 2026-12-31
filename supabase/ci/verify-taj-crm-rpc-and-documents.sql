@@ -266,7 +266,7 @@ BEGIN
       'cafe','{"name":"CI CRM Cafe","city":"Tehran","address":"CI","phone":"0000000000","needs_summary":"Synthetic CRM RPC test"}'::jsonb,
       'contact_id',NULL,
       'contact','{"full_name":"CI CRM Contact","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
-      'visit','{"visit_type":"new","report_text":"CI CRM approved write path","cooperation_status":"negotiation","cafe_grade":"A"}'::jsonb,
+      'visit','{"visit_type":"new","report_text":"CI CRM approved write path","cooperation_status":"negotiation","cafe_grade":"A","conversion_probability":"unknown"}'::jsonb,
       'followup',NULL,
       'events','[{"stage_key":"visit_saved","event_type":"visit_saved","result_status":"succeeded","payload":{"origin":"isolated-ci"}}]'::jsonb
     )),
