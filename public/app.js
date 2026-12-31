@@ -2626,6 +2626,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   history.addEventListener("close",()=>{history.hidden=true;});
   historyToggle.addEventListener("click",()=>history.close());
   const historyFilters = make("div","crm-history-filterbar");
+  const historyYearFilter = addField(historyFilters,"سال شمسی","history_filter_year","select",false,[{value:"all",label:"همه سال‌ها"}]);
   const historyMonthFilter = addField(historyFilters,"بازه تاریخ","history_filter_date","select",false,[{value:"all",label:"تمام تاریخ‌ها"}]);
   const historyProductFilter = addField(historyFilters,"محصول / ترکیب","history_filter_product","text");
   historyProductFilter.placeholder = "مثلاً ۵۰/۵۰ یا عربیکا";
@@ -2645,7 +2646,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const territoryQuery = historyTerritoryFilter.value;
     return finalReports.filter(r => {
       const j = jalali(r.visit_date||r.finalized_at||r.created_at);
-      const dateMatch = monthKey === "all" || (j.year+"-"+j.month) === monthKey;
+      const yearMatch = historyYearFilter.value === "all" || j.year === historyYearFilter.value;
+      const dateMatch = yearMatch && (monthKey === "all" || (j.year+"-"+j.month) === monthKey);
       const productText = [r.product_snapshot,r.product_name_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const activityText = [r.visit_type,r.cooperation_status,r.cooperation_status_note,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
       const goalText = [r.goal_snapshot,r.visit_goal_snapshot,r.needs_snapshot,r.report_text].filter(Boolean).join(" ").toLocaleLowerCase("fa");
@@ -2654,6 +2656,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
   };
   const historyFilterChanged = () => { if (!historyBody.classList.contains("hidden")) showHistoryMonths(); };
+  historyYearFilter.addEventListener("change",()=>{historyMonthFilter.value="all";historyFilterChanged();});
   for (const control of [historyMonthFilter,historyProductFilter,historyActivityFilter,historyGoalFilter,historyTerritoryFilter]) {
     control.addEventListener("input",historyFilterChanged);
     control.addEventListener("change",historyFilterChanged);
@@ -2760,12 +2763,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     back.type="button";back.addEventListener("click",showHistoryHome);
     const years=historyYearsFromData();
     historyBody.append(back,make("h5","","انتخاب سال و ماه"));
-    const selectedYear=historyYearFilter?.value||"all";
-    if(historyYearFilter){
-      historyYearFilter.replaceChildren(new Option("همه سال‌ها","all"));
-      years.forEach(year=>historyYearFilter.append(new Option(year,year)));
-      if(years.includes(selectedYear))historyYearFilter.value=selectedYear;
-    }
+    const selectedYear=historyYearFilter.value||"all";
+    historyYearFilter.replaceChildren(new Option("همه سال‌ها","all"));
+    years.forEach(year=>historyYearFilter.append(new Option(year,year)));
+    if(years.includes(selectedYear))historyYearFilter.value=selectedYear;
+    else historyYearFilter.value="all";
     [...new Set(allReports.map(territoryNameFor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")).forEach(name=>{
       if(![...historyTerritoryFilter.options].some(option=>option.value===name))historyTerritoryFilter.append(new Option(name,name));
     });
