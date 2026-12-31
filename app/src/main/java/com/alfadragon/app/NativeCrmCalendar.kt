@@ -120,7 +120,7 @@ internal fun NativeCrmCalendar(
 
     fun dayCount(month: Int): Int {
         val start = dateFor(month, 1)
-        val next = if (month == 12) JalaliCalendar.toGregorian("${archiveYear + 1}/01/01") else dateFor(month + 1, 1)
+        val next = if (month == 12) JalaliCalendar.toGregorian("${selectedYear + 1}/01/01") else dateFor(month + 1, 1)
         return ChronoUnit.DAYS.between(start, next).toInt()
     }
 
@@ -181,6 +181,7 @@ internal fun NativeCrmCalendar(
     Column(Modifier.fillMaxWidth()) {
         Button(onClick = {
             archiveOpen = true
+            selectedYear = currentArchiveYear
             selectedMonth = null
             selectedDate = null
             archiveLoading = true
