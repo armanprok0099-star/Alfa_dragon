@@ -105,7 +105,7 @@ internal fun NativeCrmCalendar(
             add(currentArchiveYear)
             finalDates.forEach { iso ->
                 runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(iso.take(10))).substringBefore("/").toInt() }
-                    .getOrNull()?.let(::add)
+                    .getOrNull()?.let { add(it) }
             }
             localDraftKeys.forEach { key ->
                 val iso = key.substringAfter("taj-daily-form:", "")
