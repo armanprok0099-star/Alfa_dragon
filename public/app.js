@@ -1720,8 +1720,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const localDailyDraftByDate = new Map();
   const finalReports = (allReports.length ? allReports : (tables.taj_crm_visit_reports_default || []))
     .filter(r => r.status === undefined || r.status === "final");
-  const historySchemaReady = allReports.length === 0
-    || ["visit_date","cafe_grade_snapshot","territory_name_snapshot","north_boundary_snapshot","south_boundary_snapshot","east_boundary_snapshot","west_boundary_snapshot","no_cooperation_followup_days"].every(key=>Object.prototype.hasOwnProperty.call(allReports[0],key));
+  const historySchemaReady = allReports.length > 0
+    && ["visit_date","cafe_grade_snapshot","territory_name_snapshot","north_boundary_snapshot","south_boundary_snapshot","east_boundary_snapshot","west_boundary_snapshot","no_cooperation_followup_days","conversion_probability"].every(key=>Object.prototype.hasOwnProperty.call(allReports[0],key));
   const neighborhoods = tables.taj_neighborhood_catalog || [];
   const territories = tables.territories || [];
   const organizations = tables.organizations || [];
