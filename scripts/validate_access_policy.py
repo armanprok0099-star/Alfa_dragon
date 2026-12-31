@@ -107,6 +107,22 @@ helper_start = daily_mission_handoff.index("create or replace function private.t
 helper_body = daily_mission_handoff.index("as $function$", helper_start)
 assert "security invoker" in daily_mission_handoff[helper_start:helper_body].lower()
 assert "security definer" not in daily_mission_handoff[helper_start:helper_body].lower()
+link_helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_link_visit_report_mission")
+link_helper_body = daily_mission_handoff.index("as $function$", link_helper_start)
+link_helper_signature = daily_mission_handoff[link_helper_start:link_helper_body].lower()
+assert "security definer" in link_helper_signature
+for required in (
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "status='final'",
+    "updated_by=v_actor",
+    "mission_id is null",
+    "mission_stop_id is null",
+):
+    assert required in daily_mission_handoff[link_helper_start:], f"Narrow CRM mission-link helper is missing: {required}"
+assert "revoke all on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "grant execute on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
 assert "drop table" not in daily_mission_handoff.lower() and "delete from" not in daily_mission_handoff.lower()
 daily_form_smoke = (ROOT / "tests/sql/taj-daily-form-smoke.sql").read_text(encoding="utf-8")
 assert "TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION" in daily_form_smoke
