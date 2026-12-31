@@ -320,10 +320,10 @@ internal fun NativeMissionPlanDialog(
                                 DropdownMenuItem(text = { Text(area.optString("name", "محدوده")) }, onClick = {
                                     territoryId = area.optString("id")
                                     territoryName = area.optString("name")
-                                    if (north.isBlank()) north = area.optString("north_boundary")
-                                    if (south.isBlank()) south = area.optString("south_boundary")
-                                    if (east.isBlank()) east = area.optString("east_boundary")
-                                    if (west.isBlank()) west = area.optString("west_boundary")
+                                    north = area.optString("north_boundary")
+                                    south = area.optString("south_boundary")
+                                    east = area.optString("east_boundary")
+                                    west = area.optString("west_boundary")
                                     territoryMenu = false
                                     preview = false
                                 })
