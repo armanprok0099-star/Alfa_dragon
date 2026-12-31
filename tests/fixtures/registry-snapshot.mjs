@@ -2452,22 +2452,15 @@ export const workflows = [
     ],
     "workflow": {
       "stages": [
-        {
-          "id": "history",
-          "label": "سابقه گزارش",
-          "default": true,
-          "interaction": "in_place"
-        },
-        {
-          "id": "new_visit",
-          "label": "ثبت گزارش جدید",
-          "sections": [
-            "area",
-            "customer_type",
-            "customer_profile_and_visit_report",
-            "review",
-            "confirm"
-          ],
+        {"id":"customer_search","label":"جست‌وجوی مشتری و تشخیص مشابه","interaction":"in_place"},
+        {"id":"customer_selection","label":"انتخاب جدید یا قبلی","interaction":"in_place"},
+        {"id":"customer_profile","label":"تکمیل پروفایل و تماس تصمیم‌گیر","interaction":"in_place"},
+        {"id":"visit_report","label":"ثبت گزارش ویزیت","interaction":"in_place"},
+        {"id":"needs_review","label":"بررسی نیاز و شرایط تأمین","interaction":"in_place"},
+        {"id":"next_step","label":"تعیین گام بعدی","interaction":"in_place"},
+        {"id":"preview","label":"پیش‌نمایش","interaction":"in_place"},
+        {"id":"confirm","label":"تأیید نهایی","interaction":"in_place"}
+      ],
           "interaction": "in_place"
         }
       ],
@@ -2896,33 +2889,5 @@ export const workflows = [
       },
       "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],"write_tables":[]}
     }
-  }  ,
-  {
-    "module_key": "taj.crm",
-    "is_enabled": true,
-    "workflow_version": 1,
-    "write_policy": "confirm_before_write",
-    "source_tables": ["cafes","customer_contacts","customer_followups","visit_reports","taj_neighborhood_catalog","taj_neighborhood_aliases","territories","territory_neighborhoods","operation_events"],
-    "workflow": {
-      "stages": [
-        {"id":"customer_search","label":"جست‌وجوی مشتری و تشخیص مشابه","interaction":"in_place"},
-        {"id":"customer_selection","label":"انتخاب جدید یا قبلی","interaction":"in_place"},
-        {"id":"customer_profile","label":"تکمیل پروفایل و تماس تصمیم‌گیر","interaction":"in_place"},
-        {"id":"visit_report","label":"ثبت گزارش ویزیت","interaction":"in_place"},
-        {"id":"needs_review","label":"بررسی نیاز و شرایط تأمین","interaction":"in_place"},
-        {"id":"next_step","label":"تعیین گام بعدی","interaction":"in_place"},
-        {"id":"preview","label":"پیش‌نمایش","interaction":"in_place"},
-        {"id":"confirm","label":"تأیید نهایی","interaction":"in_place"}
-      ],
-      "specialized_flow": {
-        "contract_version": "1.0.0",
-        "purpose": "پرونده مشتری، تماس‌ها، گزارش ویزیت و پیگیری",
-        "related_modules": ["taj.missions","taj.sales","taj.reports","taj.products"],
-        "execution_sequence": ["جست‌وجوی مشتری و تشخیص مشابه","انتخاب جدید/قبلی","تکمیل پروفایل و تماس تصمیم‌گیر","ثبت گزارش ویزیت","بررسی نیاز/مصرف/تأمین‌کننده/شرایط","تعیین گام بعدی","پیش‌نمایش","تأیید نهایی"],
-        "required_source_tables": ["cafes","customer_contacts","customer_followups","visit_reports","taj_neighborhood_catalog","taj_neighborhood_aliases","territories","territory_neighborhoods","operation_events"],
-        "validation_rules": ["جلوگیری از مشتری تکراری","عدم اتصال خودکار سوابق قدیمی","منطقه از فهرست زنده","تاریخ شمسی تهران","حفظ تاریخچه","عدم درخواست تعویض تأمین‌کننده در اولین ویزیت"],
-        "outputs": ["پرونده مشتری","گزارش ویزیت","تماس معتبر","پیگیری زمان‌دار"]
-      }
-    }
-  }
+  }  
 ];
