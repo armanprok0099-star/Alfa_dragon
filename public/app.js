@@ -3708,7 +3708,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     };
     row.selectExistingCafe=selectExistingCafe;
     const markKnownWithoutProfile = message => {
-      row.knownWithoutProfile = true; row.cafe = null; row.contact = null;
+      row.knownWithoutProfile = true; row.identityNeedsDecision=true; row.cafe = null; row.contact = null;
       linkProfile.checked = false; linkProfile.disabled = true;
       row.profileMeta.textContent = message;
       suggestions.append(make("small","muted",message));
@@ -3745,8 +3745,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const cafeMatches=cafes.filter(c=>cafeNameMatches(q,c.name)||normalizeCustomerSearch(c.cafe_code||"").includes(normalizedQuery));
       const historicalIds=[...new Set(allReports.filter(report=>report.status!=="deleted"&&cafeNameMatches(q,report.cafe_name_snapshot)).map(report=>report.cafe_id).filter(Boolean))];
       const historicalProfiles=historicalIds.map(id=>cafes.find(cafe=>cafe.id===id)).filter(Boolean);
+      const inaccessibleHistoricalIds=historicalIds.filter(id=>!cafes.some(cafe=>cafe.id===id));
       const candidates=[...new Map([...cafeMatches,...historicalProfiles].map(cafe=>[cafe.id,cafe])).values()];
-      if(candidates.length){
+      if(inaccessibleHistoricalIds.length){
+        markKnownWithoutProfile("گزارش قبلی به شناسه مشتری موجود "+inaccessibleHistoricalIds.join("، ")+" متصل است، اما پروفایل آن در داده‌های مجاز فعلی قابل‌خواندن نیست. برای جلوگیری از ساخت شناسه تکراری، ثبت این ردیف تا بازیابی همان پروفایل متوقف شد.");
+      }else if(candidates.length){
         linkProfile.checked=false;linkProfile.disabled=true;row.identityNeedsDecision=true;
         row.profileMeta.textContent="پروفایل مشابه پیدا شد؛ تأیید هویت برای اتصال گزارش الزامی است.";
         suggestions.append(make("small","muted","در حال نمایش اطلاعات هویتی پروفایل‌های مشابه…"));
@@ -4022,7 +4025,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
     const active = rowStates.filter(r => !r.finalized && (r.name.value.trim() || r.report.value.trim()));
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
-    const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision);
+    const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision||r.knownWithoutProfile||(!r.cafe&&!r.linkProfile.checked));
     if(unresolvedIdentity.length){formMessage.textContent="هویت کافه در ردیف‌های "+unresolvedIdentity.map(r=>r.index+1).join("، ")+" هنوز تأیید نشده است؛ تأیید پروفایل موجود یا عدم تأیید و ساخت پروفایل مستقل را انتخاب کن.";return;}
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.conversionProbability.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، خلاصه مذاکره و احتمال تبدیل را تکمیل کن."; return; }
