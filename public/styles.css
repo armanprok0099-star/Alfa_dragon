@@ -2259,3 +2259,23 @@ dialog[open]::backdrop{background:#061011b8;backdrop-filter:blur(7px)}
 .root-module-workflow-step:active{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){.root-module-workflow-step:hover{transform:translateY(-2px);border-color:#69b9a5;box-shadow:0 8px 18px #10232420}}
 @media(prefers-reduced-motion:reduce){.root-module-workflow,.root-module-workflow-step{animation:none;transition:none}}
+
+
+/* TAJ CRM explicit cafe identity confirmation */
+.crm-row-profile-chooser{
+  width:min(560px,calc(100vw - 28px));max-width:560px;max-height:min(86dvh,760px);
+  margin:auto;padding:0;border:1px solid rgba(95,170,190,.48);border-radius:18px;
+  color:#17232a;background:linear-gradient(145deg,#fff 0%,#f4f8f8 100%);
+  box-shadow:0 24px 70px rgba(0,0,0,.28);overflow:auto;
+}
+.crm-row-profile-chooser::backdrop{background:rgba(12,24,30,.56);backdrop-filter:blur(4px)}
+.crm-row-profile-chooser-panel{display:grid;gap:14px;padding:18px}
+.crm-row-profile-chooser .crm-customer-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crm-row-profile-chooser .crm-customer-profile-head h4{margin:0;color:#14252c;font-size:1.05rem}
+.crm-row-profile-chooser .crm-customer-profile-close{flex:0 0 36px}
+.crm-identity-match-field{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:7px 9px;border-bottom:1px solid rgba(30,75,88,.12);color:#182a31;line-height:1.7}
+.crm-identity-match-field b{color:#31505a}
+.crm-identity-match-select{width:100%;min-height:42px;border:1px solid rgba(38,110,130,.32);border-radius:10px;padding:8px;background:#fff;color:#15272e}
+.crm-identity-match-actions{display:flex;gap:10px;justify-content:stretch;flex-wrap:wrap}
+.crm-identity-match-actions button{flex:1;min-width:145px}
+@media(max-width:520px){.crm-row-profile-chooser-panel{padding:14px}.crm-identity-match-actions{display:grid;grid-template-columns:1fr}}
