@@ -924,7 +924,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         return
     }
 
-    MaterialTheme(colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors) {\n    Column(modifier = Modifier.fillMaxSize().background(if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualBackground)) else MaterialTheme.colorScheme.background).padding(16.dp)) {
+    MaterialTheme(colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors) {
+    Column(modifier = Modifier.fillMaxSize().background(if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualBackground)) else MaterialTheme.colorScheme.background).padding(16.dp)) {
         if (showPasswordSetup) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
