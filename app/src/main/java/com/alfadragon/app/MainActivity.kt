@@ -5299,7 +5299,7 @@ internal fun VisitReportDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = !identityNeedsDecision && name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown")) && (followupDate.isBlank() || followupRegistered)) { Text("پیش‌نمایش") }
+                Button(onClick = { preview = true }, enabled = !identityNeedsDecision && name.isNotBlank() && report.isNotBlank() && (consumption.isBlank() || parseNativeDecimal(consumption)?.let { it >= java.math.BigDecimal.ZERO } == true) && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown")) && (followupDate.isBlank() || followupRegistered)) { Text("پیش‌نمایش") }
             } else {
                 Button(onClick = {
                     if (organizationId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
@@ -5310,7 +5310,7 @@ internal fun VisitReportDialog(
                                 .put("name", name.trim())
                                 .put("address", address.trim())
                                 .put("phone", phone.trim())
-                                .put("monthly_consumption_kg", consumption.trim())
+                                .put("monthly_consumption_kg", parseNativeDecimal(consumption)?.toPlainString() ?: JSONObject.NULL)
                                 .put("current_supplier", supplier.trim())
                                 .put("needs_summary", needs.trim())
                                 .put("neighborhood", area.trim())
