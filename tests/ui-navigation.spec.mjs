@@ -1459,8 +1459,8 @@ test("TAJ CRM captures separate conversion probability and creates a new custome
 });
 
 
-test("TAJ CRM standalone reports remain visible in the history archive", async ({ page }) => {
-  await installSupabaseMock(page, true);
+test("TAJ CRM prior standalone history remains visible without creating a duplicate customer", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -1470,10 +1470,9 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
-  await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
+  await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
@@ -1487,8 +1486,8 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
   await expect(historyWorkspace.locator(".history-cafe-choice")).toHaveCount(20);
   const standaloneRow=historyWorkspace.locator(".history-cafe-choice").first();
-  await expect(standaloneRow).toContainText("کافه مستقل آزمایشی");
-  await expect(standaloneRow).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+  await expect(standaloneRow).toContainText("کافه دارای سابقه");
+  await expect(standaloneRow).toContainText("گزارش جدید برای مشتری دارای سابقه مستقل");
 });
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
@@ -1509,7 +1508,7 @@ test("SMART future mission stays scheduled until its Tehran due day", async ({ p
   await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(0);
 });
 
-test("TAJ CRM standalone follow-up is attached to the report without a cafe", async ({ page }) => {
+test("TAJ CRM next-visit registration schedules a mission for a new customer", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1560,12 +1559,9 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).not.toBeChecked();
-  // A prior standalone report must not create or attach a duplicate profile automatically.
-  await expect(linkProfile).not.toBeChecked();
+  // A prior standalone report must not create a duplicate profile automatically.
   await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
@@ -1588,10 +1584,8 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
   await row.locator('[name="report_0"]').fill("گزارش با ساخت خودکار پرونده مشتری جدید");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
@@ -1620,13 +1614,12 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   const phoneInput=row.locator('[name="phone_0"]');
   await phoneInput.fill("۰۹۱۲۳۴۵۶۷۸۹");
   await phoneInput.dispatchEvent("change");
-  const linkProfile=row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
   await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
+  await expect(row.locator(".crm-row-profile-action")).toBeVisible();
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
-test("TAJ CRM profile linkage is explicit for matched customers and can be switched off", async ({ page }) => {
+test("TAJ CRM profile selection uses the row-local two-option chooser", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1635,29 +1628,15 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
   await waitForCrmClock(workspace,true);
-  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
-  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
-  // Exact unique name matches auto-link to the existing organization profile.
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
-  await linkProfile.uncheck();
-  await expect(linkProfile).not.toBeChecked();
-  await linkProfile.check();
-  await expect(linkProfile).toBeChecked();
-  await row.locator('[name="report_0"]').fill("گزارش مشتری متصل");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
-  await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("متصل به پرونده موجود");
-  const reviewConfirm=workspace.locator(".crm-review button.primary");
-  await expect(reviewConfirm).toBeEnabled();
-  await reviewConfirm.click();
-  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
-  const commit=await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.rows[0].cafe_id).toBe("test-cafe");
-  expect(commit.rows[0].create_profile).toBe(false);
-  expect(commit.rows[0].update_profile).not.toBe(true);
-  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
+  await row.locator(".crm-row-profile-action").click();
+  const chooser = workspace.locator(".crm-row-profile-chooser");
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator(".crm-row-choose-existing")).toBeVisible();
+  await expect(chooser.locator(".crm-row-create-new")).toBeVisible();
+  await expect(chooser.locator(".crm-row-profile-close")).toBeVisible();
+  await chooser.locator(".crm-row-profile-close").click();
+  await expect(chooser).toBeHidden();
 });
 
 
@@ -2031,7 +2010,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه پیش‌نویس آزمایشی");
   await row.locator('[name="report_0"]').fill("پیش‌نویس برای آزمون بازیابی پس از خروج");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await dialog.locator(".crm-save-draft-button").click();
   await expect(dialog.locator(".crm-draft-status")).toContainText("پیش‌نویس ذخیره شد");
   const count=await page.evaluate(()=>new Promise(resolve=>{
