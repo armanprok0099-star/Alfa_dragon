@@ -2431,7 +2431,9 @@ private fun ProductPriceDialog(
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
-    onPrepared: ((JSONObject) -> Unit)? = null
+    onPrepared: ((JSONObject) -> Unit)? = null,
+    sharedTerritory: JSONObject? = null,
+    sharedTerritoryId: String? = null
 ) {
     val scope = rememberCoroutineScope()
     val formKey = "price:" + product.optString("id")
@@ -4272,8 +4274,8 @@ internal fun VisitReportDialog(
     var name by rememberNativeDraftText(store, userId, formKey, "customer_name", existingCafe?.optString("name").orEmpty())
     var phone by rememberNativeDraftText(store, userId, formKey, "customer_phone", existingCafe?.optString("phone").orEmpty())
     var address by rememberNativeDraftText(store, userId, formKey, "customer_address", existingCafe?.optString("address").orEmpty())
-    var area by rememberNativeDraftText(store, userId, formKey, "area", existingCafe?.optString("neighborhood").orEmpty())
-    val initialTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }.firstOrNull {
+    var area by rememberNativeDraftText(store, userId, formKey, "area", sharedTerritory?.optString("name") ?: existingCafe?.optString("neighborhood").orEmpty())
+    val initialTerritory = sharedTerritory ?: (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }.firstOrNull {
         (existingCafe?.optString("territory_id")?.takeIf { id -> id.isNotBlank() } == it.optString("id")) ||
             normalizeArea(it.optString("name")) == normalizeArea(area)
     }
@@ -4286,8 +4288,8 @@ internal fun VisitReportDialog(
         return territoryRows.firstOrNull { mappedTerritoryId != null && it.optString("id") == mappedTerritoryId }
             ?: territoryRows.firstOrNull { normalizeArea(it.optString("name")) == normalizeArea(name) }
     }
-    var selectedTerritoryId by rememberNativeDraftNullableText(store, userId, formKey, "territory_id", initialTerritory?.optString("id"))
-    var selectedNeighborhoodName by rememberNativeDraftText(store, userId, formKey, "selected_neighborhood", if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "")
+    var selectedTerritoryId by rememberNativeDraftNullableText(store, userId, formKey, "territory_id", sharedTerritoryId ?: initialTerritory?.optString("id"))
+    var selectedNeighborhoodName by rememberNativeDraftText(store, userId, formKey, "selected_neighborhood", if (sharedTerritory != null) sharedTerritory.optString("name") else if (initialTerritory != null) existingCafe?.optString("neighborhood").orEmpty() else "")
     var neighborhoodResults by remember { mutableStateOf(JSONArray()) }
     var neighborhoodMenu by remember { mutableStateOf(false) }
     var north by rememberNativeDraftText(store, userId, formKey, "north", initialTerritory?.optString("north_boundary").orEmpty())
@@ -4364,52 +4366,56 @@ internal fun VisitReportDialog(
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth())
-                Box {
-                    OutlinedTextField(area, {
-                        val newArea = it
-                        area = newArea
-                        preview = false
-                        selectedNeighborhoodName = ""
-                        val match = territoryForNeighborhood(newArea)
-                        selectedTerritoryId = match?.optString("id")
-                        if (match != null) {
-                            north = match.optString("north_boundary")
-                            south = match.optString("south_boundary")
-                            east = match.optString("east_boundary")
-                            west = match.optString("west_boundary")
-                        } else {
-                            north = ""; south = ""; east = ""; west = ""
-                        }
-                    }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth(), enabled = existingCafe == null)
-                    DropdownMenu(expanded = neighborhoodMenu, onDismissRequest = { neighborhoodMenu = false }) {
-                        for (index in 0 until neighborhoodResults.length()) {
-                            val item = neighborhoodResults.optJSONObject(index) ?: continue
-                            DropdownMenuItem(text = { Text(item.optString("canonical_name")) }, onClick = {
-                                val canonical = item.optString("canonical_name")
-                                area = canonical
-                                selectedNeighborhoodName = canonical
-                                neighborhoodMenu = false
-                                preview = false
-                                val match = territoryForNeighborhood(canonical, item.optString("id"))
-                                selectedTerritoryId = match?.optString("id")
-                                if (match != null) {
-                                    north = match.optString("north_boundary")
-                                    south = match.optString("south_boundary")
-                                    east = match.optString("east_boundary")
-                                    west = match.optString("west_boundary")
-                                } else {
-                                    north = ""; south = ""; east = ""; west = ""
-                                }
-                            })
+                if (onPrepared == null) {
+                    Box {
+                        OutlinedTextField(area, {
+                            val newArea = it
+                            area = newArea
+                            preview = false
+                            selectedNeighborhoodName = ""
+                            val match = territoryForNeighborhood(newArea)
+                            selectedTerritoryId = match?.optString("id")
+                            if (match != null) {
+                                north = match.optString("north_boundary")
+                                south = match.optString("south_boundary")
+                                east = match.optString("east_boundary")
+                                west = match.optString("west_boundary")
+                            } else {
+                                north = ""; south = ""; east = ""; west = ""
+                            }
+                        }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth(), enabled = existingCafe == null)
+                        DropdownMenu(expanded = neighborhoodMenu, onDismissRequest = { neighborhoodMenu = false }) {
+                            for (index in 0 until neighborhoodResults.length()) {
+                                val item = neighborhoodResults.optJSONObject(index) ?: continue
+                                DropdownMenuItem(text = { Text(item.optString("canonical_name")) }, onClick = {
+                                    val canonical = item.optString("canonical_name")
+                                    area = canonical
+                                    selectedNeighborhoodName = canonical
+                                    neighborhoodMenu = false
+                                    preview = false
+                                    val match = territoryForNeighborhood(canonical, item.optString("id"))
+                                    selectedTerritoryId = match?.optString("id")
+                                    if (match != null) {
+                                        north = match.optString("north_boundary")
+                                        south = match.optString("south_boundary")
+                                        east = match.optString("east_boundary")
+                                        west = match.optString("west_boundary")
+                                    } else {
+                                        north = ""; south = ""; east = ""; west = ""
+                                    }
+                                })
+                            }
                         }
                     }
                 }
                 OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی کافه") }, modifier = Modifier.fillMaxWidth())
-                Text(if (selectedTerritoryId != null) "مرزهای محدوده ثبت‌شده" else "مرزهای محدوده جدید (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
-                OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
-                OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
-                OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                if (onPrepared == null) {
+                    Text(if (selectedTerritoryId != null) "مرزهای محدوده ثبت‌شده" else "مرزهای محدوده جدید (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                    OutlinedTextField(south, { south = it; preview = false }, label = { Text("جنوب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                    OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                    OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
+                }
                 if (existingCafe != null && existingContact != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = addNewContact, onCheckedChange = {
