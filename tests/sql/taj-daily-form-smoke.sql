@@ -178,6 +178,15 @@ begin
   ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED'; end if;
 
   if not exists (
+    select 1 from public.operational_missions
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and source_record_type='daily_missions'
+      and source_record_id=v_mission_id
+      and source_module='taj'
+      and source_submodule='taj.missions'
+  ) then raise exception 'TAJ_DAILY_FORM_CENTRAL_MISSION_NOT_SYNCED'; end if;
+
+  if not exists (
     select 1 from public.visit_reports
     where id=v_existing_report_id
       and mission_id=v_mission_id
