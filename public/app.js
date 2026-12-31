@@ -6809,6 +6809,21 @@ function navigateBackOneLevel(moduleKey = $("module-panel").dataset.moduleKey) {
   $("root-grid").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+async function readAllModuleRows(moduleKey,table,orderBy=undefined){
+  const rows=[];let offset=0,lastResult=null;
+  for(let page=0;page<1000;page++){
+    const result=await api({action:"read",module_key:moduleKey,table,limit:500,offset,order_by:orderBy});
+    lastResult=result;
+    rows.push(...(result.rows||[]));
+    if(result.next_offset===null||result.next_offset===undefined)break;
+    const next=Number(result.next_offset);
+    if(!Number.isFinite(next)||next<=offset)throw new Error("صفحه‌بندی داده‌های "+table+" متوقف شد؛ از نمایش ناقص داده جلوگیری شد.");
+    offset=next;
+    if(page===999)throw new Error("تعداد صفحات داده‌های "+table+" از سقف ایمن عبور کرد.");
+  }
+  return {...(lastResult||{}),rows,total_count:Math.max(Number(lastResult?.total_count)||0,rows.length),next_offset:null};
+}
+
 async function openModule(module) {
   setNavigationPath(module.module_key);
   if (state.accessProfile === "taj_operator" && module.module_key !== "taj" && !module.module_key.startsWith("taj.")) {
@@ -6874,7 +6889,9 @@ async function openModule(module) {
   for (let offset = 0; offset < sourceTables.length; offset += 6) {
     const batch = await Promise.all(sourceTables.slice(offset, offset + 6).map(async table => {
       try {
-        const result = await api({ action: "read", module_key: module.module_key, table, limit: table === "taj_neighborhood_catalog" ? 500 : 50, offset: 0, order_by: table === "taj_neighborhood_catalog" ? "canonical_name" : undefined });
+        const result = module.module_key.startsWith("taj.") && table !== "generated_documents"
+          ? await readAllModuleRows(module.module_key,table,table === "taj_neighborhood_catalog" ? "canonical_name" : undefined)
+          : await api({ action: "read", module_key: module.module_key, table, limit: 50, offset: 0 });
         return { table, result };
       } catch (error) {
         return { table, result: { error: error.message, code: error.code || "" } };
