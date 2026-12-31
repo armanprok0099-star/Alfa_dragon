@@ -374,7 +374,7 @@ BEGIN
       'cafe','{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
       'contact_id',NULL,
       'contact','{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
-      'visit','{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation"}'::jsonb,
+      'visit','{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation","conversion_probability":"unknown"}'::jsonb,
       'followup',NULL,
       'events','[]'::jsonb
     )),
