@@ -97,9 +97,15 @@ internal fun NativeDailyCrmReportDialog(
         val updated = JSONObject(territory?.toString() ?: "{}").put(key, value)
         territory = updated
         if (key == "name") {
-            territoryId = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+            val matched = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
                 .firstOrNull { it.optString("name").trim().equals(value.trim(), ignoreCase = true) }
-                ?.optString("id")?.takeIf { it.isNotBlank() }
+            territoryId = matched?.optString("id")?.takeIf { it.isNotBlank() }
+            if (matched != null) {
+                listOf("north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary ->
+                    updated.put(boundary, matched.optString(boundary))
+                }
+                territory = updated
+            }
         }
         persistDraft()
     }
@@ -273,7 +279,7 @@ internal fun NativeDailyCrmReportDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(label) },
                                 singleLine = true,
-                                enabled = rows.isEmpty() && !busy
+                                enabled = rows.isEmpty() && !busy && territoryId == null
                             )
                         }
                         if (rows.isEmpty()) {
