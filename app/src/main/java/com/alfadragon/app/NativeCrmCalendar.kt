@@ -263,7 +263,7 @@ internal fun NativeCrmCalendar(
                         ) {
                             Column(Modifier.weight(1f).clickable { openDay(iso) }.padding(vertical = 3.dp), horizontalAlignment = Alignment.Start) {
                                 Text("$day ${months[month - 1]}  •  $labelDate", modifier = Modifier.fillMaxWidth(), color = dayTextColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start)
-                                Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "بدون گزارش" }, modifier = Modifier.fillMaxWidth(), color = dayTextColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start)
+                                Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }, modifier = Modifier.fillMaxWidth(), color = dayTextColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start)
                             }
                             if (canManage) {
                                 TextButton(onClick = { openManagerEditor(iso) }) {
