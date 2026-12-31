@@ -5,7 +5,9 @@
 
 alter table public.visit_reports
   add column if not exists conversion_probability text
-  check (conversion_probability is null or conversion_probability in ('near_purchase','low_interest','unknown'));
+  check (conversion_probability is null or conversion_probability in ('near_purchase','low_interest','unknown')),
+  add column if not exists mobile_phone_snapshot text,
+  add column if not exists landline_phone_snapshot text;
 
 -- Conversion probability is independent from cafe cooperation/activity status.
 create or replace function private.capture_taj_crm_conversion_probability()
@@ -16,12 +18,16 @@ set search_path = ''
 as $trigger$
 declare
   v_probability text := nullif(pg_catalog.current_setting('app.taj_crm_conversion_probability', true), '');
+  v_mobile text := nullif(pg_catalog.current_setting('app.taj_crm_mobile_phone', true), '');
+  v_landline text := nullif(pg_catalog.current_setting('app.taj_crm_landline_phone', true), '');
 begin
   if coalesce(pg_catalog.current_setting('app.taj_crm_daily_form', true), '') = 'on' then
     if v_probability is null or v_probability not in ('near_purchase','low_interest','unknown') then
       raise exception 'DAILY_FORM_CONVERSION_PROBABILITY_REQUIRED' using errcode='22023';
     end if;
     new.conversion_probability := v_probability;
+    new.mobile_phone_snapshot := v_mobile;
+    new.landline_phone_snapshot := v_landline;
   end if;
   return new;
 end;
@@ -148,6 +154,8 @@ begin
       v_visit->>'conversion_probability',
       true
     );
+    perform pg_catalog.set_config('app.taj_crm_mobile_phone', coalesce(nullif(v_row#>>'{cafe,phone}',''),''), true);
+    perform pg_catalog.set_config('app.taj_crm_landline_phone', coalesce(nullif(v_row#>>'{contact,phone}',''),''), true);
 
     v_result := public.alfa_dragon_commit_crm_visit(
       p_organization_id,
