@@ -2419,3 +2419,51 @@ test("TAJ new invoice recalculates row and final totals live from selected kg ba
   await dialog.locator(".taj-sales-form button[type=submit]").click();
   await expect(dialog.locator(".operational-preview")).toContainText("مبلغ نهایی: ۳٬۷۰۰٬۰۰۰");
 });
+
+
+test("TAJ archive renders each Jalali day as one full-width right-aligned RTL row", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-history-launch").click();
+  const filters = stage.locator(".crm-history-filterbar");
+  await filters.locator("select").first().selectOption("۱۴۰۵");
+  await stage.locator(".history-month-choice").filter({ hasText: "دی" }).first().click();
+  const dayGrid = stage.locator(".history-day-grid");
+  const days = stage.locator(".history-day-cell");
+  await expect(dayGrid).toBeVisible();
+  await expect(days).toHaveCount(30);
+  const layout = await dayGrid.evaluate(element => {
+    const style = getComputedStyle(element);
+    const button = element.querySelector(".history-day-button");
+    const buttonStyle = getComputedStyle(button);
+    const boxes = [...element.querySelectorAll(".history-day-button")].map(node => {
+      const rect = node.getBoundingClientRect();
+      return { x: rect.x, width: rect.width };
+    });
+    return {
+      display: style.display,
+      flexDirection: style.flexDirection,
+      direction: style.direction,
+      textAlign: buttonStyle.textAlign,
+      buttonDirection: buttonStyle.direction,
+      sameColumn: Math.max(...boxes.map(box => box.x)) - Math.min(...boxes.map(box => box.x)) < 1,
+      sameWidth: Math.max(...boxes.map(box => box.width)) - Math.min(...boxes.map(box => box.width)) < 1
+    };
+  });
+  expect(layout).toMatchObject({
+    display: "flex",
+    flexDirection: "column",
+    direction: "rtl",
+    textAlign: "right",
+    buttonDirection: "rtl",
+    sameColumn: true,
+    sameWidth: true
+  });
+  await expect(stage.locator(".history-day-final")).toHaveCount(1);
+  await expect(stage.locator(".history-day-empty")).toHaveCount(29);
+  await expect(stage.locator(".history-day-pdf")).toHaveText("PDF");
+});
