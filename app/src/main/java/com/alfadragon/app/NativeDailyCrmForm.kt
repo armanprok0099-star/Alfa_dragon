@@ -204,7 +204,7 @@ internal fun NativeDailyCrmReportDialog(
             report.optString("status") != "deleted" &&
                 report.isNull("cafe_id") &&
                 cafeSearch.isNotBlank() &&
-                editDistanceAtMostOne(cafeSearch, report.optString("cafe_name_snapshot"))
+                (normalizeCafeSearch(report.optString("cafe_name_snapshot")).contains(normalizeCafeSearch(cafeSearch)) || editDistanceAtMostOne(cafeSearch, report.optString("cafe_name_snapshot")))
         }.distinctBy { it.optString("cafe_name_snapshot") }.take(6)
 
     Dialog(
@@ -359,7 +359,10 @@ internal fun NativeDailyCrmReportDialog(
             contacts = contacts,
             reports = reports,
             api = api,
-            onDismiss = { showRowEditor = false },
+            onDismiss = {
+                showRowEditor = false
+                if (rows.isEmpty() && !finalized) showProfileChooser = true
+            },
             onSaved = {},
             onPrepared = { payload ->
                 val rowTerritory = payload.optJSONObject("territory") ?: throw IllegalArgumentException("محدودهٔ گزارش مشخص نیست.")
