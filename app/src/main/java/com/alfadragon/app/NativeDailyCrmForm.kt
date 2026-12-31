@@ -473,7 +473,7 @@ internal fun NativeDailyCrmReportDialog(
                     .put("contact_id", payload.opt("contact_id") ?: JSONObject.NULL)
                     .put("contact", payload.opt("contact") ?: JSONObject.NULL)
                     .put("visit", payload.optJSONObject("visit") ?: JSONObject())
-                    .put("followup", JSONObject.NULL)
+                    .put("followup", payload.optJSONObject("followup") ?: JSONObject.NULL)
                     .put("events", payload.optJSONArray("events") ?: JSONArray())
                 rows.add(row)
                 persistDraft()
@@ -548,12 +548,14 @@ internal fun NativeDailyCrmReportDialog(
                                             ?: throw IllegalStateException("بازخوانی مأموریت ردیف ${index + 1} تأیید نشد.")
                                         val missionStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", missionStopId)).optJSONObject(0)
                                             ?: throw IllegalStateException("بازخوانی توقف مأموریت ردیف ${index + 1} تأیید نشد.")
+                                        val expectedFollowupDetails = rows[index].optJSONObject("followup")?.optString("details").orEmpty()
                                         if (mission.optString("organization_id") != organizationId ||
                                             mission.optString("mission_date").take(10) != savedRow.optString("mission_date").take(10) ||
                                             missionStop.optString("mission_id") != missionId ||
                                             (if (cafeId == null) !missionStop.isNull("cafe_id") else missionStop.optString("cafe_id") != cafeId) ||
-                                            missionStop.optString("status") != "pending"
-                                        ) throw IllegalStateException("اتصال مأموریت و توقف ردیف ${index + 1} با مشتری و تاریخ مورد انتظار تطبیق ندارد.")
+                                            missionStop.optString("status") != "pending" ||
+                                            (expectedFollowupDetails.isNotBlank() && missionStop.optString("notes") != expectedFollowupDetails)
+                                        ) throw IllegalStateException("اتصال مأموریت، توقف، مشتری و جزئیات پیگیری ردیف ${index + 1} با دادهٔ مورد انتظار تطبیق ندارد.")
                                     }
                                 }
                                 finalized = true
