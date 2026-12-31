@@ -183,7 +183,20 @@ internal fun NativeDailyCrmReportDialog(
                 }
             }
             statusChecked = true
-            if (!finalized && rows.isEmpty() && existingCafe != null) showRowEditor = true
+            if (!finalized && rows.isEmpty() && existingCafe != null) {
+                val cafeTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == existingCafe.optString("territory_id") }
+                if (territory == null && cafeTerritory != null) {
+                    territory = JSONObject()
+                        .put("name", cafeTerritory.optString("name"))
+                        .put("north_boundary", cafeTerritory.optString("north_boundary"))
+                        .put("south_boundary", cafeTerritory.optString("south_boundary"))
+                        .put("east_boundary", cafeTerritory.optString("east_boundary"))
+                        .put("west_boundary", cafeTerritory.optString("west_boundary"))
+                    territoryId = cafeTerritory.optString("id")
+                }
+                showRowEditor = true
+            }
         } catch (e: Exception) {
             error = e.message ?: "وضعیت فرم روزانه از سرور تأیید نشد."
         } finally {
