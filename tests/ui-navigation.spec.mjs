@@ -2593,3 +2593,43 @@ test("TAJ archive renders each Jalali day as one full-width right-aligned RTL ro
   });
   await expect(page.locator("#ad-pdf-dialog")).toBeVisible({ timeout: 15000 });
 });
+
+
+test("TAJ visual identity customizer applies the approved palette and persists selections", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const trigger=page.locator(".taj-visual-settings-trigger");
+  await expect(trigger).toBeVisible({timeout:15000});
+  await trigger.click();
+  const dialog=page.locator(".taj-visual-settings-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('select[name="background"]')).toHaveValue("#FF7417");
+  await expect(dialog.locator('select[name="silver"]')).toHaveValue("#777F89");
+  await expect(dialog.locator('select[name="pink"]')).toHaveValue("#FF168D");
+  await expect(dialog.locator('select[name="font"]')).toHaveValue("condensed");
+  await expect(dialog.locator('select[name="outline"]')).toHaveValue("thick");
+  await expect(dialog.locator('select[name="glow"]')).toHaveValue("high");
+  await expect(dialog.locator('select[name="mark"]')).toHaveValue("dragon");
+  await dialog.locator('select[name="background"]').selectOption("#FFFFFF");
+  await dialog.locator('select[name="font"]').selectOption("modern");
+  await dialog.getByRole("button",{name:"ذخیره تنظیمات"}).click();
+  await expect(dialog).toBeHidden();
+  const saved=await page.evaluate(()=>({settings:JSON.parse(localStorage.getItem("alfa-dragon-taj-visual-v1")),background:getComputedStyle(document.documentElement).getPropertyValue("--taj-bg").trim(),font:document.documentElement.dataset.tajFont}));
+  expect(saved.settings.background).toBe("#FFFFFF");
+  expect(saved.settings.font).toBe("modern");
+  expect(saved.background).toBe("#FFFFFF");
+  expect(saved.font).toBe("modern");
+  await page.reload();
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  await expect(page.locator(".taj-visual-settings-trigger")).toBeVisible({timeout:15000});
+  const restored=await page.evaluate(()=>({settings:JSON.parse(localStorage.getItem("alfa-dragon-taj-visual-v1")),background:getComputedStyle(document.documentElement).getPropertyValue("--taj-bg").trim(),font:document.documentElement.dataset.tajFont}));
+  expect(restored.settings.background).toBe("#FFFFFF");
+  expect(restored.settings.font).toBe("modern");
+  expect(restored.background).toBe("#FFFFFF");
+  expect(restored.font).toBe("modern");
+});
