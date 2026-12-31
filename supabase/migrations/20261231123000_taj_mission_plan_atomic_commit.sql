@@ -141,8 +141,7 @@ begin
 
     select * into v_existing_stop
     from public.mission_stops
-    where id=v_stop_id and organization_id=p_organization_id
-    for update;
+    where id=v_stop_id and organization_id=p_organization_id;
 
     if found then
       if v_existing_stop.mission_id is distinct from p_mission_id
