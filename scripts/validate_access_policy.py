@@ -83,7 +83,7 @@ assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
 assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
 
 # A next-visit date entered in the TAJ daily CRM form must create a real daily mission stop.
-daily_mission_handoff_path = ROOT / "supabase/migrations/20261231120000_taj_crm_daily_form_mission_handoff.sql"
+daily_mission_handoff_path = ROOT / "supabase/migrations/20261231121000_taj_crm_daily_form_mission_handoff.sql"
 assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migration is missing"
 daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
 for required in (
