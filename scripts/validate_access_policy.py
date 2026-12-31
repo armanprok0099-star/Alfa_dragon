@@ -97,6 +97,10 @@ for required in (
     "taj_crm_followup_mission_created",
     "mission_stop_id",
     "MISSION_DATE_CANNOT_BE_IN_PAST",
+    "nullif(btrim(p_territory->>'north_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'south_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'east_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'west_boundary'),'') is null",
 ):
     assert required in daily_mission_handoff, f"TAJ CRM mission handoff is missing: {required}"
 helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_create_daily_mission_for_visit")
