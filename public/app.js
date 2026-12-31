@@ -2672,8 +2672,15 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyPdfScopeHead=make("header","crm-history-pdf-scope-head");historyPdfScopeHead.append(make("h4","","انتخاب محدوده گزارش ویزیت"));
   const historyPdfScopeClose=make("button","ghost","×");historyPdfScopeClose.type="button";historyPdfScopeClose.addEventListener("click",()=>historyPdfScopeDialog.close());historyPdfScopeHead.append(historyPdfScopeClose);
   const historyPdfScopeMode=make("select","crm-history-pdf-scope-mode");historyPdfScopeMode.append(new Option("یک ماه شمسی","month"),new Option("بازه دلخواه","range"));
+  const historyPdfScopeYear=make("select","crm-history-pdf-scope-year");
   const historyPdfScopeMonth=make("select","crm-history-pdf-scope-month");
-  ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"].forEach((name,index)=>historyPdfScopeMonth.append(new Option(name+" ۱۴۰۵",String(index+1))));
+  const historyPdfMonths=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  const refreshHistoryPdfMonths=()=>{
+    const year=historyPdfScopeYear.value;
+    historyPdfScopeMonth.replaceChildren();
+    historyPdfMonths.forEach((name,index)=>historyPdfScopeMonth.append(new Option(name+" "+year,String(index+1))));
+  };
+  historyPdfScopeYear.addEventListener("change",refreshHistoryPdfMonths);
   const historyPdfScopeFromWrap=make("label","form-field");historyPdfScopeFromWrap.append(make("span","","از تاریخ شمسی"));
   const historyPdfScopeFrom=createJalaliDateInput("date");historyPdfScopeFrom.setAttribute("aria-label","از تاریخ");attachJalaliCalendarPicker(historyPdfScopeFrom,historyPdfScopeFromWrap);historyPdfScopeFromWrap.append(historyPdfScopeFrom);
   const historyPdfScopeToWrap=make("label","form-field");historyPdfScopeToWrap.append(make("span","","تا تاریخ شمسی"));
@@ -2684,10 +2691,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const historyPdfScopeConfirm=make("button","primary","تأیید نهایی و ساخت PDF");historyPdfScopeConfirm.type="button";historyPdfScopeConfirm.disabled=true;
   const historyPdfScopeCancel=make("button","ghost","انصراف");historyPdfScopeCancel.type="button";historyPdfScopeCancel.addEventListener("click",()=>historyPdfScopeDialog.close());
   const historyPdfScopeFields=make("div","crm-history-pdf-scope-fields");
-  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeMonth,historyPdfScopeFromWrap,historyPdfScopeToWrap);
+  historyPdfScopeFields.append(historyPdfScopeMode,historyPdfScopeYear,historyPdfScopeMonth,historyPdfScopeFromWrap,historyPdfScopeToWrap);
   historyPdfScopeMode.addEventListener("change",()=>{
     const monthMode=historyPdfScopeMode.value==="month";
-    historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFromWrap.hidden=monthMode;historyPdfScopeToWrap.hidden=monthMode;
+    historyPdfScopeYear.hidden=!monthMode;historyPdfScopeMonth.hidden=!monthMode;historyPdfScopeFromWrap.hidden=monthMode;historyPdfScopeToWrap.hidden=monthMode;
     historyPdfScopeConfirm.disabled=true;historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";
   });
   historyPdfScopeMode.dispatchEvent(new Event("change"));
@@ -2695,8 +2702,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     let fromIso="",toIso="";
     if(historyPdfScopeMode.value==="month"){
       const month=Number(historyPdfScopeMonth.value);
-      fromIso=jalaliInputToIso("1405/"+String(month).padStart(2,"0")+"/01");
-      for(let day=1;day<=31;day++){const candidate=jalaliInputToIso("1405/"+String(month).padStart(2,"0")+"/"+String(day).padStart(2,"0"));if(!candidate)break;toIso=candidate;}
+      const year=String(historyPdfScopeYear.value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+      if(!year||!month){historyPdfScopeMessage.textContent="ابتدا سال و ماه معتبر را انتخاب کن.";historyPdfScopeConfirm.disabled=true;return;}
+      fromIso=jalaliInputToIso(year+"/"+String(month).padStart(2,"0")+"/01");
+      for(let day=1;day<=31;day++){const candidate=jalaliInputToIso(year+"/"+String(month).padStart(2,"0")+"/"+String(day).padStart(2,"0"));if(!candidate)break;toIso=candidate;}
     }else{
       try{fromIso=parseJalaliDateInput(historyPdfScopeFrom,"date");toIso=parseJalaliDateInput(historyPdfScopeTo,"date");}
       catch(error){historyPdfScopeMessage.textContent=error.message;historyPdfScopeConfirm.disabled=true;return;}
@@ -2717,7 +2726,18 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   });
   historyPdfScopePanel.append(historyPdfScopeHead,historyPdfScopeFields,historyPdfScopePreviewButton,historyPdfScopePreview,historyPdfScopeMessage,historyPdfScopeConfirm,historyPdfScopeCancel);
   historyPdfScopeDialog.append(historyPdfScopePanel);
-  historyPdfScopeButton.addEventListener("click",()=>{historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";historyPdfScopeConfirm.disabled=true;if(!historyPdfScopeDialog.open)historyPdfScopeDialog.showModal();});
+  historyPdfScopeButton.addEventListener("click",()=>{
+    const years=historyYearsFromData();
+    historyPdfScopeYear.replaceChildren();
+    years.forEach(year=>historyPdfScopeYear.append(new Option(year,year)));
+    historyPdfScopeYear.disabled=!years.length;
+    historyPdfScopeMode.options[0].disabled=!years.length;
+    if(years.length){historyPdfScopeYear.value=years[0];refreshHistoryPdfMonths();}
+    if(!years.length)historyPdfScopeMode.value="range";
+    historyPdfScopeMode.dispatchEvent(new Event("change"));
+    historyPdfScopePreview.textContent="";historyPdfScopeMessage.textContent="";historyPdfScopeConfirm.disabled=true;
+    if(!historyPdfScopeDialog.open)historyPdfScopeDialog.showModal();
+  });
   historyPdfExports.append(historyPdfScopeButton,historyPdfScopeNote);
   [["visit_reports","گزارش‌های ویزیت"],["cafes","پرونده مشتریان"],["customer_contacts","مخاطبان مشتریان"],["customer_followups","پیگیری‌های مشتریان"]].forEach(([tableName,label])=>{
     const button=make("button","ghost section-pdf-button","ساخت PDF: "+label);button.type="button";
