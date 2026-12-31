@@ -2461,9 +2461,6 @@ export const workflows = [
         {"id":"preview","label":"پیش‌نمایش","interaction":"in_place"},
         {"id":"confirm","label":"تأیید نهایی","interaction":"in_place"}
       ],
-          "interaction": "in_place"
-        }
-      ],
       "ui_presentation": {
         "accent": "#9dffcf",
         "profile_cards": "horizontal_casefile_with_collapsible_history",
