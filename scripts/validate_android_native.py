@@ -77,6 +77,11 @@ assert '.put("actor_id", userId)' not in daily_crm
 assert 'if (index == rows.lastIndex && rows.size < 20)' in daily_crm
 assert 'OutlinedButton(' in daily_crm and 'showRowEditor = true' in daily_crm
 assert 'rows.isNotEmpty()' in daily_crm and 'پیش‌نمایش نهایی' in daily_crm
+assert 'sharedTerritory: JSONObject? = null' in activity
+assert 'sharedTerritoryId: String? = null' in activity
+assert 'source_record_type' in daily_crm and 'customer_followups' in daily_crm
+assert 'source_record_id' in daily_crm and 'operational_missions' in daily_crm
+assert 'deadline_at' in daily_crm and 'بازخوانی نشد' in daily_crm
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
