@@ -88,7 +88,7 @@ assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migr
 daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
 for required in (
     "private.taj_crm_create_daily_mission_for_visit",
-    "SECURITY INVOKER",
+    "security invoker",
     "app.taj_crm_daily_form",
     "app.taj_crm_write",
     "private.can_write_taj_crm_org",
