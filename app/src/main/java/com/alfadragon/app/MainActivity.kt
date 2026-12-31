@@ -536,6 +536,31 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
     var currentModule by remember { mutableStateOf("home") }
+    val tajVisualPrefs = remember { context.getSharedPreferences("alfa_dragon_taj_visual_v1", Context.MODE_PRIVATE) }
+    var showTajVisualSettings by remember { mutableStateOf(false) }
+    var tajVisualBackground by remember { mutableStateOf(tajVisualPrefs.getString("background", "#FF7417") ?: "#FF7417") }
+    var tajVisualSilver by remember { mutableStateOf(tajVisualPrefs.getString("silver", "#777F89") ?: "#777F89") }
+    var tajVisualPink by remember { mutableStateOf(tajVisualPrefs.getString("pink", "#FF168D") ?: "#FF168D") }
+    var tajVisualFont by remember { mutableStateOf(tajVisualPrefs.getString("font", "condensed") ?: "condensed") }
+    var tajVisualOutline by remember { mutableStateOf(tajVisualPrefs.getString("outline", "thick") ?: "thick") }
+    var tajVisualGlow by remember { mutableStateOf(tajVisualPrefs.getString("glow", "high") ?: "high") }
+    var tajVisualMark by remember { mutableStateOf(tajVisualPrefs.getString("mark", "dragon") ?: "dragon") }
+    fun persistTajVisualSettings() {
+        tajVisualPrefs.edit().putString("background", tajVisualBackground).putString("silver", tajVisualSilver)
+            .putString("pink", tajVisualPink).putString("font", tajVisualFont).putString("outline", tajVisualOutline)
+            .putString("glow", tajVisualGlow).putString("mark", tajVisualMark).apply()
+    }
+    val tajVisualScheme = AlfaDragonColors.copy(
+        primary = Color(android.graphics.Color.parseColor(tajVisualPink)),
+        secondary = Color(android.graphics.Color.parseColor(tajVisualSilver)),
+        tertiary = Color(android.graphics.Color.parseColor(tajVisualPink)),
+        background = Color(android.graphics.Color.parseColor(tajVisualBackground)),
+        surface = Color(android.graphics.Color.parseColor(tajVisualSilver)),
+        surfaceVariant = Color(android.graphics.Color.parseColor(tajVisualSilver)),
+        onSurface = Color.White,
+        onSurfaceVariant = Color.White
+    )
+
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
     var modules by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
     var workflows by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
@@ -899,7 +924,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         return
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    MaterialTheme(colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors) {\n    Column(modifier = Modifier.fillMaxSize().background(if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualBackground)) else MaterialTheme.colorScheme.background).padding(16.dp)) {
         if (showPasswordSetup) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -934,6 +959,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 }
             }
             Spacer(Modifier.height(10.dp))
+        }
+        if (currentModule.startsWith("taj")) {
+            TextButton(onClick = { showTajVisualSettings = true }) { Text("شخصی‌سازی ظاهر TAJ • 🐉") }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -1253,6 +1281,36 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }) { Text("تنظیم همگام‌سازی این دستگاه") }
     }
 
+
+    }
+    if (showTajVisualSettings) {
+        AlertDialog(
+            onDismissRequest = { showTajVisualSettings = false },
+            title = { NativeDialogTitle("شخصی‌سازی ظاهر TAJ 🐉") { showTajVisualSettings = false } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("پس‌زمینه: $tajVisualBackground")
+                    TextButton(onClick = { val options = listOf("#FFFFFF", "#F5F1EA", "#FFD0A3", "#FF9B35", "#FF7417", "#C94E16"); tajVisualBackground = options[(options.indexOf(tajVisualBackground) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف پس‌زمینه") }
+                    Text("کارت نقره‌ای: $tajVisualSilver")
+                    TextButton(onClick = { val options = listOf("#E8EDF2", "#DCE8EF", "#C8C9CE", "#AEB7C1", "#777F89"); tajVisualSilver = options[(options.indexOf(tajVisualSilver) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف نقره‌ای") }
+                    Text("حاشیه نئونی: $tajVisualPink")
+                    TextButton(onClick = { val options = listOf("#FF36C7", "#FF168D", "#D85C9B", "#FFA6D8", "#D000A8"); tajVisualPink = options[(options.indexOf(tajVisualPink) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف صورتی") }
+                    Text("فونت: $tajVisualFont • دورخط: $tajVisualOutline")
+                    TextButton(onClick = { tajVisualFont = if (tajVisualFont == "condensed") "heavy" else if (tajVisualFont == "heavy") "modern" else if (tajVisualFont == "modern") "classic" else "condensed"; persistTajVisualSettings() }) { Text("تغییر حالت فونت") }
+                    TextButton(onClick = { tajVisualOutline = if (tajVisualOutline == "thin") "medium" else if (tajVisualOutline == "medium") "thick" else "thin"; persistTajVisualSettings() }) { Text("تغییر ضخامت دورخط") }
+                    Text("شدت نئون: $tajVisualGlow • نشان: $tajVisualMark")
+                    TextButton(onClick = { tajVisualGlow = if (tajVisualGlow == "low") "medium" else if (tajVisualGlow == "medium") "high" else "low"; persistTajVisualSettings() }) { Text("تغییر شدت نئون") }
+                    TextButton(onClick = { tajVisualMark = if (tajVisualMark == "dragon") "monogram" else if (tajVisualMark == "monogram") "geometric" else "dragon"; persistTajVisualSettings() }) { Text("تغییر نشان") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { persistTajVisualSettings(); showTajVisualSettings = false }) { Text("ذخیره و بستن") } },
+            dismissButton = { TextButton(onClick = {
+                tajVisualBackground = "#FF7417"; tajVisualSilver = "#777F89"; tajVisualPink = "#FF168D"
+                tajVisualFont = "condensed"; tajVisualOutline = "thick"; tajVisualGlow = "high"; tajVisualMark = "dragon"
+                persistTajVisualSettings()
+            }) { Text("بازنشانی") } }
+        )
+    }
     if (setupDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) setupDialog = false },
