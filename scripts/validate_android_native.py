@@ -73,7 +73,10 @@ assert 'api.write("taj.crm", "cafes", "update", payload, filters)' in activity
 assert 'api.read("taj.crm", "cafes", 2, filters)' in activity
 assert 'customer-profile:' in activity
 assert 'monthly_consumption_kg' in activity and 'بازخوانی مشتری پس از ذخیره انجام نشد' in activity
-assert '(monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))' in activity
+assert 'private fun parseNativeDecimal(value: String)' in activity
+assert '.replace("٫", ".")' in activity
+assert 'savedMonthly.compareTo(monthlyValue) != 0' in activity
+assert '(monthlyValue == null && monthly.isBlank() && savedMonthly != null)' in activity
 assert 'var cooperationStatus by rememberNativeDraftText' in activity
 assert '.put("cooperation_status", cooperationStatus)' in activity
 assert 'updated.optString("cooperation_status") != cooperationStatus' in activity
