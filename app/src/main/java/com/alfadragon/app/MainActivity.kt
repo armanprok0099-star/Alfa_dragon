@@ -54,6 +54,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -1420,8 +1421,6 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
         )
     }
-    }
-
 }
 
 @Composable
