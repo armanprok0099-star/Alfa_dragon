@@ -1543,7 +1543,7 @@ test("TAJ CRM next-visit registration schedules a mission for a new customer", a
   await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
-test("TAJ CRM matches prior standalone report history without creating a duplicate customer", async ({ page }) => {
+test("TAJ CRM creates a profile when prior standalone history has no customer identity", async ({ page }) => {
   await installSupabaseMock(page, true, null, false, true, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1555,16 +1555,16 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
-  // A prior standalone report must not create a duplicate profile automatically.
+  // A historical report with no cafe_id is not a profile; create one new identity for this cafe.
   await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
   await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.rows[0].create_profile).toBe(false);
+  expect(commit.rows[0].create_profile).toBe(true);
   expect(commit.rows[0].cafe_id).toBeNull();
 });
 
@@ -1610,6 +1610,10 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   const phoneInput=row.locator('[name="phone_0"]');
   await phoneInput.fill("۰۹۱۲۳۴۵۶۷۸۹");
   await phoneInput.dispatchEvent("change");
+  const identityDialog=workspace.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible();
+  await expect(identityDialog).toContainText("کافه آزمایشی");
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
   await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
   await expect(workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action")).toBeVisible();
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
@@ -2358,8 +2362,8 @@ test("CRM visit row opens a centered two-choice profile dialog and returns the s
   await expect(row.locator(".crm-profile-preview")).toContainText("taste-cafe");
 });
 
-test("CRM live cafe-name suggestions detect a one-character typo in existing profiles and visit history", async ({ page }) => {
-  await installSupabaseMock(page, true, null, false, true, true);
+test("CRM similar cafe name opens identity confirmation and fills the existing profile fields", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -2370,15 +2374,55 @@ test("CRM live cafe-name suggestions detect a one-character typo in existing pro
   const row = form.locator(".crm-row-card").first();
   const name = row.locator('[name="cafe_name_0"]');
   await name.fill("کافه آزمایثی");
-  await expect(row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه آزمایشی" })).toBeVisible();
-  await row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه آزمایشی" }).click();
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await expect(identityDialog).toContainText("آیا منظورتان");
+  await expect(identityDialog).toContainText("مدیر آزمایشی");
+  await expect(identityDialog).toContainText("09123456789");
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
   await expect(name).toHaveValue("کافه آزمایشی");
-  await name.fill("کافه دارای سابفه");
-  await expect(row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" })).toBeVisible();
-  await row.locator(".crm-suggestions .crm-suggestion").filter({ hasText: "کافه دارای سابقه" }).click();
-  await expect(row.locator(".crm-profile-preview")).toContainText("سابقه");
-  await expect(row.locator(".crm-profile-preview")).toContainText("سابقه گزارش قبلی");
-  await expect(row.locator(".crm-profile-preview")).toContainText("هنوز به پروفایل وصل نیست");
+  await expect(row.locator('[name="phone_0"]')).toHaveValue("09123456789");
+  await expect(row.locator('[name="manager_0"]')).toHaveValue("مدیر آزمایشی");
+  await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
+});
+
+test("CRM rejecting a similar cafe keeps entered identity fields and creates a separate profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایثی");
+  await row.locator('[name="phone_0"]').fill("09129999999");
+  await row.locator('[name="manager_0"]').fill("مدیر کافه جدید");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await identityDialog.getByRole("button",{name:"عدم تأیید؛ کافه جدید است"}).click();
+  await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایثی");
+  await expect(row.locator('[name="phone_0"]')).toHaveValue("09129999999");
+  await expect(row.locator('[name="manager_0"]')).toHaveValue("مدیر کافه جدید");
+  await expect(row.locator(".crm-profile-preview")).toContainText("شناسه موقت پیش‌نویس");
+  await expect(row.locator(".crm-profile-link-toggle input")).toBeChecked();
+});
+
+test("CRM exact cafe name also requires explicit identity confirmation", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await expect(identityDialog).toContainText("شناسه مشتری");
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
+  await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
 
