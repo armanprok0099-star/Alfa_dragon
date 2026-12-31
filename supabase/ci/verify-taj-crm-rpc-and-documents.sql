@@ -279,8 +279,12 @@ BEGIN
   END IF;
   v_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
   IF v_report_id IS NULL THEN RAISE EXCEPTION 'Approved CRM RPC did not return a visit report id'; END IF;
-  SELECT count(*) INTO v_count FROM public.visit_reports WHERE id=v_report_id AND status='final';
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create exactly one finalized visit report'; END IF;
+  SELECT count(*) INTO v_count FROM public.visit_reports
+   WHERE id=v_report_id AND status='final'
+     AND conversion_probability='unknown'
+     AND mobile_phone_snapshot='0000000000'
+     AND landline_phone_snapshot='0000000000';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not persist the exact conversion and phone snapshots'; END IF;
   SELECT count(*) INTO v_count FROM public.operation_events WHERE operation_id='00000000-0000-4000-8000-000000000703' AND module_key='taj.crm';
   IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create the TAJ CRM operation event'; END IF;
 
