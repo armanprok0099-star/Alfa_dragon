@@ -3935,10 +3935,26 @@ private fun MissionCompletionDialog(
 }
 
 @Composable
-private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: JSONArray, missions: JSONArray, tableErrors: Map<String, String>, workflow: JSONObject?, store: SecureSessionStore, userId: String, onOpenRelated: (String) -> Unit, onRefresh: () -> Unit) {
+private fun ReportsNativeScreen(
+    cafes: JSONArray,
+    reports: JSONArray,
+    invoices: JSONArray,
+    missions: JSONArray,
+    tableErrors: Map<String, String>,
+    workflow: JSONObject?,
+    store: SecureSessionStore,
+    userId: String,
+    onOpenRelated: (String) -> Unit,
+    onRefresh: () -> Unit
+) {
     val context = LocalContext.current
     var pendingPdfText by remember { mutableStateOf("") }
     var exportMessage by remember { mutableStateOf("") }
+    var fromDateText by remember(userId) { mutableStateOf("") }
+    var toDateText by remember(userId) { mutableStateOf("") }
+    var territoryFilter by remember(userId) { mutableStateOf("all") }
+    var territoryMenu by remember { mutableStateOf(false) }
+    var filterError by remember { mutableStateOf("") }
     val createPdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) {
             exportMessage = "ذخیره PDF لغو شد."
@@ -3959,44 +3975,129 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             }
         }
     }
-    val reportText = remember(cafes, reports, invoices, missions) {
+
+    val territoryNames = (0 until reports.length()).mapNotNull { reports.optJSONObject(it)?.optString("territory_name_snapshot")?.takeIf { name -> name.isNotBlank() } }.distinct().sorted()
+    val fromIso = runCatching { if (fromDateText.isBlank()) null else JalaliCalendar.toGregorian(fromDateText).toString() }.getOrNull()
+    val toIso = runCatching { if (toDateText.isBlank()) null else JalaliCalendar.toGregorian(toDateText).toString() }.getOrNull()
+    val rangeValid = (fromDateText.isBlank() || fromIso != null) &&
+        (toDateText.isBlank() || toIso != null) &&
+        (fromIso == null || toIso == null || fromIso <= toIso)
+    val todayTehran = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
+
+    val allReports = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
+    val allInvoices = (0 until invoices.length()).mapNotNull { invoices.optJSONObject(it) }
+    val allMissions = (0 until missions.length()).mapNotNull { missions.optJSONObject(it) }
+    val filteredReports = allReports.filter { row ->
+        val date = row.optString("visit_date").take(10)
+        rangeValid && (fromIso == null || date >= fromIso) && (toIso == null || date <= toIso) &&
+            (territoryFilter == "all" || row.optString("territory_name_snapshot") == territoryFilter)
+    }
+    val filteredInvoices = allInvoices.filter { row ->
+        val date = row.optString("issue_date").take(10)
+        rangeValid && (fromIso == null || date >= fromIso) && (toIso == null || date <= toIso)
+    }
+    val filteredMissions = allMissions.filter { row ->
+        val date = row.optString("deadline_at").take(10).ifBlank { row.optString("created_at").take(10) }
+        rangeValid && (fromIso == null || date >= fromIso) && (toIso == null || date <= toIso)
+    }
+    val weeklyDays = (6 downTo 0).map { todayTehran.minusDays(it.toLong()) }
+    val weeklyTrend = weeklyDays.map { day ->
+        val iso = day.toString()
+        val count = allReports.count { it.optString("visit_date").take(10) == iso }
+        day to count
+    }
+    val cooperationCounts = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+        .groupingBy { it.optString("cooperation_status").ifBlank { "active" } }.eachCount()
+    val regionCounts = filteredReports.groupingBy { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.eachCount()
+        .toList().sortedByDescending { it.second }
+    val revenueByCurrency = filteredInvoices.groupBy { it.optString("currency").ifBlank { "نامشخص" } }.mapValues { entry ->
+        entry.value.mapNotNull { it.optString("total").toBigDecimalOrNull() }
+            .fold(java.math.BigDecimal.ZERO) { total, amount -> total.add(amount) }
+    }
+    val recentActivity = buildList {
+        filteredReports.forEach { row ->
+            add(Triple(row.optString("visit_date").take(10), "ویزیت", row.optString("cafe_name_snapshot").ifBlank { "گزارش ویزیت" }))
+        }
+        filteredInvoices.forEach { row ->
+            add(Triple(row.optString("issue_date").take(10), "فروش", "فاکتور " + row.optString("invoice_number") + " • " + row.optString("customer_name_snapshot")))
+        }
+        filteredMissions.forEach { row ->
+            add(Triple(row.optString("deadline_at").take(10).ifBlank { row.optString("created_at").take(10) }, "مأموریت", row.optString("title").ifBlank { "مأموریت TAJ" }))
+        }
+    }.sortedByDescending { it.first }.take(12)
+
+    val reportText = remember(filteredReports, filteredInvoices, filteredMissions, cafes, weeklyTrend, cooperationCounts, regionCounts, revenueByCurrency, fromDateText, toDateText, territoryFilter) {
         buildString {
             appendLine("گزارش مدیریتی TAJ")
-            appendLine("تاریخ تولید: " + JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))))
+            appendLine("تاریخ تولید: " + JalaliCalendar.fromGregorian(todayTehran))
+            appendLine("بازه شمسی: " + (fromDateText.ifBlank { "ابتدای سوابق" }) + " تا " + (toDateText.ifBlank { "امروز / انتهای سوابق" }))
+            appendLine("محدوده: " + if (territoryFilter == "all") "همه محدوده‌ها" else territoryFilter)
             appendLine("")
-            appendLine("خلاصه")
+            appendLine("شاخص‌های اصلی")
             appendLine("مشتریان: " + cafes.length())
-            appendLine("گزارش‌های ویزیت: " + reports.length())
-            appendLine("فاکتورها: " + invoices.length())
-            appendLine("مأموریت‌ها: " + missions.length())
+            appendLine("گزارش‌های ویزیت در فیلتر: " + filteredReports.size)
+            appendLine("فاکتورهای در فیلتر: " + filteredInvoices.size)
+            appendLine("مأموریت‌های در فیلتر: " + filteredMissions.size)
+            appendLine("فروش به تفکیک ارز:")
+            revenueByCurrency.forEach { (currency, amount) -> appendLine(currency + ": " + amount.toPlainString()) }
             appendLine("")
-            appendLine("این خروجی فقط شاخص‌های تجمیعی را نمایش می‌دهد؛ سوابق و جزئیات گزارش ویزیت منحصراً در CRM و مشتریان قرار دارد.")
+            appendLine("روند ۷ روزه ویزیت")
+            weeklyTrend.forEach { (day, count) -> appendLine(JalaliCalendar.fromGregorian(day) + ": " + count) }
+            appendLine("")
+            appendLine("وضعیت همکاری مشتریان")
+            cooperationCounts.forEach { (status, count) -> appendLine(status + ": " + count) }
+            appendLine("")
+            appendLine("عملکرد محدوده‌ها")
+            regionCounts.forEach { (region, count) -> appendLine(region + ": " + count + " ویزیت") }
+            appendLine("")
+            appendLine("فعالیت‌های اخیر")
+            recentActivity.forEach { (date, type, title) -> appendLine(date + " • " + type + " • " + title) }
         }
     }
+
     Column(Modifier.fillMaxSize()) {
         NativeSpecializedWorkflowNavigator("taj.reports", workflow, store, userId, onOpenRelated)
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("فیلتر تاریخ شمسی و محدوده", fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(fromDateText, { fromDateText = it; filterError = "" }, label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(toDateText, { toDateText = it; filterError = "" }, label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Box {
+                    OutlinedButton(onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (territoryFilter == "all") "همه محدوده‌ها" else territoryFilter)
+                    }
+                    DropdownMenu(expanded = territoryMenu, onDismissRequest = { territoryMenu = false }) {
+                        DropdownMenuItem(text = { Text("همه محدوده‌ها") }, onClick = { territoryFilter = "all"; territoryMenu = false })
+                        territoryNames.forEach { region ->
+                            DropdownMenuItem(text = { Text(region) }, onClick = { territoryFilter = region; territoryMenu = false })
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { fromDateText = ""; toDateText = ""; territoryFilter = "all"; filterError = "" }) { Text("پاک‌کردن فیلتر") }
+                    TextButton(onClick = {
+                        filterError = if (rangeValid) "" else "بازه تاریخ شمسی معتبر نیست یا تاریخ شروع بعد از تاریخ پایان است."
+                    }) { Text("اعمال فیلتر") }
+                }
+                if (!rangeValid) Text("تاریخ شمسی را بررسی کن؛ تاریخ شروع نباید بعد از تاریخ پایان باشد.", color = MaterialTheme.colorScheme.error)
+                if (filterError.isNotBlank()) Text(filterError, color = MaterialTheme.colorScheme.error)
+            }
+        }
         if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                tableErrors.forEach { (table, message) -> Text("$table: $message", style = MaterialTheme.typography.bodySmall) }
+                tableErrors.forEach { (table, message) -> Text(table + ": " + message, style = MaterialTheme.typography.bodySmall) }
                 TextButton(onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
             }
         }
-        if (reports.length() == 0 && invoices.length() == 0 && missions.length() == 0) Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text("هنوز گزارشی برای نمایش دریافت نشده است.", fontWeight = FontWeight.SemiBold)
-                Text("این وضعیت به معنی تکمیل بودن داده‌ها نیست؛ در صورت انتظار سوابق قبلی، دوباره بارگذاری کن.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onRefresh) { Text("بارگذاری دوباره") }
-            }
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("خروجی شامل شاخص‌های تجمیعی مشتریان، ویزیت، فروش و مأموریت است.", style = MaterialTheme.typography.bodySmall)
+            Text("خروجی PDF بر اساس فیلتر فعلی", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
                 pendingPdfText = reportText
                 exportMessage = ""
-                val fileDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))).replace('/', '-')
-                createPdfLauncher.launch("TAJ-Report-$fileDate.pdf")
+                val fileDate = JalaliCalendar.fromGregorian(todayTehran).replace('/', '-')
+                createPdfLauncher.launch("TAJ-Report-" + fileDate + ".pdf")
             }) { Text("ذخیره PDF") }
         }
         if (exportMessage.isNotBlank()) Text(exportMessage, style = MaterialTheme.typography.bodySmall)
@@ -4004,21 +4105,61 @@ private fun ReportsNativeScreen(cafes: JSONArray, reports: JSONArray, invoices: 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SummaryCard("مشتریان", cafes.length().toString(), Modifier.weight(1f))
-                    SummaryCard("گزارش ویزیت", reports.length().toString(), Modifier.weight(1f))
+                    SummaryCard("ویزیت در فیلتر", filteredReports.size.toString(), Modifier.weight(1f))
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SummaryCard("فاکتورها", invoices.length().toString(), Modifier.weight(1f))
-                    SummaryCard("مأموریت‌ها", missions.length().toString(), Modifier.weight(1f))
+                    SummaryCard("فاکتور در فیلتر", filteredInvoices.size.toString(), Modifier.weight(1f))
+                    SummaryCard("مأموریت در فیلتر", filteredMissions.size.toString(), Modifier.weight(1f))
                 }
             }
             item {
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("تحلیل تجمیعی ویزیت", fontWeight = FontWeight.SemiBold)
-                        Text("تعداد گزارش‌های ثبت‌شده: ${reports.length()}")
-                        Text("برای مشاهده، ویرایش یا PDF هر روز، فقط از CRM و مشتریان استفاده کن.", style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("روند ۷ روزه ویزیت", fontWeight = FontWeight.SemiBold)
+                        weeklyTrend.forEach { (day, count) ->
+                            Text(JalaliCalendar.fromGregorian(day) + " • " + count + " ویزیت")
+                        }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("وضعیت همکاری مشتریان", fontWeight = FontWeight.SemiBold)
+                        Text("فعال: " + (cooperationCounts["active"] ?: 0))
+                        Text("نزدیک خرید: " + (cooperationCounts["near_purchase"] ?: 0))
+                        Text("در مذاکره: " + (cooperationCounts["negotiation"] ?: 0))
+                        Text("متوقف موقت: " + (cooperationCounts["temporarily_paused"] ?: 0))
+                        Text("ناموفق: " + (cooperationCounts["unsuccessful"] ?: 0))
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("فروش به تفکیک ارز", fontWeight = FontWeight.SemiBold)
+                        if (revenueByCurrency.isEmpty()) Text("فاکتور قطعی در این فیلتر وجود ندارد.")
+                        revenueByCurrency.forEach { (currency, amount) -> Text(currency + ": " + amount.toPlainString()) }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("عملکرد محدوده‌ها", fontWeight = FontWeight.SemiBold)
+                        if (regionCounts.isEmpty()) Text("گزارش ویزیتی در این محدوده/بازه وجود ندارد.")
+                        regionCounts.forEach { (region, count) -> Text(region + " • " + count + " ویزیت") }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("فعالیت‌های اخیر", fontWeight = FontWeight.SemiBold)
+                        if (recentActivity.isEmpty()) Text("فعالیتی در این فیلتر وجود ندارد.")
+                        recentActivity.forEach { (date, type, title) -> Text(date + " • " + type + " • " + title) }
                     }
                 }
             }
