@@ -3442,11 +3442,20 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     rowBody.append(linkProfileWrap);
     const reportBox = make("div", "crm-report-entry");
     reportBox.append(make("b", "", "ثبت گزارش ویزیت"));
-    const report = addField(reportBox, "شرح گزارش و نتیجه ویزیت", "report_" + i, "textarea");
+    const report = addField(reportBox, "خلاصه مذاکره و نتیجه ویزیت", "report_" + i, "textarea");
     report.rows = 4;
+    const conversionProbability = addField(reportBox, "احتمال تبدیل مشتری", "conversion_probability_" + i, "select", false, [
+      {value:"near_purchase",label:"نزدیک به خرید"},
+      {value:"low_interest",label:"تمایل کم"},
+      {value:"unknown",label:"نامشخص"}
+    ]);
     const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
     const gradeNotice=make("small","muted","سطح انتخاب‌شده همراه همین گزارش ذخیره می‌شود و به‌تنهایی پروفایل مشتری را تغییر نمی‌دهد.");
     cafeGrade.parentElement.append(gradeNotice);
+    for (const field of [consumption,supplier,cafeGrade,cooperation,noCooperationDelay,followupDetails]) {
+      if (field?.parentElement) field.parentElement.hidden = true;
+    }
+    linkProfileWrap.hidden = true;
     const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
       {value:"active",label:"مشتری فعال"},
       {value:"near_purchase",label:"نزدیک به خرید • پیگیری خیلی جدی"},
@@ -3478,7 +3487,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     addNextButton.type="button";
     addNextButton.hidden=true;
     card.append(addNextButton);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false };
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, conversionProbability, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false };
     addNextButton.addEventListener("click",()=>{
       const next=rowStates[i+1];
       if(!next)return;
@@ -3659,12 +3668,11 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   let draftCreatedAt=null;
   let restoringDraft=false;
   let autosaveTimer=null;
-  const rowHasData=row=>[row.name,row.address,row.phone,row.consumption,row.supplier,row.needs,row.contactName,row.contactPhone,row.report,row.cafeGrade,row.cooperation,row.noCooperationDelay,row.followupDate,row.followupDetails].some(field=>String(field?.value||"").trim()!=="");
+  const rowHasData=row=>[row.name,row.address,row.phone,row.needs,row.contactName,row.contactPhone,row.report,row.conversionProbability,row.followupDate].some(field=>String(field?.value||"").trim()!=="");
   const rowDraftValue=row=>({
     name:row.name.value,address:row.address.value,phone:row.phone.value,consumption:row.consumption.value,
     supplier:row.supplier.value,needs:row.needs.value,contactName:row.contactName.value,contactPhone:row.contactPhone.value,
-    report:row.report.value,cafeGrade:row.cafeGrade.value,cooperation:row.cooperation.value,
-    noCooperationDelay:row.noCooperationDelay.value,followupDate:row.followupDate.value,followupDetails:row.followupDetails.value,
+    report:row.report.value,conversionProbability:row.conversionProbability.value,followupDate:row.followupDate.value,
     cafeId:row.cafe?.id||null,linkProfile:row.linkProfile.checked,knownWithoutProfile:row.knownWithoutProfile,
     temporaryId:row.temporaryId,operationId:row.operationId,finalized:row.finalized
   });
@@ -3780,11 +3788,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.contactName.value=saved.contactName||row.contactName.value;
       row.contactPhone.value=saved.contactPhone||row.contactPhone.value;
       row.report.value=saved.report||"";
-      row.cafeGrade.value=saved.cafeGrade||"";
-      row.cooperation.value=saved.cooperation||"";
-      row.noCooperationDelay.value=saved.noCooperationDelay||"";
+      row.conversionProbability.value=saved.conversionProbability||"";
       row.followupDate.value=saved.followupDate||"";
-      row.followupDetails.value=saved.followupDetails||"";
       row.linkProfile.checked=Boolean(saved.linkProfile);
       row.knownWithoutProfile=Boolean(saved.knownWithoutProfile);
       row.temporaryId=saved.temporaryId||null;
@@ -3842,8 +3847,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
     const active = rowStates.filter(r => !r.finalized && (r.name.value.trim() || r.report.value.trim()));
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
-    const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.cooperation.value);
-    if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، گزارش و وضعیت همکاری را تکمیل کن."; return; }
+    const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.conversionProbability.value);
+    if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، خلاصه مذاکره و احتمال تبدیل را تکمیل کن."; return; }
     const invalidFollowups = active.filter(r => r.followupDate.value && !parseJalaliDateInput(r.followupDate,"date"));
     if (invalidFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + invalidFollowups.map(r=>r.index+1).join("، ") + " معتبر نیست؛ از تقویم شمسی انتخاب کن."; return; }
     const pastFollowups = active.filter(r => r.followupDate.value && parseJalaliDateInput(r.followupDate,"date") < todayIso);
@@ -3865,10 +3870,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       visit:{
         visit_type:r.cafe ? "existing" : "new",
         report_text:r.report.value.trim(),
-        cooperation_status:r.cooperation.value,
-        cooperation_status_note:r.cooperation.value==="unsuccessful" ? "عدم همکاری؛ پیگیری مجدد پس از "+(r.noCooperationDelay.value||30)+" روز" : null,
-        cafe_grade:r.cafeGrade.value||null,
-        no_cooperation_followup_days:r.cooperation.value==="unsuccessful" ? Number(r.noCooperationDelay.value||30) : null,
+        conversion_probability:r.conversionProbability.value,
         follow_up_at:r.followupDate.value ? new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString() : null
       },
       followup:r.followupDate.value ? {
@@ -3880,7 +3882,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const boundaryText = "شمال: " + north.value + " | جنوب: " + south.value + " | شرق: " + east.value + " | غرب: " + west.value;
     previewText.textContent = "سازمان: " + (org?.name || orgId) + "\nمحدوده: " + area + "\n" + boundaryText +
       "\nتاریخ: " + today + "\nتعداد گزارش‌های آماده ثبت: " + pendingRows.length + "\n\n" +
-      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nسطح کافه: "+(p.visit.cafe_grade||"ثبت‌نشده")+" • وضعیت: "+p.visit.cooperation_status+(p.visit.cooperation_status_note?" • "+p.visit.cooperation_status_note:"")+"\n"+p.visit.report_text+(p.followup?"\nمراجعه بعدی: "+jalali(p.followup.due_at).label+"\nتوضیحات مراجعه بعدی: "+(p.followup.details||"—"):"")).join("\n\n");
+      pendingRows.map((p,i)=>(i+1)+". "+p.cafe.name+" • "+(p.cafe_id ? "متصل به پرونده موجود — "+p.cafe_id : p.create_profile ? "ساخت پرونده جدید" : "گزارش مستقل بدون پرونده مشتری")+"\nاحتمال تبدیل: "+({near_purchase:"نزدیک به خرید",low_interest:"تمایل کم",unknown:"نامشخص"}[p.visit.conversion_probability]||"—")+"\n"+p.visit.report_text+(p.followup?"\nمراجعه بعدی: "+jalali(p.followup.due_at).label+"\nتوضیحات مراجعه بعدی: "+(p.followup.details||"—"):"")).join("\n\n");
     preview.classList.remove("hidden");
     void saveDraftSnapshot({silent:true});
     confirm.disabled = !orgId || !historySchemaReady || !readiness.ready || !visitDateReady;
