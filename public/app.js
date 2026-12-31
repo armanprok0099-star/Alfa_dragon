@@ -2404,7 +2404,86 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   profileChooserPanel.append(profileChooserHead,profileChooserExisting,profileChooserNew);
   profileChooserDialog.append(profileChooserPanel);
   profileChooserDialog.addEventListener("click",event=>{if(event.target===profileChooserDialog){pendingProfileRow=null;profileChooserDialog.close();}});
-  section.append(customerActionBar,customerListDialog,customerRegisterDialog,profileChooserDialog);
+
+  let pendingIdentityMatchRow=null;
+  let pendingIdentityCandidates=[];
+  const identityMatchDialog=document.createElement("dialog");
+  identityMatchDialog.className="crm-row-profile-chooser";
+  identityMatchDialog.setAttribute("aria-label","تأیید هویت کافه مشابه");
+  const identityMatchPanel=make("section","crm-row-profile-chooser-panel");
+  const identityMatchHead=make("header","crm-customer-profile-head");
+  const identityMatchTitle=make("h4","","آیا منظورتان این کافه است؟");
+  const identityMatchClose=make("button","crm-customer-profile-close","×");
+  identityMatchClose.type="button";
+  identityMatchClose.setAttribute("aria-label","بستن پنجره تشابه نام");
+  identityMatchClose.addEventListener("click",()=>identityMatchDialog.close());
+  identityMatchHead.append(identityMatchTitle,identityMatchClose);
+  const identityMatchSelect=make("select","crm-customer-status-filter");
+  identityMatchSelect.setAttribute("aria-label","انتخاب پروفایل مشابه");
+  const identityMatchDetails=make("div","crm-row-profile-chooser-panel");
+  const identityMatchActions=make("footer","crm-pdf-actions");
+  const identityMatchConfirm=make("button","primary","تأیید؛ همین کافه است");
+  identityMatchConfirm.type="button";
+  const identityMatchReject=make("button","ghost","عدم تأیید؛ کافه جدید است");
+  identityMatchReject.type="button";
+  const renderIdentityMatchDetails=()=>{
+    const cafe=pendingIdentityCandidates[Number(identityMatchSelect.value)]||null;
+    identityMatchDetails.replaceChildren();
+    if(!cafe)return;
+    const cafeContacts=contacts.filter(item=>item.cafe_id===cafe.id);
+    const manager=primaryContact(cafe.id);
+    const allPhones=[cafe.phone,...cafeContacts.map(item=>item.phone)].filter(Boolean);
+    const values=[
+      ["نام کافه",cafe.name],
+      ["شناسه مشتری",cafe.cafe_code||cafe.id],
+      ["نام مدیر",manager?.full_name||"ثبت نشده"],
+      ["آدرس",cafe.address||"ثبت نشده"],
+      ["شماره‌های تماس",allPhones.length?[...new Set(allPhones)].join("، "):"ثبت نشده"],
+      ["لاین مصرفی",cafe.needs_summary||"ثبت نشده"],
+      ["مصرف ماهانه",cafe.monthly_consumption_kg==null?"ثبت نشده":String(cafe.monthly_consumption_kg)+" کیلوگرم"],
+      ["تأمین‌کننده فعلی",cafe.current_supplier||"ثبت نشده"]
+    ];
+    values.forEach(([label,value])=>{
+      const line=make("p","crm-identity-match-field");
+      line.append(make("b","",label+" : "),document.createTextNode(String(value)));
+      identityMatchDetails.append(line);
+    });
+    if(cafeContacts.length>1){
+      identityMatchDetails.append(make("small","muted","مخاطبان و شماره‌های ثبت‌شده: "+cafeContacts.map(item=>(item.full_name||"مخاطب")+" — "+(item.phone||"بدون شماره")).join(" | ")));
+    }
+  };
+  identityMatchSelect.addEventListener("change",renderIdentityMatchDetails);
+  identityMatchConfirm.addEventListener("click",()=>{
+    const cafe=pendingIdentityCandidates[Number(identityMatchSelect.value)];
+    if(!pendingIdentityMatchRow||!cafe)return;
+    pendingIdentityMatchRow.selectExistingCafe(cafe);
+    pendingIdentityMatchRow.identityNeedsDecision=false;
+    pendingIdentityMatchRow=null;pendingIdentityCandidates=[];
+    identityMatchDialog.close();
+  });
+  identityMatchReject.addEventListener("click",()=>{
+    if(!pendingIdentityMatchRow)return;
+    pendingIdentityMatchRow.setNew({preserveIdentity:true});
+    pendingIdentityMatchRow.identityNeedsDecision=false;
+    pendingIdentityMatchRow=null;pendingIdentityCandidates=[];
+    identityMatchDialog.close();
+  });
+  identityMatchActions.append(identityMatchReject,identityMatchConfirm);
+  identityMatchPanel.append(identityMatchHead,make("p","muted","اطلاعات هویتی ذخیره‌شده را بررسی کن. با تأیید، گزارش به همان شناسه متصل می‌شود؛ با عدم تأیید، اطلاعات واردشده حفظ و برای کافه جدید شناسه مستقل ساخته می‌شود."),identityMatchSelect,identityMatchDetails,identityMatchActions);
+  identityMatchDialog.append(identityMatchPanel);
+  identityMatchDialog.addEventListener("click",event=>{if(event.target===identityMatchDialog)identityMatchDialog.close();});
+  const showIdentityMatch= (row,candidates)=>{
+    pendingIdentityMatchRow=row;
+    pendingIdentityCandidates=candidates.slice();
+    row.identityNeedsDecision=true;
+    identityMatchSelect.replaceChildren();
+    pendingIdentityCandidates.forEach((cafe,index)=>identityMatchSelect.append(new Option((cafe.name||"کافه")+" • "+(cafe.cafe_code||cafe.id),String(index))));
+    identityMatchTitle.textContent=pendingIdentityCandidates.length===1?"آیا منظورتان کافه "+(pendingIdentityCandidates[0].name||"")+" است؟":"چند پروفایل مشابه برای «"+row.name.value.trim()+"» پیدا شد؛ شناسه درست را انتخاب کن.";
+    identityMatchSelect.value="0";
+    renderIdentityMatchDetails();
+    if(!identityMatchDialog.open)identityMatchDialog.showModal();
+  };
+  section.append(customerActionBar,customerListDialog,customerRegisterDialog,profileChooserDialog,identityMatchDialog);
   if(activeCustomerEdit?.userId===state.session?.user?.id&&Date.now()-Number(activeCustomerEdit.openedAt||0)<30*86400000){
     const activeCafe=cafes.find(item=>String(item.id)===String(activeCustomerEdit.cafeId));
     if(activeCafe){
@@ -3592,15 +3671,20 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     followupDate.addEventListener("input",clearFollowupRegistration);
     followupDate.addEventListener("change",clearFollowupRegistration);
     rowStates.push(row);
-    const setNew = () => {
-      row.cafe = null; row.contact = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = true;
+    const setNew = ({preserveIdentity=false}={}) => {
+      row.cafe = null; row.contact = null; row.knownWithoutProfile = false; row.identityNeedsDecision=false; linkProfile.disabled = false; linkProfile.checked = true;
       if (!row.temporaryId) row.temporaryId = crypto.randomUUID();
-      row.profileMeta.textContent = "مشتری جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • پرونده و شناسه دائمی پس از ثبت نهایی به‌صورت خودکار ساخته می‌شود.";
-      for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) { f.value = ""; f.readOnly = false; }
-      keyInsight.textContent = "نکته کلیدی از سوابق: سابقه‌ای در پایگاه داده برای این مشتری انتخاب نشده است.";
+      row.profileMeta.textContent = "کافه جدید • شناسه موقت پیش‌نویس: " + row.temporaryId + " • شناسه دائمی هنگام ثبت نهایی به‌صورت خودکار ساخته می‌شود.";
+      for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) {
+        f.readOnly = false;
+        if(!preserveIdentity)f.value = "";
+      }
+      keyInsight.textContent = "کافه جدید؛ پس از ثبت نهایی پروفایل مستقل با شناسه جدید ساخته و گزارش به آن متصل می‌شود.";
+      scheduleDraftAutosave();
     };
+    row.setNew=setNew;
     const selectExistingCafe = c => {
-      row.knownWithoutProfile = false; linkProfile.disabled = false;
+      row.knownWithoutProfile = false; row.identityNeedsDecision=false; linkProfile.disabled = false;
       row.cafe = c;
       row.contact = primaryContact(c.id);
       linkProfile.checked = true;
@@ -3609,10 +3693,14 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       suggestions.replaceChildren();
       profileMeta.textContent = "شناسه مشتری: " + (c.cafe_code || "کد نمایشی ثبت نشده") + " • UUID: " + c.id;
       rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (c.name || "مشتری انتخاب‌شده") + "  ▾";
-      address.value = c.address || ""; phone.value = c.phone || "";
+      address.value = c.address || "";
+      const storedContacts=contacts.filter(item=>item.cafe_id===c.id);
+      const storedNumbers=[...new Set([c.phone,...storedContacts.map(item=>item.phone)].filter(Boolean))];
+      phone.value = storedNumbers[0] || "";
+      contactPhone.value = storedNumbers.find(number=>number!==phone.value) || "";
       consumption.value = c.monthly_consumption_kg ?? ""; supplier.value = c.current_supplier || "";
       needs.value = c.needs_summary || "";
-      contactName.value = row.contact?.full_name || ""; contactPhone.value = row.contact?.phone || "";
+      contactName.value = row.contact?.full_name || "";
       for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true;
       const last = latestReport(c.id);
       keyInsight.textContent = "نکته کلیدی از آخرین گزارش نهایی: " + (last?.needs_snapshot || last?.report_text || c.notes || "در سوابق موجود نکته‌ای ثبت نشده است.");
@@ -3644,45 +3732,32 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       }
       return false;
     };
+    let identityMatchTimer=null;
     name.addEventListener("input", () => {
-      row.cafe = null; row.contact = null; row.temporaryId = null; row.knownWithoutProfile = false; linkProfile.disabled = false; linkProfile.checked = false;
+      row.cafe = null; row.contact = null; row.temporaryId = null; row.knownWithoutProfile = false; row.identityNeedsDecision=false; linkProfile.disabled = false; linkProfile.checked = false;
+      if(identityMatchTimer)clearTimeout(identityMatchTimer);
+      if(pendingIdentityMatchRow===row){pendingIdentityMatchRow=null;pendingIdentityCandidates=[];if(identityMatchDialog.open)identityMatchDialog.close();}
       const q = name.value.trim();
       const normalizedQuery=normalizeCustomerSearch(q);
       suggestions.replaceChildren();
       rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + " • " + (q || "مشتری جدید") + "  ▾";
       if (!normalizedQuery) { row.profileMeta.textContent = "هنوز مشتری انتخاب نشده است."; rowToggle.textContent = "ردیف " + String(i+1).padStart(2,"0") + "  ▾"; return; }
-      const cafeMatches=cafes.filter(c=>cafeNameMatches(q,c.name)||String(c.cafe_code||"").toLocaleLowerCase("fa").includes(normalizedQuery)).slice(0,8);
-      const historyNames=[...new Set(allReports.filter(report=>report.status!=="deleted"&&cafeNameMatches(q,report.cafe_name_snapshot)).map(report=>String(report.cafe_name_snapshot||"").trim()).filter(Boolean))];
-      const shownNames=new Set();
-      for(const c of cafeMatches){
-        shownNames.add(normalizeCustomerSearch(c.name));
-        const b=make("button","crm-suggestion",c.name+" • "+(c.cafe_code||c.id));
-        b.type="button";b.addEventListener("click",()=>selectExistingCafe(c));suggestions.append(b);
-      }
-      for(const historyName of historyNames){
-        const key=normalizeCustomerSearch(historyName);
-        if(shownNames.has(key))continue;
-        shownNames.add(key);
-        const b=make("button","crm-suggestion",historyName+" • سابقه گزارش ویزیت");
-        b.type="button";
-        b.addEventListener("click",()=>{
-          const matched=matchExistingHistory(report=>normalizeCustomerSearch(report.cafe_name_snapshot)===key);
-          if(!matched)markKnownWithoutProfile("سابقه این نام در گزارش‌ها وجود دارد؛ برای جلوگیری از ساخت شناسه تکراری، ابتدا سابقه باید به پروفایل معتبر متصل شود.");
-        });
-        suggestions.append(b);
-      }
-      const exactMatches=cafes.filter(c=>normalizeCustomerSearch(c.name)===normalizedQuery);
-      if(exactMatches.length===1){
-        selectExistingCafe(exactMatches[0]);
-      }else if(exactMatches.length>1){
-        suggestions.append(make("small","muted","چند پرونده با نام یکسان پیدا شد؛ شناسه و اطلاعات تماس را بررسی و پرونده درست را انتخاب کن."));
-      }else if(cafeMatches.length||historyNames.length){
-        suggestions.append(make("small","muted","نام‌های مشابه از پروفایل‌ها و سوابق ویزیت پیدا شدند؛ قبل از ساخت شناسه جدید، نتیجه درست را انتخاب و بررسی کن."));
-      }else if(matchExistingHistory(report=>normalizeCustomerSearch(report.cafe_name_snapshot)===normalizedQuery)){
-        return;
+      const cafeMatches=cafes.filter(c=>cafeNameMatches(q,c.name)||normalizeCustomerSearch(c.cafe_code||"").includes(normalizedQuery));
+      const historicalIds=[...new Set(allReports.filter(report=>report.status!=="deleted"&&cafeNameMatches(q,report.cafe_name_snapshot)).map(report=>report.cafe_id).filter(Boolean))];
+      const historicalProfiles=historicalIds.map(id=>cafes.find(cafe=>cafe.id===id)).filter(Boolean);
+      const candidates=[...new Map([...cafeMatches,...historicalProfiles].map(cafe=>[cafe.id,cafe])).values()];
+      if(candidates.length){
+        linkProfile.checked=false;linkProfile.disabled=true;row.identityNeedsDecision=true;
+        row.profileMeta.textContent="پروفایل مشابه پیدا شد؛ تأیید هویت برای اتصال گزارش الزامی است.";
+        suggestions.append(make("small","muted","در حال نمایش اطلاعات هویتی پروفایل‌های مشابه…"));
+        const queryAtOpen=q;
+        identityMatchTimer=setTimeout(()=>{
+          if(name.value.trim()!==queryAtOpen||!row.identityNeedsDecision)return;
+          showIdentityMatch(row,candidates);
+        },650);
       }else{
-        setNew();
-        suggestions.append(make("small","muted","در منابع بارگذاری‌شده تطبیق مشابهی پیدا نشد؛ با این حال ثبت جدید فقط پس از بررسی نهایی انجام شود."));
+        setNew({preserveIdentity:true});
+        suggestions.append(make("small","muted","پروفایل مشابهی پیدا نشد؛ پس از تکمیل گزارش، شناسه و پروفایل جدید به‌صورت خودکار ساخته می‌شود."));
       }
     });
     phone.addEventListener("change", () => {
@@ -3768,7 +3843,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     name:row.name.value,address:row.address.value,phone:row.phone.value,consumption:row.consumption.value,
     supplier:row.supplier.value,needs:row.needs.value,contactName:row.contactName.value,contactPhone:row.contactPhone.value,
     report:row.report.value,conversionProbability:row.conversionProbability.value,followupDate:row.followupDate.value,followupDetails:row.followupDetails.value,followupRegistered:row.followupRegistered,
-    cafeId:row.cafe?.id||null,linkProfile:row.linkProfile.checked,knownWithoutProfile:row.knownWithoutProfile,
+    cafeId:row.cafe?.id||null,linkProfile:row.linkProfile.checked,knownWithoutProfile:row.knownWithoutProfile,identityNeedsDecision:row.identityNeedsDecision,
     temporaryId:row.temporaryId,operationId:row.operationId,finalized:row.finalized
   });
   const rowCount=()=>rowStates.filter(row=>rowHasData(row)&&!row.finalized).length;
@@ -3842,7 +3917,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     areaName.value="";areaSuggestions.replaceChildren();
     for(const field of [north,south,east,west])field.value="";
     rowStates.forEach((row,index)=>{
-      row.cafe=null;row.contact=null;row.temporaryId=null;row.knownWithoutProfile=false;row.operationId=null;row.finalized=false;
+      row.cafe=null;row.contact=null;row.temporaryId=null;row.knownWithoutProfile=false;row.identityNeedsDecision=false;row.operationId=null;row.finalized=false;
       row.name.value="";row.address.value="";row.phone.value="";row.consumption.value="";row.supplier.value="";row.needs.value="";
       row.contactName.value="";row.contactPhone.value="";row.report.value="";row.conversionProbability.value="";row.cafeGrade.value="";row.cooperation.value="";
       row.noCooperationDelay.value="";row.noCooperationDelay.disabled=true;row.noCooperationDelay.classList.add("hidden");
@@ -3891,6 +3966,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.registerFollowupButton.textContent=row.followupRegistered?"موعد برای ثبت مأموریت آماده شد":"افزودن موعد به مأموریت‌ها";
       row.linkProfile.checked=Boolean(saved.linkProfile);
       row.knownWithoutProfile=Boolean(saved.knownWithoutProfile);
+      row.identityNeedsDecision=false;
       row.temporaryId=saved.temporaryId||null;
       row.operationId=saved.operationId||null;
       row.finalized=Boolean(saved.finalized);
@@ -3946,6 +4022,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!area) { formMessage.textContent = "ابتدا نام محدوده را وارد یا از پیشنهادها انتخاب کن."; areaName.focus(); return; }
     const active = rowStates.filter(r => !r.finalized && (r.name.value.trim() || r.report.value.trim()));
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
+    const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision);
+    if(unresolvedIdentity.length){formMessage.textContent="هویت کافه در ردیف‌های "+unresolvedIdentity.map(r=>r.index+1).join("، ")+" هنوز تأیید نشده است؛ تأیید پروفایل موجود یا عدم تأیید و ساخت پروفایل مستقل را انتخاب کن.";return;}
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.conversionProbability.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، خلاصه مذاکره و احتمال تبدیل را تکمیل کن."; return; }
     const unregisteredFollowups = active.filter(r => r.followupDate.value && !r.followupRegistered);
