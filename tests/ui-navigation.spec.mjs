@@ -496,12 +496,17 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
     const rootSteps=page.locator(".root-module-workflow-step");
-    await expect(rootSteps).toHaveCount(children.length);
-    await expect(page.locator(".root-module-workflow h3")).toContainText(root.title||root.module_key);
-    await rootSteps.first().click();
-    await expect(page.locator("#module-panel")).toBeVisible();
-    await page.locator(".orbit-back").click();
-    await expect(page.locator(".root-module-workflow")).toBeVisible();
+    if(root.module_key==="taj"){
+      await expect(rootSteps).toHaveCount(0);
+      await expect(page.locator(".root-module-workflow")).toHaveCount(0);
+    }else{
+      await expect(rootSteps).toHaveCount(children.length);
+      await expect(page.locator(".root-module-workflow h3")).toContainText(root.title||root.module_key);
+      await rootSteps.first().click();
+      await expect(page.locator("#module-panel")).toBeVisible();
+      await page.locator(".orbit-back").click();
+      await expect(page.locator(".root-module-workflow")).toBeVisible();
+    }
 
       for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
@@ -2656,6 +2661,7 @@ test("TAJ submodule workflow is compact and its quick links are real keys", asyn
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const panel=page.locator('#module-panel[data-module-key="taj.crm"]');
   await expect(panel).toBeVisible();
+  await openTopLevelAction(page,"گردش‌کار تخصصی");
   const flow=panel.locator('.specialized-flow-taj');
   await expect(flow).toBeVisible();
   await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش کار اختصاصی");
