@@ -188,7 +188,11 @@ begin
   v_row_count := jsonb_array_length(p_rows);
   if v_row_count < 1 or v_row_count > 20 then raise exception 'DAILY_FORM_ROW_COUNT_INVALID' using errcode='22023'; end if;
   if p_territory is null or jsonb_typeof(p_territory) <> 'object'
-     or nullif(btrim(p_territory->>'name'),'') is null then
+     or nullif(btrim(p_territory->>'name'),'') is null
+     or nullif(btrim(p_territory->>'north_boundary'),'') is null
+     or nullif(btrim(p_territory->>'south_boundary'),'') is null
+     or nullif(btrim(p_territory->>'east_boundary'),'') is null
+     or nullif(btrim(p_territory->>'west_boundary'),'') is null then
     raise exception 'DAILY_FORM_TERRITORY_REQUIRED' using errcode='22023';
   end if;
 
