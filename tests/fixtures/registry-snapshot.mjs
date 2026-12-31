@@ -2904,6 +2904,16 @@ export const workflows = [
     "write_policy": "confirm_before_write",
     "source_tables": ["cafes","customer_contacts","customer_followups","visit_reports","taj_neighborhood_catalog","taj_neighborhood_aliases","territories","territory_neighborhoods","operation_events"],
     "workflow": {
+      "stages": [
+        {"id":"customer_search","label":"جست‌وجوی مشتری و تشخیص مشابه","interaction":"in_place"},
+        {"id":"customer_selection","label":"انتخاب جدید یا قبلی","interaction":"in_place"},
+        {"id":"customer_profile","label":"تکمیل پروفایل و تماس تصمیم‌گیر","interaction":"in_place"},
+        {"id":"visit_report","label":"ثبت گزارش ویزیت","interaction":"in_place"},
+        {"id":"needs_review","label":"بررسی نیاز و شرایط تأمین","interaction":"in_place"},
+        {"id":"next_step","label":"تعیین گام بعدی","interaction":"in_place"},
+        {"id":"preview","label":"پیش‌نمایش","interaction":"in_place"},
+        {"id":"confirm","label":"تأیید نهایی","interaction":"in_place"}
+      ],
       "specialized_flow": {
         "contract_version": "1.0.0",
         "purpose": "پرونده مشتری، تماس‌ها، گزارش ویزیت و پیگیری",
