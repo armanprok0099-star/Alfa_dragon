@@ -3,6 +3,37 @@
 -- the existing CRM visit RPC. The form header is stored as an auditable event.
 -- Branch-only until a separately approved production release.
 
+alter table public.visit_reports
+  add column if not exists conversion_probability text
+  check (conversion_probability is null or conversion_probability in ('near_purchase','low_interest','unknown'));
+
+-- Conversion probability is independent from cafe cooperation/activity status.
+create or replace function private.capture_taj_crm_conversion_probability()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $trigger$
+declare
+  v_probability text := nullif(pg_catalog.current_setting('app.taj_crm_conversion_probability', true), '');
+begin
+  if coalesce(pg_catalog.current_setting('app.taj_crm_daily_form', true), '') = 'on' then
+    if v_probability is null or v_probability not in ('near_purchase','low_interest','unknown') then
+      raise exception 'DAILY_FORM_CONVERSION_PROBABILITY_REQUIRED' using errcode='22023';
+    end if;
+    new.conversion_probability := v_probability;
+  end if;
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists capture_taj_crm_conversion_probability on public.visit_reports;
+create trigger capture_taj_crm_conversion_probability
+before insert on public.visit_reports
+for each row execute function private.capture_taj_crm_conversion_probability();
+
+revoke all on function private.capture_taj_crm_conversion_probability() from public, anon, authenticated;
+
 create unique index if not exists operation_events_taj_crm_daily_form_once_per_day
 on public.operation_events (
   organization_id,
@@ -108,6 +139,14 @@ begin
     v_visit := (v_row->'visit') || jsonb_build_object(
       'expected_visit_date',p_report_date::text,
       'create_profile',coalesce((v_row->>'create_profile')::boolean,false)
+    );
+    if coalesce(v_visit->>'conversion_probability','') not in ('near_purchase','low_interest','unknown') then
+      raise exception 'DAILY_FORM_CONVERSION_PROBABILITY_REQUIRED:%',v_row_index using errcode='22023';
+    end if;
+    perform pg_catalog.set_config(
+      'app.taj_crm_conversion_probability',
+      v_visit->>'conversion_probability',
+      true
     );
 
     v_result := public.alfa_dragon_commit_crm_visit(
