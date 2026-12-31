@@ -2782,7 +2782,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const back=make("button","ghost orbit-back","← بازگشت");
     back.type="button";back.addEventListener("click",showHistoryHome);
     const years=historyYearsFromData();
-    historyBody.append(back,make("h5","","انتخاب سال و ماه"));
+    historyBody.append(back,make("h5","","انتخاب ماه • ابتدا سال"));
     const selectedYear=historyYearFilter.value||"all";
     historyYearFilter.replaceChildren(new Option("همه سال‌ها","all"));
     years.forEach(year=>historyYearFilter.append(new Option(year,year)));
@@ -2790,7 +2790,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     else historyYearFilter.value="all";
     const activeYear=historyYearFilter.value;
     const previousMonth=historyMonthFilter.value;
-    historyMonthFilter.replaceChildren(new Option("تمام تاریخ‌ها","all"));
+    const monthPlaceholder=new Option("انتخاب کن","");monthPlaceholder.disabled=true;
+    historyMonthFilter.replaceChildren(monthPlaceholder,new Option("تمام تاریخ‌ها","all"));
     years.filter(year=>activeYear==="all"||year===activeYear).forEach(year=>{
       historyMonths.forEach(name=>historyMonthFilter.append(new Option(name+" "+year,year+"-"+name)));
     });
@@ -3059,7 +3060,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       wrap.setAttribute("dir","rtl");
       const button=make("button","history-choice history-day-choice history-day-button");
       button.type="button";button.setAttribute("dir","rtl");
-      button.append(make("b","","روز "+date.day+" • "+date.month),make("small","",state==="empty"?"بدون گزارش یا پیش‌نویس":area));
+      button.append(make("b","",date.day+" "+date.month),make("small","",state==="empty"?"بدون گزارش یا پیش‌نویس":area));
       button.addEventListener("click",()=>{
         if(dayRows.length)showHistoryDay(dayRows,iso,area,monthKey,group);
         else if(localDraft)showHistoryDraftDay(localDraft,iso,monthKey,group);
