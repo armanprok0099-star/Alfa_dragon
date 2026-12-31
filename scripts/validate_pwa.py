@@ -71,7 +71,7 @@ daily_lock_query = app[daily_lock_start:daily_lock_end]
 assert 'organization_id:orgId' in daily_lock_query, "Daily CRM finalization lock must be scoped to the active organization"
 assert 'actor_id:userId' not in daily_lock_query, "Daily CRM finalization lock must not be scoped to the current actor"
 assert 'filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",organization_id:orgId}' in daily_lock_query
-crm_identity_start = app.index('const showIdentityMatch=')
+crm_identity_start = app.index('let pendingIdentityMatchRow=null')
 crm_identity_end = app.index('section.append(customerActionBar,customerListDialog,customerRegisterDialog,profileChooserDialog,identityMatchDialog)', crm_identity_start)
 crm_identity_flow = app[crm_identity_start:crm_identity_end]
 assert 'آیا منظورتان این کافه است؟' in crm_identity_flow
@@ -80,9 +80,19 @@ assert 'عدم تأیید؛ کافه جدید است' in crm_identity_flow
 assert 'pendingIdentityMatchRow.selectExistingCafe(cafe)' in crm_identity_flow
 assert 'pendingIdentityMatchRow.setNew({preserveIdentity:true})' in crm_identity_flow
 assert 'row.identityNeedsDecision=true' in crm_identity_flow
+assert '["نام کافه",cafe.name]' in crm_identity_flow
+assert '["شناسه مشتری",cafe.cafe_code||cafe.id]' in crm_identity_flow
+assert '["نام مدیر",manager?.full_name||"ثبت نشده"]' in crm_identity_flow
+assert '["آدرس",cafe.address||"ثبت نشده"]' in crm_identity_flow
+assert '["شماره‌های تماس",allPhones.length?' in crm_identity_flow
+assert '["لاین مصرفی",cafe.needs_summary||"ثبت نشده"]' in crm_identity_flow
 assert 'const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision)' in app
 assert 'const storedNumbers=[...new Set([c.phone,...storedContacts.map(item=>item.phone)].filter(Boolean))]' in app
 assert 'storedNumbers.find(number=>number!==phone.value)' in app
+assert 'for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true' in app
+assert 'linkProfile.checked = true' in app
+assert 'cafe_id:r.linkProfile.checked ? (r.cafe?.id || null) : null' in app
+assert 'create_profile:r.linkProfile.checked && !r.cafe && !r.knownWithoutProfile' in app
 assert 'followupDetails:row.followupDetails.value' in app, "CRM follow-up details must be saved in local drafts"
 assert 'row.followupDetails.value=saved.followupDetails||""' in app, "CRM follow-up details must be restored from local drafts"
 assert 'syncFollowupDetailsVisibility' in app, "CRM follow-up details must become visible when a next-visit date is entered"
