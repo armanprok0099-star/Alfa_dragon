@@ -56,6 +56,7 @@ assert 'archiveYears.forEach' in calendar_source
 assert 'TextAlign.Start' in calendar_source
 assert 'Color(0xFF32BD70)' in calendar_source and 'Color(0xFFFFD84D)' in calendar_source and 'Color(0xFFE05252)' in calendar_source
 assert 'disabledContainerColor = Color(0xFFE0E4E8)' in calendar_source
+assert 'area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }' in calendar_source
 assert '.put("p_confirm", true)' in activity
 assert 'cell(row.mobile_phone_snapshot)' in pdf_worker and 'cell(row.landline_phone_snapshot)' in pdf_worker
 assert 'ثبت پروفایل مشتری جدید' in activity
