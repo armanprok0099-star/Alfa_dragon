@@ -2431,7 +2431,7 @@ test("TAJ archive renders each Jalali day as one full-width right-aligned RTL ro
   await stage.locator(".crm-history-launch").click();
   const filters = stage.locator(".crm-history-filterbar");
   await filters.locator("select").first().selectOption("۱۴۰۵");
-  await stage.locator(".history-month-choice").filter({ hasText: "دی" }).first().click();
+  await stage.locator(".history-month-choice").filter({ hasText: "آذر" }).first().click();
   const dayGrid = stage.locator(".history-day-grid");
   const days = stage.locator(".history-day-cell");
   await expect(dayGrid).toBeVisible();
@@ -2465,5 +2465,6 @@ test("TAJ archive renders each Jalali day as one full-width right-aligned RTL ro
   });
   await expect(stage.locator(".history-day-final")).toHaveCount(1);
   await expect(stage.locator(".history-day-empty")).toHaveCount(29);
+  await stage.locator(".history-day-final .history-day-button").click();
   await expect(stage.locator(".history-day-pdf")).toHaveText("PDF");
 });
