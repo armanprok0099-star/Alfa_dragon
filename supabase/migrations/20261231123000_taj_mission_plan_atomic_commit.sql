@@ -1,4 +1,15 @@
 -- Atomically create/recover a TAJ daily mission and all of its stops.
+-- The source-to-central-mission trigger runs with the caller's RLS context.
+-- Permit only the transaction-local, authorized TAJ RPC path for taj_operator.
+drop policy if exists operational_missions_org_insert on public.operational_missions;
+create policy operational_missions_org_insert on public.operational_missions for insert to authenticated
+with check (private.can_write_taj_crm_org(organization_id));
+
+drop policy if exists operational_missions_org_update on public.operational_missions;
+create policy operational_missions_org_update on public.operational_missions for update to authenticated
+using (private.can_write_taj_crm_org(organization_id))
+with check (private.can_write_taj_crm_org(organization_id));
+
 -- Uses caller JWT and SECURITY INVOKER. The transaction-local CRM write context
 -- is required for taj_operator and does not open generic table-write access.
 
