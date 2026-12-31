@@ -820,10 +820,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 val loaded = linkedMapOf<String, JSONArray>()
                 for (table in tables) {
                     val result = runCatching {
-                        if (
-                            (currentModule == "taj.crm" && table in setOf("cafes","customer_contacts","territories","territory_neighborhoods","taj_neighborhood_catalog")) ||
-                            (currentModule in setOf("taj.missions", "taj.actions") && table in setOf("operational_missions","daily_missions","mission_stops","mission_requirements","notifications","followup_notifications","cafes","customer_contacts","customer_followups","operation_events"))
-                        ) {
+                        if (currentModule.startsWith("taj.") && table != "generated_documents") {
                             api.readAll(currentModule, table, 500)
                         } else {
                             api.read(currentModule, table, 100)
