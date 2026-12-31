@@ -170,13 +170,42 @@ internal fun NativeDailyCrmReportDialog(
         }
     }
 
+    fun normalizeCafeSearch(value: String): String =
+        value.trim().lowercase().replace('ي','ی').replace('ك','ک')
+            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+            .replace(Regex("[\\u200c\\u200f\\u200eـ\\s]+"), "")
+
+    fun editDistanceAtMostOne(left: String, right: String): Boolean {
+        val a = normalizeCafeSearch(left)
+        val b = normalizeCafeSearch(right)
+        if (a.isBlank() || b.isBlank() || kotlin.math.abs(a.length - b.length) > 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) { i++; j++; continue }
+            if (++edits > 1) return false
+            if (a.length > b.length) i++ else if (b.length > a.length) j++ else { i++; j++ }
+        }
+        if (i < a.length || j < b.length) edits++
+        return edits <= 1
+    }
+
     val cafeMatches = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
         .filter { cafe ->
             cafeSearch.isNotBlank() && (
-                cafe.optString("name").contains(cafeSearch, ignoreCase = true) ||
+                normalizeCafeSearch(cafe.optString("name")).contains(normalizeCafeSearch(cafeSearch)) ||
+                editDistanceAtMostOne(cafeSearch, cafe.optString("name")) ||
                 cafe.optString("phone").contains(cafeSearch)
             )
         }.take(6)
+    val priorReportMatches = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
+        .filter { report ->
+            report.optString("status") != "deleted" &&
+                report.isNull("cafe_id") &&
+                cafeSearch.isNotBlank() &&
+                editDistanceAtMostOne(cafeSearch, report.optString("cafe_name_snapshot"))
+        }.distinctBy { it.optString("cafe_name_snapshot") }.take(6)
 
     Dialog(
         onDismissRequest = { if (!busy && !showRowEditor && !showProfileChooser && !showExistingCafePicker) onDismiss() },
@@ -223,7 +252,7 @@ internal fun NativeDailyCrmReportDialog(
                                 label = { Text("جست‌وجوی مشتری موجود برای همین ردیف") },
                                 singleLine = true
                             )
-                            if (showCafeMatches && cafeMatches.isNotEmpty()) {
+                            if (showCafeMatches && (cafeMatches.isNotEmpty() || priorReportMatches.isNotEmpty())) {
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     cafeMatches.forEach { cafe ->
                                         TextButton(onClick = {
@@ -234,6 +263,13 @@ internal fun NativeDailyCrmReportDialog(
                                             showRowEditor = true
                                         }) {
                                             Text("${cafe.optString("name")}  •  ${cafe.optString("phone")}")
+                                        }
+                                    }
+                                    priorReportMatches.forEach { report ->
+                                        TextButton(onClick = {
+                                            error = "سابقه گزارش بدون شناسه پروفایل پیدا شد؛ برای جلوگیری از ساخت مشتری تکراری، ابتدا باید سابقه به یک پروفایل معتبر متصل شود."
+                                        }) {
+                                            Text("${report.optString("cafe_name_snapshot")}  •  سابقه گزارش قبلی")
                                         }
                                     }
                                 }
