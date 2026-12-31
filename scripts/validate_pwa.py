@@ -69,6 +69,10 @@ daily_lock_query = app[daily_lock_start:daily_lock_end]
 assert 'organization_id:orgId' in daily_lock_query, "Daily CRM finalization lock must be scoped to the active organization"
 assert 'actor_id:userId' not in daily_lock_query, "Daily CRM finalization lock must not be scoped to the current actor"
 assert 'filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",organization_id:orgId}' in daily_lock_query
+assert 'followupDetails:row.followupDetails.value' in app, "CRM follow-up details must be saved in local drafts"
+assert 'row.followupDetails.value=saved.followupDetails||""' in app, "CRM follow-up details must be restored from local drafts"
+assert 'syncFollowupDetailsVisibility' in app, "CRM follow-up details must become visible when a next-visit date is entered"
+assert 'follow_up_at:r.followupDate.value && r.followupRegistered ?' in app, "A mission date must be sent only after the user registers it"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 for control_id in parser.buttons:
     assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
