@@ -561,7 +561,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         surface = Color(android.graphics.Color.parseColor(tajVisualSilver)),
         surfaceVariant = Color(android.graphics.Color.parseColor(tajVisualSilver)),
         onSurface = Color.White,
-        onSurfaceVariant = Color.White
+        onSurfaceVariant = Color.White,
+        onPrimary = Color.White,
+        onSecondary = Color.White,
+        onTertiary = Color.White,
+        onBackground = Color.White
     )
 
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
@@ -930,14 +934,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     MaterialTheme(
         colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors,
         typography = if (currentModule.startsWith("taj")) MaterialTheme.typography.copy(
-            bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, letterSpacing = (-0.35).sp),
-            bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif, letterSpacing = (-0.35).sp),
-            titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp),
-            titleMedium = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+            bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = if (tajVisualFont == "heavy") FontWeight.Black else FontWeight.Bold, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else if (tajVisualFont == "classic") 0.1.sp else (-0.15).sp),
+            bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else if (tajVisualFont == "classic") 0.1.sp else (-0.15).sp),
+            titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = if (tajVisualFont == "heavy") FontWeight.Black else FontWeight.Bold, letterSpacing = if (tajVisualFont == "condensed") (-0.75).sp else 0.sp),
+            titleMedium = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = if (tajVisualFont == "heavy") FontWeight.Black else FontWeight.Bold, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else 0.sp)
         ) else MaterialTheme.typography
     ) {
     Column(modifier = Modifier.fillMaxSize()
-        .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else 4.dp, RoundedCornerShape(18.dp))
+        .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else if (currentModule.startsWith("taj") && tajVisualGlow == "medium") 8.dp else 3.dp, RoundedCornerShape(18.dp))
         .background(if (currentModule.startsWith("taj")) Brush.verticalGradient(listOf(Color.White, Color(android.graphics.Color.parseColor(tajVisualBackground)))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
         .border(if (currentModule.startsWith("taj")) if (tajVisualOutline == "thick") 3.dp else if (tajVisualOutline == "medium") 2.dp else 1.dp else 0.dp, if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualPink)) else MaterialTheme.colorScheme.background, RoundedCornerShape(18.dp))
         .padding(16.dp)) {
