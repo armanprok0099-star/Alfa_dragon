@@ -71,6 +71,14 @@ begin
   loop
     raise notice 'TAJ_TRIGGER_DIAGNOSTIC %',pg_catalog.to_jsonb(v_trigger);
   end loop;
+  for v_trigger in
+    select indexname as trigger_name,indexdef as trigger_definition
+    from pg_catalog.pg_indexes
+    where schemaname='public' and tablename='daily_missions'
+      and indexdef ilike '%unique%'
+  loop
+    raise notice 'TAJ_INDEX_DIAGNOSTIC %',pg_catalog.to_jsonb(v_trigger);
+  end loop;
 end;
 $trigger_diag$;
 
