@@ -3236,9 +3236,9 @@ private fun SalesInvoiceDialog(
     val formKey = "invoice"
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
-    val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
+    val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }
     val defaultProductId = productList.firstOrNull()?.optString("id").orEmpty()
-    val defaultPriceId = priceList.firstOrNull { it.optString("product_id") == defaultProductId }?.optString("id").orEmpty()
+    val defaultPriceId = priceList.firstOrNull { it.optString("product_id") == defaultProductId && it.optBoolean("is_current", false) }?.optString("id").orEmpty()
     val defaultItemsJson = remember(defaultProductId, defaultPriceId) {
         JSONArray().put(JSONObject().put("product_id", defaultProductId).put("price_id", defaultPriceId).put("quantity", "1")).toString()
     }
@@ -3247,6 +3247,7 @@ private fun SalesInvoiceDialog(
     val todayJalali = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
     var issueDate by rememberNativeDraftText(store, userId, formKey, "issue_date", todayJalali)
     var deliveryDate by rememberNativeDraftText(store, userId, formKey, "delivery_date", todayJalali)
+    val invoiceIssueIso = runCatching { JalaliCalendar.toGregorian(issueDate).toString() }.getOrNull()
     var discount by rememberNativeDraftText(store, userId, formKey, "discount", "0")
     var tax by rememberNativeDraftText(store, userId, formKey, "tax", "0")
     var notes by rememberNativeDraftText(store, userId, formKey, "notes", "")
@@ -3290,7 +3291,7 @@ private fun SalesInvoiceDialog(
     fun addLine() {
         if (invoiceLines.size >= 50) return
         val productId = productList.firstOrNull()?.optString("id").orEmpty()
-        val priceId = priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()
+        val priceId = priceList.firstOrNull { it.optString("product_id") == productId && it.optBoolean("is_current", false) }?.optString("id").orEmpty()
         writeLines(invoiceLines + JSONObject().put("product_id", productId).put("price_id", priceId).put("quantity", "1"))
     }
 
@@ -3301,7 +3302,10 @@ private fun SalesInvoiceDialog(
 
     val resolvedLines = invoiceLines.map { row ->
         val product = productList.firstOrNull { it.optString("id") == row.optString("product_id") }
-        val price = priceList.firstOrNull { it.optString("id") == row.optString("price_id") && it.optString("product_id") == row.optString("product_id") }
+        val rawPrice = priceList.firstOrNull { it.optString("id") == row.optString("price_id") && it.optString("product_id") == row.optString("product_id") }
+        val effectiveFrom = rawPrice?.optString("effective_from").orEmpty().take(10)
+        val effectiveTo = rawPrice?.optString("effective_to").orEmpty().take(10).takeUnless { it.isBlank() || it == "null" }
+        val price = rawPrice?.takeIf { invoiceIssueIso != null && effectiveFrom.isNotBlank() && effectiveFrom <= invoiceIssueIso && (effectiveTo == null || effectiveTo >= invoiceIssueIso) }
         val quantity = parseAmount(row.optString("quantity"))
         val unitPrice = price?.optString("price")?.toBigDecimalOrNull()
         val lineTotal = if (quantity != null && unitPrice != null) quantity.multiply(unitPrice) else null
@@ -3381,7 +3385,11 @@ private fun SalesInvoiceDialog(
                                     Text(selectedPrice?.let { it.optString("price") + " " + it.optString("currency") + " • " + it.optString("price_label") } ?: "انتخاب نسخه قیمت جاری")
                                 }
                                 DropdownMenu(expanded = openPriceIndex == index, onDismissRequest = { openPriceIndex = -1 }) {
-                                    priceList.filter { it.optString("product_id") == productId }.forEach { version ->
+                                    priceList.filter { version ->
+                                        val from = version.optString("effective_from").take(10)
+                                        val to = version.optString("effective_to").take(10).takeUnless { it.isBlank() || it == "null" }
+                                        version.optString("product_id") == productId && invoiceIssueIso != null && from.isNotBlank() && from <= invoiceIssueIso && (to == null || to >= invoiceIssueIso)
+                                    }.forEach { version ->
                                         DropdownMenuItem(text = { Text(version.optString("price") + " " + version.optString("currency") + " • " + version.optString("price_label")) }, onClick = {
                                             updateLine(index) { it.put("price_id", version.optString("id")) }
                                             openPriceIndex = -1
@@ -3453,6 +3461,9 @@ private fun SalesInvoiceDialog(
                             require(productList.any { it.optString("id") == productId }) { "محصول انتخاب‌شده معتبر نیست." }
                             val price = priceList.firstOrNull { it.optString("id") == priceId && it.optString("product_id") == productId }
                                 ?: throw IllegalArgumentException("نسخه قیمت انتخاب‌شده برای محصول معتبر نیست.")
+                            val effectiveFrom = price.optString("effective_from").take(10)
+                            val effectiveTo = price.optString("effective_to").take(10).takeUnless { it.isBlank() || it == "null" }
+                            require(invoiceIssueIso != null && effectiveFrom.isNotBlank() && effectiveFrom <= issue.toString() && (effectiveTo == null || effectiveTo >= issue.toString())) { "نسخه قیمت انتخاب‌شده در تاریخ صدور فاکتور معتبر نیست." }
                             require(price.optString("currency") == currency) { "ارز همه اقلام فاکتور باید یکسان باشد." }
                             items.put(JSONObject().put("product_id", productId).put("price_version_id", priceId).put("quantity", quantity))
                         }
