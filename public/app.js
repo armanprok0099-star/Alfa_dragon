@@ -1758,12 +1758,12 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(i<a.length||j<b.length)edits++;
     return edits<=1;
   };
+  const cafeIdentityKey=value=>normalizeCustomerSearch(value).replace(/[\\s\\p{Punct}،؛؟!…ـ]/gu,"");
   const cafeNameMatches=(typed,name)=>{
-    const q=normalizeCustomerSearch(typed),candidate=normalizeCustomerSearch(name);
-    if(q.length<2||!candidate)return false;
-    if(candidate.includes(q))return true;
-    const prefix=candidate.slice(0,q.length);
-    return editDistanceAtMostOne(q,prefix)||(q.length>=4&&editDistanceAtMostOne(q,candidate));
+    const q=cafeIdentityKey(typed),candidate=cafeIdentityKey(name);
+    if(q.length<3||!candidate)return false;
+    if(q===candidate)return true;
+    return editDistanceAtMostOne(q,candidate);
   };
   const customerVisitsFor=cafe=>finalReports.filter(report=>report.cafe_id===cafe.id||
     (!report.cafe_id&&normalizeCustomerSearch(report.cafe_name_snapshot)===normalizeCustomerSearch(cafe.name)));
@@ -2416,7 +2416,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const identityMatchClose=make("button","crm-customer-profile-close","×");
   identityMatchClose.type="button";
   identityMatchClose.setAttribute("aria-label","بستن پنجره تشابه نام");
-  identityMatchClose.addEventListener("click",()=>identityMatchDialog.close());
+  identityMatchClose.hidden=true;
   identityMatchHead.append(identityMatchTitle,identityMatchClose);
   const identityMatchSelect=make("select","crm-customer-status-filter");
   identityMatchSelect.setAttribute("aria-label","انتخاب پروفایل مشابه");
@@ -2471,7 +2471,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   identityMatchActions.append(identityMatchReject,identityMatchConfirm);
   identityMatchPanel.append(identityMatchHead,make("p","muted","اطلاعات هویتی ذخیره‌شده را بررسی کن. با تأیید، گزارش به همان شناسه متصل می‌شود؛ با عدم تأیید، اطلاعات واردشده حفظ و برای کافه جدید شناسه مستقل ساخته می‌شود."),identityMatchSelect,identityMatchDetails,identityMatchActions);
   identityMatchDialog.append(identityMatchPanel);
-  identityMatchDialog.addEventListener("click",event=>{if(event.target===identityMatchDialog)identityMatchDialog.close();});
+  identityMatchDialog.addEventListener("click",event=>{if(event.target===identityMatchDialog)event.preventDefault();});
+  identityMatchDialog.addEventListener("cancel",event=>event.preventDefault());
   const showIdentityMatch= (row,candidates)=>{
     pendingIdentityMatchRow=row;
     pendingIdentityCandidates=candidates.slice();
