@@ -91,7 +91,6 @@ begin
   if exists (select 1 from public.daily_missions where id=v_mission_id and organization_id='00000000-0000-4000-8000-000000000992') then
     raise exception 'TAJ_MISSION_PLAN_TEST_FIXTURE_COLLISION:%',v_mission_id;
   end if;
-  raise notice 'TAJ_MISSION_PLAN_TEST_IDS mission=% organization=%',v_mission_id,'00000000-0000-4000-8000-000000000992';
 
   v_result := public.taj_mission_plan_commit(
     p_organization_id => '00000000-0000-4000-8000-000000000992',
