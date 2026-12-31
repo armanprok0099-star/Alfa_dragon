@@ -4503,9 +4503,13 @@ internal fun VisitReportDialog(
                         }
                     }) { Text(if (followupRegistered) "در انتظار ثبت نهایی" else "افزودن به مأموریت‌ها") }
                 }
-                if (onPrepared == null) {
-                    OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                }
+                OutlinedTextField(
+                    followupDetails,
+                    { followupDetails = it; preview = false },
+                    label = { Text("اقدام بعدی / جزئیات پیگیری") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2
+                )
                 OutlinedTextField(report, { report = it; preview = false }, label = { Text("خلاصه مذاکره و نتیجه ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 if (onPrepared != null) {
                     Text("احتمال تبدیل مشتری", fontWeight = FontWeight.SemiBold)
