@@ -61,6 +61,8 @@ declare
   v_blocked boolean := false;
   v_existing_report_id uuid;
   v_new_report_id uuid;
+  v_followup_id uuid;
+  v_expected_due timestamptz := ((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran';
 begin
   v_result := public.taj_crm_daily_form_commit(
     '00000000-0000-4000-8000-000000000972',
@@ -77,7 +79,13 @@ begin
         'cafe_id','00000000-0000-4000-8000-000000000974',
         'create_profile',false,
         'cafe',jsonb_build_object('name','CI Existing Daily Form Cafe','city','تهران'),
-        'contact',null,'contact_id',null,'followup',null,'events','[]'::jsonb,
+        'contact',null,'contact_id',null,
+        'followup',jsonb_build_object(
+          'due_at',v_expected_due,
+          'title','CI next visit mission',
+          'details','CI mission handoff test'
+        ),
+        'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','existing','report_text','CI daily form existing customer visit.',
           'cooperation_status','active','cafe_grade','A','conversion_probability','near_purchase'
@@ -122,6 +130,28 @@ begin
 
   v_existing_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
   v_new_report_id := (v_result#>>'{rows,1,visit_report_id}')::uuid;
+  v_followup_id := nullif(v_result#>>'{rows,0,followup_id}','')::uuid;
+  if v_followup_id is null then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_ID_MISSING'; end if;
+
+  if not exists (
+    select 1 from public.customer_followups
+    where id=v_followup_id
+      and organization_id='00000000-0000-4000-8000-000000000972'
+      and cafe_id='00000000-0000-4000-8000-000000000974'
+      and visit_report_id=v_existing_report_id
+      and due_at=v_expected_due
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.operational_missions
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and source_module='taj'
+      and source_submodule='taj.crm'
+      and source_record_type='customer_followups'
+      and source_record_id=v_followup_id
+      and deadline_at=v_expected_due
+      and status='planned'
+  ) then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_NOT_CREATED'; end if;
 
   if not exists (
     select 1 from public.visit_reports
