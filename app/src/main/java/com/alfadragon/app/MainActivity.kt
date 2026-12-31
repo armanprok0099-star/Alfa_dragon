@@ -4363,8 +4363,7 @@ internal fun VisitReportDialog(
         val left = normalizeCafeIdentity(query)
         val right = normalizeCafeIdentity(candidate)
         if (left.length < 3 || right.isBlank()) return false
-        if (left == right || left.startsWith(right) || right.startsWith(left) ||
-            (left.length >= 4 && right.contains(left))) return true
+        if (left == right) return true
         if (left.length > right.length + 1 || right.length > left.length + 1) return false
         var i = 0
         var j = 0
@@ -4458,9 +4457,9 @@ internal fun VisitReportDialog(
                     },
                     label = { Text("نام کافه") },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = existingCafe == null
+                    enabled = existingCafe == null && matchedCafe == null
                 )
-                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
                 if (onPrepared == null) {
                     Box {
                         OutlinedTextField(area, {
@@ -4478,7 +4477,7 @@ internal fun VisitReportDialog(
                             } else {
                                 north = ""; south = ""; east = ""; west = ""
                             }
-                        }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth(), enabled = existingCafe == null)
+                        }, label = { Text("محدوده / محله (جست‌وجوی زنده)") }, modifier = Modifier.fillMaxWidth(), enabled = existingCafe == null && matchedCafe == null)
                         DropdownMenu(expanded = neighborhoodMenu, onDismissRequest = { neighborhoodMenu = false }) {
                             for (index in 0 until neighborhoodResults.length()) {
                                 val item = neighborhoodResults.optJSONObject(index) ?: continue
@@ -4503,7 +4502,7 @@ internal fun VisitReportDialog(
                         }
                     }
                 }
-                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی کافه") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(address, { address = it; preview = false }, label = { Text("نشانی کافه") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
                 if (onPrepared == null) {
                     Text(if (selectedTerritoryId != null) "مرزهای محدوده ثبت‌شده" else "مرزهای محدوده جدید (دستی)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                     OutlinedTextField(north, { north = it; preview = false }, label = { Text("شمال") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
@@ -4525,10 +4524,10 @@ internal fun VisitReportDialog(
                 OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("شماره ثابت / تماس دوم") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 if (onPrepared == null) {
-                    OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
+                    OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
                 }
-                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("لاین / محصولات مصرفی") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("لاین / محصولات مصرفی") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
                 if (onPrepared == null) {
                 Text("وضعیت همکاری", fontWeight = FontWeight.SemiBold)
                 Box {
@@ -4798,6 +4797,20 @@ internal fun VisitReportDialog(
                     consumption = cafe.optString("monthly_consumption_kg")
                     supplier = cafe.optString("current_supplier")
                     needs = cafe.optString("needs_summary")
+                    if (onPrepared == null) {
+                        val matchedTerritory = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
+                            .firstOrNull { it.optString("id") == cafe.optString("territory_id") }
+                            ?: territoryForNeighborhood(cafe.optString("neighborhood"))
+                        area = cafe.optString("neighborhood").ifBlank { matchedTerritory?.optString("name").orEmpty() }
+                        selectedNeighborhoodName = area
+                        selectedTerritoryId = matchedTerritory?.optString("id")
+                        if (matchedTerritory != null) {
+                            north = matchedTerritory.optString("north_boundary")
+                            south = matchedTerritory.optString("south_boundary")
+                            east = matchedTerritory.optString("east_boundary")
+                            west = matchedTerritory.optString("west_boundary")
+                        }
+                    }
                     contactName = manager?.optString("full_name").orEmpty()
                     contactPhone = numbers.firstOrNull { it != phone }.orEmpty()
                     selectedContactId = manager?.optString("id")
