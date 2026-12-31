@@ -3478,7 +3478,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       followupDate.value=tehranDateAfterDays(Number(noCooperationDelay.value||30));
     });
     const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
+    const registerFollowupButton = make("button","ghost crm-register-followup","افزودن موعد به مأموریت‌ها");
+    registerFollowupButton.type = "button";
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
+    reportBox.append(registerFollowupButton);
     for (const field of [consumption,supplier,cafeGrade,cooperation,noCooperationDelay,followupDetails]) {
       if (field?.parentElement) field.parentElement.hidden = true;
     }
@@ -3487,13 +3490,30 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     addNextButton.type="button";
     addNextButton.hidden=true;
     card.append(addNextButton);
-    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, conversionProbability, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false };
+    const row = { index:i, card, toggle:rowToggle, body:rowBody, name, suggestions, profile, profileMeta, linkProfile, address, phone, consumption, supplier, needs, contactName, contactPhone, keyInsight, report, conversionProbability, cafeGrade, cooperation, noCooperationDelay, followupDate, followupDetails, registerFollowupButton, followupRegistered:false, addNextButton, cafe:null, temporaryId:null, contact:null, knownWithoutProfile:false, operationId:null, finalized:false };
     addNextButton.addEventListener("click",()=>{
       const next=rowStates[i+1];
       if(!next)return;
       rowStates.forEach(other=>{other.body.classList.add("hidden");other.toggle.setAttribute("aria-expanded","false");other.toggle.textContent="ردیف "+String(other.index+1).padStart(2,"0")+"  ▾";});
       next.body.classList.remove("hidden");next.toggle.setAttribute("aria-expanded","true");next.toggle.textContent="ردیف "+String(next.index+1).padStart(2,"0")+"  ▴";
       next.name.focus();
+      scheduleDraftAutosave();
+    });
+    registerFollowupButton.addEventListener("click",()=>{
+      try {
+        if(!followupDate.value)throw new Error("ابتدا تاریخ شمسی مراجعه بعدی را انتخاب کن.");
+        const iso=parseJalaliDateInput(followupDate,"date");
+        if(iso<todayIso)throw new Error("تاریخ مراجعه بعدی نمی‌تواند قبل از امروز تهران باشد.");
+        row.followupRegistered=true;
+        registerFollowupButton.textContent="موعد برای ثبت مأموریت آماده شد";
+        scheduleDraftAutosave();
+      } catch(error) {
+        formMessage.textContent=error.message||"تاریخ مراجعه بعدی معتبر نیست.";
+      }
+    });
+    followupDate.addEventListener("input",()=>{
+      row.followupRegistered=false;
+      registerFollowupButton.textContent="افزودن موعد به مأموریت‌ها";
       scheduleDraftAutosave();
     });
     rowStates.push(row);
@@ -3672,7 +3692,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   const rowDraftValue=row=>({
     name:row.name.value,address:row.address.value,phone:row.phone.value,consumption:row.consumption.value,
     supplier:row.supplier.value,needs:row.needs.value,contactName:row.contactName.value,contactPhone:row.contactPhone.value,
-    report:row.report.value,conversionProbability:row.conversionProbability.value,followupDate:row.followupDate.value,
+    report:row.report.value,conversionProbability:row.conversionProbability.value,followupDate:row.followupDate.value,followupRegistered:row.followupRegistered,
     cafeId:row.cafe?.id||null,linkProfile:row.linkProfile.checked,knownWithoutProfile:row.knownWithoutProfile,
     temporaryId:row.temporaryId,operationId:row.operationId,finalized:row.finalized
   });
@@ -3751,7 +3771,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.name.value="";row.address.value="";row.phone.value="";row.consumption.value="";row.supplier.value="";row.needs.value="";
       row.contactName.value="";row.contactPhone.value="";row.report.value="";row.conversionProbability.value="";row.cafeGrade.value="";row.cooperation.value="";
       row.noCooperationDelay.value="";row.noCooperationDelay.disabled=true;row.noCooperationDelay.classList.add("hidden");
-      row.followupDate.value="";row.followupDetails.value="";row.linkProfile.checked=false;row.linkProfile.disabled=false;
+      row.followupDate.value="";row.followupRegistered=false;row.registerFollowupButton.textContent="افزودن موعد به مأموریت‌ها";row.followupDetails.value="";row.linkProfile.checked=false;row.linkProfile.disabled=false;
       for(const field of [row.address,row.phone,row.consumption,row.supplier,row.needs,row.contactName,row.contactPhone])field.readOnly=false;
       row.profileMeta.textContent="هنوز مشتری انتخاب نشده است.";row.keyInsight.textContent="نکته کلیدی از سوابق: —";row.suggestions.replaceChildren();
       row.body.classList.toggle("hidden",index!==0);row.toggle.setAttribute("aria-expanded",String(index===0));row.toggle.textContent="ردیف "+String(index+1).padStart(2,"0")+(index===0?"  ▴":"  ▾");
@@ -3790,6 +3810,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       row.report.value=saved.report||"";
       row.conversionProbability.value=saved.conversionProbability||"";
       row.followupDate.value=saved.followupDate||"";
+      row.followupRegistered=Boolean(saved.followupRegistered);
+      row.registerFollowupButton.textContent=row.followupRegistered?"موعد برای ثبت مأموریت آماده شد":"افزودن موعد به مأموریت‌ها";
       row.linkProfile.checked=Boolean(saved.linkProfile);
       row.knownWithoutProfile=Boolean(saved.knownWithoutProfile);
       row.temporaryId=saved.temporaryId||null;
@@ -3849,6 +3871,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if (!active.length) { formMessage.textContent = "حداقل یک ردیف شامل نام مشتری و گزارش ویزیت لازم است."; return; }
     const incomplete = active.filter(r => !r.name.value.trim() || !r.report.value.trim() || !r.conversionProbability.value);
     if (incomplete.length) { formMessage.textContent = "ردیف‌های " + incomplete.map(r=>r.index+1).join("، ") + " ناقص‌اند؛ نام، خلاصه مذاکره و احتمال تبدیل را تکمیل کن."; return; }
+    const unregisteredFollowups = active.filter(r => r.followupDate.value && !r.followupRegistered);
+    if (unregisteredFollowups.length) { formMessage.textContent = "برای ردیف‌های " + unregisteredFollowups.map(r=>r.index+1).join("، ") + " تاریخ مراجعه را با دکمه «افزودن موعد به مأموریت‌ها» تأیید کن."; return; }
     const invalidFollowups = active.filter(r => r.followupDate.value && !parseJalaliDateInput(r.followupDate,"date"));
     if (invalidFollowups.length) { formMessage.textContent = "تاریخ مراجعه بعدی در ردیف‌های " + invalidFollowups.map(r=>r.index+1).join("، ") + " معتبر نیست؛ از تقویم شمسی انتخاب کن."; return; }
     const pastFollowups = active.filter(r => r.followupDate.value && parseJalaliDateInput(r.followupDate,"date") < todayIso);
@@ -3873,7 +3897,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         conversion_probability:r.conversionProbability.value,
         follow_up_at:r.followupDate.value ? new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString() : null
       },
-      followup:r.followupDate.value ? {
+      followup:r.followupDate.value && r.followupRegistered ? {
         due_at:new Date(parseJalaliDateInput(r.followupDate,"date")+"T10:00:00+03:30").toISOString(),
         title:"پیگیری " + r.name.value.trim(),
         details:r.followupDetails.value.trim()
