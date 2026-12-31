@@ -2373,3 +2373,85 @@ body>footer{pointer-events:none!important}
   position:relative;z-index:2;padding-bottom:24px;
 }
 .domain-operational-cockpit .workspace-action-card{scroll-margin-block:24px 120px}
+
+
+/* Approved TAJ-only compact workflow and physical key treatment. */
+#root-grid.dashboard-child-cards[data-parent-module-key="taj"] .dashboard-child-card{
+  border:2px solid #171717!important;
+  box-shadow:0 0 8px #ff168d,0 0 20px #ff168d99,0 0 34px #ff741766!important;
+}
+#root-grid.dashboard-child-cards[data-parent-module-key="taj"] .dashboard-grid-heading{
+  border-color:#171717!important;
+  box-shadow:0 0 8px #ff168d,0 0 22px #ff741766!important;
+}
+#logout,#back-home,
+#module-panel[data-module-key^="taj"] .orbit-back,
+#module-panel[data-module-key^="taj"] .dashboard-level-back,
+#module-panel[data-module-key^="taj"] .taj-visual-settings-trigger,
+#module-panel[data-module-key^="taj"] .crm-customer-photo-add,
+#module-panel[data-module-key^="taj"] .module-content button.ghost{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:9px 16px;
+  color:#fff!important;-webkit-text-stroke:.65px #111!important;
+  background:linear-gradient(135deg,#ead1a2 0%,#d7b77d 100%)!important;
+  border:2px solid #171717!important;border-radius:11px!important;
+  box-shadow:0 0 8px #ff168d,0 0 18px #ff168d99,0 0 30px #ff741766!important;
+  text-shadow:0 1px 2px #111!important;font-weight:900;
+}
+#module-panel[data-module-key^="taj"] .crm-customer-photo-add{
+  width:38px;min-width:38px;padding:0;font-size:20px;
+}
+#module-panel[data-module-key^="taj"] :is(.module-card,.data-table-card,.read-summary,.workflow-box,.crm-workspace,.operational-workspace,.taj-sales-workspace,.crm-customer-register-panel,.crm-new-report-panel,.specialized-flow,.workflow-stage-navigator){
+  border-color:#171717!important;
+  box-shadow:0 0 8px #ff168d,0 0 22px #ff168d99,0 0 36px #ff741766,inset 0 1px #ffffff80!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj{
+  margin:7px 0 10px!important;padding:9px 11px!important;
+  border:2px solid #171717!important;border-radius:15px!important;
+  background:linear-gradient(115deg,#EED2A8 0%,#F28AB8 52%,#F8D9B8 100%)!important;
+  color:#241b1b!important;
+  box-shadow:0 0 12px #ff168d,0 0 28px #ff168dcc,0 0 46px #ff741799!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-heading{margin:0 0 6px!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-kicker,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-purpose,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-policy,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-block:not(.specialized-flow-related),
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-grid,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-detail>b,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-detail>p,
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-detail>small{
+  display:none!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-title{
+  margin:0!important;color:#241b1b!important;font-size:14px!important;
+  -webkit-text-stroke:.25px #171717!important;text-shadow:none!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-navigator{
+  margin:0!important;padding:8px!important;border-color:#171717!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-rail{padding-bottom:6px!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-detail{
+  display:grid!important;gap:7px!important;padding:7px!important;margin-top:5px!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-progress-meta{margin:0!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-controls{margin:0!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-related{
+  margin:7px 0 0!important;padding:0!important;border:0!important;background:transparent!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-related h4{display:none!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .specialized-flow-links{gap:8px!important}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-link{
+  min-height:40px;padding:8px 13px!important;border:2px solid #171717!important;
+  border-radius:10px!important;background:linear-gradient(135deg,#ead1a2,#d7b77d)!important;
+  color:#fff!important;-webkit-text-stroke:.65px #111!important;
+  text-shadow:0 1px 2px #111!important;font-weight:900!important;
+  box-shadow:0 0 8px #ff168d,0 0 18px #ff168d99,0 0 28px #ff741766!important;
+}
+#module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-link:active,
+#module-panel[data-module-key^="taj"] .module-content button.ghost:active,
+#logout:active,#back-home:active{transform:scale(.97)}
+@media(max-width:600px){
+  #module-panel[data-module-key^="taj"] .specialized-flow-taj{padding:7px!important}
+  #module-panel[data-module-key^="taj"] .specialized-flow-taj .workflow-stage-navigator{padding:6px!important}
+}
