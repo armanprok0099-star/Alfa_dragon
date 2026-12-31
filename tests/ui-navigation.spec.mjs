@@ -426,7 +426,7 @@ test("authenticated TAJ navigation opens in-place action cards and returns one l
     item.layerOpacity >= 0.81 &&
     item.layerOpacity <= 0.83
   )).toBe(true);
-  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
   await expect(page.locator('.dashboard-child-card[data-module-key="taj.crm"]')).toBeVisible();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   await expect(page.locator("#module-panel")).toBeVisible();
