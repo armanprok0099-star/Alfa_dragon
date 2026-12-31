@@ -2435,6 +2435,22 @@ test("CRM exact cafe name also requires explicit identity confirmation", async (
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
+test("CRM cafe-name prefix alone does not trigger an identity match", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آز");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await page.waitForTimeout(900);
+  await expect(identityDialog).toBeHidden();
+  await expect(row.locator(".crm-profile-link-toggle input")).toBeChecked();
+});
+
 
 test("TAJ new invoice recalculates row and final totals live from selected kg base price and quantity", async ({ page }) => {
   await installSupabaseMock(page,true,null,true,true);
