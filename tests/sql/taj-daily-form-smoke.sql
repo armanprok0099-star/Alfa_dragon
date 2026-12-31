@@ -80,7 +80,7 @@ begin
         'contact',null,'contact_id',null,'followup',null,'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','existing','report_text','CI daily form existing customer visit.',
-          'cooperation_status','active','cafe_grade','A'
+          'cooperation_status','active','cafe_grade','A','conversion_probability','near_purchase'
         )
       ),
       jsonb_build_object(
@@ -107,7 +107,7 @@ begin
         'contact_id',null,'followup',null,'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','new','report_text','CI daily form new customer visit.',
-          'cooperation_status','negotiation','cafe_grade','B'
+          'cooperation_status','negotiation','cafe_grade','B','conversion_probability','low_interest'
         )
       )
     ),
@@ -137,6 +137,16 @@ begin
       and visit_date=v_date
       and status='final'
   ) then raise exception 'TAJ_DAILY_FORM_NEW_ROW_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_existing_report_id and conversion_probability='near_purchase'
+  ) then raise exception 'TAJ_DAILY_FORM_EXISTING_CONVERSION_PROBABILITY_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
+    where id=v_new_report_id and conversion_probability='low_interest'
+  ) then raise exception 'TAJ_DAILY_FORM_NEW_CONVERSION_PROBABILITY_NOT_SAVED'; end if;
 
   if not exists (
     select 1 from public.cafes
