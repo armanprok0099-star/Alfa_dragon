@@ -204,6 +204,7 @@ internal fun NativeMissionPlanDialog(
             ?: return "تاریخ مأموریت را به شکل سال/ماه/روز شمسی وارد کن."
         if (date.toString() < serverTodayIso) return "تاریخ مأموریت نمی‌تواند قبل از امروز رسمی تهران باشد."
         if (territoryName.isBlank()) return "محدوده مأموریت را انتخاب یا وارد کن."
+        if (listOf(north, south, east, west).any { it.isBlank() }) return "هر چهار مرز شمال، جنوب، شرق و غرب محدوده باید مشخص باشند."
         if (stops.isEmpty() || stops.size > 20) return "مأموریت باید بین ۱ تا ۲۰ توقف داشته باشد."
         if (stops.any { it.cafeId.isBlank() || cafeName(it.cafeId).isBlank() }) return "برای تمام توقف‌ها باید یک مشتری واقعی از فهرست مشتریان انتخاب شود."
         if (stops.map { it.cafeId }.distinct().size != stops.size) return "یک مشتری بیش از یک بار در مسیر انتخاب شده است؛ توقف تکراری را اصلاح کن."
