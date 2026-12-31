@@ -17,6 +17,7 @@ smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTe
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
+mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 sales_archive = (ROOT / "app/src/main/java/com/alfadragon/app/NativeSalesArchive.kt").read_text(encoding="utf-8")
 crm_calendar = (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 historical_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeHistoricalDailyFormDialog.kt").read_text(encoding="utf-8")
@@ -88,9 +89,14 @@ assert 'OutlinedButton(' in daily_crm and 'showRowEditor = true' in daily_crm
 assert 'rows.isNotEmpty()' in daily_crm and 'پیش‌نمایش نهایی' in daily_crm
 assert 'sharedTerritory: JSONObject? = null' in activity
 assert 'sharedTerritoryId: String? = null' in activity
-assert 'source_record_type' in daily_crm and 'customer_followups' in daily_crm
-assert 'source_record_id' in daily_crm and 'operational_missions' in daily_crm
-assert 'deadline_at' in daily_crm and 'بازخوانی نشد' in daily_crm
+# A next-visit date must resolve to a real daily mission and stop, not a legacy customer_followups surrogate.
+assert 'follow_up_at' in daily_crm
+assert 'mission_id' in daily_crm and 'mission_stop_id' in daily_crm
+assert '"daily_missions"' in daily_crm and '"mission_stops"' in daily_crm
+assert 'taj_mission_plan_commit' in mission_planner
+assert 'operational_missions' in mission_planner and 'source_record_type' in mission_planner
+assert '.put("p_confirm", true)' in mission_planner
+assert 'بازخوانی توقف مأموریت' in daily_crm and 'بازخوانی مأموریت' in daily_crm
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
