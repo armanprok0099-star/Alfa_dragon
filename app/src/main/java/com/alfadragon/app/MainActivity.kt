@@ -2870,15 +2870,29 @@ private fun ProductEditorDialog(
                             if (id.isBlank()) throw IllegalStateException("شناسه محصول از سرور برنگشت.")
                             val verified = api.read("taj.products", "products", 1, JSONObject().put("id", id))
                             val saved = verified.optJSONObject(0)
-                            if (saved == null ||
+                                ?: throw IllegalStateException("محصول ذخیره شد اما بازخوانی مستقل آن ممکن نبود؛ دوباره ثبت نکن.")
+                            val savedArabica = if (saved.isNull("arabica_percent")) null else saved.optString("arabica_percent").toIntOrNull()
+                            val savedRobusta = if (saved.isNull("robusta_percent")) null else saved.optString("robusta_percent").toIntOrNull()
+                            val expectedArabica = if (groupCode == "coffee") arabica.takeIf { it.isNotBlank() }?.toIntOrNull() else null
+                            val expectedRobusta = if (groupCode == "coffee") robusta.takeIf { it.isNotBlank() }?.toIntOrNull() else null
+                            val expectedSpecies = if (groupCode == "coffee" && productType == "single_origin") species else ""
+                            if (
                                 saved.optString("organization_id") != orgId ||
                                 saved.optString("name") != name.trim() ||
                                 saved.optString("group_code") != groupCode ||
                                 saved.optString("product_type") != productType ||
+                                saved.optString("sku", "") != sku.trim() ||
+                                saved.optString("species", "") != expectedSpecies ||
+                                saved.optString("origin_name", "") != originName.trim() ||
+                                saved.optString("origin_country", "") != originCountry.trim() ||
+                                savedArabica != expectedArabica ||
+                                savedRobusta != expectedRobusta ||
+                                saved.optString("grade", "") != grade.trim() ||
                                 saved.optString("default_unit") != "kg" ||
+                                saved.optString("description", "") != description.trim() ||
                                 saved.optBoolean("is_active", true) != isActive
                             ) {
-                                throw IllegalStateException("بازخوانی مشخصات محصول، سازمان، نوع، واحد یا وضعیت با پیش‌نمایش مطابقت ندارد.")
+                                throw IllegalStateException("بازخوانی یکی از مشخصات، ترکیب، خاستگاه، کد یا وضعیت محصول با پیش‌نمایش مطابقت ندارد.")
                             }
                             store.clearNativeDrafts(userId, formKey)
                             onSaved()
