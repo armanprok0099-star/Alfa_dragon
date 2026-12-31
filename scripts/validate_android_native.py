@@ -466,3 +466,19 @@ assert "Lifecycle.Event.ON_STOP" in mission_planner
 assert "LocalLifecycleOwner.current" in mission_planner
 
 print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing, TAJ mission planning and emulator smoke test.")
+
+
+# Native TAJ visual identity must be independent from the web shell and persist on-device.
+assert 'alfa_dragon_taj_visual_v1' in activity
+assert 'tajVisualPrefs.getString("background", "#FF7417")' in activity
+assert 'tajVisualPrefs.getString("silver", "#777F89")' in activity
+assert 'tajVisualPrefs.getString("pink", "#FF168D")' in activity
+assert 'tajVisualPrefs.getString("font", "condensed")' in activity
+assert 'tajVisualPrefs.getString("outline", "thick")' in activity
+assert 'tajVisualPrefs.getString("glow", "high")' in activity
+assert 'tajVisualPrefs.getString("mark", "dragon")' in activity
+assert 'persistTajVisualSettings()' in activity
+assert 'showTajVisualSettings' in activity
+assert 'tajVisualScheme' in activity
+assert 'Brush.verticalGradient(listOf(Color.White' in activity
+assert 'tajVisualPink' in activity and 'tajVisualSilver' in activity
