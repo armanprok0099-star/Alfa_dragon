@@ -1542,6 +1542,10 @@ private fun CrmNativeScreen(
     var newManagerNotes by rememberNativeDraftText(store, userId, customerCreateDraftKey, "manager_notes", "")
     var customerCreateBusy by remember { mutableStateOf(false) }
     var customerCreateError by remember { mutableStateOf("") }
+    var showManualIdentityDialog by remember { mutableStateOf(false) }
+    var manualIdentityCandidates by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var selectedManualIdentityIndex by remember { mutableStateOf(0) }
+    var rejectedManualIdentityQuery by remember { mutableStateOf("") }
     LaunchedEffect(userId) {
         if (userId.isNotBlank() && store.lastNativeDialog(userId, "taj.crm") == "customer_create") {
             showCustomerCreateDialog = true
@@ -1635,6 +1639,28 @@ private fun CrmNativeScreen(
         }
     }
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+    fun normalizeManualCafeIdentity(value: String): String =
+        normalizeArea(value).replace(Regex("[\\p{Punct}،؛؟!…ـ]"), "").replace(Regex("\\s+"), "")
+    fun manualCafeNameMatches(query: String, candidate: String): Boolean {
+        val left = normalizeManualCafeIdentity(query)
+        val right = normalizeManualCafeIdentity(candidate)
+        if (left.length < 3 || right.isBlank()) return false
+        if (left == right) return true
+        if (left.length > right.length + 1 || right.length > left.length + 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < left.length && j < right.length) {
+            if (left[i] == right[j]) { i++; j++; continue }
+            edits++
+            if (edits > 1) return false
+            if (left.length > right.length) i++
+            else if (right.length > left.length) j++
+            else { i++; j++ }
+        }
+        if (i < left.length || j < right.length) edits++
+        return edits <= 1
+    }
     var editingProfile by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var editingProfileStatus by remember(userId) { mutableStateOf<String?>(null) }
     var selectedProfile by remember(userId, cafes) {
@@ -1837,6 +1863,18 @@ private fun CrmNativeScreen(
                     enabled = !customerCreateBusy && canEditCustomerProfile && newCafeName.isNotBlank() &&
                         (newCafeMonthly.isBlank() || (newCafeMonthly.replace(",", ".").toDoubleOrNull()?.let { it >= 0.0 && it.isFinite() } == true)),
                     onClick = {
+                        val identityQuery = normalizeManualCafeIdentity(newCafeName)
+                        if (identityQuery.isNotBlank() && identityQuery != rejectedManualIdentityQuery) {
+                            val matches = cafeList.filter { manualCafeNameMatches(newCafeName, it.optString("name")) }
+                                .distinctBy { it.optString("id") }.take(12)
+                            if (matches.isNotEmpty()) {
+                                manualIdentityCandidates = matches
+                                selectedManualIdentityIndex = 0
+                                showManualIdentityDialog = true
+                                customerCreateError = ""
+                                return@Button
+                            }
+                        }
                         customerCreateBusy = true
                         customerCreateError = ""
                         scope.launch {
@@ -1887,6 +1925,7 @@ private fun CrmNativeScreen(
                                 showCustomerCreateDialog = false
                                 store.setLastNativeDialog(userId, "taj.crm", null)
                                 showCustomerListDialog = true
+                                rejectedManualIdentityQuery = ""
                                 newCafeName = ""; newCafePhone = ""; newCafeNeighborhood = ""; newCafeAddress = ""
                                 newCafeCity = "تهران"; newCafeMonthly = ""; newCafeSupplier = ""; newCafeNeeds = ""; newCafeNotes = ""
                                 newManagerName = ""; newManagerRole = ""; newManagerPhone = ""; newManagerNotes = ""
@@ -1904,6 +1943,60 @@ private fun CrmNativeScreen(
                     showCustomerCreateDialog = false
                     store.setLastNativeDialog(userId, "taj.crm", null)
                 }) { Text("بستن") }
+            }
+        )
+    }
+    if (showManualIdentityDialog) {
+        val candidate = manualIdentityCandidates.getOrNull(selectedManualIdentityIndex)
+        val candidateContacts = candidate?.let { cafe ->
+            (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                .filter { it.optString("cafe_id") == cafe.optString("id") }
+        }.orEmpty()
+        val manager = candidateContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: candidateContacts.firstOrNull()
+        val numbers = (listOf(candidate?.optString("phone").orEmpty()) + candidateContacts.map { it.optString("phone") })
+            .filter { it.isNotBlank() }.distinct()
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(if (candidate != null) "آیا منظورتان کافه ${candidate.optString("name")} است؟" else "تأیید هویت کافه") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    if (manualIdentityCandidates.size > 1) {
+                        Text("چند کافه با نام مشابه پیدا شد؛ شناسه درست را انتخاب کن.")
+                        manualIdentityCandidates.forEachIndexed { index, cafe ->
+                            TextButton(onClick = { selectedManualIdentityIndex = index }) {
+                                Text((if (index == selectedManualIdentityIndex) "● " else "○ ") + cafe.optString("name") + " • " + cafe.optString("cafe_code", cafe.optString("id")))
+                            }
+                        }
+                    }
+                    if (candidate != null) {
+                        Text("شناسه مشتری: ${candidate.optString("cafe_code").ifBlank { candidate.optString("id") }}")
+                        Text("نام کافه: ${candidate.optString("name")}")
+                        Text("نام مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}")
+                        Text("آدرس: ${candidate.optString("address").ifBlank { "ثبت نشده" }}")
+                        Text("شماره‌های تماس: ${numbers.joinToString("، ").ifBlank { "ثبت نشده" }}")
+                        Text("لاین مصرفی: ${candidate.optString("needs_summary").ifBlank { "ثبت نشده" }}")
+                        Text("مصرف ماهانه: ${candidate.optString("monthly_consumption_kg").ifBlank { "ثبت نشده" }} کیلوگرم")
+                        Text("تأمین‌کننده فعلی: ${candidate.optString("current_supplier").ifBlank { "ثبت نشده" }}")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(enabled = candidate != null, onClick = {
+                    val cafe = candidate ?: return@Button
+                    showManualIdentityDialog = false
+                    showCustomerCreateDialog = false
+                    selectedProfile = cafe
+                    store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
+                    store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                    customerCreateError = ""
+                }) { Text("تأیید؛ همین کافه است") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    rejectedManualIdentityQuery = normalizeManualCafeIdentity(newCafeName)
+                    showManualIdentityDialog = false
+                    customerCreateError = "کافه مشابه پیدا شد؛ اگر مطمئنی کافه جدیدی است، دوباره «ثبت نهایی پروفایل» را بزن."
+                }) { Text("عدم تأیید؛ کافه جدید است") }
             }
         )
     }
