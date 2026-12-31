@@ -2896,7 +2896,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       preview.textContent="تاریخ: "+jalali(dateKey+"T12:00:00+03:30").label+
         "\nمحدوده: "+areaInput.value+
         "\nتعداد ردیف‌های دارای اطلاعات: "+rowsPayload.length+
-        "\n\n"+rowsPayload.map((row,index)=>(index+1)+". "+row.cafe_name_snapshot+" • "+row.manager_name_snapshot+" • "+row.report_text).join("\n");
+        "\n\n"+rowsPayload.map((row,index)=>(index+1)+". "+row.cafe_name_snapshot+" • "+row.manager_name_snapshot+
+          " • موبایل: "+(row.mobile_phone_snapshot||"—")+" • ثابت: "+(row.landline_phone_snapshot||"—")+
+          " • احتمال تبدیل: "+({near_purchase:"نزدیک به خرید",low_interest:"تمایل کم",unknown:"نامشخص"}[row.conversion_probability]||"—")+
+          " • "+row.report_text).join("\n");
       preview.classList.remove("hidden");
       const invalidNewRow=rowsPayload.some(item=>!item.report_id&&(!item.cafe_name_snapshot||!item.report_text||item.report_text.length<3||!item.conversion_probability));
       confirm.disabled=!areaInput.value.trim()||rowsPayload.length===0||invalidNewRow;
