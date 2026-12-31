@@ -365,7 +365,7 @@ private fun NativeRootWorkflowNavigator(
     if (children.isEmpty()) return
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
-            .border(1.dp, Color(0xFFB7C7C4), MaterialTheme.shapes.large)
+            .border(1.dp, Color(0xFF8CCFE0), MaterialTheme.shapes.large)
             .background(Brush.linearGradient(listOf(Color(0xFFF7FAF9), Color(0xFFE7EFED), Color(0xFFF5F0E4))), MaterialTheme.shapes.large)
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -607,16 +607,16 @@ internal fun NativeWorkflowWorkspaceScreen(
                 }
                 Column(
                     Modifier.fillMaxWidth()
-                        .border(1.dp, Color(0xFFB7C7C4), MaterialTheme.shapes.large)
-                        .background(Color(0xFF152526), MaterialTheme.shapes.large)
+                        .border(1.dp, Color(0xFF8CCFE0), MaterialTheme.shapes.large)
+                        .background(Color(0xFFF8FCFD), MaterialTheme.shapes.large)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("▤ گردش‌کار اجرایی اختصاصی", color = Color(0xFFE7D2A2), fontWeight = FontWeight.Bold)
-                        Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFFBBD0C7), style = MaterialTheme.typography.labelSmall)
+                        Text("▤ گردش‌کار اجرایی اختصاصی", color = Color(0xFF18252B), fontWeight = FontWeight.Bold)
+                        Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFF52636A), style = MaterialTheme.typography.labelSmall)
                     }
-                    Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF344544), MaterialTheme.shapes.small)) {
+                    Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFFDCE8EC), MaterialTheme.shapes.small)) {
                         Box(Modifier.fillMaxWidth((safeStageIndex + 1).toFloat() / stages.length().toFloat())
                             .height(5.dp).background(Color(0xFF9DFFCF), MaterialTheme.shapes.small))
                     }
@@ -630,40 +630,40 @@ internal fun NativeWorkflowWorkspaceScreen(
                                     .border(1.dp, if (selected) Color(0xFF9DFFCF) else Color(0xFF657D78), MaterialTheme.shapes.medium)
                             ) {
                                 Row(
-                                    Modifier.background(if (selected) Color(0xFF29483E) else Color(0xFF202F30))
+                                    Modifier.background(if (selected) Color(0xFFDDF7EF) else Color(0xFFFFFFFF))
                                         .padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(iconFor(label), color = Color(0xFFE4C98F), fontWeight = FontWeight.Bold)
                                     Column {
-                                        Text("مرحله ${index + 1}", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
-                                        Text(label, color = Color(0xFFF2F5F1), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                        Text("مرحله ${index + 1}", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
+                                        Text(label, color = Color(0xFF18252B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
                         }
                     }
-                    Text(currentLabel, color = Color(0xFFF3E4C1), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(currentLabel, color = Color(0xFF18252B), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (!current.optString("description").isNullOrBlank()) {
-                        Text("هدف: ${current.optString("description")}", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                        Text("هدف: ${current.optString("description")}", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     }
                     val inputText = valuesOf(stageInputs)
-                    if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val operationText = valuesOf(stageOperations).ifBlank { currentLabel + "؛ انجام عملیات در فرم تخصصی همین صفحه." }
-                    Text("عملیات: $operationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
-                    Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    Text("عملیات: $operationText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
+                    Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val validationText = valuesOf(stageValidation)
-                    if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val outputText = valuesOf(stageOutputs)
-                    if (outputText.isNotBlank()) Text("خروجی مورد انتظار: $outputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (outputText.isNotBlank()) Text("خروجی مورد انتظار: $outputText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val sourceText = valuesOf(stageSources)
-                    if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
                     val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
-                    Text("امنیت: $security • کنترل پس از ثبت: $verify", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    Text("امنیت: $security • کنترل پس از ثبت: $verify", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     val handoffText = valuesOf(handoffs)
-                    if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { selectedStage = (safeStageIndex - 1).coerceAtLeast(0) }, enabled = safeStageIndex > 0) {
                             Text("→ مرحله قبل")
