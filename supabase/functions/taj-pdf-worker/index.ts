@@ -200,7 +200,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
                 cell(row.cafe_name_snapshot),
                 cell(row.manager_name_snapshot),
                 cell(row.address_snapshot),
-                cell(row.mobile_phone_snapshot||row.phone_snapshot),
+                cell(row.mobile_phone_snapshot),
                 cell(row.landline_phone_snapshot),
                 cell(row.needs_snapshot),
                 cell(row.report_text)
