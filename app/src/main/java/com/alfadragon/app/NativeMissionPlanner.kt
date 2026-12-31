@@ -221,66 +221,69 @@ internal fun NativeMissionPlanDialog(
                 missionId = UUID.randomUUID().toString()
                 persistDraft()
             }
-            val missionRecord = JSONObject()
-                .put("id", missionId)
-                .put("organization_id", organizationId)
-                .put("mission_date", dateIso)
-                .put("territory_id", if (territoryId.isBlank()) JSONObject.NULL else territoryId)
-                .put("territory_name_snapshot", territoryName.trim())
-                .put("north_boundary", north.trim())
-                .put("south_boundary", south.trim())
-                .put("east_boundary", east.trim())
-                .put("west_boundary", west.trim())
-                .put("route_notes", routeNotes.trim())
-                .put("status", "planned")
-            var missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
-            if (missionRows.length() == 0) {
-                api.write("taj.missions", "daily_missions", "insert", missionRecord)
-                missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
+            val stopPayload = JSONArray().apply {
+                stops.forEachIndexed { index, stop ->
+                    put(JSONObject()
+                        .put("id", stop.id)
+                        .put("stop_number", index + 1)
+                        .put("cafe_id", stop.cafeId)
+                        .put("stop_type", stop.stopType)
+                        .put("notes", stop.notes.trim()))
+                }
             }
+            val result = api.rpc(
+                "taj_mission_plan_commit",
+                JSONObject()
+                    .put("p_organization_id", organizationId)
+                    .put("p_mission_id", missionId)
+                    .put("p_mission_date", dateIso)
+                    .put("p_territory_id", territoryId.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                    .put("p_territory", JSONObject()
+                        .put("name", territoryName.trim())
+                        .put("north_boundary", north.trim())
+                        .put("south_boundary", south.trim())
+                        .put("east_boundary", east.trim())
+                        .put("west_boundary", west.trim()))
+                    .put("p_route_notes", routeNotes.trim())
+                    .put("p_stops", stopPayload)
+                    .put("p_confirm", true)
+            )
+            if (!result.optBoolean("saved") ||
+                result.optString("mission_id") != missionId ||
+                result.optInt("stop_count") != stops.size
+            ) throw IllegalStateException("پاسخ RPC ثبت مأموریت با پیش‌نمایش مطابقت ندارد؛ پیش‌نویس حفظ شد.")
+            message = if (result.optBoolean("idempotent_replay")) {
+                "ثبت قبلی مأموریت شناسایی و بدون ایجاد رکورد تکراری بازخوانی شد."
+            } else {
+                "مأموریت و تمام توقف‌ها در یک تراکنش ثبت شدند؛ در حال بازخوانی…"
+            }
+            persistDraft()
+
+            val missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
             val savedMission = missionRows.optJSONObject(0)
                 ?: throw IllegalStateException("مأموریت روزانه پس از ثبت از سرور بازخوانی نشد؛ شناسه برای جلوگیری از ثبت تکراری حفظ شد.")
             if (savedMission.optString("organization_id") != organizationId ||
                 savedMission.optString("mission_date").take(10) != dateIso ||
                 savedMission.optString("territory_name_snapshot") != territoryName.trim()
             ) throw IllegalStateException("رکورد مأموریت بازخوانی‌شده با پیش‌نمایش مطابقت ندارد.")
-            message = "مأموریت اصلی تأیید و بازخوانی شد؛ در حال ثبت توقف‌ها…"
-            persistDraft()
 
-            stops.forEachIndexed { index, stop ->
-                if (!stop.saved) {
-                    val stopRecord = JSONObject()
-                        .put("id", stop.id)
-                        .put("organization_id", organizationId)
-                        .put("mission_id", missionId)
-                        .put("stop_number", index + 1)
-                        .put("cafe_id", stop.cafeId)
-                        .put("stop_type", stop.stopType)
-                        .put("status", "pending")
-                        .put("notes", stop.notes.trim())
-                    var existingStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", stop.id))
-                    if (existingStop.length() == 0) {
-                        api.write("taj.missions", "mission_stops", "insert", stopRecord)
-                        existingStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", stop.id))
-                    }
-                    val verifiedStop = existingStop.optJSONObject(0)
-                        ?: throw IllegalStateException("توقف شماره ${index + 1} بازخوانی نشد؛ مأموریت و توقف‌های قبلی حفظ شده‌اند.")
-                    if (verifiedStop.optString("mission_id") != missionId ||
-                        verifiedStop.optString("cafe_id") != stop.cafeId ||
-                        verifiedStop.optInt("stop_number") != index + 1
-                    ) throw IllegalStateException("توقف شماره ${index + 1} با پیش‌نمایش مطابقت ندارد.")
-                    stops[index] = stop.copy(saved = true)
-                    persistDraft()
-                }
-            }
             val verifiedStops = api.readAll("taj.missions", "mission_stops", 100, JSONObject().put("mission_id", missionId))
             if (verifiedStops.length() != stops.size) {
                 throw IllegalStateException("تعداد توقف‌های بازخوانی‌شده با مسیر تأییدشده برابر نیست؛ پیش‌نویس برای ادامه حفظ شد.")
             }
+            stops.forEachIndexed { index, stop ->
+                val verified = (0 until verifiedStops.length()).mapNotNull { verifiedStops.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == stop.id }
+                    ?: throw IllegalStateException("توقف شماره ${index + 1} از سرور بازخوانی نشد.")
+                if (verified.optString("mission_id") != missionId ||
+                    verified.optString("cafe_id") != stop.cafeId ||
+                    verified.optInt("stop_number") != index + 1
+                ) throw IllegalStateException("توقف شماره ${index + 1} با پیش‌نمایش مطابقت ندارد.")
+            }
             val linkedMission = api.read("taj.missions", "operational_missions", 1,
                 JSONObject().put("source_record_type", "daily_missions").put("source_record_id", missionId))
             if (linkedMission.length() == 0) {
-                throw IllegalStateException("مأموریت و توقف‌ها ثبت شدند، اما همگام‌سازی خودکار با مرکز مأموریت تأیید نشد. پیش‌نویس حفظ شد و از ثبت مجدد خودداری کن.")
+                throw IllegalStateException("مأموریت و توقف‌ها ثبت شدند، اما همگام‌سازی خودکار با مرکز مأموریت تأیید نشد. پیش‌نویس حفظ شد.")
             }
             completed = true
             store.clearNativeDrafts(userId, "$formKey:")
