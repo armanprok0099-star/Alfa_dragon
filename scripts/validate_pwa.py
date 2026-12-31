@@ -86,7 +86,8 @@ assert '["نام مدیر",manager?.full_name||"ثبت نشده"]' in crm_identi
 assert '["آدرس",cafe.address||"ثبت نشده"]' in crm_identity_flow
 assert '["شماره‌های تماس",allPhones.length?' in crm_identity_flow
 assert '["لاین مصرفی",cafe.needs_summary||"ثبت نشده"]' in crm_identity_flow
-assert 'const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision)' in app
+assert 'const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision||r.knownWithoutProfile||(!r.cafe&&!r.linkProfile.checked))' in app
+assert 'هویت کافه در ردیف‌های' in app
 assert 'const storedNumbers=[...new Set([c.phone,...storedContacts.map(item=>item.phone)].filter(Boolean))]' in app
 assert 'storedNumbers.find(number=>number!==phone.value)' in app
 assert 'for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true' in app
