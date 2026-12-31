@@ -3008,6 +3008,10 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       resume.addEventListener("click",async()=>{await restoreDraft(draft);reportDialog.hidden=false;if(!reportDialog.open)reportDialog.showModal();});
       historyBody.append(resume);
     }
+    const draftPdfButton=make("button","primary history-day-pdf","PDF");
+    draftPdfButton.type="button";draftPdfButton.disabled=true;
+    draftPdfButton.setAttribute("aria-label","PDF پیش‌نویس؛ پس از نهایی‌سازی فعال می‌شود");
+    historyBody.append(draftPdfButton,make("p","data-meta history-day-pdf-message","این مورد پیش‌نویس است؛ خروجی PDF نهایی فقط پس از ثبت نهایی گزارش فعال می‌شود."));
   };
   const showHistoryDays = (monthKey,group) => {
     historyBody.replaceChildren();
