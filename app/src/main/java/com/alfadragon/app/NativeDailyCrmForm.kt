@@ -327,7 +327,14 @@ internal fun NativeDailyCrmReportDialog(
         AlertDialog(
             onDismissRequest = { showProfileChooser = false },
             title = { Text("انتخاب مسیر پروفایل مشتری") },
-            text = { Text("برای همین ردیف، یکی از دو مسیر را انتخاب کن.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("برای همین ردیف، یکی از دو مسیر را انتخاب کن.")
+                    if (priorReportMatches.isNotEmpty()) {
+                        Text("سابقه گزارش بدون پروفایل مشابه پیدا شده است؛ برای جلوگیری از ساخت مشتری تکراری، ابتدا باید سابقه به یک پروفایل معتبر متصل شود.", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showProfileChooser = false
@@ -338,11 +345,14 @@ internal fun NativeDailyCrmReportDialog(
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = {
-                        showProfileChooser = false
-                        selectedCafeForNext = null
-                        showRowEditor = true
-                    }) { Text("ثبت اطلاعات اولیه مشتری جدید") }
+                    TextButton(
+                        onClick = {
+                            showProfileChooser = false
+                            selectedCafeForNext = null
+                            showRowEditor = true
+                        },
+                        enabled = priorReportMatches.isEmpty()
+                    ) { Text("ثبت اطلاعات اولیه مشتری جدید") }
                     TextButton(onClick = { showProfileChooser = false }) { Text("بستن") }
                 }
             }
