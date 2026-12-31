@@ -309,13 +309,34 @@ begin
   ) then raise exception 'TAJ_DAILY_FORM_NEW_PROFILE_NOT_CREATED'; end if;
 
   if not exists (
+    select 1
+    from public.visit_reports vr
+    join public.cafes c on c.id=vr.cafe_id
+    where vr.id=v_new_report_id
+      and c.organization_id='00000000-0000-4000-8000-000000000972'
+      and c.name='Blue Parrot Espresso Bar'
+  ) then raise exception 'TAJ_DAILY_FORM_NEW_REPORT_NOT_LINKED_TO_NEW_PROFILE_ID'; end if;
+
+  if (select count(*) from public.cafes
+      where organization_id='00000000-0000-4000-8000-000000000972'
+        and name='Blue Parrot Espresso Bar') <> 1 then
+    raise exception 'TAJ_DAILY_FORM_NEW_PROFILE_CREATED_MORE_THAN_ONCE';
+  end if;
+
+  if (select count(*) from public.cafes
+      where id='00000000-0000-4000-8000-000000000974'
+        and organization_id='00000000-0000-4000-8000-000000000972') <> 1 then
+    raise exception 'TAJ_DAILY_FORM_EXISTING_PROFILE_IDENTITY_NOT_UNIQUE';
+  end if;
+
+  if not exists (
     select 1 from public.operation_events
     where organization_id='00000000-0000-4000-8000-000000000972'
       and actor_id='00000000-0000-4000-8000-000000000971'
       and entity_table='taj_crm_daily_forms'
       and entity_id=v_form_id
       and event_type='taj_crm_daily_form_finalized'
-      and payload->>'row_count'='2'
+      and payload->>'row_count'='3'
   ) then raise exception 'TAJ_DAILY_FORM_HEADER_NOT_SAVED'; end if;
 
   v_retry := public.taj_crm_daily_form_commit(
