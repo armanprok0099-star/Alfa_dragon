@@ -55,6 +55,8 @@ declare
   v_cafe_name text;
   v_manager text;
   v_phone text;
+  v_mobile_phone text;
+  v_landline_phone text;
   v_address text;
   v_needs text;
   v_report_text text;
@@ -141,6 +143,8 @@ begin
     v_cafe_name := nullif(btrim(v_row->>'cafe_name_snapshot'),'');
     v_manager := nullif(btrim(v_row->>'manager_name_snapshot'),'');
     v_phone := nullif(btrim(v_row->>'phone_snapshot'),'');
+    v_mobile_phone := nullif(btrim(v_row->>'mobile_phone_snapshot'),'');
+    v_landline_phone := nullif(btrim(v_row->>'landline_phone_snapshot'),'');
     v_address := nullif(btrim(v_row->>'address_snapshot'),'');
     v_needs := nullif(btrim(v_row->>'needs_snapshot'),'');
     v_report_text := nullif(btrim(v_row->>'report_text'),'');
@@ -170,6 +174,8 @@ begin
              cafe_name_snapshot=coalesce(v_cafe_name,cafe_name_snapshot),
              manager_name_snapshot=v_manager,
              phone_snapshot=v_phone,
+             mobile_phone_snapshot=v_mobile_phone,
+             landline_phone_snapshot=v_landline_phone,
              address_snapshot=v_address,
              needs_snapshot=v_needs,
              report_text=v_report_text,
@@ -191,12 +197,12 @@ begin
         raise exception 'NEW_DAILY_FORM_ROW_REQUIRES_NAME_AND_REPORT:%',v_row_index using errcode='22023';
       end if;
       insert into public.visit_reports(
-        operation_id,cafe_id,visit_type,cafe_name_snapshot,manager_name_snapshot,phone_snapshot,address_snapshot,
+        operation_id,cafe_id,visit_type,cafe_name_snapshot,manager_name_snapshot,phone_snapshot,mobile_phone_snapshot,landline_phone_snapshot,address_snapshot,
         needs_snapshot,report_text,follow_up_at,status,finalized_at,organization_id,cooperation_status,
         updated_by,cafe_grade_snapshot,territory_id,territory_name_snapshot,north_boundary_snapshot,
         south_boundary_snapshot,east_boundary_snapshot,west_boundary_snapshot,visit_date
       ) values (
-        v_operation_id,v_cafe_id,v_visit_type,v_cafe_name,v_manager,v_phone,v_address,
+        v_operation_id,v_cafe_id,v_visit_type,v_cafe_name,v_manager,v_phone,v_mobile_phone,v_landline_phone,v_address,
         v_needs,v_report_text,nullif(v_row->>'follow_up_at','')::timestamptz,'final',pg_catalog.now(),
         p_organization_id,v_cooperation,v_actor,v_grade,v_territory_id,v_territory_name,
         v_north,v_south,v_east,v_west,p_report_date
