@@ -232,7 +232,10 @@ begin
     v_form_id,
     v_date,
     '00000000-0000-4000-8000-000000000973',
-    jsonb_build_object('name','CI Daily Form Territory'),
+    jsonb_build_object(
+      'name','CI Daily Form Territory',
+      'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
+    ),
     jsonb_build_array(jsonb_build_object('operation_id','00000000-0000-4000-8000-000000000976')),
     true
   );
@@ -247,7 +250,10 @@ begin
       '00000000-0000-4000-8000-000000000978',
       v_date,
       '00000000-0000-4000-8000-000000000973',
-      jsonb_build_object('name','CI Daily Form Territory'),
+      jsonb_build_object(
+        'name','CI Daily Form Territory',
+        'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
+      ),
       jsonb_build_array(jsonb_build_object('operation_id','00000000-0000-4000-8000-000000000979')),
       true
     );
