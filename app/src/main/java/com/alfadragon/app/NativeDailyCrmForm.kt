@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -35,7 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.OffsetDateTime
@@ -81,7 +86,7 @@ internal fun NativeDailyCrmReportDialog(
     var finalizedHeader by remember { mutableStateOf<JSONObject?>(null) }
 
     fun persistDraft() {
-        if (formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return
+        if (finalized || formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return
         val rowArray = JSONArray()
         rows.forEach { rowArray.put(it) }
         val payload = JSONObject()
@@ -222,6 +227,25 @@ internal fun NativeDailyCrmReportDialog(
         return edits <= 1
     }
 
+    val draftRowsSignature = rows.joinToString("\n") { it.toString() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(userId, formKey, todayIso, territoryId, territory?.toString(), draftRowsSignature, statusChecked, finalized) {
+        if (statusChecked && !finalized && formKey.isNotBlank()) {
+            delay(180)
+            persistDraft()
+        }
+    }
+    DisposableEffect(lifecycleOwner, userId, formKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) persistDraft()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            persistDraft()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val cafeMatches = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
         .filter { cafe ->
             cafeSearch.isNotBlank() && (
@@ -259,7 +283,6 @@ internal fun NativeDailyCrmReportDialog(
                     !statusChecked -> Text(error.ifBlank { "وضعیت فرم روزانه تأیید نشد؛ ثبت غیرفعال است." }, color = MaterialTheme.colorScheme.error)
                     finalized -> {
                         Text("فرم امروز نهایی شده است؛ فرم جدید برای همین روز مجاز نیست.", color = MaterialTheme.colorScheme.primary)
-                        Text("شناسه فرم: ${finalizedHeader?.optString("id").orEmpty()}", style = MaterialTheme.typography.labelSmall)
                         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(finalRows) { index, report ->
                                 Card(Modifier.fillMaxWidth()) {
@@ -274,6 +297,7 @@ internal fun NativeDailyCrmReportDialog(
                     else -> {
                         Text("حداکثر ۲۰ ردیف؛ تمام ردیف‌ها با یک تأیید و در یک تراکنش ثبت می‌شوند.")
                         Text("مشخصات محدودهٔ مشترک فرم", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text("نام محدوده و هر چهار مرز باید در همین فرم دستی تکمیل شوند؛ انتخاب محدوده مرزها را پر نمی‌کند.", style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
                             value = territory?.optString("name").orEmpty(),
                             onValueChange = { updateTerritoryField("name", it); error = "" },
@@ -532,6 +556,7 @@ internal fun NativeDailyCrmReportDialog(
                                         ) throw IllegalStateException("اتصال مأموریت و توقف ردیف ${index + 1} با مشتری و تاریخ مورد انتظار تطبیق ندارد.")
                                     }
                                 }
+                                finalized = true
                                 store.clearNativeDraft(userId, formKey)
                                 showPreview = false
                                 onSaved()
