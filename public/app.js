@@ -2598,7 +2598,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   section.append(salesTargetSection);
 
   if(!historySchemaReady){
-    section.append(make("p","message","ساختار ذخیره‌سازی تاریخچه هنوز کامل نشده است. پیش‌نمایش گزارش فعال است، اما ثبت نهایی تا اعمال مهاجرت تأییدشدهٔ دیتابیس غیرفعال می‌ماند تا سطح کافه و محدودهٔ تاریخی از دست نرود."));
+    section.append(make("p","message","ستون مستقل «احتمال تبدیل مشتری» هنوز در ساختار دیتابیس قابل‌تأیید نیست. پیش‌نمایش فعال است، اما ثبت نهایی تا اعمال و راستی‌آزمایی مهاجرت تأییدشده غیرفعال می‌ماند تا این داده از بین نرود."));
   }
   if (!readiness.ready) {
     section.append(make("p","message","برخی منابع ضروری موقتاً در دسترس نیستند؛ تاریخچه و اطلاعات سالم همچنان قابل مشاهده‌اند، اما ثبت نهایی قفل است. منابع ناموفق: " + (readiness.failures || []).join("، ")));
