@@ -69,6 +69,8 @@ internal fun NativeDailyCrmReportDialog(
     var selectedCafeForNext by remember { mutableStateOf(existingCafe) }
     var cafeSearch by remember { mutableStateOf(existingCafe?.optString("name").orEmpty()) }
     var showCafeMatches by remember { mutableStateOf(false) }
+    var showProfileChooser by remember { mutableStateOf(false) }
+    var showExistingCafePicker by remember { mutableStateOf(false) }
     var showRowEditor by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
@@ -159,9 +161,7 @@ internal fun NativeDailyCrmReportDialog(
             }
             statusChecked = true
             if (!finalized && rows.isEmpty()) {
-                // Start with the required first visit row; do not make the user
-                // discover a separate global "add row" action.
-                showRowEditor = true
+                if (existingCafe != null) showRowEditor = true else showProfileChooser = true
             }
         } catch (e: Exception) {
             error = e.message ?: "وضعیت فرم روزانه از سرور تأیید نشد."
@@ -179,7 +179,7 @@ internal fun NativeDailyCrmReportDialog(
         }.take(6)
 
     Dialog(
-        onDismissRequest = { if (!busy && !showRowEditor) onDismiss() },
+        onDismissRequest = { if (!busy && !showRowEditor && !showProfileChooser && !showExistingCafePicker) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
@@ -215,12 +215,12 @@ internal fun NativeDailyCrmReportDialog(
                         territory?.let {
                             Text("محدودهٔ مشترک: ${it.optString("name")}", style = MaterialTheme.typography.bodySmall)
                         }
-                        if (selectedCafeForNext == null) {
+                        if (showExistingCafePicker) {
                             OutlinedTextField(
                                 value = cafeSearch,
                                 onValueChange = { cafeSearch = it; showCafeMatches = true },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("جست‌وجوی مشتری موجود (اختیاری)") },
+                                label = { Text("جست‌وجوی مشتری موجود برای همین ردیف") },
                                 singleLine = true
                             )
                             if (showCafeMatches && cafeMatches.isNotEmpty()) {
@@ -230,16 +230,16 @@ internal fun NativeDailyCrmReportDialog(
                                             selectedCafeForNext = cafe
                                             cafeSearch = cafe.optString("name")
                                             showCafeMatches = false
+                                            showExistingCafePicker = false
+                                            showRowEditor = true
                                         }) {
                                             Text("${cafe.optString("name")}  •  ${cafe.optString("phone")}")
                                         }
                                     }
                                 }
                             }
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("مشتری انتخاب‌شده: ${selectedCafeForNext?.optString("name").orEmpty()}", style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { selectedCafeForNext = null; cafeSearch = "" }) { Text("تغییر") }
+                            TextButton(onClick = { showExistingCafePicker = false; showProfileChooser = true }) {
+                                Text("بازگشت به انتخاب مسیر پروفایل")
                             }
                         }
                         LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -259,7 +259,7 @@ internal fun NativeDailyCrmReportDialog(
                                         onClick = {
                                             selectedCafeForNext = null
                                             cafeSearch = ""
-                                            showRowEditor = true
+                                            showProfileChooser = true
                                             error = ""
                                         },
                                         enabled = statusChecked && !busy,
@@ -280,10 +280,36 @@ internal fun NativeDailyCrmReportDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, enabled = !busy && !showRowEditor) { Text("بستن") }
+                    TextButton(onClick = onDismiss, enabled = !busy && !showRowEditor && !showProfileChooser && !showExistingCafePicker) { Text("بستن") }
                 }
             }
         }
+    }
+
+    if (showProfileChooser && !finalized) {
+        AlertDialog(
+            onDismissRequest = { showProfileChooser = false },
+            title = { Text("انتخاب مسیر پروفایل مشتری") },
+            text = { Text("برای همین ردیف، یکی از دو مسیر را انتخاب کن.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showProfileChooser = false
+                    showExistingCafePicker = true
+                    cafeSearch = ""
+                    showCafeMatches = false
+                }) { Text("انتخاب مشتری موجود") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        showProfileChooser = false
+                        selectedCafeForNext = null
+                        showRowEditor = true
+                    }) { Text("ثبت اطلاعات اولیه مشتری جدید") }
+                    TextButton(onClick = { showProfileChooser = false }) { Text("بستن") }
+                }
+            }
+        )
     }
 
     if (showRowEditor && !finalized) {
