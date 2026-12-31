@@ -66,8 +66,7 @@ begin
     and m.status <> 'cancelled'
     and (select count(*) from public.mission_stops s where s.mission_id=m.id and s.organization_id=p_organization_id) < 20
   order by m.created_at desc
-  limit 1
-  for update;
+  limit 1;
 
   if v_mission_id is null then
     insert into public.daily_missions(
