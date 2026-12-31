@@ -2465,6 +2465,8 @@ test("TAJ archive renders each Jalali day as one full-width right-aligned RTL ro
   });
   await expect(stage.locator(".history-day-final")).toHaveCount(1);
   await expect(stage.locator(".history-day-empty")).toHaveCount(29);
+  const emptyDayText = await stage.locator(".history-day-empty .history-day-button small").first().textContent();
+  expect(emptyDayText?.trim()).toBe("");
   await stage.locator(".history-day-final .history-day-button").click();
   const pdfButton = stage.locator(".history-day-pdf");
   await expect(pdfButton).toHaveText("PDF");
