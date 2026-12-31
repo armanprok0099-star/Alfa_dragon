@@ -2297,6 +2297,8 @@ private fun ProductsNativeScreen(
     var priceProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
     var editProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var historyProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
+    var productSearch by remember(userId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -2305,6 +2307,7 @@ private fun ProductsNativeScreen(
         Text("کاتالوگ و قیمت‌های TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
         if (photoMessage.isNotBlank()) Text(photoMessage, style = MaterialTheme.typography.labelSmall)
+        OutlinedTextField(productSearch, { productSearch = it }, label = { Text("جست‌وجوی نام، کد، دسته یا خاستگاه محصول") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (canManage) Button(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }, modifier = Modifier.fillMaxWidth()) { Text("افزودن محصول جدید") }
         if (canManage && store.hasNativeDraft(userId, "product:new:")) {
             TextButton(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }) {
@@ -2312,8 +2315,14 @@ private fun ProductsNativeScreen(
             }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        val normalizedProductQuery = productSearch.trim().lowercase()
+        val visibleProducts = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { product ->
+            val searchable = listOf(product.optString("name"), product.optString("sku"), product.optString("category"), product.optString("group_code"), product.optString("origin_name"), product.optString("origin_country")).joinToString(" ").lowercase()
+            normalizedProductQuery.isBlank() || searchable.contains(normalizedProductQuery)
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items((0 until products.length()).mapNotNull { products.optJSONObject(it) }) { product ->
+            if (visibleProducts.isEmpty()) item { Text(if (products.length() == 0) "هنوز محصولی ثبت نشده است." else "محصولی با این جست‌وجو پیدا نشد.", style = MaterialTheme.typography.bodySmall) }
+            items(visibleProducts) { product ->
                 val id = product.optString("id")
                 val productPrices = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optString("product_id") == id }
                 Card(Modifier.fillMaxWidth()) {
@@ -2330,6 +2339,7 @@ private fun ProductsNativeScreen(
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
                             Text("قیمت جاری: " + (current?.optString("price") ?: "ثبت نشده") + " " + (current?.optString("currency") ?: ""))
+                            OutlinedButton(onClick = { historyProduct = product }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده تاریخچه قیمت (" + productPrices.size + ")") }
                         } else Text("قیمت ثبت‌شده‌ای برای این محصول پیدا نشد.", style = MaterialTheme.typography.bodySmall)
                         if (canManage) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2397,6 +2407,34 @@ private fun ProductsNativeScreen(
         ProductEditorDialog(null, organizationId, store, userId, api,
             onDismiss = { createProduct = false; store.setLastNativeDialog(userId, "taj.products", null) },
             onSaved = { createProduct = false; store.setLastNativeDialog(userId, "taj.products", null); store.clearNativeDrafts(userId, "product:new:"); onRefresh() })
+    }
+    historyProduct?.let { product ->
+        val historyRows = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }
+            .filter { it.optString("product_id") == product.optString("id") }
+            .sortedByDescending { it.optString("effective_from") }
+        AlertDialog(
+            onDismissRequest = { historyProduct = null },
+            title = { NativeDialogTitle("تاریخچه قیمت • " + product.optString("name")) { historyProduct = null } },
+            text = {
+                Column(Modifier.height(420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (historyRows.isEmpty()) Text("نسخه قیمتی ثبت نشده است.")
+                    historyRows.forEach { version ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(10.dp)) {
+                                Text(version.optString("price_label").ifBlank { "قیمت بدون عنوان" }, fontWeight = FontWeight.SemiBold)
+                                Text(version.optString("price") + " " + version.optString("currency") + " / kg")
+                                val rawDate = version.optString("effective_from").take(10)
+                                val jalaliDate = runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(rawDate)) }.getOrDefault(rawDate)
+                                Text("شروع اعتبار: " + jalaliDate)
+                                Text(if (version.optBoolean("is_current", false)) "نسخه جاری" else "نسخه تاریخی", style = MaterialTheme.typography.labelSmall)
+                                if (version.optString("notes").isNotBlank()) Text(version.optString("notes"), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { historyProduct = null }) { Text("بستن") } }
+        )
     }
     deactivateProduct?.let { product ->
         AlertDialog(
