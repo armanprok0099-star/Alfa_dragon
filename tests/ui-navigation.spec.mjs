@@ -23,12 +23,13 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active",cooperation_status:"active"},
             {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect",cooperation_status:"negotiation"},
-            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active",cooperation_status:"temporarily_paused"}
+            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",address:"تهران، یوسف‌آباد، خیابان نمونه",monthly_consumption_kg:35,current_supplier:"تأمین‌کننده آزمایشی",needs_summary:"اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active",cooperation_status:"temporarily_paused"}
           ] : [])};
           const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
             {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true},
-            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",is_primary:true}
+            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",phone:"09120000000",is_primary:true},
+            {id:"test-contact-secondary",organization_id:"test-org",cafe_id:"test-cafe",full_name:"دفتر کافه آزمایشی",phone:"02144000000",is_primary:false}
           ] : [])};
           const seedInvoiceRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-invoice-1",invoice_number:14051,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-04",status:"final",currency:"TOMAN",subtotal:2500000,discount:0,tax:0,total:2500000},
@@ -2378,11 +2379,20 @@ test("CRM similar cafe name opens identity confirmation and fills the existing p
   await expect(identityDialog).toBeVisible({timeout:3000});
   await expect(identityDialog).toContainText("آیا منظورتان");
   await expect(identityDialog).toContainText("مدیر آزمایشی");
+  await expect(identityDialog).toContainText("تهران، یوسف‌آباد، خیابان نمونه");
   await expect(identityDialog).toContainText("09123456789");
+  await expect(identityDialog).toContainText("09120000000");
+  await expect(identityDialog).toContainText("02144000000");
+  await expect(identityDialog).toContainText("اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰");
   await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
   await expect(name).toHaveValue("کافه آزمایشی");
+  await expect(row.locator('[name="address_0"]')).toHaveValue("تهران، یوسف‌آباد، خیابان نمونه");
   await expect(row.locator('[name="phone_0"]')).toHaveValue("09123456789");
+  await expect(row.locator('[name="manager_phone_0"]')).toHaveValue("09120000000");
   await expect(row.locator('[name="manager_0"]')).toHaveValue("مدیر آزمایشی");
+  await expect(row.locator('[name="consumption_0"]')).toHaveValue("35");
+  await expect(row.locator('[name="supplier_0"]')).toHaveValue("تأمین‌کننده آزمایشی");
+  await expect(row.locator('[name="needs_0"]')).toHaveValue("اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰");
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
