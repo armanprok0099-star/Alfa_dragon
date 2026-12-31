@@ -1732,40 +1732,47 @@ private fun CrmNativeScreen(
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("پرونده مشتریان", fontWeight = FontWeight.SemiBold) }
-            items(filteredCafes) { cafe ->
-                Card(Modifier.fillMaxWidth().clickable {
-                    selectedProfile = cafe
-                    store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
-                    store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
-                }) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), photoRefreshKey)
-                        Column(Modifier.weight(1f)) {
-                            Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold)
-                            Text(cafe.optString("phone", "تلفن ثبت نشده"))
-                            Text("محدوده: " + cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }, style = MaterialTheme.typography.bodySmall)
-                            Text("لاین/نیاز: " + cafe.optString("needs_summary", "ثبت نشده"), style = MaterialTheme.typography.bodySmall)
-                            Text("مشاهده پرونده و سوابق", style = MaterialTheme.typography.labelSmall)
-                            val profileStatus = cafe.optString("status").lowercase()
-                            val operationalStatus = cafe.optString("cooperation_status").lowercase()
-                            val statusKey = when {
-                                profileStatus in setOf("inactive", "archived") || operationalStatus == "temporarily_paused" -> "inactive"
-                                operationalStatus == "active" -> "active"
-                                profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
-                                else -> "active"
-                            }
-                            NativeCustomerStatusButtons(statusKey, enabled = canEditCustomerProfile) { requestedStatus ->
-                                showCustomerListDialog = false
-                                editingProfile = cafe
-                                editingProfileStatus = requestedStatus
-                                store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::cooperation_status", requestedStatus)
-                                store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::_touched", "true")
-                                store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
-                                store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+            items(filteredCafes.chunked(2)) { cafePair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                    cafePair.forEach { cafe ->
+                        Card(Modifier.weight(1f).clickable {
+                            selectedProfile = cafe
+                            store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
+                            store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                        }) {
+                            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), photoRefreshKey)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                        Text(cafe.optString("phone", "تلفن ثبت نشده"), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                    }
+                                }
+                                Text("محدوده: " + cafe.optString("area").ifBlank { cafe.optString("neighborhood", "ثبت نشده") }, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                Text("لاین/نیاز: " + cafe.optString("needs_summary", "ثبت نشده"), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                Text("شناسه: " + cafe.optString("cafe_code").ifBlank { cafe.optString("id").take(8) }, style = MaterialTheme.typography.labelSmall)
+                                val profileStatus = cafe.optString("status").lowercase()
+                                val operationalStatus = cafe.optString("cooperation_status").lowercase()
+                                val statusKey = when {
+                                    profileStatus in setOf("inactive", "archived") || operationalStatus == "temporarily_paused" -> "inactive"
+                                    operationalStatus == "active" -> "active"
+                                    profileStatus == "prospect" || operationalStatus in setOf("negotiation", "near_purchase", "unsuccessful") -> "semi"
+                                    else -> "active"
+                                }
+                                NativeCustomerStatusButtons(statusKey, enabled = canEditCustomerProfile) { requestedStatus ->
+                                    showCustomerListDialog = false
+                                    editingProfile = cafe
+                                    editingProfileStatus = requestedStatus
+                                    store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::cooperation_status", requestedStatus)
+                                    store.setNativeDraft(userId, "customer-profile:${cafe.optString("id")}::_touched", "true")
+                                    store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
+                                    store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
+                                }
+                                TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("＋ تصویر") }
                             }
                         }
-                        TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }) { Text("＋ تصویر") }
                     }
+                    if (cafePair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             item {
