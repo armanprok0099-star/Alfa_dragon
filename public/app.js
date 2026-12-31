@@ -3901,15 +3901,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       const phoneKey=normalizePhone(phone.value);
       if(!phoneKey)return;
       const matches=cafes.filter(cafe=>normalizePhone(cafe.phone)===phoneKey);
-      if(matches.length===1){selectExistingCafe(matches[0]);return;}
-      if(matches.length>1){
-        row.knownWithoutProfile=true;linkProfile.checked=false;linkProfile.disabled=true;
-        row.profileMeta.textContent="چند پروفایل با این شماره پیدا شد؛ برای جلوگیری از ساخت شناسه تکراری، ابتدا پرونده درست را انتخاب کن.";
-        suggestions.replaceChildren();
-        for(const cafe of matches){const button=make("button","crm-suggestion",cafe.name+" • "+(cafe.cafe_code||cafe.id));button.type="button";button.addEventListener("click",()=>selectExistingCafe(cafe));suggestions.append(button);}
-        suggestions.append(make("small","muted","چند پروفایل با این شماره پیدا شد؛ یکی را انتخاب کن."));
-        return;
-      }
+      if(matches.length){showIdentityMatch(row,matches);return;}
       if(allReports.some(report=>normalizePhone(report.phone_snapshot)===phoneKey&&report.status!=="deleted")){
         suggestions.replaceChildren();
         matchExistingHistory(report=>normalizePhone(report.phone_snapshot)===phoneKey);
@@ -7145,6 +7137,7 @@ async function openModule(module) {
   }
   if (errorCount) showMessage("برخی جداول با محدودیت دسترسی یا خطای خواندن مواجه شدند؛ خطاها جداگانه مشخص شده‌اند.");
   else showMessage("");
+  if(module.module_key.startsWith("taj.")||module.module_key==="taj"){applyTajVisualSettings();renderTajVisualSettingsControl(content);}
 }
 
 async function loadDashboard({forceRefresh=false} = {}) {
