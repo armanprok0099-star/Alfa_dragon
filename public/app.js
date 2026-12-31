@@ -6378,7 +6378,7 @@ function applyModuleBackdrop(module, workflow) {
 function renderSpecializedFlow(content, module, workflow) {
   content.querySelectorAll(".specialized-flow").forEach(node => node.remove());
   const flow = workflow.workflow?.specialized_flow || workflow.specialized_flow || {};
-  const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : [];
+  const workflowStages = Array.isArray(workflow.workflow?.stages) ? workflow.workflow.stages : (Array.isArray(workflow.stages) ? workflow.stages : []);
   if ((!flow || flow.contract_version !== "1.0.0") && !workflowStages.length) return;
   const isTajSubmodule=String(module.module_key||"").startsWith("taj.");
   const section = make("section", "specialized-flow"+(isTajSubmodule?" specialized-flow-taj":""));
