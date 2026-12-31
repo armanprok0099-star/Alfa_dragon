@@ -2638,3 +2638,35 @@ test("TAJ visual identity customizer applies the approved palette and persists s
   expect(restored.background).toBe("#FFFFFF");
   expect(restored.font).toBe("modern");
 });
+
+
+test("TAJ root removes the redundant module execution path and keeps all six submodules", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator("#root-grid[data-parent-module-key='taj'] .root-module-workflow")).toHaveCount(0);
+  await expect(page.locator("#root-grid[data-parent-module-key='taj'] .dashboard-child-card")).toHaveCount(6);
+});
+
+test("TAJ submodule workflow is compact and its quick links are real keys", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const panel=page.locator('#module-panel[data-module-key="taj.crm"]');
+  await expect(panel).toBeVisible();
+  const flow=panel.locator('.specialized-flow-taj');
+  await expect(flow).toBeVisible();
+  await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش‌کار تخصصی");
+  await expect(flow.locator('.specialized-flow-purpose')).toBeHidden();
+  await expect(flow.locator('.specialized-flow-policy')).toBeHidden();
+  await expect(flow.locator('.specialized-flow-grid')).toBeHidden();
+  await expect(flow.locator('.workflow-stage-navigator')).toBeVisible();
+  const quickLinks=flow.locator('.workflow-link');
+  if(await quickLinks.count()) {
+    await expect(quickLinks.first()).toHaveCSS("border-top-style","solid");
+    await expect(quickLinks.first()).toHaveCSS("border-top-width","2px");
+  }
+  await expect(panel.locator('.orbit-back,.dashboard-level-back,#back-home')).toBeVisible();
+});
