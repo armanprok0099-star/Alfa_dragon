@@ -2599,7 +2599,7 @@ test("TAJ visual identity customizer applies the approved palette and persists s
   await installSupabaseMock(page, true);
   await page.goto("http://127.0.0.1:4173/");
   await expect(page.locator("#app-view")).toBeVisible();
-  await page.locator('.dashboard-module-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const trigger=page.locator(".taj-visual-settings-trigger");
   await expect(trigger).toBeVisible({timeout:15000});
