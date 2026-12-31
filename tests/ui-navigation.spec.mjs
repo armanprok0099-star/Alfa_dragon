@@ -1676,6 +1676,48 @@ test("TAJ customer registration uses a separate preview-confirm dialog and atomi
   await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
 });
 
+test("TAJ manual customer registration confirms an existing cafe identity before creating a profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  const dialog=stage.locator(".crm-customer-register-dialog");
+  await dialog.locator('[name="name"]').fill("کافه آزمایشی");
+  await dialog.locator(".crm-customer-register-form button[type=submit]").click();
+  const identity=dialog.locator(".crm-manual-identity-dialog");
+  await expect(identity).toBeVisible();
+  await expect(identity).toContainText("test-cafe");
+  await expect(identity).toContainText("شماره‌های تماس");
+  await identity.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
+  await expect(dialog).not.toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(0);
+});
+
+test("TAJ manual customer registration creates a separate cafe only after rejecting a similar profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  const dialog=stage.locator(".crm-customer-register-dialog");
+  await dialog.locator('[name="name"]').fill("کافه آزمایشی");
+  await dialog.locator('[name="phone"]').fill("09121112233");
+  await dialog.locator(".crm-customer-register-form button[type=submit]").click();
+  const identity=dialog.locator(".crm-manual-identity-dialog");
+  await expect(identity).toBeVisible();
+  await identity.getByRole("button",{name:"عدم تأیید؛ کافه جدید است"}).click();
+  await expect(dialog.locator(".crm-customer-register-preview")).toContainText("کافه آزمایشی");
+  await dialog.getByRole("button",{name:"تأیید نهایی و ثبت پروفایل"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(1);
+  const request=await page.evaluate(()=>window.__qaCustomerProfiles[0]);
+  expect(request.args.p_cafe.name).toBe("کافه آزمایشی");
+});
+
 test("TAJ customer registration restores an interrupted local draft without writing to Supabase", async ({ page }) => {
   await installSupabaseMock(page,true);
   await page.setViewportSize({width:390,height:844});
