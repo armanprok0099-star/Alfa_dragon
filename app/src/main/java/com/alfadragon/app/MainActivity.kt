@@ -1879,7 +1879,7 @@ private fun CrmNativeScreen(
             confirmButton = {
                 Button(
                     enabled = !customerCreateBusy && canEditCustomerProfile && newCafeName.isNotBlank() &&
-                        (newCafeMonthly.isBlank() || (newCafeMonthly.replace(",", ".").toDoubleOrNull()?.let { it >= 0.0 && it.isFinite() } == true)),
+                        (newCafeMonthly.isBlank() || (parseNativeDecimal(newCafeMonthly)?.let { it >= java.math.BigDecimal.ZERO } == true)),
                     onClick = {
                         val identityQuery = normalizeManualCafeIdentity(newCafeName)
                         if (identityQuery.isNotBlank() && identityQuery != rejectedManualIdentityQuery) {
@@ -1900,7 +1900,7 @@ private fun CrmNativeScreen(
                                 val org = organizationId?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("سازمان فعال در دسترس نیست.")
                                 val session = api.validSession()
                                 if (session.userId != userId) throw IllegalStateException("نشست کاربر با فرم تطبیق ندارد.")
-                                val monthly = newCafeMonthly.trim().replace(",", ".").toDoubleOrNull()
+                                val monthly = parseNativeDecimal(newCafeMonthly)
                                 val cafe = JSONObject()
                                     .put("name", newCafeName.trim())
                                     .put("phone", newCafePhone.trim().ifBlank { JSONObject.NULL })
