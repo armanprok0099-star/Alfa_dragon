@@ -62,6 +62,9 @@ declare
   v_invalid_territory_blocked boolean := false;
   v_existing_report_id uuid;
   v_new_report_id uuid;
+  v_standalone_report_id uuid;
+  v_standalone_mission_id uuid;
+  v_standalone_mission_stop_id uuid;
   v_mission_id uuid;
   v_mission_stop_id uuid;
   v_expected_due timestamptz := ((v_date + 2)::timestamp + time '10:00') at time zone 'Asia/Tehran';
@@ -141,14 +144,42 @@ begin
           'visit_type','new','report_text','CI daily form new customer visit.',
           'cooperation_status','negotiation','cafe_grade','B','conversion_probability','low_interest'
         )
+      ),
+      jsonb_build_object(
+        'operation_id','00000000-0000-4000-8000-000000000981',
+        'cafe_id',null,
+        'create_profile',false,
+        'cafe',jsonb_build_object(
+          'name','CI Standalone Followup Cafe',
+          'address','CI standalone address',
+          'phone','09120000002',
+          'monthly_consumption_kg','',
+          'current_supplier','',
+          'needs_summary','Espresso',
+          'neighborhood','CI Daily Form Territory',
+          'city','تهران'
+        ),
+        'contact',jsonb_build_object(
+          'full_name','CI Standalone Manager',
+          'phone','09120000003',
+          'role_title','مدیر / مخاطب',
+          'contact_role','manager',
+          'is_decision_maker',false
+        ),
+        'contact_id',null,'followup',null,'events','[]'::jsonb,
+        'visit',jsonb_build_object(
+          'visit_type','new','report_text','CI standalone visit with next appointment.',
+          'follow_up_at',v_expected_due,
+          'cooperation_status','negotiation','cafe_grade','B','conversion_probability','unknown'
+        )
       )
     ),
     true
   );
 
   if v_result->>'saved' <> 'true'
-     or v_result->>'row_count' <> '2'
-     or jsonb_array_length(v_result->'rows') <> 2 then
+     or v_result->>'row_count' <> '3'
+     or jsonb_array_length(v_result->'rows') <> 3 then
     raise exception 'TAJ_DAILY_FORM_COMMIT_INVALID: %',v_result;
   end if;
 
@@ -156,7 +187,13 @@ begin
   v_new_report_id := (v_result#>>'{rows,1,visit_report_id}')::uuid;
   v_mission_id := nullif(v_result#>>'{rows,0,mission_id}','')::uuid;
   v_mission_stop_id := nullif(v_result#>>'{rows,0,mission_stop_id}','')::uuid;
+  v_standalone_report_id := (v_result#>>'{rows,2,visit_report_id}')::uuid;
+  v_standalone_mission_id := nullif(v_result#>>'{rows,2,mission_id}','')::uuid;
+  v_standalone_mission_stop_id := nullif(v_result#>>'{rows,2,mission_stop_id}','')::uuid;
   if v_mission_id is null then raise exception 'TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION'; end if;
+  if v_standalone_mission_id is null or v_standalone_mission_stop_id is null then
+    raise exception 'TAJ_DAILY_FORM_STANDALONE_FOLLOWUP_DID_NOT_CREATE_MISSION_STOP';
+  end if;
   if v_mission_stop_id is null then raise exception 'TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED'; end if;
 
   if not exists (
@@ -215,6 +252,40 @@ begin
 
   if not exists (
     select 1 from public.visit_reports
+    where id=v_standalone_report_id
+      and cafe_id is null
+      and visit_date=v_date
+      and status='final'
+      and mission_id=v_standalone_mission_id
+      and mission_stop_id=v_standalone_mission_stop_id
+  ) then raise exception 'TAJ_DAILY_FORM_STANDALONE_REPORT_MISSION_LINK_NOT_SAVED'; end if;
+
+  if not exists (
+    select 1 from public.mission_stops
+    where id=v_standalone_mission_stop_id
+      and mission_id=v_standalone_mission_id
+      and cafe_id is null
+      and organization_id='00000000-0000-4000-8000-000000000972'
+      and status='pending'
+  ) then raise exception 'TAJ_DAILY_FORM_STANDALONE_MISSION_STOP_NOT_SAVED'; end if;
+
+  if exists (
+    select 1 from public.cafes
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and name='CI Standalone Followup Cafe'
+  ) or exists (
+    select 1 from public.customer_contacts
+    where organization_id='00000000-0000-4000-8000-000000000972'
+      and full_name='CI Standalone Manager'
+  ) then raise exception 'TAJ_DAILY_FORM_STANDALONE_FOLLOWUP_CREATED_PROFILE'; end if;
+
+  if exists (
+    select 1 from public.customer_followups
+    where visit_report_id=v_standalone_report_id
+  ) then raise exception 'TAJ_DAILY_FORM_STANDALONE_CREATED_ORPHAN_FOLLOWUP'; end if;
+
+  if not exists (
+    select 1 from public.visit_reports
     where id=v_existing_report_id and conversion_probability='near_purchase'
   ) then raise exception 'TAJ_DAILY_FORM_EXISTING_CONVERSION_PROBABILITY_NOT_SAVED'; end if;
 
@@ -259,7 +330,7 @@ begin
     true
   );
   if v_retry->>'idempotent_replay' <> 'true'
-     or v_retry->>'row_count' <> '2' then
+     or v_retry->>'row_count' <> '3' then
     raise exception 'TAJ_DAILY_FORM_IDEMPOTENT_REPLAY_INVALID: %',v_retry;
   end if;
 
@@ -283,7 +354,7 @@ begin
 
   if (select count(*) from public.visit_reports
       where organization_id='00000000-0000-4000-8000-000000000972'
-        and visit_date=v_date) <> 2 then
+        and visit_date=v_date) <> 3 then
     raise exception 'TAJ_DAILY_FORM_DUPLICATED_VISIT_ROWS';
   end if;
 end;
