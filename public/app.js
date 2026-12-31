@@ -2664,8 +2664,8 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
 
   const historyPdfExports=make("div","crm-pdf-exports");
   historyPdfExports.append(make("h5","","خروجی و بایگانی PDF"));
-  const historyPdfScopeButton=make("button","primary crm-history-pdf-scope-launch","ساخت PDF گزارش ویزیت بر اساس ماه یا بازه");
-  historyPdfScopeButton.type="button";historyPdfScopeButton.disabled=!orgId;
+  const historyPdfScopeButton=make("button","primary crm-history-pdf-scope-launch","PDF");
+  historyPdfScopeButton.type="button";historyPdfScopeButton.setAttribute("aria-label","ساخت PDF گزارش ویزیت بر اساس ماه یا بازه");historyPdfScopeButton.disabled=!orgId;
   const historyPdfScopeNote=make("p","data-meta crm-history-pdf-scope-note","");
   const historyPdfScopeDialog=document.createElement("dialog");historyPdfScopeDialog.className="crm-history-pdf-scope-dialog";historyPdfScopeDialog.setAttribute("aria-label","انتخاب محدوده PDF گزارش ویزیت");
   const historyPdfScopePanel=make("section","crm-history-pdf-scope-panel");
@@ -3097,7 +3097,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
       list.append(card);
     }
     historyBody.append(list);
-    const dayPdfButton=make("button","primary history-day-pdf","ساخت PDF همین روز");
+    const dayPdfButton=make("button","primary history-day-pdf","PDF");
     dayPdfButton.type="button";dayPdfButton.disabled=!orgId||!rows.some(row=>row.status==="final"||row.status===undefined);
     const dayPdfMessage=make("p","data-meta history-day-pdf-message","");
     dayPdfButton.addEventListener("click",()=>{
