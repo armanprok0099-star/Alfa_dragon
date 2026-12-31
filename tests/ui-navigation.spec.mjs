@@ -2431,6 +2431,8 @@ test("CRM exact cafe name also requires explicit identity confirmation", async (
   const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
   await expect(identityDialog).toBeVisible({timeout:3000});
   await expect(identityDialog).toContainText("شناسه مشتری");
+  await page.keyboard.press("Escape");
+  await expect(identityDialog).toBeVisible();
   await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
