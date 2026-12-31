@@ -3084,10 +3084,13 @@ private fun SalesInvoiceDialog(
     val cafeList = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
     val productList = (0 until products.length()).mapNotNull { products.optJSONObject(it) }.filter { it.optBoolean("is_active", true) }
     val priceList = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optBoolean("is_current", false) }
+    val defaultProductId = productList.firstOrNull()?.optString("id").orEmpty()
+    val defaultPriceId = priceList.firstOrNull { it.optString("product_id") == defaultProductId }?.optString("id").orEmpty()
+    val defaultItemsJson = remember(defaultProductId, defaultPriceId) {
+        JSONArray().put(JSONObject().put("product_id", defaultProductId).put("price_id", defaultPriceId).put("quantity", "1")).toString()
+    }
     var cafeId by rememberNativeDraftText(store, userId, formKey, "customer_id", initialCafeId?.takeIf { id -> cafeList.any { it.optString("id") == id } } ?: cafeList.firstOrNull()?.optString("id").orEmpty())
-    var productId by rememberNativeDraftText(store, userId, formKey, "product_id", productList.firstOrNull()?.optString("id").orEmpty())
-    var priceId by rememberNativeDraftText(store, userId, formKey, "price_id", priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty())
-    var quantity by rememberNativeDraftText(store, userId, formKey, "quantity", "1")
+    var itemsJson by rememberNativeDraftText(store, userId, formKey, "items", defaultItemsJson)
     val todayJalali = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
     var issueDate by rememberNativeDraftText(store, userId, formKey, "issue_date", todayJalali)
     var deliveryDate by rememberNativeDraftText(store, userId, formKey, "delivery_date", todayJalali)
@@ -3095,61 +3098,174 @@ private fun SalesInvoiceDialog(
     var tax by rememberNativeDraftText(store, userId, formKey, "tax", "0")
     var notes by rememberNativeDraftText(store, userId, formKey, "notes", "")
     var cafeMenu by remember { mutableStateOf(false) }
-    var productMenu by remember { mutableStateOf(false) }
-    var priceMenu by remember { mutableStateOf(false) }
+    var openProductIndex by remember { mutableStateOf(-1) }
+    var openPriceIndex by remember { mutableStateOf(-1) }
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+
+    val invoiceLines = remember(itemsJson) {
+        runCatching {
+            val parsed = JSONArray(itemsJson)
+            (0 until parsed.length()).mapNotNull { parsed.optJSONObject(it)?.let { row -> JSONObject(row.toString()) } }
+        }.getOrDefault(emptyList()).ifEmpty {
+            listOf(JSONObject().put("product_id", defaultProductId).put("price_id", defaultPriceId).put("quantity", "1"))
+        }
+    }
     val selectedCafe = cafeList.firstOrNull { it.optString("id") == cafeId }
-    val selectedProduct = productList.firstOrNull { it.optString("id") == productId }
-    val selectedPrice = priceList.firstOrNull { it.optString("id") == priceId }
+
+    fun normalizeNumber(value: String): String =
+        value.replace("٬", "").replace(",", "").replace(" ", "")
+            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9')
+
+    fun parseAmount(value: String): java.math.BigDecimal? = normalizeNumber(value).toBigDecimalOrNull()
+
+    fun writeLines(rows: List<JSONObject>) {
+        itemsJson = JSONArray().apply { rows.forEach { put(JSONObject(it.toString())) } }.toString()
+        preview = false
+        error = ""
+    }
+
+    fun updateLine(index: Int, update: (JSONObject) -> Unit) {
+        val rows = invoiceLines.map { JSONObject(it.toString()) }.toMutableList()
+        if (index !in rows.indices) return
+        update(rows[index])
+        writeLines(rows)
+    }
+
+    fun addLine() {
+        if (invoiceLines.size >= 50) return
+        val productId = productList.firstOrNull()?.optString("id").orEmpty()
+        val priceId = priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()
+        writeLines(invoiceLines + JSONObject().put("product_id", productId).put("price_id", priceId).put("quantity", "1"))
+    }
+
+    fun removeLine(index: Int) {
+        if (invoiceLines.size <= 1 || index !in invoiceLines.indices) return
+        writeLines(invoiceLines.filterIndexed { rowIndex, _ -> rowIndex != index })
+    }
+
+    val resolvedLines = invoiceLines.map { row ->
+        val product = productList.firstOrNull { it.optString("id") == row.optString("product_id") }
+        val price = priceList.firstOrNull { it.optString("id") == row.optString("price_id") && it.optString("product_id") == row.optString("product_id") }
+        val quantity = parseAmount(row.optString("quantity"))
+        val unitPrice = price?.optString("price")?.toBigDecimalOrNull()
+        val lineTotal = if (quantity != null && unitPrice != null) quantity.multiply(unitPrice) else null
+        Triple(product, price, lineTotal)
+    }
+    val lineCurrencies = resolvedLines.mapNotNull { it.second?.optString("currency")?.takeIf { currency -> currency.isNotBlank() } }.distinct()
+    val currency = lineCurrencies.singleOrNull().orEmpty()
+    val subtotal = resolvedLines.mapNotNull { it.third }.fold(java.math.BigDecimal.ZERO) { total, value -> total.add(value) }
+    val discountAmount = parseAmount(discount)
+    val taxAmount = parseAmount(tax)
+    val allLinesValid = invoiceLines.isNotEmpty() && invoiceLines.size <= 50 && invoiceLines.indices.all { index ->
+        val row = invoiceLines[index]
+        val item = resolvedLines[index]
+        item.first != null && item.second != null && item.third != null &&
+            parseAmount(row.optString("quantity"))?.let { it > java.math.BigDecimal.ZERO } == true
+    } && lineCurrencies.size == 1
+    val amountsValid = discountAmount != null && taxAmount != null &&
+        discountAmount >= java.math.BigDecimal.ZERO && taxAmount >= java.math.BigDecimal.ZERO &&
+        discountAmount <= subtotal
+    val datesValid = runCatching {
+        val issue = JalaliCalendar.toGregorian(issueDate)
+        val delivery = JalaliCalendar.toGregorian(deliveryDate)
+        !delivery.isBefore(issue)
+    }.getOrDefault(false)
+    val finalTotal = subtotal.subtract(discountAmount ?: java.math.BigDecimal.ZERO).add(taxAmount ?: java.math.BigDecimal.ZERO)
+    val previewReady = cafeId.isNotBlank() && allLinesValid && amountsValid && datesValid && currency.isNotBlank()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { NativeDialogTitle("ثبت فاکتور جدید TAJ", onDismiss) },
         text = {
-            Column(Modifier.height(500.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.height(520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("مشتری", fontWeight = FontWeight.SemiBold)
                 Box {
                     OutlinedButton(onClick = { cafeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedCafe?.optString("name") ?: "انتخاب مشتری") }
                     DropdownMenu(expanded = cafeMenu, onDismissRequest = { cafeMenu = false }) {
-                        cafeList.forEach { cafe -> DropdownMenuItem(text = { Text(cafe.optString("name")) }, onClick = { cafeId = cafe.optString("id"); cafeMenu = false; preview = false }) }
-                    }
-                }
-                Text("محصول", fontWeight = FontWeight.SemiBold)
-                Box {
-                    OutlinedButton(onClick = { productMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedProduct?.optString("name") ?: "انتخاب محصول") }
-                    DropdownMenu(expanded = productMenu, onDismissRequest = { productMenu = false }) {
-                        productList.forEach { product -> DropdownMenuItem(text = { Text(product.optString("name")) }, onClick = {
-                            productId = product.optString("id")
-                            priceId = priceList.firstOrNull { it.optString("product_id") == productId }?.optString("id").orEmpty()
-                            productMenu = false
-                            preview = false
-                        }) }
-                    }
-                }
-                Text("نسخه قیمت", fontWeight = FontWeight.SemiBold)
-                Box {
-                    OutlinedButton(onClick = { priceMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedPrice?.let { "${it.optString("price")} ${it.optString("currency")} • ${it.optString("price_label")}" } ?: "انتخاب قیمت جاری") }
-                    DropdownMenu(expanded = priceMenu, onDismissRequest = { priceMenu = false }) {
-                        priceList.filter { it.optString("product_id") == productId }.forEach { version ->
-                            DropdownMenuItem(text = { Text("${version.optString("price")} ${version.optString("currency")} • ${version.optString("price_label")}") }, onClick = { priceId = version.optString("id"); priceMenu = false; preview = false })
+                        cafeList.forEach { cafe ->
+                            DropdownMenuItem(text = { Text(cafe.optString("name")) }, onClick = {
+                                cafeId = cafe.optString("id")
+                                cafeMenu = false
+                                preview = false
+                            })
                         }
                     }
                 }
-                OutlinedTextField(quantity, { quantity = it; preview = false }, label = { Text("مقدار") }, modifier = Modifier.fillMaxWidth())
+                Text("اقلام فاکتور", fontWeight = FontWeight.SemiBold)
+                invoiceLines.forEachIndexed { index, line ->
+                    val productId = line.optString("product_id")
+                    val selectedProduct = productList.firstOrNull { it.optString("id") == productId }
+                    val selectedPrice = priceList.firstOrNull { it.optString("id") == line.optString("price_id") && it.optString("product_id") == productId }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("قلم " + (index + 1), fontWeight = FontWeight.SemiBold)
+                                if (invoiceLines.size > 1) TextButton(onClick = { removeLine(index) }, enabled = !busy) { Text("حذف قلم") }
+                            }
+                            Box {
+                                OutlinedButton(onClick = { openProductIndex = index }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(selectedProduct?.optString("name") ?: "انتخاب محصول")
+                                }
+                                DropdownMenu(expanded = openProductIndex == index, onDismissRequest = { openProductIndex = -1 }) {
+                                    productList.forEach { product ->
+                                        DropdownMenuItem(text = { Text(product.optString("name")) }, onClick = {
+                                            val nextProductId = product.optString("id")
+                                            val nextPriceId = priceList.firstOrNull { it.optString("product_id") == nextProductId }?.optString("id").orEmpty()
+                                            updateLine(index) {
+                                                it.put("product_id", nextProductId)
+                                                it.put("price_id", nextPriceId)
+                                            }
+                                            openProductIndex = -1
+                                        })
+                                    }
+                                }
+                            }
+                            Box {
+                                OutlinedButton(onClick = { openPriceIndex = index }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(selectedPrice?.let { it.optString("price") + " " + it.optString("currency") + " • " + it.optString("price_label") } ?: "انتخاب نسخه قیمت جاری")
+                                }
+                                DropdownMenu(expanded = openPriceIndex == index, onDismissRequest = { openPriceIndex = -1 }) {
+                                    priceList.filter { it.optString("product_id") == productId }.forEach { version ->
+                                        DropdownMenuItem(text = { Text(version.optString("price") + " " + version.optString("currency") + " • " + version.optString("price_label")) }, onClick = {
+                                            updateLine(index) { it.put("price_id", version.optString("id")) }
+                                            openPriceIndex = -1
+                                        })
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                line.optString("quantity"),
+                                { value -> updateLine(index) { it.put("quantity", value) } },
+                                label = { Text("مقدار (کیلوگرم)") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            val lineTotal = resolvedLines.getOrNull(index)?.third
+                            if (lineTotal != null) Text("جمع این قلم: " + lineTotal.toPlainString() + " " + currency, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { addLine() }, enabled = invoiceLines.size < 50 && !busy, modifier = Modifier.fillMaxWidth()) { Text("＋ افزودن قلم جدید") }
                 OutlinedTextField(issueDate, { issueDate = it; preview = false }, label = { Text("تاریخ صدور — شمسی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(deliveryDate, { deliveryDate = it; preview = false }, label = { Text("تاریخ تحویل — شمسی") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(discount, { discount = it; preview = false }, label = { Text("تخفیف (تومان)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(tax, { tax = it; preview = false }, label = { Text("مالیات (تومان)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(discount, { discount = it; preview = false }, label = { Text("تخفیف (" + currency + ")") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tax, { tax = it; preview = false }, label = { Text("مالیات (" + currency + ")") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات فاکتور") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 if (preview) Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("پیش‌نمایش فاکتور", fontWeight = FontWeight.Bold)
-                        Text("مشتری: ${selectedCafe?.optString("name")}")
-                        Text("محصول: ${selectedProduct?.optString("name")}")
-                        Text("مقدار: $quantity • قیمت: ${selectedPrice?.optString("price")}")
-                        Text("تاریخ: $issueDate • تحویل: $deliveryDate")
-                        Text("تخفیف: $discount • مالیات: $tax")
+                        Text("مشتری: " + (selectedCafe?.optString("name") ?: ""))
+                        resolvedLines.forEachIndexed { index, item ->
+                            val line = invoiceLines[index]
+                            Text((index + 1).toString() + ". " + item.first?.optString("name").orEmpty() + " • " + line.optString("quantity") + " kg • " + item.second?.optString("price").orEmpty() + " " + currency + " • جمع: " + (item.third?.toPlainString() ?: "—"))
+                        }
+                        Text("جمع اقلام: " + subtotal.toPlainString() + " " + currency)
+                        Text("تخفیف: " + discount + " • مالیات: " + tax)
+                        Text("مبلغ نهایی: " + finalTotal.toPlainString() + " " + currency, fontWeight = FontWeight.Bold)
+                        Text("تاریخ صدور: " + issueDate + " • تاریخ تحویل: " + deliveryDate)
                     }
                 }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -3157,8 +3273,15 @@ private fun SalesInvoiceDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = cafeId.isNotBlank() && productId.isNotBlank() && priceId.isNotBlank() && quantity.isNotBlank()) { Text("پیش‌نمایش") }
-            } else Button(enabled = !busy, onClick = {
+                Button(onClick = {
+                    if (previewReady) {
+                        preview = true
+                        error = ""
+                    } else {
+                        error = "مشتری، حداقل یک قلم معتبر، نسخه قیمت جاری با ارز یکسان، مقدار مثبت، تخفیف/مالیات معتبر و تاریخ‌های درست را بررسی کن."
+                    }
+                }, enabled = !busy) { Text("پیش‌نمایش") }
+            } else Button(enabled = !busy && previewReady, onClick = {
                 val orgId = organizationId
                 if (orgId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
                 busy = true
@@ -3167,34 +3290,54 @@ private fun SalesInvoiceDialog(
                         val issue = JalaliCalendar.toGregorian(issueDate)
                         val delivery = JalaliCalendar.toGregorian(deliveryDate)
                         require(!delivery.isBefore(issue)) { "تاریخ تحویل نمی‌تواند قبل از تاریخ صدور باشد." }
-                        val qty = quantity.replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
-                            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
-                        require(qty > java.math.BigDecimal.ZERO) { "مقدار باید بیشتر از صفر باشد." }
-                        fun money(value: String): java.math.BigDecimal = value.replace("٬","").replace(",","").replace(" ","")
-                            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
-                            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
-                        val items = JSONArray().put(JSONObject().put("product_id", productId).put("price_version_id", priceId).put("quantity", qty))
+                        val items = JSONArray()
+                        invoiceLines.forEach { line ->
+                            val quantity = parseAmount(line.optString("quantity"))
+                                ?: throw IllegalArgumentException("مقدار هر قلم باید عدد معتبر باشد.")
+                            require(quantity > java.math.BigDecimal.ZERO) { "مقدار هر قلم باید بیشتر از صفر باشد." }
+                            val productId = line.optString("product_id")
+                            val priceId = line.optString("price_id")
+                            require(productList.any { it.optString("id") == productId }) { "محصول انتخاب‌شده معتبر نیست." }
+                            val price = priceList.firstOrNull { it.optString("id") == priceId && it.optString("product_id") == productId }
+                                ?: throw IllegalArgumentException("نسخه قیمت انتخاب‌شده برای محصول معتبر نیست.")
+                            require(price.optString("currency") == currency) { "ارز همه اقلام فاکتور باید یکسان باشد." }
+                            items.put(JSONObject().put("product_id", productId).put("price_version_id", priceId).put("quantity", quantity))
+                        }
+                        val discountValue = discountAmount ?: throw IllegalArgumentException("تخفیف باید عدد معتبر باشد.")
+                        val taxValue = taxAmount ?: throw IllegalArgumentException("مالیات باید عدد معتبر باشد.")
+                        require(discountValue >= java.math.BigDecimal.ZERO && taxValue >= java.math.BigDecimal.ZERO) { "تخفیف و مالیات نمی‌توانند منفی باشند." }
+                        require(discountValue <= subtotal) { "تخفیف نمی‌تواند از جمع اقلام بیشتر باشد." }
                         val response = api.function(
                             JSONObject().put("action", "sales_commit_invoice").put("module_key", "taj.sales")
                                 .put("confirm_final_write", true).put("organization_id", orgId)
                                 .put("operation_id", UUID.randomUUID().toString()).put("cafe_id", cafeId)
                                 .put("issue_date", issue.toString()).put("delivery_date", delivery.toString())
-                                .put("discount", money(discount)).put("tax", money(tax)).put("notes", notes.trim()).put("items", items)
+                                .put("discount", discountValue).put("tax", taxValue).put("notes", notes.trim()).put("items", items)
                         )
                         val data = response.optJSONObject("data") ?: throw IllegalStateException("پاسخ ثبت فاکتور معتبر نیست.")
                         val invoice = data.optJSONObject("invoice") ?: throw IllegalStateException("اطلاعات فاکتور از سرور برنگشت.")
                         val invoiceId = invoice.optString("id")
                         if (invoiceId.isBlank()) throw IllegalStateException("شناسه فاکتور معتبر نیست.")
                         val verified = api.read("taj.sales", "invoices", 1, JSONObject().put("id", invoiceId))
-                        if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
-                        val verifiedItems = api.read("taj.sales", "invoice_items", 10, JSONObject().put("invoice_id", invoiceId))
-                        if (verifiedItems.length() != items.length()) throw IllegalStateException("بازخوانی مستقل اقلام فاکتور با اقلام تأییدشده مطابقت ندارد؛ دوباره ثبت نکن.")
+                        val savedInvoice = verified.optJSONObject(0) ?: throw IllegalStateException("بازخوانی مستقل فاکتور تأیید نشد؛ دوباره ثبت نکن.")
+                        val verifiedItems = api.read("taj.sales", "invoice_items", 60, JSONObject().put("invoice_id", invoiceId))
+                        if (verifiedItems.length() != invoiceLines.size) throw IllegalStateException("تعداد اقلام فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        if (savedInvoice.optString("cafe_id") != cafeId || savedInvoice.optString("issue_date").take(10) != issue.toString() || savedInvoice.optString("delivery_date").take(10) != delivery.toString()) {
+                            throw IllegalStateException("مشتری یا تاریخ‌های فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        }
+                        val savedSubtotal = savedInvoice.optString("subtotal").toBigDecimalOrNull()
+                        val savedTotal = savedInvoice.optString("total").toBigDecimalOrNull()
+                        if (savedSubtotal == null || savedSubtotal.compareTo(subtotal) != 0 || savedTotal == null || savedTotal.compareTo(finalTotal) != 0) {
+                            throw IllegalStateException("جمع اقلام یا مبلغ نهایی فاکتور پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
+                        }
                         store.clearNativeDrafts(userId, formKey)
                         onSaved()
                     } catch (e: Exception) {
                         error = e.message ?: "ثبت فاکتور ناموفق بود."
                         preview = false
-                    } finally { busy = false }
+                    } finally {
+                        busy = false
+                    }
                 }
             }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت فاکتور") }
         },
