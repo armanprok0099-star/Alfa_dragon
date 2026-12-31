@@ -2014,6 +2014,8 @@ private fun CrmNativeScreen(
             reports = reportList,
             contacts = contacts,
             api = api,
+            organizationId = organizationId,
+            onRefresh = onRefresh,
             canCreateInvoice = canCreateInvoice,
             canEditCustomerProfile = canEditCustomerProfile,
             onEditProfile = {
@@ -2289,6 +2291,8 @@ private fun CustomerProfileDialog(
     reports: List<JSONObject>,
     contacts: JSONArray,
     api: ApiClient,
+    organizationId: String?,
+    onRefresh: () -> Unit,
     canCreateInvoice: Boolean,
     canEditCustomerProfile: Boolean,
     onEditProfile: () -> Unit,
@@ -2298,8 +2302,24 @@ private fun CustomerProfileDialog(
 ) {
     var invoices by remember(cafe.optString("id")) { mutableStateOf<JSONArray?>(null) }
     var invoiceError by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     var customerReports by remember(cafe.optString("id")) {
         mutableStateOf(reports.filter { it.optString("cafe_id") == cafe.optString("id") })
+    }
+    var selectedLegacyReportIds by remember(cafe.optString("id")) { mutableStateOf(emptySet<String>()) }
+    var linkedLegacyReportIds by remember(cafe.optString("id")) { mutableStateOf(emptySet<String>()) }
+    var legacyLinkBusy by remember { mutableStateOf(false) }
+    var legacyLinkError by remember { mutableStateOf("") }
+    var legacyLinkSuccess by remember { mutableStateOf("") }
+    fun legacyCafeNameKey(value: String): String =
+        normalizeArea(value).replace(Regex("[\\p{Punct}،؛؟!…ـ]"), "").replace(Regex("\\s+"), "")
+    val legacyReports = remember(cafe.optString("id"), reports, linkedLegacyReportIds) {
+        reports.filter { report ->
+            (report.isNull("cafe_id") || report.optString("cafe_id").isBlank()) &&
+                report.optString("status") == "final" &&
+                legacyCafeNameKey(report.optString("cafe_name_snapshot")) == legacyCafeNameKey(cafe.optString("name")) &&
+                report.optString("id") !in linkedLegacyReportIds
+        }
     }
     val customerContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
         .filter { it.optString("cafe_id") == cafe.optString("id") }
@@ -2327,6 +2347,73 @@ private fun CustomerProfileDialog(
                 Text("مصرف ماهانه: ${cafe.optString("monthly_consumption_kg")}")
                 Text("تأمین‌کننده فعلی: ${cafe.optString("current_supplier")}")
                 Text("نیاز / لاین مصرفی: ${cafe.optString("needs_summary")}")
+                if (legacyReports.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("سوابق قدیمی بدون شناسه کافه", fontWeight = FontWeight.Bold)
+                    Text("این گزارش‌ها فقط به‌دلیل نام دقیقاً مشابه پیشنهاد شده‌اند. پیش از اتصال، تاریخ، مدیر، تلفن و آدرس هر مورد را بررسی کن.", style = MaterialTheme.typography.bodySmall)
+                    legacyReports.forEach { report ->
+                        val reportId = report.optString("id")
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Top) {
+                                Checkbox(
+                                    checked = reportId in selectedLegacyReportIds,
+                                    onCheckedChange = { checked ->
+                                        selectedLegacyReportIds = if (checked) selectedLegacyReportIds + reportId else selectedLegacyReportIds - reportId
+                                    }
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text("تاریخ: " + report.optString("visit_date").take(10))
+                                    Text("نام ثبت‌شده: " + report.optString("cafe_name_snapshot"))
+                                    Text("مدیر: " + report.optString("manager_name_snapshot").ifBlank { "ثبت نشده" })
+                                    Text("تلفن: " + report.optString("phone_snapshot").ifBlank { "ثبت نشده" })
+                                    Text("آدرس: " + report.optString("address_snapshot").ifBlank { "ثبت نشده" })
+                                    if (report.optString("report_text").isNotBlank()) Text(report.optString("report_text"), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    Button(
+                        enabled = canEditCustomerProfile && !legacyLinkBusy && selectedLegacyReportIds.isNotEmpty() && !organizationId.isNullOrBlank(),
+                        onClick = {
+                            val orgId = organizationId
+                            if (orgId.isNullOrBlank()) { legacyLinkError = "سازمان فعال پیدا نشد."; return@Button }
+                            val ids = selectedLegacyReportIds.toList()
+                            legacyLinkBusy = true
+                            legacyLinkError = ""
+                            legacyLinkSuccess = ""
+                            scope.launch {
+                                try {
+                                    val idArray = JSONArray().apply { ids.forEach { put(it) } }
+                                    val response = api.rpc(
+                                        "taj_crm_link_unassigned_visit_history",
+                                        JSONObject().put("p_organization_id", orgId).put("p_cafe_id", cafe.optString("id"))
+                                            .put("p_report_ids", idArray).put("p_confirm", true)
+                                    )
+                                    val result = response.optJSONObject("data") ?: response
+                                    if (!result.optBoolean("saved", false) || result.optInt("linked_count") != ids.size) {
+                                        throw IllegalStateException("تعداد سوابق متصل‌شده با موارد انتخابی مطابقت ندارد.")
+                                    }
+                                    val verified = api.readAll("taj.crm", "visit_reports", 500, JSONObject().put("cafe_id", cafe.optString("id")))
+                                    val verifiedRows = (0 until verified.length()).mapNotNull { verified.optJSONObject(it) }
+                                    val verifiedIds = verifiedRows.map { it.optString("id") }.toSet()
+                                    if (!ids.all { it in verifiedIds }) throw IllegalStateException("بازخوانی مستقل اتصال سوابق تأیید نشد؛ دوباره اجرا نکن.")
+                                    customerReports = verifiedRows
+                                    linkedLegacyReportIds = linkedLegacyReportIds + ids
+                                    selectedLegacyReportIds = emptySet()
+                                    legacyLinkSuccess = ids.size.toString() + " گزارش قدیمی به شناسه همین کافه متصل شد."
+                                    onRefresh()
+                                } catch (e: Exception) {
+                                    legacyLinkError = e.message ?: "اتصال سوابق قدیمی ناموفق بود."
+                                } finally {
+                                    legacyLinkBusy = false
+                                }
+                            }
+                        }
+                    ) { Text(if (legacyLinkBusy) "در حال اتصال…" else "اتصال سوابق انتخاب‌شده به شناسه این کافه") }
+                    if (!canEditCustomerProfile) Text("اتصال سوابق قدیمی فقط با دسترسی مدیر سازمان امکان‌پذیر است.", style = MaterialTheme.typography.bodySmall)
+                    if (legacyLinkError.isNotBlank()) Text(legacyLinkError, color = MaterialTheme.colorScheme.error)
+                    if (legacyLinkSuccess.isNotBlank()) Text(legacyLinkSuccess, color = MaterialTheme.colorScheme.primary)
+                }
                 Spacer(Modifier.height(8.dp))
                 Text("مخاطبان و تصمیم‌گیرندگان", fontWeight = FontWeight.Bold)
                 if (customerContacts.isEmpty()) Text("مخاطبی ثبت نشده است.", style = MaterialTheme.typography.bodySmall)
