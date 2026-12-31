@@ -307,7 +307,7 @@ internal fun NativeMissionPlanDialog(
                     TextButton(enabled = !busy, onClick = { persistDraft(); onDismiss() }) { Text("× بستن") }
                 }
                 Text("تاریخ رسمی از سرور تهران دریافت می‌شود. ثبت مسیر فقط پس از پیش‌نمایش و تأیید نهایی انجام می‌شود.", style = MaterialTheme.typography.bodySmall)
-                if (missionId.isNotBlank()) Text("سرآیند مأموریت قبلاً ثبت شده و برای جلوگیری از ناسازگاری قفل است؛ فقط توقف‌های ثبت‌نشده قابل ادامه‌اند.", style = MaterialTheme.typography.labelSmall)
+                if (missionId.isNotBlank()) Text("شناسه ثبت برای جلوگیری از مأموریت تکراری حفظ شده است؛ تاریخ، محدوده و توقف‌ها قفل‌اند و فقط همان درخواست قبلی دوباره ارسال و بازخوانی می‌شود.", style = MaterialTheme.typography.labelSmall)
                 OutlinedTextField(missionDate, { missionDate = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("تاریخ مأموریت شمسی (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -341,16 +341,16 @@ internal fun NativeMissionPlanDialog(
                 OutlinedTextField(routeNotes, { routeNotes = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("یادداشت مسیر و هدف روز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("توقف‌های مسیر: ${stops.size}/20", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    TextButton(enabled = stops.size < 20 && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
+                    TextButton(enabled = stops.size < 20 && missionId.isBlank() && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
                 }
                 stops.forEachIndexed { index, stop ->
                     NativeMissionStopEditor(
                         index = index,
                         stop = stop,
                         cafes = cafeRows,
-                        enabled = !busy,
+                        enabled = missionId.isBlank() && !busy,
                         onChange = { next -> stops[index] = next; preview = false },
-                        onRemove = { if (!stop.saved && !busy) { stops.removeAt(index); preview = false } }
+                        onRemove = { if (!stop.saved && missionId.isBlank() && !busy) { stops.removeAt(index); preview = false } }
                     )
                 }
                 if (preview) {
