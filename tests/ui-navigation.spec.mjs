@@ -119,38 +119,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                     : table === "visit_reports" && filterId === "test-new-report"
                       ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || (qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", conversion_probability: qaCrmCommits.at(-1)?.rows?.[0]?.visit?.conversion_probability || "unknown", mobile_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.phone || null, landline_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.contact?.phone || null, no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                     : table === "visit_reports" && seedVisitReports.length
-                      ? [
-                          ...seedVisitReports,
-                          ...qaCrmCommits.flatMap((commit,commitIndex)=>(commit.rows||[]).map((row,rowIndex)=>({
-                            id:"test-committed-report-"+commitIndex+"-"+rowIndex,
-                            organization_id:"test-org",
-                            cafe_id:row.cafe_id||(row.create_profile?"test-new-cafe":null),
-                            territory_id:"test-territory",
-                            territory_name_snapshot:commit.territory?.name||"یوسف‌آباد",
-                            north_boundary_snapshot:commit.territory?.north_boundary||"شمال",
-                            south_boundary_snapshot:commit.territory?.south_boundary||"جنوب",
-                            east_boundary_snapshot:commit.territory?.east_boundary||"شرق",
-                            west_boundary_snapshot:commit.territory?.west_boundary||"غرب",
-                            cafe_name_snapshot:row.cafe?.name||"",
-                            manager_name_snapshot:row.contact?.full_name||"",
-                            phone_snapshot:row.cafe?.phone||row.contact?.phone||"",
-                            mobile_phone_snapshot:row.cafe?.phone||null,
-                            landline_phone_snapshot:row.contact?.phone||null,
-                            address_snapshot:row.cafe?.address||"",
-                            needs_snapshot:row.cafe?.needs_summary||"",
-                            report_text:row.visit?.report_text||"",
-                            conversion_probability:row.visit?.conversion_probability||"unknown",
-                            follow_up_at:row.followup?.due_at||row.visit?.follow_up_at||null,
-                            visit_type:row.visit?.visit_type||"new",
-                            status:"final",
-                            visit_date:commit.report_date||"2026-12-27",
-                            cafe_grade_snapshot:null,
-                            no_cooperation_followup_days:null,
-                            created_at:"2026-12-27T09:00:00Z",
-                            finalized_at:"2026-12-27T09:00:00Z",
-                            visit_number:seedVisitReports.length+rowIndex+1
-                          })))
-                        ]
+                      ? seedVisitReports
                     : table === "customer_followups"
                       ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
                     : table === "organizations"
@@ -1516,9 +1485,9 @@ test("TAJ CRM prior standalone history remains visible without creating a duplic
   await historyWorkspace.locator(".history-choice").filter({hasText:"دی"}).click();
   await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
   await expect(historyWorkspace.locator(".history-cafe-choice")).toHaveCount(20);
-  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").filter({hasText:"گزارش جدید برای مشتری دارای سابقه مستقل"}).first();
+  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").filter({hasText:"مراجعه جدید با نیاز 50/50 برای تست محصول"}).first();
   await expect(standaloneRow).toContainText("کافه دارای سابقه");
-  await expect(standaloneRow).toContainText("گزارش جدید برای مشتری دارای سابقه مستقل");
+  await expect(standaloneRow).toContainText("مراجعه جدید با نیاز 50/50 برای تست محصول");
 });
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
