@@ -3862,7 +3862,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
         monthly_consumption_kg:r.consumption.value.trim(), current_supplier:r.supplier.value.trim(),
         needs_summary:r.needs.value.trim(), neighborhood:area, city:"تهران"
       },
-      contact:r.contactName.value.trim() ? {
+      contact:(r.contactName.value.trim() || r.contactPhone.value.trim()) ? {
         full_name:r.contactName.value.trim(), phone:r.contactPhone.value.trim(),
         role_title:"مدیر / مخاطب", contact_role:"manager", is_decision_maker:false
       } : null,
