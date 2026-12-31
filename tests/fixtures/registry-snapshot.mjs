@@ -2896,5 +2896,23 @@ export const workflows = [
       },
       "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],"write_tables":[]}
     }
+  }  ,
+  {
+    "module_key": "taj.crm",
+    "is_enabled": true,
+    "workflow_version": 1,
+    "write_policy": "confirm_before_write",
+    "source_tables": ["cafes","customer_contacts","customer_followups","visit_reports","taj_neighborhood_catalog","taj_neighborhood_aliases","territories","territory_neighborhoods","operation_events"],
+    "workflow": {
+      "specialized_flow": {
+        "contract_version": "1.0.0",
+        "purpose": "پرونده مشتری، تماس‌ها، گزارش ویزیت و پیگیری",
+        "related_modules": ["taj.missions","taj.sales","taj.reports","taj.products"],
+        "execution_sequence": ["جست‌وجوی مشتری و تشخیص مشابه","انتخاب جدید/قبلی","تکمیل پروفایل و تماس تصمیم‌گیر","ثبت گزارش ویزیت","بررسی نیاز/مصرف/تأمین‌کننده/شرایط","تعیین گام بعدی","پیش‌نمایش","تأیید نهایی"],
+        "required_source_tables": ["cafes","customer_contacts","customer_followups","visit_reports","taj_neighborhood_catalog","taj_neighborhood_aliases","territories","territory_neighborhoods","operation_events"],
+        "validation_rules": ["جلوگیری از مشتری تکراری","عدم اتصال خودکار سوابق قدیمی","منطقه از فهرست زنده","تاریخ شمسی تهران","حفظ تاریخچه","عدم درخواست تعویض تأمین‌کننده در اولین ویزیت"],
+        "outputs": ["پرونده مشتری","گزارش ویزیت","تماس معتبر","پیگیری زمان‌دار"]
+      }
+    }
   }
 ];
