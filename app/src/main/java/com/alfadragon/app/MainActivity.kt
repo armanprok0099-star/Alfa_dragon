@@ -4283,6 +4283,7 @@ internal fun VisitReportDialog(
     territoryNeighborhoods: JSONArray,
     contacts: JSONArray,
     reports: JSONArray,
+    cafes: JSONArray,
     api: ApiClient,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
@@ -4292,6 +4293,7 @@ internal fun VisitReportDialog(
 ) {
     val scope = rememberCoroutineScope()
     val formKey = "visit:" + (existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: "new")
+    var matchedCafe by remember { mutableStateOf(existingCafe) }
     var name by rememberNativeDraftText(store, userId, formKey, "customer_name", existingCafe?.optString("name").orEmpty())
     var phone by rememberNativeDraftText(store, userId, formKey, "customer_phone", existingCafe?.optString("phone").orEmpty())
     var address by rememberNativeDraftText(store, userId, formKey, "customer_address", existingCafe?.optString("address").orEmpty())
@@ -4318,7 +4320,7 @@ internal fun VisitReportDialog(
     var east by rememberNativeDraftText(store, userId, formKey, "east", initialTerritory?.optString("east_boundary").orEmpty())
     var west by rememberNativeDraftText(store, userId, formKey, "west", initialTerritory?.optString("west_boundary").orEmpty())
     val cafeContacts = (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
-        .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
+        .filter { matchedCafe != null && it.optString("cafe_id") == matchedCafe?.optString("id") }
     val existingContact = cafeContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: cafeContacts.firstOrNull()
     var addNewContact by rememberNativeDraftBoolean(store, userId, formKey, "add_new_contact", existingCafe == null || existingContact == null)
     var selectedContactId by rememberNativeDraftNullableText(store, userId, formKey, "contact_id", existingContact?.optString("id"))
@@ -4343,10 +4345,66 @@ internal fun VisitReportDialog(
     var gradeMenu by remember { mutableStateOf(false) }
     var delayMenu by remember { mutableStateOf(false) }
     var createProfile by rememberNativeDraftBoolean(store, userId, formKey, "create_profile", existingCafe == null)
+    var identityCandidates by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var selectedIdentityIndex by remember { mutableStateOf(0) }
+    var showIdentityConfirmation by remember { mutableStateOf(false) }
+    var identityNeedsDecision by remember { mutableStateOf(false) }
+    var rejectedIdentityQuery by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val previewVisitDate = remember { JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
+
+    fun normalizeCafeIdentity(value: String): String =
+        normalizeArea(value).replace(Regex("[\\p{Punct}،؛؟!…ـ]"), "").replace(Regex("\\s+"), "")
+
+    fun cafeNameMatches(query: String, candidate: String): Boolean {
+        val left = normalizeCafeIdentity(query)
+        val right = normalizeCafeIdentity(candidate)
+        if (left.length < 3 || right.isBlank()) return false
+        if (left == right || left.startsWith(right) || right.startsWith(left) ||
+            (left.length >= 4 && right.contains(left))) return true
+        if (left.length > right.length + 1 || right.length > left.length + 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < left.length && j < right.length) {
+            if (left[i] == right[j]) { i++; j++; continue }
+            edits++
+            if (edits > 1) return false
+            if (left.length > right.length) i++
+            else if (right.length > left.length) j++
+            else { i++; j++ }
+        }
+        if (i < left.length || j < right.length) edits++
+        return edits <= 1
+    }
+
+    LaunchedEffect(name) {
+        if (existingCafe != null) return@LaunchedEffect
+        val query = normalizeCafeIdentity(name)
+        if (query.length < 3) {
+            identityNeedsDecision = false
+            return@LaunchedEffect
+        }
+        delay(450)
+        if (normalizeCafeIdentity(name) != query || rejectedIdentityQuery == query) return@LaunchedEffect
+        val matches = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
+            .filter { it.optString("organization_id") == organizationId && cafeNameMatches(name, it.optString("name")) }
+            .distinctBy { it.optString("id") }
+            .take(12)
+        if (matches.isNotEmpty() && matchedCafe?.optString("id") !in matches.map { it.optString("id") }) {
+            identityCandidates = matches
+            selectedIdentityIndex = 0
+            identityNeedsDecision = true
+            showIdentityConfirmation = true
+            preview = false
+        } else if (matches.isEmpty()) {
+            matchedCafe = null
+            createProfile = true
+            identityNeedsDecision = false
+        }
+    }
 
     LaunchedEffect(area) {
         if (area.length < 2 || area == selectedNeighborhoodName) {
@@ -4385,7 +4443,22 @@ internal fun VisitReportDialog(
         title = { NativeDialogTitle(if (existingCafe == null) "ثبت گزارش ویزیت" else "گزارش برای ${existingCafe.optString("name")}", onDismiss) },
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    name,
+                    {
+                        name = it
+                        preview = false
+                        if (existingCafe == null && matchedCafe != null && normalizeCafeIdentity(it) != normalizeCafeIdentity(matchedCafe?.optString("name").orEmpty())) {
+                            matchedCafe = null
+                            selectedContactId = null
+                            addNewContact = true
+                            createProfile = true
+                        }
+                    },
+                    label = { Text("نام کافه") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = existingCafe == null
+                )
                 OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth())
                 if (onPrepared == null) {
                     Box {
@@ -4437,7 +4510,7 @@ internal fun VisitReportDialog(
                     OutlinedTextField(east, { east = it; preview = false }, label = { Text("شرق") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                     OutlinedTextField(west, { west = it; preview = false }, label = { Text("غرب") }, modifier = Modifier.fillMaxWidth(), enabled = selectedTerritoryId == null)
                 }
-                if (existingCafe != null && existingContact != null) {
+                if (matchedCafe != null && existingContact != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = addNewContact, onCheckedChange = {
                             addNewContact = it
@@ -4551,7 +4624,7 @@ internal fun VisitReportDialog(
                         }
                     }
                 }
-                if (existingCafe == null && onPrepared == null) {
+                if (matchedCafe == null && onPrepared == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it; preview = false })
                         Text("پس از تأیید، پرونده مشتری نیز ساخته شود")
@@ -4576,7 +4649,7 @@ internal fun VisitReportDialog(
                                 Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: ${cafeGrade.ifBlank { "ثبت نشده" }}")
                             }
                             if (followupDate.isNotBlank() && followupRegistered) Text("مراجعه بعدی: $followupDate • پس از تأیید نهایی به مأموریت‌ها افزوده می‌شود.")
-                            Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
+                            Text(if (matchedCafe != null) "گزارش به شناسه همین پروفایل موجود متصل می‌شود." else if (createProfile) "پرونده جدید با شناسه مستقل ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
                         }
                     }
                 }
@@ -4585,7 +4658,7 @@ internal fun VisitReportDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown")) && (followupDate.isBlank() || followupRegistered)) { Text("پیش‌نمایش") }
+                Button(onClick = { preview = true }, enabled = !identityNeedsDecision && name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown")) && (followupDate.isBlank() || followupRegistered)) { Text("پیش‌نمایش") }
             } else {
                 Button(onClick = {
                     if (organizationId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
@@ -4621,7 +4694,7 @@ internal fun VisitReportDialog(
                                 JSONObject().put("due_at", it).put("title", "پیگیری $name").put("details", followupDetails.trim())
                             } ?: JSONObject.NULL
                             val visit = JSONObject()
-                                .put("visit_type", if (existingCafe == null) "new" else "existing")
+                                .put("visit_type", if (matchedCafe == null) "new" else "existing")
                                 .put("report_text", report.trim())
                                 .put("conversion_probability", if (onPrepared != null) conversionProbability else JSONObject.NULL)
                                 .put("cooperation_status", cooperationStatus)
@@ -4637,10 +4710,10 @@ internal fun VisitReportDialog(
                                 .put("operation_id", UUID.randomUUID().toString())
                                 .put("territory_id", selectedTerritoryId ?: JSONObject.NULL)
                                 .put("territory", JSONObject().put("name", area.trim()).put("north_boundary", north.trim()).put("south_boundary", south.trim()).put("east_boundary", east.trim()).put("west_boundary", west.trim()))
-                                .put("cafe_id", existingCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
-                                .put("create_profile", existingCafe == null && createProfile)
+                                .put("cafe_id", matchedCafe?.optString("id")?.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                                .put("create_profile", matchedCafe == null && createProfile)
                                 .put("cafe", cafe)
-                                .put("contact_id", if (!addNewContact) selectedContactId ?: JSONObject.NULL else JSONObject.NULL)
+                                .put("contact_id", if (matchedCafe != null && !addNewContact) selectedContactId ?: JSONObject.NULL else JSONObject.NULL)
                                 .put("contact", contact ?: JSONObject.NULL)
                                 .put("update_profile", false)
                                 .put("visit", visit)
@@ -4660,7 +4733,7 @@ internal fun VisitReportDialog(
                             val verified = api.read("taj.crm", "visit_reports", 1, JSONObject().put("id", reportId))
                             if (verified.length() == 0) throw IllegalStateException("ثبت ارسال شد اما بازخوانی مستقل گزارش تأیید نشد؛ دوباره ثبت نکن.")
                             val savedCafeId = resultData.optString("cafe_id")
-                            if (existingCafe != null || createProfile) {
+                            if (matchedCafe != null || createProfile) {
                                 if (savedCafeId.isBlank()) throw IllegalStateException("شناسه پرونده مشتری برنگشت؛ دوباره ثبت نکن.")
                                 val cafeRows = api.read("taj.crm", "cafes", 1, JSONObject().put("id", savedCafeId))
                                 if (cafeRows.length() == 0) throw IllegalStateException("بازخوانی مستقل پرونده مشتری تأیید نشد؛ دوباره ثبت نکن.")
@@ -4679,6 +4752,77 @@ internal fun VisitReportDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
     )
+
+    if (showIdentityConfirmation) {
+        val candidate = identityCandidates.getOrNull(selectedIdentityIndex)
+        val candidateContacts = candidate?.let { cafe ->
+            (0 until contacts.length()).mapNotNull { contacts.optJSONObject(it) }
+                .filter { it.optString("cafe_id") == cafe.optString("id") }
+        }.orEmpty()
+        val manager = candidateContacts.firstOrNull { it.optBoolean("is_primary", false) } ?: candidateContacts.firstOrNull()
+        val numbers = (listOf(candidate?.optString("phone").orEmpty()) + candidateContacts.map { it.optString("phone") })
+            .filter { it.isNotBlank() }.distinct()
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(if (candidate != null) "آیا منظورتان کافه ${candidate.optString("name")} است؟" else "تأیید هویت کافه") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    if (identityCandidates.size > 1) {
+                        Text("چند کافه با نام مشابه پیدا شد؛ شناسه درست را انتخاب کن.")
+                        identityCandidates.forEachIndexed { index, cafe ->
+                            TextButton(onClick = { selectedIdentityIndex = index }) {
+                                Text((if (index == selectedIdentityIndex) "● " else "○ ") + cafe.optString("name") + " • " + cafe.optString("cafe_code", cafe.optString("id")))
+                            }
+                        }
+                    }
+                    if (candidate != null) {
+                        Text("شناسه مشتری: ${candidate.optString("cafe_code").ifBlank { candidate.optString("id") }}")
+                        Text("نام کافه: ${candidate.optString("name")}")
+                        Text("نام مدیر: ${manager?.optString("full_name").orEmpty().ifBlank { "ثبت نشده" }}")
+                        Text("آدرس: ${candidate.optString("address").ifBlank { "ثبت نشده" }}")
+                        Text("شماره‌های تماس: ${numbers.joinToString("، ").ifBlank { "ثبت نشده" }}")
+                        Text("لاین مصرفی: ${candidate.optString("needs_summary").ifBlank { "ثبت نشده" }}")
+                        Text("مصرف ماهانه: ${candidate.optString("monthly_consumption_kg").ifBlank { "ثبت نشده" }} کیلوگرم")
+                        Text("تأمین‌کننده فعلی: ${candidate.optString("current_supplier").ifBlank { "ثبت نشده" }}")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val cafe = candidate ?: return@Button
+                    matchedCafe = cafe
+                    name = cafe.optString("name")
+                    address = cafe.optString("address")
+                    phone = cafe.optString("phone")
+                    consumption = cafe.optString("monthly_consumption_kg")
+                    supplier = cafe.optString("current_supplier")
+                    needs = cafe.optString("needs_summary")
+                    contactName = manager?.optString("full_name").orEmpty()
+                    contactPhone = numbers.firstOrNull { it != phone }.orEmpty()
+                    selectedContactId = manager?.optString("id")
+                    addNewContact = false
+                    createProfile = false
+                    identityNeedsDecision = false
+                    showIdentityConfirmation = false
+                    rejectedIdentityQuery = ""
+                    preview = false
+                    error = ""
+                }, enabled = candidate != null) { Text("تأیید؛ همین کافه است") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    rejectedIdentityQuery = normalizeCafeIdentity(name)
+                    matchedCafe = null
+                    selectedContactId = null
+                    addNewContact = true
+                    createProfile = true
+                    identityNeedsDecision = false
+                    showIdentityConfirmation = false
+                    preview = false
+                }) { Text("عدم تأیید؛ کافه جدید است") }
+            }
+        )
+    }
 }
 
 private fun notificationPermissionGranted(context: android.content.Context): Boolean {
