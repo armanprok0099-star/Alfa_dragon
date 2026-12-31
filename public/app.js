@@ -1758,7 +1758,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(i<a.length||j<b.length)edits++;
     return edits<=1;
   };
-  const cafeIdentityKey=value=>normalizeCustomerSearch(value).replace(/[\\s\\p{Punct}،؛؟!…ـ]/gu,"");
+  const cafeIdentityKey=value=>normalizeCustomerSearch(value).replace(/[\s\p{P}،؛؟!…ـ]/gu,"");
   const cafeNameMatches=(typed,name)=>{
     const q=cafeIdentityKey(typed),candidate=cafeIdentityKey(name);
     if(q.length<3||!candidate)return false;
