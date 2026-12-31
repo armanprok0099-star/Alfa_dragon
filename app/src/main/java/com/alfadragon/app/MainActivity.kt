@@ -1865,6 +1865,7 @@ private fun CrmNativeScreen(
                     OutlinedTextField(newCafeAddress, { newCafeAddress = it }, label = { Text("آدرس کامل") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     OutlinedTextField(newCafeCity, { newCafeCity = it }, label = { Text("شهر") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(newCafeMonthly, { newCafeMonthly = it }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    if (newCafeMonthly.isNotBlank() && (parseNativeDecimal(newCafeMonthly)?.let { it >= java.math.BigDecimal.ZERO } != true)) Text("مصرف ماهانه باید عدد نامنفی باشد.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(newCafeSupplier, { newCafeSupplier = it }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(newCafeNeeds, { newCafeNeeds = it }, label = { Text("نیازها و لاین مصرفی") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     OutlinedTextField(newCafeNotes, { newCafeNotes = it }, label = { Text("توضیحات پرونده") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -5167,6 +5168,7 @@ internal fun VisitReportDialog(
                 OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("شماره ثابت / تماس دوم") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 if (onPrepared == null) {
                     OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
+                if (consumption.isNotBlank() && (parseNativeDecimal(consumption)?.let { it >= java.math.BigDecimal.ZERO } != true)) Text("مصرف ماهانه باید عدد نامنفی باشد.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
                 }
                 OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("لاین / محصولات مصرفی") }, modifier = Modifier.fillMaxWidth(), enabled = matchedCafe == null)
