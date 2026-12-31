@@ -7035,6 +7035,7 @@ async function openModule(module) {
   if (requestId !== state.requestId && ($("module-panel").dataset.moduleKey !== module.module_key || $("module-panel").classList.contains("hidden"))) return;
   content.replaceChildren(backButton);
   renderSpecializedFlow(content, module, workflow);
+  if(module.module_key.startsWith("taj.")||module.module_key==="taj"){applyTajVisualSettings();renderTajVisualSettingsControl(content);}
   const summary = make("div", "read-summary");
   const okCount = results.filter(x => !x.result.error).length;
   const emptyCount = results.filter(x => !x.result.error && (x.result.total_count ?? 0) === 0).length;
