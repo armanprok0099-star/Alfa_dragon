@@ -166,7 +166,7 @@ begin
           'contact_role','manager',
           'is_decision_maker',false
         ),
-        'contact_id',null,'followup',null,'events','[]'::jsonb,
+        'contact_id',null,'followup',jsonb_build_object('details','CI standalone next visit detail'),'events','[]'::jsonb,
         'visit',jsonb_build_object(
           'visit_type','new','report_text','CI standalone visit with next appointment.',
           'follow_up_at',v_expected_due,
@@ -267,6 +267,7 @@ begin
       and cafe_id is null
       and organization_id='00000000-0000-4000-8000-000000000972'
       and status='pending'
+      and notes='CI standalone next visit detail'
   ) then raise exception 'TAJ_DAILY_FORM_STANDALONE_MISSION_STOP_NOT_SAVED'; end if;
 
   if exists (
