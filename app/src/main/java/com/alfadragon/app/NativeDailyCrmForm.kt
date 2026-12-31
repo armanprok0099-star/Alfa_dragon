@@ -551,7 +551,7 @@ internal fun NativeDailyCrmReportDialog(
                                         if (mission.optString("organization_id") != organizationId ||
                                             mission.optString("mission_date").take(10) != savedRow.optString("mission_date").take(10) ||
                                             missionStop.optString("mission_id") != missionId ||
-                                            missionStop.optString("cafe_id") != cafeId ||
+                                            (if (cafeId == null) !missionStop.isNull("cafe_id") else missionStop.optString("cafe_id") != cafeId) ||
                                             missionStop.optString("status") != "pending"
                                         ) throw IllegalStateException("اتصال مأموریت و توقف ردیف ${index + 1} با مشتری و تاریخ مورد انتظار تطبیق ندارد.")
                                     }
