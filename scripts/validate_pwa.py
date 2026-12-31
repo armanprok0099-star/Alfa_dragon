@@ -42,6 +42,8 @@ app = (PUBLIC / "app.js").read_text(encoding="utf-8")
 products_mobile = (PUBLIC / "products-mobile.js").read_text(encoding="utf-8")
 for action_label in ("کاتالوگ محصولات", "پرونده محصول", "مشخصات فنی", "تاریخچه قیمت", "ثبت محصول جدید", "ویرایش مشخصات محصول", "تنوع‌ساز محصول", "ثبت نسخه قیمت"):
     assert action_label in products_mobile, f"TAJ Products action is missing: {action_label}"
+for foreign_workflow in ("operational_missions", "operation-event-workspace", "module-notification-center", "برنامه‌ریزی مأموریت", "گزارش اجرا و پیگیری"):
+    assert foreign_workflow not in products_mobile, f"TAJ Products must not duplicate the separate Missions workflow: {foreign_workflow}"
 assert "workspace-action-grid" in app and "single-surface-v2" in app, "Submodules must expose single-surface action-card navigation"
 assert "function renderGrowthDomainWorkspace" in app and "function renderSmartInsightsWorkspace" in app, "Growth and SMART specialist workspaces are missing"
 assert 'alfa_contracts:{title:"ثبت قرارداد و تعهدات"' in app, "ALFA proposal workflow must expose contract creation"
