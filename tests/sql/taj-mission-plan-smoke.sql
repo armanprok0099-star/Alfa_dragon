@@ -96,12 +96,12 @@ begin
     p_mission_id => v_mission_id,
     p_mission_date => v_date,
     p_territory_id => '00000000-0000-4000-8000-000000000993',
-    jsonb_build_object(
+    p_territory => jsonb_build_object(
       'name','CI Mission Territory',
       'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
     ),
-    'CI atomic route notes',
-    jsonb_build_array(
+    p_route_notes => 'CI atomic route notes',
+    p_stops => jsonb_build_array(
       jsonb_build_object(
         'id',v_stop_one_id,
         'stop_number',1,
@@ -165,12 +165,12 @@ begin
     p_mission_id => v_mission_id,
     p_mission_date => v_date,
     p_territory_id => '00000000-0000-4000-8000-000000000993',
-    jsonb_build_object(
+    p_territory => jsonb_build_object(
       'name','CI Mission Territory',
       'north_boundary','N','south_boundary','S','east_boundary','E','west_boundary','W'
     ),
-    'CI atomic route notes',
-    jsonb_build_array(
+    p_route_notes => 'CI atomic route notes',
+    p_stops => jsonb_build_array(
       jsonb_build_object('id',v_stop_one_id,'stop_number',1,'cafe_id','00000000-0000-4000-8000-000000000994','stop_type','existing','notes','CI first stop'),
       jsonb_build_object('id',v_stop_two_id,'stop_number',2,'cafe_id','00000000-0000-4000-8000-000000000995','stop_type','new','notes','CI second stop')
     ),
