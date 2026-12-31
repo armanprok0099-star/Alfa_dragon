@@ -175,7 +175,6 @@ begin
   end if;
   if p_organization_id is null
      or p_visit_report_id is null
-     or p_cafe_id is null
      or p_mission_id is null
      or p_mission_stop_id is null
      or not private.can_write_taj_crm_org(p_organization_id) then
@@ -201,7 +200,7 @@ begin
       updated_by=v_actor
   where id=p_visit_report_id
     and organization_id=p_organization_id
-    and cafe_id=p_cafe_id
+    and cafe_id is not distinct from p_cafe_id
     and status='final'
     and updated_by=v_actor
     and mission_id is null
