@@ -432,8 +432,11 @@ assert 'deviceIdentity()' in device_test
 mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 assert "NativeMissionPlanDialog(" in activity
 assert 'api.function(JSONObject().put("action", "server_time")' in mission_planner
-assert 'api.write("taj.missions", "daily_missions", "insert", missionRecord)' in mission_planner
-assert 'api.write("taj.missions", "mission_stops", "insert", stopRecord)' in mission_planner
+assert 'api.rpc(' in mission_planner
+assert '"taj_mission_plan_commit"' in mission_planner
+assert '.put("p_confirm", true)' in mission_planner
+assert 'api.write("taj.missions", "daily_missions", "insert"' not in mission_planner
+assert 'api.write("taj.missions", "mission_stops", "insert"' not in mission_planner
 assert 'api.readAll("taj.missions", "mission_stops"' in mission_planner
 assert 'api.read("taj.missions", "operational_missions"' in mission_planner
 assert 'store.setNativeDraft(userId, formKey, draftJson())' in mission_planner
