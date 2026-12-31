@@ -3452,9 +3452,6 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     const cafeGrade = addField(reportBox,"سطح کافه","cafe_grade_"+i,"select",false,["A+","A","B+","B","C"].map(x=>({value:x,label:x})));
     const gradeNotice=make("small","muted","سطح انتخاب‌شده همراه همین گزارش ذخیره می‌شود و به‌تنهایی پروفایل مشتری را تغییر نمی‌دهد.");
     cafeGrade.parentElement.append(gradeNotice);
-    for (const field of [consumption,supplier,cafeGrade,cooperation,noCooperationDelay,followupDetails]) {
-      if (field?.parentElement) field.parentElement.hidden = true;
-    }
     linkProfileWrap.hidden = true;
     const cooperation = addField(reportBox, "نوع احراز کافه / وضعیت پیگیری", "cooperation_" + i, "select", false, [
       {value:"active",label:"مشتری فعال"},
@@ -3482,6 +3479,9 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     });
     const followupDate = addField(reportBox, "تاریخ مراجعه بعدی — تقویم شمسی تهران", "followup_" + i, "date");
     const followupDetails = addField(reportBox, "اقدام بعدی / جزئیات پیگیری", "followup_details_" + i, "textarea");
+    for (const field of [consumption,supplier,cafeGrade,cooperation,noCooperationDelay,followupDetails]) {
+      if (field?.parentElement) field.parentElement.hidden = true;
+    }
     rowBody.append(reportBox);
     const addNextButton=make("button","crm-add-row-button","＋ افزودن ردیف بعدی");
     addNextButton.type="button";
