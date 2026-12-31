@@ -17,6 +17,57 @@ function resolveAuthRedirectUrl() {
 const EXPECTED_ROOTS = ["taj", "alfa", "growth", "smart"];
 const REGISTRY_CACHE_KEY = "alfa-dragon-registry-2026-12-20-r1";
 const NAVIGATION_STATE_KEY = "alfa-dragon-navigation-state-v1";
+const TAJ_VISUAL_DEFAULTS={background:"#FF7417",silver:"#777F89",pink:"#FF168D",font:"condensed",outline:"thick",glow:"high",mark:"dragon"};
+const TAJ_VISUAL_STORAGE_KEY="alfa-dragon-taj-visual-v1";
+function readTajVisualSettings(){
+  try{return {...TAJ_VISUAL_DEFAULTS,...JSON.parse(localStorage.getItem(TAJ_VISUAL_STORAGE_KEY)||"{}")};}
+  catch(_){return {...TAJ_VISUAL_DEFAULTS};}
+}
+function applyTajVisualSettings(settings=readTajVisualSettings()){
+  const root=document.documentElement;
+  root.style.setProperty("--taj-bg",settings.background);
+  root.style.setProperty("--taj-silver",settings.silver);
+  root.style.setProperty("--taj-pink",settings.pink);
+  root.dataset.tajFont=settings.font;
+  root.dataset.tajOutline=settings.outline;
+  root.dataset.tajGlow=settings.glow;
+  root.dataset.tajMark=settings.mark;
+}
+function renderTajVisualSettingsControl(content){
+  if(!content||content.querySelector(".taj-visual-settings-trigger"))return;
+  const trigger=make("button","ghost taj-visual-settings-trigger","تنظیم ظاهر و نشان");
+  trigger.type="button";
+  trigger.addEventListener("click",()=>{
+    const current=readTajVisualSettings();
+    const dialog=document.createElement("dialog");
+    dialog.className="taj-visual-settings-dialog";
+    dialog.dir="rtl";
+    const choices=[
+      ["background","پس‌زمینه",[["#FFFFFF","سفید"],["#F5F1EA","مرواریدی"],["#FFD0A3","نارنجی ملایم"],["#FF9B35","نارنگی"],["#FF7417","نارنگی درخشان"],["#C94E16","نارنجی سوخته"]]],
+      ["silver","کارت نقره‌ای",[["#E8EDF2","کروم روشن"],["#DCE8EF","یخی"],["#C8C9CE","پلاتینی"],["#AEB7C1","نقره‌ای مایع"],["#777F89","نقره‌ای دودی"]]],
+      ["pink","حاشیه نئونی",[["#FF36C7","صورتی نئونی"],["#FF168D","صورتی داغ"],["#D85C9B","رز متالیک"],["#FFA6D8","صورتی یخی"],["#D000A8","سرخابی"]]],
+      ["font","فونت",[["condensed","فشرده"],["heavy","سنگین"],["modern","مدرن"],["classic","کلاسیک"]]],
+      ["outline","دورخط مشکی",[["thin","نازک"],["medium","متوسط"],["thick","ضخیم"]]],
+      ["glow","شدت نئون",[["low","کم"],["medium","متوسط"],["high","زیاد"]]],
+      ["mark","نشان",[["dragon","اژدهای نمادین"],["monogram","مونوگرام AD"],["geometric","اژدهای هندسی"]]]
+    ];
+    const heading=document.createElement("header");heading.innerHTML="<strong>شخصی‌سازی ظاهر TAJ</strong><button type=\"button\" class=\"ghost\" data-close>×</button>";dialog.append(heading);
+    const form=document.createElement("form");form.className="taj-visual-settings-form";
+    choices.forEach(([key,label,options])=>{const wrap=document.createElement("label");wrap.textContent=label;const select=document.createElement("select");select.name=key;options.forEach(([value,text])=>{const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option)});select.value=current[key];select.addEventListener("change",()=>{const next={...current,[key]:select.value};Object.assign(current,next);applyTajVisualSettings(next)});wrap.append(select);form.append(wrap)});
+    const actions=document.createElement("div");actions.className="taj-visual-settings-actions";
+    const save=document.createElement("button");save.type="submit";save.className="primary";save.textContent="ذخیره تنظیمات";
+    const reset=document.createElement("button");reset.type="button";reset.className="ghost";reset.textContent="بازنشانی پیش‌فرض";
+    actions.append(reset,save);form.append(actions);dialog.append(form);document.body.append(dialog);
+    dialog.querySelector("[data-close]").addEventListener("click",()=>dialog.close());
+    reset.addEventListener("click",()=>{Object.assign(current,TAJ_VISUAL_DEFAULTS);form.querySelectorAll("select").forEach(el=>el.value=current[el.name]);applyTajVisualSettings(current)});
+    form.addEventListener("submit",event=>{event.preventDefault();form.querySelectorAll("select").forEach(el=>current[el.name]=el.value);localStorage.setItem(TAJ_VISUAL_STORAGE_KEY,JSON.stringify(current));applyTajVisualSettings(current);dialog.close();showMessage("تنظیمات ظاهری TAJ روی همین دستگاه ذخیره شد.")});
+    dialog.addEventListener("close",()=>dialog.remove());dialog.showModal();
+  });
+  const back=content.querySelector(":scope > .orbit-back");
+  if(back)back.after(trigger);else content.prepend(trigger);
+}
+applyTajVisualSettings();
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
@@ -6932,6 +6983,7 @@ async function openModule(module) {
   backButton.type = "button";
   backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));
   content.append(backButton);
+  if(module.module_key.startsWith("taj." )||module.module_key==="taj"){applyTajVisualSettings();renderTajVisualSettingsControl(content);}
   const workflow = state.workflows.find(w => w.module_key === module.module_key);
   if (!workflow || workflow.module_key !== module.module_key) {
     loading.remove();
