@@ -517,8 +517,36 @@ internal fun NativeDailyCrmReportDialog(
                                     if (cafeId != null && api.read("taj.crm", "cafes", 1, JSONObject().put("id", cafeId)).length() == 0) {
                                         throw IllegalStateException("بازخوانی پرونده مشتری ردیف ${index + 1} تأیید نشد.")
                                     }
-                                    if (rows[index].optJSONObject("followup") != null && api.read("taj.crm", "customer_followups", 5, JSONObject().put("visit_report_id", reportId)).length() == 0) {
-                                        throw IllegalStateException("بازخوانی پیگیری ردیف ${index + 1} تأیید نشد.")
+                                    if (rows[index].optJSONObject("followup") != null) {
+                                        val followupId = savedRow.optString("followup_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: throw IllegalStateException("شناسه پیگیری ردیف ${index + 1} از سرور برنگشت.")
+                                        val followupRows = api.read("taj.crm", "customer_followups", 1, JSONObject().put("id", followupId))
+                                        val followup = followupRows.optJSONObject(0)
+                                            ?: throw IllegalStateException("بازخوانی پیگیری ردیف ${index + 1} تأیید نشد.")
+                                        if (followup.optString("visit_report_id") != reportId ||
+                                            followup.optString("organization_id") != organizationId ||
+                                            followup.optString("cafe_id") != cafeId
+                                        ) throw IllegalStateException("اتصال پیگیری به گزارش و مشتری ردیف ${index + 1} معتبر نیست.")
+                                        val dueAt = followup.optString("due_at")
+                                        if (dueAt.isBlank()) throw IllegalStateException("تاریخ مأموریت ردیف ${index + 1} در سرور ثبت نشده است.")
+                                        val missions = api.read(
+                                            "taj.missions",
+                                            "operational_missions",
+                                            5,
+                                            JSONObject()
+                                                .put("source_record_type", "customer_followups")
+                                                .put("source_record_id", followupId)
+                                        )
+                                        if (missions.length() != 1) {
+                                            throw IllegalStateException("مأموریت واقعی پیگیری ردیف ${index + 1} ساخته یا بازخوانی نشد.")
+                                        }
+                                        val mission = missions.optJSONObject(0) ?: throw IllegalStateException("رکورد مأموریت معتبر نیست.")
+                                        val followupInstant = OffsetDateTime.parse(dueAt).toInstant()
+                                        val missionInstant = OffsetDateTime.parse(mission.optString("deadline_at")).toInstant()
+                                        if (mission.optString("organization_id") != organizationId ||
+                                            mission.optString("source_submodule") != "taj.crm" ||
+                                            missionInstant != followupInstant
+                                        ) throw IllegalStateException("تاریخ یا محدوده مأموریت ردیف ${index + 1} با پیگیری ثبت‌شده تطبیق ندارد.")
                                     }
                                 }
                                 store.clearNativeDraft(userId, formKey)
