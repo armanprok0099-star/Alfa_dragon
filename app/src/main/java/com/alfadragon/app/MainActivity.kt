@@ -95,11 +95,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.shadow
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
@@ -924,8 +927,20 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         return
     }
 
-    MaterialTheme(colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors) {
-    Column(modifier = Modifier.fillMaxSize().background(if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualBackground)) else MaterialTheme.colorScheme.background).padding(16.dp)) {
+    MaterialTheme(
+        colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors,
+        typography = if (currentModule.startsWith("taj")) MaterialTheme.typography.copy(
+            bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, letterSpacing = (-0.35).sp),
+            bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif, letterSpacing = (-0.35).sp),
+            titleLarge = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp),
+            titleMedium = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+        ) else MaterialTheme.typography
+    ) {
+    Column(modifier = Modifier.fillMaxSize()
+        .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else 4.dp, RoundedCornerShape(18.dp))
+        .background(if (currentModule.startsWith("taj")) Brush.verticalGradient(listOf(Color.White, Color(android.graphics.Color.parseColor(tajVisualBackground)))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
+        .border(if (currentModule.startsWith("taj")) if (tajVisualOutline == "thick") 3.dp else if (tajVisualOutline == "medium") 2.dp else 1.dp else 0.dp, if (currentModule.startsWith("taj")) Color(android.graphics.Color.parseColor(tajVisualPink)) else MaterialTheme.colorScheme.background, RoundedCornerShape(18.dp))
+        .padding(16.dp)) {
         if (showPasswordSetup) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -962,7 +977,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Spacer(Modifier.height(10.dp))
         }
         if (currentModule.startsWith("taj")) {
-            TextButton(onClick = { showTajVisualSettings = true }) { Text("شخصی‌سازی ظاهر TAJ • 🐉") }
+            TextButton(onClick = { showTajVisualSettings = true }) { Text("شخصی‌سازی ظاهر TAJ • " + if (tajVisualMark == "dragon") "🐉" else if (tajVisualMark == "monogram") "AD" else "♢") }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -1401,6 +1416,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
         )
     }
+    }
+
 }
 
 @Composable
