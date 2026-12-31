@@ -113,7 +113,9 @@ function displayRows(obj: Record<string, unknown>, omit: string[] = []) {
       !key.endsWith("_id"))
     .map(([key, value]) => ([
       { text: FIELD_LABELS[key] || key, bold: true, alignment: "right" },
-      { text: fa(value), alignment: "right" },
+      { text: key === "conversion_probability"
+          ? ({ near_purchase: "نزدیک به خرید", low_interest: "تمایل کم", unknown: "نامشخص" } as Record<string, string>)[String(value)] || "نامشخص"
+          : fa(value), alignment: "right" },
     ]));
 }
 
