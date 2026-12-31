@@ -2772,6 +2772,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
   };
   const historyMonths=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
   const historyYearsFromData = () => [...new Set([
+    new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric"}).format(new Date()),
     ...allReports.map(row=>jalali(row.visit_date||row.finalized_at||row.created_at).year),
     ...[...localDailyDraftByDate.keys()].map(date=>jalali(date+"T12:00:00+03:30").year)
   ].filter(year=>/^\d{4}$/.test(String(year).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)))))]
