@@ -59,6 +59,7 @@ declare
   v_needs text;
   v_report_text text;
   v_cooperation text;
+  v_conversion_probability text;
   v_visit_type text;
   v_grade text;
   v_report_ids jsonb := '[]'::jsonb;
@@ -144,6 +145,11 @@ begin
     v_needs := nullif(btrim(v_row->>'needs_snapshot'),'');
     v_report_text := nullif(btrim(v_row->>'report_text'),'');
     v_cooperation := coalesce(nullif(v_row->>'cooperation_status',''),'negotiation');
+    v_conversion_probability := nullif(v_row->>'conversion_probability','');
+    if v_conversion_probability not in ('near_purchase','low_interest','unknown') then
+      raise exception 'HISTORICAL_DAILY_FORM_CONVERSION_PROBABILITY_REQUIRED:%',v_row_index using errcode='22023';
+    end if;
+    perform pg_catalog.set_config('app.taj_crm_conversion_probability',v_conversion_probability,true);
     v_visit_type := case when v_cafe_id is null then 'new' else 'existing' end;
     v_grade := nullif(v_row->>'cafe_grade_snapshot','');
 
@@ -167,6 +173,7 @@ begin
              address_snapshot=v_address,
              needs_snapshot=v_needs,
              report_text=v_report_text,
+             conversion_probability=v_conversion_probability,
              cooperation_status=v_cooperation,
              cafe_grade_snapshot=v_grade,
              territory_id=v_territory_id,
