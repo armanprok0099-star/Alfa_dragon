@@ -4547,7 +4547,7 @@ internal fun VisitReportDialog(
                                 .put("needs_summary", needs.trim())
                                 .put("neighborhood", area.trim())
                                 .put("city", "تهران")
-                            val contact = if (addNewContact && contactName.isNotBlank()) JSONObject()
+                            val contact = if (addNewContact && (contactName.isNotBlank() || contactPhone.isNotBlank())) JSONObject()
                                 .put("full_name", contactName.trim())
                                 .put("phone", contactPhone.trim())
                                 .put("role_title", "مدیر / مخاطب")
