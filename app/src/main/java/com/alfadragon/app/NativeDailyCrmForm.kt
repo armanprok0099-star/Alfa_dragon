@@ -156,6 +156,11 @@ internal fun NativeDailyCrmReportDialog(
                 }
             }
             statusChecked = true
+            if (!finalized && rows.isEmpty()) {
+                // Start with the required first visit row; do not make the user
+                // discover a separate global "add row" action.
+                showRowEditor = true
+            }
         } catch (e: Exception) {
             error = e.message ?: "وضعیت فرم روزانه از سرور تأیید نشد."
         } finally {
@@ -263,15 +268,10 @@ internal fun NativeDailyCrmReportDialog(
                         }
                         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
-                                onClick = { showRowEditor = true; error = "" },
-                                enabled = statusChecked && !busy && rows.size < 20,
-                                modifier = Modifier.weight(1f)
-                            ) { Text("＋ افزودن ردیف جدید • ${rows.size}/20") }
                             Button(
                                 onClick = { showPreview = true },
                                 enabled = statusChecked && !busy && rows.isNotEmpty() && territory != null,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth()
                             ) { Text("پیش‌نمایش نهایی") }
                         }
                     }
