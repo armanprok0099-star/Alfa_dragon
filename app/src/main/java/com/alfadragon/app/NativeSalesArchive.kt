@@ -88,6 +88,11 @@ internal fun NativeSalesArchive(
             ?.ifBlank { invoice.optString("customer_name_snapshot") }
             ?: invoice.optString("customer_name_snapshot").ifBlank { "مشتری" }
 
+    fun decimalSum(rows: List<JSONObject>, field: String): java.math.BigDecimal =
+        rows.fold(java.math.BigDecimal.ZERO) { total, row ->
+            total.add(row.optString(field).toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
+        }
+
     fun loadArchive() {
         if (archiveLoaded || loading) return
         loading = true
@@ -150,12 +155,12 @@ internal fun NativeSalesArchive(
                     } else {
                         val totals = rangeResults.groupBy { it.optString("currency", "TOMAN") }
                         totals.forEach { (currency, rows) ->
-                            Text("جمع فروش: ${rows.sumOf { it.optDouble("total", 0.0) }.toLong()} ${if (currency == "IRR") "ریال" else "تومان"}", fontWeight = FontWeight.Bold)
+                            Text("جمع فروش: ${decimalSum(rows, "total").toPlainString()} ${if (currency == "IRR") "ریال" else "تومان"}", fontWeight = FontWeight.Bold)
                         }
                         Text("تعداد فاکتور: ${rangeResults.size}")
                         totals.forEach { (currency, rows) ->
                             val currencyLabel = if (currency == "IRR") "ریال" else "تومان"
-                            Text("میانگین مبلغ هر فاکتور ($currencyLabel): ${(rows.sumOf { it.optDouble("total", 0.0) } / rows.size).toLong()}", style = MaterialTheme.typography.bodySmall)
+                            Text("میانگین مبلغ هر فاکتور ($currencyLabel): ${decimalSum(rows, "total").divide(java.math.BigDecimal.valueOf(rows.size.toLong()), 2, java.math.RoundingMode.HALF_UP).toPlainString()}", style = MaterialTheme.typography.bodySmall)
                         }
                         val selectedIds = rangeResults.map { it.optString("id") }.toSet()
                         val productGroups = invoiceItems.filter { it.optString("invoice_id") in selectedIds }
@@ -163,7 +168,7 @@ internal fun NativeSalesArchive(
                         if (productGroups.isNotEmpty()) {
                             Text("تحلیل اقلام فروخته‌شده در بازه", fontWeight = FontWeight.SemiBold)
                             productGroups.forEach { (productKey, items) ->
-                                Text("${productKey.first} • مقدار: ${items.sumOf { it.optDouble("quantity", 0.0) }} ${productKey.second} • مبلغ: ${items.sumOf { it.optDouble("line_total", 0.0) }.toLong()}", style = MaterialTheme.typography.bodySmall)
+                                Text("${productKey.first} • مقدار: ${items.fold(java.math.BigDecimal.ZERO) { total, item -> total.add(item.optString("quantity").toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) }.toPlainString()} ${productKey.second} • مبلغ: ${decimalSum(items, "line_total").toPlainString()}", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         rangeResults.sortedBy { it.optString("issue_date") }.forEach { invoice ->
