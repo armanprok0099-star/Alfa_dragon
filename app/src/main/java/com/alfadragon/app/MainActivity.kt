@@ -4305,6 +4305,8 @@ internal fun VisitReportDialog(
     var supplier by rememberNativeDraftText(store, userId, formKey, "supplier", existingCafe?.optString("current_supplier").orEmpty())
     var needs by rememberNativeDraftText(store, userId, formKey, "needs", existingCafe?.optString("needs_summary").orEmpty())
     var report by rememberNativeDraftText(store, userId, formKey, "report", "")
+    var conversionProbability by rememberNativeDraftText(store, userId, formKey, "conversion_probability", "")
+    var conversionProbabilityMenu by remember { mutableStateOf(false) }
     var cooperationStatus by rememberNativeDraftText(store, userId, formKey, "cooperation_status", existingCafe?.optString("cooperation_status")?.takeIf { it in setOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful") } ?: "active")
     val previousGrade = (0 until reports.length()).mapNotNull { reports.optJSONObject(it) }
         .filter { existingCafe != null && it.optString("cafe_id") == existingCafe.optString("id") }
@@ -4420,9 +4422,12 @@ internal fun VisitReportDialog(
                 }
                 OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
-                OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("نیاز / خط محصول") }, modifier = Modifier.fillMaxWidth())
+                if (onPrepared == null) {
+                    OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(needs, { needs = it; preview = false }, label = { Text("لاین / محصولات مصرفی") }, modifier = Modifier.fillMaxWidth())
+                if (onPrepared == null) {
                 Text("وضعیت همکاری", fontWeight = FontWeight.SemiBold)
                 Box {
                     OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cooperationLabel(cooperationStatus)) }
@@ -4464,9 +4469,34 @@ internal fun VisitReportDialog(
                         }
                     }
                 }
+                }
                 OutlinedTextField(followupDate, { followupDate = it; preview = false }, label = { Text("مراجعه بعدی — تاریخ شمسی تهران (سال/ماه/روز)") }, placeholder = { Text("۱۴۰۵/۱۰/۰۸") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                OutlinedTextField(report, { report = it; preview = false }, label = { Text("متن گزارش ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (onPrepared == null) {
+                    OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                }
+                OutlinedTextField(report, { report = it; preview = false }, label = { Text("خلاصه مذاکره و نتیجه ویزیت") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                if (onPrepared != null) {
+                    Text("احتمال تبدیل مشتری", fontWeight = FontWeight.SemiBold)
+                    Box {
+                        OutlinedButton(onClick = { conversionProbabilityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(when (conversionProbability) {
+                                "near_purchase" -> "نزدیک به خرید"
+                                "low_interest" -> "تمایل کم"
+                                "unknown" -> "نامشخص"
+                                else -> "انتخاب احتمال تبدیل"
+                            })
+                        }
+                        DropdownMenu(expanded = conversionProbabilityMenu, onDismissRequest = { conversionProbabilityMenu = false }) {
+                            listOf("near_purchase" to "نزدیک به خرید", "low_interest" to "تمایل کم", "unknown" to "نامشخص").forEach { (value, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    conversionProbability = value
+                                    preview = false
+                                    conversionProbabilityMenu = false
+                                })
+                            }
+                        }
+                    }
+                }
                 if (existingCafe == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(checked = createProfile, onCheckedChange = { createProfile = it; preview = false })
@@ -4492,7 +4522,7 @@ internal fun VisitReportDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank()) { Text("پیش‌نمایش") }
+                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown"))) { Text("پیش‌نمایش") }
             } else {
                 Button(onClick = {
                     if (organizationId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
@@ -4530,6 +4560,7 @@ internal fun VisitReportDialog(
                             val visit = JSONObject()
                                 .put("visit_type", if (existingCafe == null) "new" else "existing")
                                 .put("report_text", report.trim())
+                                .put("conversion_probability", if (onPrepared != null) conversionProbability else JSONObject.NULL)
                                 .put("cooperation_status", cooperationStatus)
                                 .put("cooperation_status_note", if (cooperationStatus == "unsuccessful") "عدم همکاری؛ پیگیری مجدد پس از $noCooperationDelay روز" else JSONObject.NULL)
                                 .put("cafe_grade", if (cafeGrade.isBlank()) JSONObject.NULL else cafeGrade)
