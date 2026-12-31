@@ -2288,6 +2288,91 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     registerDraftStatus.textContent="پیش‌نویس ثبت‌شده‌ای وجود ندارد.";
     registerCustomerLaunch.textContent="ثبت پروفایل مشتری جدید";
   };
+  const manualIdentityDialog=document.createElement("dialog");
+  manualIdentityDialog.className="crm-row-profile-chooser crm-manual-identity-dialog";
+  manualIdentityDialog.setAttribute("aria-label","تأیید هویت مشتری مشابه");
+  const manualIdentityPanel=make("section","crm-row-profile-chooser-panel");
+  const manualIdentityTitle=make("h4","","آیا این کافه از قبل ثبت شده است؟");
+  const manualIdentityChoices=make("div","crm-row-profile-choices");
+  const manualIdentityDetails=make("div","crm-row-profile-details");
+  const manualIdentityActions=make("div","crm-row-profile-actions");
+  const manualIdentityConfirm=make("button","primary","تأیید؛ همین کافه است");
+  const manualIdentityReject=make("button","ghost","عدم تأیید؛ کافه جدید است");
+  manualIdentityConfirm.type="button";manualIdentityReject.type="button";
+  manualIdentityActions.append(manualIdentityConfirm,manualIdentityReject);
+  manualIdentityPanel.append(manualIdentityTitle,manualIdentityChoices,manualIdentityDetails,manualIdentityActions);
+  manualIdentityDialog.append(manualIdentityPanel);
+  customerRegisterDialog.append(manualIdentityDialog);
+  let pendingManualRegistration=null,manualIdentityCandidates=[],selectedManualIdentityIndex=0,rejectedManualIdentityQuery="";
+  const showManualRegistrationPreview=(cafe,contact)=>{
+    const previewData={پروفایل_مشتری:cafe,مخاطب_اصلی:contact?.full_name?contact:null};
+    registerPreview.textContent=JSON.stringify(previewData,null,2);
+    registerPreview.classList.remove("hidden");
+    registerConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
+    registerMessage.textContent=registerConfirm.disabled
+      ?"نشست احراز‌شده یا سازمان معتبر در دسترس نیست؛ ثبت قفل است."
+      :"پیش‌نمایش آماده است. برای ذخیره در دیتابیس، تأیید نهایی را بزن.";
+    registerForm.dataset.pending=JSON.stringify({cafe,contact:contact?.full_name?contact:null});
+  };
+  const renderManualIdentityDialog=()=>{
+    manualIdentityChoices.replaceChildren();
+    manualIdentityDetails.replaceChildren();
+    if(manualIdentityCandidates.length>1){
+      manualIdentityChoices.append(make("p","muted","چند کافه با نام دقیق یا بسیار مشابه پیدا شد؛ شناسه درست را انتخاب کن."));
+      manualIdentityCandidates.forEach((candidate,index)=>{
+        const choice=make("button",index===selectedManualIdentityIndex?"selected":"ghost",candidate.name+" • "+(candidate.cafe_code||candidate.id));
+        choice.type="button";
+        choice.addEventListener("click",()=>{selectedManualIdentityIndex=index;renderManualIdentityDialog();});
+        manualIdentityChoices.append(choice);
+      });
+    }
+    const candidate=manualIdentityCandidates[selectedManualIdentityIndex];
+    if(!candidate)return;
+    const candidateContacts=contacts.filter(contact=>String(contact.cafe_id)===String(candidate.id));
+    const manager=candidateContacts.find(contact=>contact.is_primary)||candidateContacts[0];
+    const numbers=[candidate.phone,...candidateContacts.map(contact=>contact.phone)].filter(Boolean).map(String);
+    [
+      "شناسه مشتری: "+(candidate.cafe_code||candidate.id),
+      "نام کافه: "+(candidate.name||"ثبت نشده"),
+      "نام مدیر: "+(manager?.full_name||"ثبت نشده"),
+      "آدرس: "+(candidate.address||"ثبت نشده"),
+      "شماره‌های تماس: "+([...new Set(numbers)].join("، ")||"ثبت نشده"),
+      "لاین مصرفی: "+(candidate.needs_summary||"ثبت نشده"),
+      "مصرف ماهانه: "+(candidate.monthly_consumption_kg??"ثبت نشده")+" کیلوگرم",
+      "تأمین‌کننده فعلی: "+(candidate.current_supplier||"ثبت نشده")
+    ].forEach(line=>manualIdentityDetails.append(make("p","",line)));
+  };
+  manualIdentityDialog.addEventListener("cancel",event=>event.preventDefault());
+  manualIdentityDialog.addEventListener("click",event=>{if(event.target===manualIdentityDialog)event.preventDefault();});
+  manualIdentityConfirm.addEventListener("click",()=>{
+    const candidate=manualIdentityCandidates[selectedManualIdentityIndex];
+    if(!candidate)return;
+    manualIdentityDialog.close();
+    customerRegisterDialog.close();
+    pendingManualRegistration=null;
+    if(pendingProfileRow){pendingProfileRow.selectExistingCafe(candidate);pendingProfileRow=null;}
+    else openCustomerProfile(candidate);
+  });
+  manualIdentityReject.addEventListener("click",()=>{
+    if(!pendingManualRegistration)return;
+    rejectedManualIdentityQuery=normalizeCustomerSearch(pendingManualRegistration.cafe.name);
+    manualIdentityDialog.close();
+    showManualRegistrationPreview(pendingManualRegistration.cafe,pendingManualRegistration.contact);
+    pendingManualRegistration=null;
+  });
+  const prepareManualRegistration=(cafe,contact)=>{
+    const query=normalizeCustomerSearch(cafe.name);
+    const matches=query===rejectedManualIdentityQuery?[]:cafes.filter(candidate=>cafeNameMatches(cafe.name,candidate.name)).slice(0,12);
+    if(matches.length){
+      pendingManualRegistration={cafe,contact};
+      manualIdentityCandidates=matches;
+      selectedManualIdentityIndex=0;
+      renderManualIdentityDialog();
+      if(!manualIdentityDialog.open)manualIdentityDialog.showModal();
+      return;
+    }
+    showManualRegistrationPreview(cafe,contact);
+  };
   registerForm.addEventListener("submit",event=>{
     event.preventDefault();
     const cafe={
@@ -2315,12 +2400,7 @@ function createCrmWorkspace(content, module, results, readiness = { ready: true,
     if(cafe.monthly_consumption_kg!==null&&(!Number.isFinite(Number(cafe.monthly_consumption_kg))||Number(cafe.monthly_consumption_kg)<0)){
       registerMessage.textContent="مصرف ماهانه باید عددی معتبر و غیرمنفی باشد.";registerConfirm.disabled=true;return;
     }
-    const previewData={پروفایل_مشتری:cafe,مخاطب_اصلی:contact.full_name?contact:null};
-    registerPreview.textContent=JSON.stringify(previewData,null,2);
-    registerPreview.classList.remove("hidden");
-    registerConfirm.disabled=!(!!orgId&&!!state.session?.user?.id);
-    registerMessage.textContent=registerConfirm.disabled?"نشست احراز‌شده یا سازمان معتبر در دسترس نیست؛ ثبت قفل است.":"پیش‌نمایش آماده است. برای ذخیره در دیتابیس، تأیید نهایی را بزن.";
-    registerForm.dataset.pending=JSON.stringify({cafe,contact:contact.full_name?contact:null});
+    prepareManualRegistration(cafe,contact);
   });
   registerConfirm.addEventListener("click",async()=>{
     if(registerConfirm.disabled||!registerForm.dataset.pending)return;
