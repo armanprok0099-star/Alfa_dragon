@@ -2439,7 +2439,6 @@ private fun ProductPriceDialog(
     val scope = rememberCoroutineScope()
     val formKey = "price:" + product.optString("id")
     var label by rememberNativeDraftText(store, userId, formKey, "label", "فروش عادی")
-    var unit by rememberNativeDraftText(store, userId, formKey, "unit", "kg")
     var currency by rememberNativeDraftText(store, userId, formKey, "currency", "TOMAN")
     var price by rememberNativeDraftText(store, userId, formKey, "price", "")
     var effectiveDate by rememberNativeDraftText(store, userId, formKey, "effective_date", JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran"))))
@@ -2453,8 +2452,8 @@ private fun ProductPriceDialog(
         text = {
             Column(Modifier.height(460.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(label, { label = it; preview = false }, label = { Text("عنوان قیمت") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(unit, { unit = it; preview = false }, label = { Text("واحد (kg / pack)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(currency, { currency = it; preview = false }, label = { Text("ارز (TOMAN)") }, modifier = Modifier.fillMaxWidth())
+                Text("واحد قیمت: کیلوگرم (kg)", style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(currency, { currency = it; preview = false }, label = { Text("ارز (TOMAN / IRR)") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(price, { price = it; preview = false }, label = { Text("مبلغ") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(effectiveDate, { effectiveDate = it; preview = false }, label = { Text("تاریخ شروع — شمسی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -2484,16 +2483,28 @@ private fun ProductPriceDialog(
                             val amount = price.replace("٬","").replace(",","").replace(" ","")
                                 .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
                                 .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9').toBigDecimal()
+                            require(amount > java.math.BigDecimal.ZERO) { "قیمت باید بیشتر از صفر باشد." }
+                            val normalizedCurrency = currency.trim().uppercase()
+                            require(normalizedCurrency in setOf("TOMAN", "IRR")) { "ارز باید تومان (TOMAN) یا ریال (IRR) باشد." }
                             val isoDate = JalaliCalendar.toGregorian(effectiveDate).toString()
                             val result = api.rpc("alfa_dragon_commit_product_price_version",
                                 JSONObject().put("p_organization_id", orgId).put("p_product_id", product.optString("id"))
-                                    .put("p_price_label", label.trim()).put("p_unit", unit.trim()).put("p_currency", currency.trim().uppercase())
+                                    .put("p_price_label", label.trim()).put("p_unit", "kg").put("p_currency", normalizedCurrency)
                                     .put("p_price", amount).put("p_effective_from", isoDate).put("p_notes", notes.trim())
                                     .put("p_confirm_final_write", true))
                             val priceId = result.optString("data")
                             if (priceId.isBlank()) throw IllegalStateException("شناسه نسخه قیمت از سرور برنگشت.")
                             val verified = api.read("taj.products", "product_price_versions", 1, JSONObject().put("id", priceId))
-                            if (verified.length() == 0) throw IllegalStateException("بازخوانی مستقل نسخه قیمت تأیید نشد؛ دوباره ثبت نکن.")
+                            val savedPrice = verified.optJSONObject(0)
+                                ?: throw IllegalStateException("بازخوانی مستقل نسخه قیمت تأیید نشد؛ دوباره ثبت نکن.")
+                            val savedAmount = savedPrice.optString("price").toBigDecimalOrNull()
+                            if (savedPrice.optString("product_id") != product.optString("id") ||
+                                savedPrice.optString("unit") != "kg" ||
+                                savedPrice.optString("currency") != normalizedCurrency ||
+                                savedPrice.optString("effective_from").take(10) != isoDate ||
+                                savedAmount == null || savedAmount.compareTo(amount) != 0 ||
+                                !savedPrice.optBoolean("is_current", false)
+                            ) throw IllegalStateException("مبلغ، واحد، ارز، تاریخ یا وضعیت جاری نسخه قیمت پس از ذخیره با پیش‌نمایش مطابقت ندارد؛ دوباره ثبت نکن.")
                             store.clearNativeDrafts(userId, formKey)
                             onSaved()
                         } catch (e: Exception) {
@@ -2664,8 +2675,15 @@ private fun ProductEditorDialog(
                             if (id.isBlank()) throw IllegalStateException("شناسه محصول از سرور برنگشت.")
                             val verified = api.read("taj.products", "products", 1, JSONObject().put("id", id))
                             val saved = verified.optJSONObject(0)
-                            if (saved == null || saved.optString("name") != name.trim() || saved.optString("product_type") != productType) {
-                                throw IllegalStateException("بازخوانی مستقل مشخصات محصول تأیید نشد.")
+                            if (saved == null ||
+                                saved.optString("organization_id") != orgId ||
+                                saved.optString("name") != name.trim() ||
+                                saved.optString("group_code") != groupCode ||
+                                saved.optString("product_type") != productType ||
+                                saved.optString("default_unit") != "kg" ||
+                                saved.optBoolean("is_active", true) != isActive
+                            ) {
+                                throw IllegalStateException("بازخوانی مشخصات محصول، سازمان، نوع، واحد یا وضعیت با پیش‌نمایش مطابقت ندارد.")
                             }
                             store.clearNativeDrafts(userId, formKey)
                             onSaved()
