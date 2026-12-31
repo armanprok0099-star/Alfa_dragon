@@ -195,7 +195,8 @@ internal fun NativeDailyCrmReportDialog(
         .filter { cafe ->
             cafeSearch.isNotBlank() && (
                 normalizeCafeSearch(cafe.optString("name")).contains(normalizeCafeSearch(cafeSearch)) ||
-                editDistanceAtMostOne(cafeSearch, cafe.optString("name")) ||
+                editDistanceAtMostOne(cafeSearch, normalizeCafeSearch(cafe.optString("name")).take(normalizeCafeSearch(cafeSearch).length)) ||
+                (normalizeCafeSearch(cafeSearch).length >= 4 && editDistanceAtMostOne(cafeSearch, cafe.optString("name"))) ||
                 cafe.optString("phone").contains(cafeSearch)
             )
         }.take(6)
