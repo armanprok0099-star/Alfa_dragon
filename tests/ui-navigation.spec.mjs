@@ -2668,11 +2668,14 @@ test("TAJ submodule workflow is compact and its quick links are real keys", asyn
   await expect(flow.locator('.specialized-flow-purpose')).toBeHidden();
   await expect(flow.locator('.specialized-flow-policy')).toBeHidden();
   await expect(flow.locator('.specialized-flow-grid')).toBeHidden();
-  await expect(flow.locator('.workflow-stage-navigator')).toBeVisible();
-  const quickLinks=flow.locator('.workflow-link');
-  if(await quickLinks.count()) {
-    await expect(quickLinks.first()).toHaveCSS("border-top-style","solid");
-    await expect(quickLinks.first()).toHaveCSS("border-top-width","2px");
-  }
+  const stageAction=await openInnerAction(flow,"مسیر عملیاتی و مراحل اجرا");
+  await expect(stageAction.locator('.workflow-stage-navigator')).toBeVisible();
+  await expect(stageAction.locator('.workflow-stage-chip')).toHaveCount(8);
+  await closeInnerAction(flow);
+  const linksAction=await openInnerAction(flow,"ارتباط با زیرماژول‌های مرتبط");
+  const quickLinks=linksAction.locator('.workflow-link');
+  await expect(quickLinks).toHaveCount(4);
+  await expect(quickLinks.first()).toHaveCSS("border-top-style","solid");
+  await expect(quickLinks.first()).toHaveCSS("border-top-width","2px");
   await expect(panel.locator('.orbit-back,.dashboard-level-back,#back-home')).toBeVisible();
 });
