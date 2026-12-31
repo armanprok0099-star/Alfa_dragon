@@ -82,6 +82,33 @@ assert "DAILY_FORM_ALREADY_FINAL" in daily_form_migration
 assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
 assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
 
+# A next-visit date entered in the TAJ daily CRM form must create a real daily mission stop.
+daily_mission_handoff_path = ROOT / "supabase/migrations/20261231120000_taj_crm_daily_form_mission_handoff.sql"
+assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migration is missing"
+daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
+for required in (
+    "private.taj_crm_create_daily_mission_for_visit",
+    "SECURITY INVOKER",
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "daily_missions_org_insert",
+    "mission_stops_org_insert",
+    "taj_crm_followup_mission_created",
+    "mission_stop_id",
+    "MISSION_DATE_CANNOT_BE_IN_PAST",
+):
+    assert required in daily_mission_handoff, f"TAJ CRM mission handoff is missing: {required}"
+helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_create_daily_mission_for_visit")
+helper_body = daily_mission_handoff.index("as $function$", helper_start)
+assert "security invoker" in daily_mission_handoff[helper_start:helper_body].lower()
+assert "security definer" not in daily_mission_handoff[helper_start:helper_body].lower()
+assert "drop table" not in daily_mission_handoff.lower() and "delete from" not in daily_mission_handoff.lower()
+daily_form_smoke = (ROOT / "tests/sql/taj-daily-form-smoke.sql").read_text(encoding="utf-8")
+assert "TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION" in daily_form_smoke
+assert "TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED" in daily_form_smoke
+assert "TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED" in daily_form_smoke
+
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
