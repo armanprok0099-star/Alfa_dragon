@@ -62,6 +62,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -2627,6 +2628,22 @@ private fun ProductEditorDialog(
                 }
                 OutlinedTextField(originName, { originName = it; invalidate() }, label = { Text("خاستگاه") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(originCountry, { originCountry = it; invalidate() }, label = { Text("کشور مبدأ") }, modifier = Modifier.fillMaxWidth())
+                if (productType == "blend") {
+                    val arabicaRatio = arabica.toFloatOrNull()?.coerceIn(0f, 100f) ?: 50f
+                    Text("سازنده ترکیب قهوه", fontWeight = FontWeight.SemiBold)
+                    Slider(
+                        value = arabicaRatio,
+                        onValueChange = { value ->
+                            val percent = value.toInt().coerceIn(0, 100)
+                            arabica = percent.toString()
+                            robusta = (100 - percent).toString()
+                            invalidate()
+                        },
+                        valueRange = 0f..100f,
+                        steps = 99
+                    )
+                    Text("عربیکا: " + arabica + "٪ • روبوستا: " + robusta + "٪")
+                }
                 OutlinedTextField(arabica, { arabica = it; invalidate() }, label = { Text("درصد عربیکا") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(robusta, { robusta = it; invalidate() }, label = { Text("درصد روبوستا") }, modifier = Modifier.fillMaxWidth())
                 Text("درجه", fontWeight = FontWeight.SemiBold)
