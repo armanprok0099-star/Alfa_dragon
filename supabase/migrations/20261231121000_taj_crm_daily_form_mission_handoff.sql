@@ -117,10 +117,9 @@ begin
     p_organization_id,v_actor,v_actor
   ) returning id into v_stop_id;
 
-  update public.visit_reports
-  set mission_id=v_mission_id, mission_stop_id=v_stop_id, updated_at=pg_catalog.now(), updated_by=v_actor
-  where id=p_visit_report_id and organization_id=p_organization_id and mission_id is null and mission_stop_id is null;
-  if not found then raise exception 'VISIT_REPORT_MISSION_LINK_FAILED' using errcode='P0002'; end if;
+  perform private.taj_crm_link_visit_report_mission(
+    p_organization_id,p_visit_report_id,p_cafe_id,v_mission_id,v_stop_id
+  );
 
   insert into public.operation_events(
     operation_id,organization_id,actor_id,module_key,entity_table,entity_id,
@@ -149,6 +148,73 @@ $function$;
 
 revoke all on function private.taj_crm_create_daily_mission_for_visit(uuid,uuid,jsonb,uuid,uuid,timestamptz,text,text) from public, anon;
 grant execute on function private.taj_crm_create_daily_mission_for_visit(uuid,uuid,jsonb,uuid,uuid,timestamptz,text,text) to authenticated;
+
+-- The visit report is finalized before its follow-up mission is created. Link only
+-- that exact actor-owned report to the mission/stop created in this same RPC
+-- transaction. SECURITY DEFINER is narrowly scoped because the generic
+-- visit_reports UPDATE RLS policy intentionally does not expose this linkage.
+create or replace function private.taj_crm_link_visit_report_mission(
+  p_organization_id uuid,
+  p_visit_report_id uuid,
+  p_cafe_id uuid,
+  p_mission_id uuid,
+  p_mission_stop_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null
+     or coalesce(pg_catalog.current_setting('app.taj_crm_daily_form',true),'') <> 'on'
+     or coalesce(pg_catalog.current_setting('app.taj_crm_write',true),'') <> 'on' then
+    raise exception 'DAILY_FORM_RPC_REQUIRED' using errcode='42501';
+  end if;
+  if p_organization_id is null
+     or p_visit_report_id is null
+     or p_cafe_id is null
+     or p_mission_id is null
+     or p_mission_stop_id is null
+     or not private.can_write_taj_crm_org(p_organization_id) then
+    raise exception 'ORG_WRITE_FORBIDDEN' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from public.daily_missions m
+    where m.id=p_mission_id and m.organization_id=p_organization_id
+  ) or not exists (
+    select 1 from public.mission_stops s
+    where s.id=p_mission_stop_id
+      and s.mission_id=p_mission_id
+      and s.cafe_id=p_cafe_id
+      and s.organization_id=p_organization_id
+  ) then
+    raise exception 'MISSION_LINK_TARGET_NOT_FOUND' using errcode='P0002';
+  end if;
+
+  update public.visit_reports
+  set mission_id=p_mission_id,
+      mission_stop_id=p_mission_stop_id,
+      updated_at=pg_catalog.now(),
+      updated_by=v_actor
+  where id=p_visit_report_id
+    and organization_id=p_organization_id
+    and cafe_id=p_cafe_id
+    and status='final'
+    and updated_by=v_actor
+    and mission_id is null
+    and mission_stop_id is null;
+
+  if not found then
+    raise exception 'VISIT_REPORT_MISSION_LINK_FAILED' using errcode='P0002';
+  end if;
+end;
+$function$;
+
+revoke all on function private.taj_crm_link_visit_report_mission(uuid,uuid,uuid,uuid,uuid) from public, anon;
+grant execute on function private.taj_crm_link_visit_report_mission(uuid,uuid,uuid,uuid,uuid) to authenticated;
 
 create or replace function public.taj_crm_daily_form_commit(
   p_organization_id uuid,
