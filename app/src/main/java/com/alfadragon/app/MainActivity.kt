@@ -4314,6 +4314,7 @@ internal fun VisitReportDialog(
     var cafeGrade by rememberNativeDraftText(store, userId, formKey, "cafe_grade", previousGrade)
     var noCooperationDelay by rememberNativeDraftText(store, userId, formKey, "followup_delay", "30")
     var followupDate by rememberNativeDraftText(store, userId, formKey, "followup_date", "")
+    var followupRegistered by rememberNativeDraftBoolean(store, userId, formKey, "followup_registered", false)
     var followupDetails by rememberNativeDraftText(store, userId, formKey, "followup_details", "")
     var statusMenu by remember { mutableStateOf(false) }
     var gradeMenu by remember { mutableStateOf(false) }
@@ -4470,7 +4471,29 @@ internal fun VisitReportDialog(
                     }
                 }
                 }
-                OutlinedTextField(followupDate, { followupDate = it; preview = false }, label = { Text("مراجعه بعدی — تاریخ شمسی تهران (سال/ماه/روز)") }, placeholder = { Text("۱۴۰۵/۱۰/۰۸") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        followupDate,
+                        { followupDate = it; followupRegistered = false; preview = false },
+                        label = { Text("مراجعه بعدی — تاریخ شمسی تهران") },
+                        placeholder = { Text("۱۴۰۵/۱۰/۰۸") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    TextButton(onClick = {
+                        try {
+                            require(followupDate.isNotBlank()) { "ابتدا تاریخ شمسی مراجعه بعدی را وارد کن." }
+                            val selected = JalaliCalendar.toGregorian(followupDate)
+                            val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
+                            require(!selected.isBefore(today)) { "تاریخ مراجعه بعدی نمی‌تواند قبل از امروز تهران باشد." }
+                            followupRegistered = true
+                            error = ""
+                        } catch (e: Exception) {
+                            followupRegistered = false
+                            error = e.message ?: "تاریخ شمسی معتبر نیست."
+                        }
+                    }) { Text(if (followupRegistered) "در صف مأموریت" else "افزودن به مأموریت‌ها") }
+                }
                 if (onPrepared == null) {
                     OutlinedTextField(followupDetails, { followupDetails = it; preview = false }, label = { Text("اقدام بعدی / جزئیات پیگیری") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 }
@@ -4521,7 +4544,7 @@ internal fun VisitReportDialog(
                             } else {
                                 Text("وضعیت: ${cooperationLabel(cooperationStatus)} • سطح کافه: ${cafeGrade.ifBlank { "ثبت نشده" }}")
                             }
-                            if (followupDate.isNotBlank()) Text("مراجعه بعدی: $followupDate")
+                            if (followupDate.isNotBlank() && followupRegistered) Text("مراجعه بعدی: $followupDate • پس از تأیید نهایی به مأموریت‌ها افزوده می‌شود.")
                             Text(if (existingCafe != null) "گزارش به پرونده موجود متصل می‌شود." else if (createProfile) "پرونده جدید ساخته می‌شود." else "گزارش مستقل ثبت می‌شود.")
                         }
                     }
@@ -4531,7 +4554,7 @@ internal fun VisitReportDialog(
         },
         confirmButton = {
             if (!preview) {
-                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown"))) { Text("پیش‌نمایش") }
+                Button(onClick = { preview = true }, enabled = name.isNotBlank() && report.isNotBlank() && (onPrepared == null || conversionProbability in setOf("near_purchase","low_interest","unknown")) && (followupDate.isBlank() || followupRegistered)) { Text("پیش‌نمایش") }
             } else {
                 Button(onClick = {
                     if (organizationId.isNullOrBlank()) { error = "سازمان فعال پیدا نشد."; return@Button }
@@ -4557,7 +4580,7 @@ internal fun VisitReportDialog(
                                 val time = api.function(JSONObject().put("action", "server_time").put("module_key", "taj.crm"))
                                 Instant.parse(time.getString("server_now"))
                             } else Instant.now()
-                            val followupIso = if (followupDate.isNotBlank()) {
+                            val followupIso = if (followupDate.isNotBlank() && followupRegistered) {
                                 val followupLocalDate = JalaliCalendar.toGregorian(followupDate)
                                 val todayTehran = LocalDate.ofInstant(serverNow, ZoneId.of("Asia/Tehran"))
                                 require(!followupLocalDate.isBefore(todayTehran)) { "تاریخ مراجعه بعدی نمی‌تواند قبل از امروز تهران باشد." }
