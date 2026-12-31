@@ -4362,7 +4362,7 @@ internal fun VisitReportDialog(
         text = {
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(name, { name = it; preview = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("تلفن") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it; preview = false }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth())
                 Box {
                     OutlinedTextField(area, {
                         val newArea = it
@@ -4421,7 +4421,7 @@ internal fun VisitReportDialog(
                     }
                 }
                 OutlinedTextField(contactName, { contactName = it; preview = false }, label = { Text("نام مدیر / مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
-                OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("تلفن مخاطب") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
+                OutlinedTextField(contactPhone, { contactPhone = it; preview = false }, label = { Text("شماره ثابت / تماس دوم") }, modifier = Modifier.fillMaxWidth(), enabled = addNewContact || existingContact == null)
                 if (onPrepared == null) {
                     OutlinedTextField(consumption, { consumption = it; preview = false }, label = { Text("مصرف ماهانه (کیلوگرم)") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(supplier, { supplier = it; preview = false }, label = { Text("تأمین‌کننده فعلی") }, modifier = Modifier.fillMaxWidth())
