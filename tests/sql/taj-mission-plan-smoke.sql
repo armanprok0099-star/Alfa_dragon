@@ -52,6 +52,28 @@ values
   'تهران','09991231232'
 );
 
+do $trigger_diag$
+declare
+  v_trigger record;
+begin
+  for v_trigger in
+    select c.relname as table_name,t.tgname as trigger_name,
+           pg_catalog.pg_get_triggerdef(t.oid) as trigger_definition,
+           p.proname as function_name,
+           pg_catalog.pg_get_functiondef(p.oid) as function_definition
+    from pg_catalog.pg_trigger t
+    join pg_catalog.pg_class c on c.oid=t.tgrelid
+    join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+    join pg_catalog.pg_proc p on p.oid=t.tgfoid
+    where n.nspname='public'
+      and c.relname in ('daily_missions','operational_missions')
+      and not t.tgisinternal
+  loop
+    raise notice 'TAJ_TRIGGER_DIAGNOSTIC %',pg_catalog.to_jsonb(v_trigger);
+  end loop;
+end;
+$trigger_diag$;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000991',true);
 select set_config(
