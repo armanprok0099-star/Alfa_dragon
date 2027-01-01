@@ -1430,13 +1430,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             modules.filter { it.parent != null }.forEach { add("submodule-${it.key}" to "کارت زیرماژول ${it.title}") }
             add("screen-$currentModule" to "صفحه اختصاصی ${moduleTitle(currentModule)}")
             val cafes = data["cafes"] ?: JSONArray()
-            for (index in 0 until cafes.length()) {
+            for (index in 0 until minOf(cafes.length(), 50)) {
                 val cafe = cafes.optJSONObject(index) ?: continue
                 add("customer-${cafe.optString("id")}" to "کارت مشتری • ${cafe.optString("name")}")
                 add("action-customer-${cafe.optString("id")}" to "دکمه تصویر مشتری • ${cafe.optString("name")}")
             }
             val products = data["products"] ?: JSONArray()
-            for (index in 0 until products.length()) {
+            for (index in 0 until minOf(products.length(), 50)) {
                 val product = products.optJSONObject(index) ?: continue
                 add("product-${product.optString("id")}" to "کارت محصول • ${product.optString("name")}")
                 add("action-product-${product.optString("id")}" to "دکمه تصویر محصول • ${product.optString("name")}")
