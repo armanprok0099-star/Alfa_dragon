@@ -201,6 +201,9 @@ private data class VisitDraft(
 
 internal val LocalNativeTextOutlineColor = staticCompositionLocalOf { Color(0xFF111111) }
 internal val LocalNativeFrameColor = staticCompositionLocalOf { Color(0xFFC5CDD5) }
+internal val LocalNativeLayoutEditMode = staticCompositionLocalOf { false }
+internal val LocalNativeLayoutRevision = staticCompositionLocalOf { 0 }
+internal val LocalNativeLayoutScope = staticCompositionLocalOf { "global" }
 
 private val AlfaDragonColors = lightColorScheme(
     primary = Color(0xFF65CFF2),
@@ -1015,7 +1018,10 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     ) {
     CompositionLocalProvider(
         LocalNativeTextOutlineColor provides Color(android.graphics.Color.parseColor(tajVisualTextOutline)),
-        LocalNativeFrameColor provides Color(android.graphics.Color.parseColor(tajVisualFrame))
+        LocalNativeFrameColor provides Color(android.graphics.Color.parseColor(tajVisualFrame)),
+        LocalNativeLayoutEditMode provides layoutEditMode,
+        LocalNativeLayoutRevision provides layoutRevision,
+        LocalNativeLayoutScope provides currentModule
     ) {
     Column(modifier = Modifier.fillMaxSize()
         .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else if (currentModule.startsWith("taj") && tajVisualGlow == "medium") 8.dp else 3.dp, RoundedCornerShape(18.dp))
@@ -1666,12 +1672,20 @@ internal fun NativeTajGoldAction(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    layoutKey: String? = null
 ) {
+    val context = LocalContext.current
+    val layoutModifier = nativeLayoutModifier(
+        context,
+        layoutKey ?: "gold-button-${LocalNativeLayoutScope.current}-${label.hashCode()}",
+        LocalNativeLayoutRevision.current,
+        LocalNativeLayoutEditMode.current
+    )
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier
+        modifier = modifier.then(layoutModifier)
             .nativePressFeedback()
             .shadow(
                 9.dp,
@@ -1679,7 +1693,7 @@ internal fun NativeTajGoldAction(
                 ambientColor = Color(0xFFFF168D),
                 spotColor = Color(0xFFFF7417)
             )
-            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+            .border(2.dp, LocalNativeFrameColor.current, RoundedCornerShape(10.dp)),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color(0xFFD9B66D),
@@ -1711,12 +1725,20 @@ internal fun NativeBlackSilverAction(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    layoutKey: String? = null
 ) {
+    val context = LocalContext.current
+    val layoutModifier = nativeLayoutModifier(
+        context,
+        layoutKey ?: "black-button-${LocalNativeLayoutScope.current}-${label.hashCode()}",
+        LocalNativeLayoutRevision.current,
+        LocalNativeLayoutEditMode.current
+    )
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.nativePressFeedback().border(1.4.dp, LocalNativeFrameColor.current, RoundedCornerShape(11.dp)),
+        modifier = modifier.then(layoutModifier).nativePressFeedback().border(1.4.dp, LocalNativeFrameColor.current, RoundedCornerShape(11.dp)),
         shape = RoundedCornerShape(11.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color(0xFF050505), contentColor = Color.White,
