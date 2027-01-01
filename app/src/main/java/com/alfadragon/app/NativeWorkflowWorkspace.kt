@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
@@ -334,7 +335,9 @@ internal fun NativeHomePortalScreen(
                     else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.82f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.82f)))
                 }
                 Card(
-                    Modifier.fillMaxWidth().height(154.dp).nativePressFeedback().clickable { onSelectRoot(item.first) }
+                    Modifier.fillMaxWidth().height(154.dp)
+                        .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large) else Modifier)
+                        .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
@@ -342,6 +345,7 @@ internal fun NativeHomePortalScreen(
                             Modifier.fillMaxSize()
                                 .background(interactionOverlay)
                                 .border(1.dp, Color(0xFF111111))
+                                .then(if (item.first == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -435,13 +439,17 @@ internal fun NativeRootPanelScreen(
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             TextButton(onClick = onBack) { Text("← بازگشت") }
         }
-        Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Card(
+            Modifier.fillMaxWidth().padding(top = 6.dp)
+                .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large) else Modifier)
+        ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
                 Row(
                     Modifier.fillMaxSize()
                         .background(bannerGradient)
                         .border(1.dp, Color(0xFF111111))
+                        .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                         .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -464,13 +472,21 @@ internal fun NativeRootPanelScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(children, key = { it.key }) { child ->
-                Card(Modifier.fillMaxWidth().height(126.dp).nativePressFeedback().clickable { onOpenModule(child) }) {
+                Card(
+                    Modifier.fillMaxWidth().height(126.dp)
+                        .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium) else Modifier)
+                        .nativePressFeedback().clickable { onOpenModule(child) }
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f))))
-                                .border(1.dp, Color(0xFF111111))
+                                .background(
+                                    if (rootKey == "taj") Brush.verticalGradient(listOf(Color(0xFFE4E7EB), Color(0xFFFFE6B8), Color(0xFFB8C0C9)))
+                                    else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f)))
+                                )
+                                .border(1.5.dp, Color(0xFF111111))
+                                .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.medium) else Modifier)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
