@@ -565,7 +565,7 @@ internal fun NativeWorkflowWorkspaceScreen(
         }
         if (policy == "confirm" && readOnly) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("ثبت نوشتنی در این پنل قفل است", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                         Text("قرارداد عملیاتی یا سیاست نوشتن سرور صریحاً تأیید نشده یا read_only است. تا دریافت قرارداد معتبر و سازگار، هیچ نوشتنی از Native اجرا نمی‌شود.", style = MaterialTheme.typography.bodySmall)
@@ -807,7 +807,7 @@ internal fun NativeWorkflowWorkspaceScreen(
             items(smartTables) { table ->
                 val rows = tables[table] ?: JSONArray()
                 val failure = tableErrors[table]
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(table, fontWeight = FontWeight.SemiBold)
                         if (failure != null) {
@@ -870,7 +870,7 @@ internal fun NativeWorkflowWorkspaceScreen(
                 val table = sourceTables.optString(index)
                 val rows = tables[table] ?: JSONArray()
                 val failure = tableErrors[table]
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp)) {
                         Text(table, fontWeight = FontWeight.SemiBold)
                         if (failure != null) {
@@ -918,7 +918,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
             (nationalId.isNotBlank() && it.optString("national_id") == nationalId) ||
             (values["website"].orEmpty().isNotBlank() && it.optString("website").equals(values["website"], true))
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد پرونده سازمان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1043,7 +1043,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
     val accountOptions = accountRows.filter {
         accountQuery.isBlank() || it.optString("account_name").contains(accountQuery.trim(), ignoreCase = true)
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد فرصت تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1207,7 +1207,7 @@ private fun NativeAlfaRequirementsCreateForm(
             it.optString("product_category").equals(category, true) && category.isNotBlank()
     }
     val filtered = rows.filter { opportunityQuery.isBlank() || it.optString("title").contains(opportunityQuery, true) }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("نیازسنجی فرصت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1338,7 +1338,7 @@ private fun NativeAlfaSuppliersCreateForm(
     val type = values["supplier_type"] ?: "manufacturer"
     val status = values["verification_status"] ?: "unverified"
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any { it.optString("supplier_name").equals(name, true) && name.isNotBlank() }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت تأمین‌کننده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1440,7 +1440,7 @@ private fun NativeAlfaQuotesCreateForm(
     val date = values["quote_valid_until"].orEmpty().trim()
     val dateValid = date.isBlank() || nativeJalaliDateOrNull(date) != null
     val status = values["quote_status"] ?: "received"
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت استعلام و قیمت تأمین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1553,7 +1553,7 @@ private fun NativeAlfaProposalsCreateForm(
     val numbersValid = (total.isBlank() || total.toDoubleOrNull()?.let { it >= 0 } == true) &&
         (margin.isBlank() || margin.toDoubleOrNull()?.let { it in 0.0..100.0 } == true)
     val dateValid = validity.isBlank() || nativeJalaliDateOrNull(validity) != null
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1657,7 +1657,7 @@ private fun NativeAlfaFollowupsCreateForm(
     val nextAction = values["next_action"].orEmpty().trim()
     val nextAt = values["next_action_at"].orEmpty().trim()
     val nextAtValid = nextAt.isBlank() || nativeJalaliDateTimeToInstantOrNull(nextAt) != null
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت پیگیری و مذاکره", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1771,7 +1771,7 @@ private fun NativeAlfaEvidenceCreateForm(
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
         it.optString("account_id") == accountId && it.optString("title").equals(title, true) && title.isNotBlank()
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت سند و شواهد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1878,7 +1878,7 @@ private fun NativeGrowthFinanceCreateForm(
     val dateValid = date.isNotBlank() && nativeJalaliDateOrNull(date) != null
     val category = values["category"].orEmpty().trim()
     val currency = values["currency"].orEmpty().trim().ifBlank { "TOMAN" }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -1959,7 +1959,7 @@ private fun NativeGrowthFitnessCreateForm(
     val durationValid = duration.isBlank() || duration.toIntOrNull()?.let { it > 0 } == true
     val intensity = values["intensity"].orEmpty()
     val exercises = values["exercises"].orEmpty().lines().map { it.trim() }.filter { it.isNotBlank() }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2042,7 +2042,7 @@ private fun NativeGrowthHabitsCreateForm(
     val endDate = if (end.isBlank()) null else nativeJalaliDateOrNull(end)
     val datesValid = startDate != null && (end.isBlank() || (endDate != null && !endDate.isBefore(startDate)))
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any { it.optString("name").equals(name, true) && it.optBoolean("is_active", true) && name.isNotBlank() }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2126,7 +2126,7 @@ private fun NativeGrowthHealthCreateForm(
         (water.isBlank() || (waterValue != null && waterValue in 0..20000))
     val checkinsValid = listOf("morning_mobility_done", "exercise_done").all { values[it] == "true" || values[it] == "false" }
     val existing = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.firstOrNull { it.optString("log_date") == nativeJalaliDateOrNull(date)?.toString() }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2215,7 +2215,7 @@ private fun NativeGrowthRoutineCreateForm(
     val duplicate = (0 until records.length()).mapNotNull { records.optJSONObject(it) }.any {
         it.optString("task_date") == nativeJalaliDateOrNull(date)?.toString() && it.optString("title").equals(title, true) && title.isNotBlank()
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2293,7 +2293,7 @@ private fun NativeGrowthLearningCreateForm(
     val stepCriteria = values["step_criteria"].orEmpty().lines().map { it.trim() }
     val stepsValid = stepTitles.isNotEmpty() && stepTitles.size == stepCriteria.size && stepTitles.size <= 40 &&
         stepTitles.zip(stepCriteria).all { it.first.length in 2..240 && it.second.length in 3..2000 }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2388,7 +2388,7 @@ private fun NativeGrowthHabitLogCreateForm(
     val dateValid = nativeJalaliDateOrNull(date) != null
     val duplicate = (0 until logs.length()).mapNotNull { logs.optJSONObject(it) }.any { it.optString("habit_id") == habitId && it.optString("log_date") == nativeJalaliDateOrNull(date)?.toString() }
     val scope = rememberCoroutineScope()
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2475,7 +2475,7 @@ private fun NativeGrowthLearningStepActions(
         "submitted" -> "review"
         else -> ""
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("اجرای مراحل یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("مراحل قابل مشاهده: " + stepRows.size)
@@ -2541,7 +2541,7 @@ private fun NativeAlfaAnalyticsPanel(tables: Map<String, JSONArray>, errors: Map
     val priorities = tables["alfa_priority_accounts"] ?: JSONArray()
     val contracts = tables["alfa_contracts"] ?: JSONArray()
     val followups = tables["alfa_followups"] ?: JSONArray()
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تحلیل زنده قیف و حساب‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("این پنل فقط نماهای زنده و داده‌های منبع را نمایش می‌دهد؛ رتبه یا نرخ تبدیل جدیدی حدس زده نمی‌شود.", style = MaterialTheme.typography.bodySmall)
@@ -2591,7 +2591,7 @@ private fun NativeGrowthLearningSessionCreateForm(
     val duration = values["duration_minutes"].orEmpty().trim().toIntOrNull()
     val dateValid = nativeJalaliDateOrNull(date) != null
     val durationValid = values["duration_minutes"].orEmpty().isBlank() || (duration != null && duration > 0)
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2682,7 +2682,7 @@ private fun NativeGrowthGoalCreateForm(
         it.optString("area") == area && it.optString("title").equals(title, true) &&
             it.optString("status", "active") == "active" && title.isNotBlank()
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (area == "finance") "هدف مالی / پس‌انداز" else "هدف تناسب‌اندام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2760,7 +2760,7 @@ private fun NativeGrowthRoutineDayCreateForm(
     val challengeDay = values["challenge_day"].orEmpty().trim().ifBlank { "" }.toIntOrNull()
     val duplicate = (0 until days.length()).mapNotNull { days.optJSONObject(it) }
         .any { parsedDate != null && it.optString("growth_date") == parsedDate.toString() }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه‌ریزی روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2835,7 +2835,7 @@ private fun NativeGrowthRoutineActionCompletion(
     val pending = (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }
         .filter { !it.optBoolean("is_completed", false) }
     val selected = pending.firstOrNull { it.optString("id") == selectedId }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تکمیل اقدام‌های برنامه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("اقدام‌های باز: " + pending.size)
@@ -2904,7 +2904,7 @@ private fun NativeGrowthRoutineActionCreateForm(
     val duplicate = (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }.any {
         it.optString("growth_day_id") == selectedDayId && it.optString("title").equals(title, true) && title.isNotBlank()
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("افزودن اقدام به برنامه روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
@@ -2988,7 +2988,7 @@ private fun NativeGrowthRoutineTaskActions(
     val tasks = (0 until records.length()).mapNotNull { records.optJSONObject(it) }
         .filter { !it.optBoolean("is_completed", false) }
     val selected = tasks.firstOrNull { it.optString("id") == selectedId }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("اجرای چک‌لیست روزانه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("وظایف باز: " + tasks.size)
@@ -3123,7 +3123,7 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject, table:
         if (value == null || value == JSONObject.NULL || value.toString().isBlank() || value.toString() == "null") null
         else key to nativeDisplayWorkflowValue(key, value.toString())
     }
-    Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workspace-card-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)).clickable { expanded = !expanded }) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             visible.take(3).forEach { (key, value) ->
