@@ -382,7 +382,7 @@ internal fun NativeDailyCrmReportDialog(
                                             else showProfileChooser = true
                                         },
                                         enabled = statusChecked && !busy,
-                                        modifier = Modifier.align(Alignment.End).size(44.dp),
+                                        modifier = Modifier.align(Alignment.End).size(44.dp).then(nativeLayoutModifier(LocalContext.current, "existing-daily-crm-outlinedbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)),
                                         shape = CircleShape
                                     ) { Text("＋") }
                                 }
@@ -393,7 +393,7 @@ internal fun NativeDailyCrmReportDialog(
                             Button(
                                 onClick = { showPreview = true },
                                 enabled = statusChecked && !busy && rows.isNotEmpty() && territory != null,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-daily-crm-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
                             ) { Text("پیش‌نمایش نهایی") }
                         }
                     }
