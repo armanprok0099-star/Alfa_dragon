@@ -179,7 +179,10 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
     var lane by remember { mutableStateOf("همه") }
     var area by remember { mutableStateOf("همه محدوده‌ها") }
     val now = remember { System.currentTimeMillis() }
-    fun due(row: JSONObject) = runCatching { Instant.parse(row.optString("due_at")).toEpochMilli() }.getOrNull()
+    fun due(row: JSONObject) = runCatching { Instant.parse(row.optString("due_at")).toEpochMilli() }
+        .recoverCatching { OffsetDateTime.parse(row.optString("due_at")).toInstant().toEpochMilli() }
+        .recoverCatching { LocalDate.parse(row.optString("due_at").take(10)).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli() }
+        .getOrNull()
     fun isFinal(row: JSONObject) = row.optString("status") in setOf("completed","cancelled","closed","failed")
     val open = followups.filterNot { isFinal(it) }
     val areas = cafes.map { it.optString("area").ifBlank { it.optString("neighborhood") } }.filter { it.isNotBlank() }.distinct().sorted()
