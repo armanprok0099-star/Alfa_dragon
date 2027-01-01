@@ -193,7 +193,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
     var search by remember { mutableStateOf("") }
     var lane by remember { mutableStateOf("همه") }
     var area by remember { mutableStateOf("همه محدوده‌ها") }
-    val now = remember { System.currentTimeMillis() }
+    val now = System.currentTimeMillis()
     fun due(row: JSONObject) = runCatching { Instant.parse(row.optString("due_at")).toEpochMilli() }
         .recoverCatching { OffsetDateTime.parse(row.optString("due_at")).toInstant().toEpochMilli() }
         .recoverCatching { LocalDate.parse(row.optString("due_at").take(10)).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli() }
