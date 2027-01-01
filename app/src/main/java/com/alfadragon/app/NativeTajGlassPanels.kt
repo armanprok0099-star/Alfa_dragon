@@ -71,6 +71,8 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     val daily = reports.count { date(it) == today }
     val weekly = reports.count { date(it)?.let { d -> !d.isAfter(today) && !d.isBefore(today.minusDays(6)) } == true }
     val monthly = reports.count { date(it)?.let { d -> d.year == today.year && d.month == today.month } == true }
+    val trendDays = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val trendCounts = trendDays.map { day -> reports.count { date(it) == day } }
     NativeTajGlassPanel("تاریخچه و تحلیل عملکرد TAJ", "آمار، نمودار، مقایسه محدوده‌ها و فهرست گزارش‌ها با فیلترهای هماهنگ") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GlassMetric("امروز", daily.toString(), Modifier.weight(1f))
@@ -78,6 +80,19 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
             GlassMetric("ماه جاری", monthly.toString(), Modifier.weight(1f))
         }
         GlassMetric("محدوده‌های پوشش‌داده‌شده", regions.count { it != "بدون محدوده" }.toString(), Modifier.fillMaxWidth())
+        Text("نمودار روند فعالیت • ۷ روز اخیر", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().height(100.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            val maxCount = (trendCounts.maxOrNull() ?: 0).coerceAtLeast(1)
+            trendDays.forEachIndexed { index, day ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Text(trendCounts[index].toString(), color = Color.White, fontSize = 9.sp)
+                    Box(Modifier.fillMaxWidth(0.62f).height((trendCounts[index].toFloat() / maxCount * 58f).coerceAtLeast(4f).dp)
+                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                        .background(Brush.verticalGradient(listOf(GlassPink, GlassOrange))))
+                    Text(JalaliCalendar.fromGregorian(day).takeLast(5), color = Color(0xFFE0E4E8), fontSize = 8.sp)
+                }
+            }
+        }
         Text("مقایسه محدوده‌ها", color = Color.White, fontWeight = FontWeight.SemiBold)
         val counts = filtered.groupingBy { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.eachCount().entries.sortedByDescending { it.value }.take(5)
         counts.forEach { entry ->
