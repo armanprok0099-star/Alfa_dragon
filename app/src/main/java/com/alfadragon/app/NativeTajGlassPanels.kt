@@ -138,10 +138,10 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
                 Text(entry.value.toString(), color = Color(0xFFFFC08F), fontWeight = FontWeight.Bold)
             }
         }
-        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی کافه، مدیر، تلفن یا گزارش") }, singleLine = true)
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),  label = { Text("جست‌وجوی کافه، مدیر، تلفن یا گزارش") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = Color.White, unfocusedLabelColor = Color(0xFFE0E4E8), focusedBorderColor = GlassPink, unfocusedBorderColor = Color(0xFFCAD0D7)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            OutlinedTextField(fromDate, { fromDate = it }, Modifier.weight(1f), label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, singleLine = true)
-            OutlinedTextField(toDate, { toDate = it }, Modifier.weight(1f), label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, singleLine = true)
+            OutlinedTextField(fromDate, { fromDate = it }, Modifier.weight(1f), label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = Color.White, unfocusedLabelColor = Color(0xFFE0E4E8), focusedBorderColor = GlassPink, unfocusedBorderColor = Color(0xFFCAD0D7)))
+            OutlinedTextField(toDate, { toDate = it }, Modifier.weight(1f), label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = Color.White, unfocusedLabelColor = Color(0xFFE0E4E8), focusedBorderColor = GlassPink, unfocusedBorderColor = Color(0xFFCAD0D7)))
         }
         if (dateRangeInvalid) Text("بازه تاریخ شمسی معتبر نیست؛ قالب سال/ماه/روز را بررسی کن.", color = Color(0xFFFF7777), fontSize = 10.sp)
         Text("فیلتر ماه شمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -225,7 +225,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
             GlassMetric("عقب‌افتاده", overdue.toString(), Modifier.weight(1f))
             GlassMetric("۳ روز آینده", upcoming.toString(), Modifier.weight(1f))
         }
-        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی مشتری یا موضوع") }, singleLine = true)
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی مشتری یا موضوع") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = Color.White, unfocusedLabelColor = Color(0xFFE0E4E8), focusedBorderColor = GlassPink, unfocusedBorderColor = Color(0xFFCAD0D7)))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("همه","عقب‌افتاده","سه روز آینده").forEach { value -> FilterChip(selected = lane == value, onClick = { lane = value }, label = { Text(value) }) }
         }
