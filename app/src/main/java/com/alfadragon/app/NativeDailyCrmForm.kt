@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -285,7 +287,7 @@ internal fun NativeDailyCrmReportDialog(
                         Text("فرم امروز نهایی شده است؛ فرم جدید برای همین روز مجاز نیست.", color = MaterialTheme.colorScheme.primary)
                         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(finalRows) { index, report ->
-                                Card(Modifier.fillMaxWidth()) {
+                                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                     Column(Modifier.padding(12.dp)) {
                                         Text("${index + 1}. ${report.optString("cafe_name_snapshot").ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall)
                                         Text(report.optString("report_text"), style = MaterialTheme.typography.bodySmall)
@@ -361,7 +363,7 @@ internal fun NativeDailyCrmReportDialog(
                         }
                         LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(rows) { index, row ->
-                                Card(Modifier.fillMaxWidth()) {
+                                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("${index + 1}. ${row.optJSONObject("cafe")?.optString("name").orEmpty().ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall)
                                         Text(row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2)
