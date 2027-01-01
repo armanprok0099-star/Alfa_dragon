@@ -38,7 +38,9 @@ internal fun nativeLayoutModifier(
     context: Context,
     key: String,
     revision: Int,
-    editMode: Boolean
+    editMode: Boolean,
+    defaultWidthDp: Float = 0f,
+    defaultHeightDp: Float = 0f
 ): Modifier {
     val prefs = remember(context) { context.getSharedPreferences("alfa_dragon_native_layout_v1", Context.MODE_PRIVATE) }
     val density = LocalDensity.current
@@ -68,9 +70,11 @@ internal fun nativeLayoutModifier(
         }
     } else Modifier
 
+    val resolvedWidth = if (spec.widthDp > 0f) spec.widthDp else defaultWidthDp
+    val resolvedHeight = if (spec.heightDp > 0f) spec.heightDp else defaultHeightDp
     return Modifier
-        .then(if (spec.widthDp > 0f) Modifier.width(spec.widthDp.dp) else Modifier)
-        .then(if (spec.heightDp > 0f) Modifier.height(spec.heightDp.dp) else Modifier)
+        .then(if (resolvedWidth > 0f) Modifier.width(resolvedWidth.dp) else Modifier)
+        .then(if (resolvedHeight > 0f) Modifier.height(resolvedHeight.dp) else Modifier)
         .offset(x = spec.offsetXDp.dp, y = spec.offsetYDp.dp)
         .then(dragModifier)
 }
