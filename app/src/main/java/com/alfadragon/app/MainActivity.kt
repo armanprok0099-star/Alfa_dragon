@@ -349,8 +349,14 @@ internal fun saveNativeProfileImage(context: Context, userId: String, kind: Stri
 
 internal fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String): Bitmap? {
     val file = nativeProfileImageFile(context, userId, kind, recordId)
-    if (!file.isFile || file.length() <= 0L) return null
-    return BitmapFactory.decodeFile(file.absolutePath)
+    if (file.isFile && file.length() > 0L) return BitmapFactory.decodeFile(file.absolutePath)
+    // Keep profile photos saved by earlier Native builds visible after the slot split.
+    if (kind.endsWith("-profile")) {
+        val legacyKind = kind.removeSuffix("-profile")
+        val legacy = nativeProfileImageFile(context, userId, legacyKind, recordId)
+        if (legacy.isFile && legacy.length() > 0L) return BitmapFactory.decodeFile(legacy.absolutePath)
+    }
+    return null
 }
 
 @Composable
@@ -365,6 +371,29 @@ internal fun NativeDeviceProfileImage(userId: String, kind: String, recordId: St
         Box(Modifier.size(64.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
             Text("＋", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+@Composable
+internal fun NativeDeviceBackgroundImage(
+    userId: String,
+    kind: String,
+    recordId: String,
+    refreshKey: Int,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val bitmap = remember(userId, kind, recordId, refreshKey) {
+        runCatching { loadNativeProfileImage(context, userId, kind, recordId) }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap.asImageBitmap(),
+            contentDescription = "تصویر پس‌زمینه",
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+            alpha = 0.58f
+        )
     }
 }
 
@@ -982,7 +1011,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Spacer(Modifier.height(10.dp))
         }
         if (currentModule.startsWith("taj")) {
-            NativeTajGoldAction("شخصی‌سازی ظاهر TAJ • " + if (tajVisualMark == "dragon") "🐉" else if (tajVisualMark == "monogram") "AD" else "♢", onClick = { showTajVisualSettings = true })
+            NativeUtilityAction("شخصی‌سازی ظاهری", onClick = { showTajVisualSettings = true })
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -990,11 +1019,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Text(session?.email.orEmpty(), style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                NativeTajGoldAction("تنظیم رمز", onClick = {
+                NativeUtilityAction("تنظیم رمز", onClick = {
                     passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
                     showPasswordSetup = true
                 })
-                NativeTajGoldAction("خروج", onClick = {
+                NativeUtilityAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
@@ -1514,6 +1543,31 @@ internal fun NativeTajGoldAction(
 }
 
 @Composable
+@Composable
+internal fun NativeUtilityAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .nativePressFeedback()
+            .border(1.5.dp, Color(0xFFC0C7CE), RoundedCornerShape(11.dp)),
+        shape = RoundedCornerShape(11.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF080A0D),
+            contentColor = Color.White,
+            disabledContainerColor = Color(0xFF30343B),
+            disabledContentColor = Color(0xFFB8C0C8)
+        )
+    ) {
+        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 private fun NativeSpecializedWorkflowNavigator(
     moduleKey: String,
     workflow: JSONObject?,
