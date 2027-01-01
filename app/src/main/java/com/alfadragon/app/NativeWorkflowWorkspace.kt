@@ -434,10 +434,10 @@ internal fun NativeRootPanelScreen(
     }
     val children = modules.filter { it.parent == rootKey }.sortedBy { it.sortOrder }
     val bannerGradient = when (rootKey) {
-        "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.88f), Color(0xFFFFE5A5).copy(alpha = 0.84f), Color(0xFFD7DDE3).copy(alpha = 0.80f)))
-        "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.88f), Color(0xFFBDEEDB).copy(alpha = 0.84f), Color(0xFFDDE4E1).copy(alpha = 0.80f)))
-        "smart" -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.88f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.80f)))
-        else -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.88f), Color(0xFFBDECF8).copy(alpha = 0.84f), Color(0xFFDDE3E8).copy(alpha = 0.80f)))
+        "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.56f), Color(0xFFFFE5A5).copy(alpha = 0.58f), Color(0xFFD7DDE3).copy(alpha = 0.54f)))
+        "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.56f), Color(0xFFBDEEDB).copy(alpha = 0.58f), Color(0xFFDDE4E1).copy(alpha = 0.54f)))
+        "smart" -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.56f), Color(0xFFD4E5F8).copy(alpha = 0.58f), Color(0xFFD9DEE5).copy(alpha = 0.54f)))
+        else -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.56f), Color(0xFFBDECF8).copy(alpha = 0.58f), Color(0xFFDDE3E8).copy(alpha = 0.54f)))
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(
@@ -494,8 +494,8 @@ internal fun NativeRootPanelScreen(
                         Column(
                             Modifier.fillMaxSize()
                                 .background(
-                                    if (rootKey == "taj") Brush.verticalGradient(listOf(Color(0xFFE4E7EB), Color(0xFFFFE6B8), Color(0xFFB8C0C9)))
-                                    else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f)))
+                                    if (rootKey == "taj") Brush.verticalGradient(listOf(Color(0xFFE4E7EB).copy(alpha = 0.54f), Color(0xFFFFE6B8).copy(alpha = 0.56f), Color(0xFFB8C0C9).copy(alpha = 0.54f)))
+                                    else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.56f)))
                                 )
                                 .border(1.5.dp, Color(0xFF111111))
                                 .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.medium) else Modifier)
