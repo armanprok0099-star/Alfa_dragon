@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -128,7 +130,7 @@ internal fun NativeSalesArchive(
     }
 
     if (showReport) Dialog(onDismissRequest = { showReport = false }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("گزارش فروش TAJ", fontWeight = FontWeight.Bold)
@@ -172,7 +174,7 @@ internal fun NativeSalesArchive(
                             }
                         }
                         rangeResults.sortedBy { it.optString("issue_date") }.forEach { invoice ->
-                            Card(Modifier.fillMaxWidth()) {
+                            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                 Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(cafeName(invoice), fontWeight = FontWeight.SemiBold)
                                     Text("تاریخ: ${jalaliFor(invoice.optString("issue_date").take(10))}")
@@ -195,7 +197,7 @@ internal fun NativeSalesArchive(
     }
 
     if (showArchive) Dialog(onDismissRequest = { showArchive = false }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("سوابق فاکتورها • $archiveYear", fontWeight = FontWeight.Bold)
@@ -262,14 +264,14 @@ internal fun NativeSalesArchive(
                 } else {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso).filter { it.optString("cafe_id").ifBlank { it.optString("customer_name_snapshot") } == selectedCafeId }
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("فاکتور مشتری • ${jalaliFor(iso)}", fontWeight = FontWeight.Bold)
                                     TextButton(onClick = { selectedCafeId = null }) { Text("× بستن") }
                                 }
                                 rows.forEach { invoice ->
-                                    Card(Modifier.fillMaxWidth()) {
+                                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(cafeName(invoice), fontWeight = FontWeight.Bold)
                                             Text("تاریخ سفارش: ${jalaliFor(iso)}")
