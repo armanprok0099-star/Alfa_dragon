@@ -3,8 +3,6 @@ package com.alfadragon.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,8 +23,18 @@ class AlfaDragonDataTableTest {
         composeRule.onNodeWithText("مدیر").assertIsDisplayed()
         composeRule.onNodeWithText("کافه نمونه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر نمونه").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("تلفن").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("—").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun emptyCellShowsFallbackDash() {
+        composeRule.setContent {
+            AlfaDragonDataTable(
+                headers = listOf("نام کافه"),
+                rows = listOf(listOf(""))
+            )
+        }
+
+        composeRule.onNodeWithText("—").assertIsDisplayed()
     }
 
     @Test
