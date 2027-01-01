@@ -116,6 +116,27 @@ Start with the shared shell and TAJ CRM component family, because TAJ exercises 
 
 Do not rewrite the 411 KB main activity as one operation. Extract small, testable Compose components behind existing behavior and preserve API contracts.
 
+
+## 11. Work completed in the first implementation pass
+
+### Figma foundations
+- Created [ALFA DRAGON — Native Design System](https://www.figma.com/design/Roudg5gf5rVRy3Sy1QOuD2).
+- Added 4 Starter-compatible single-mode collections: Primitives (22), Color (26), Spacing (9), Shape (7): 64 variables total.
+- Added 5 text styles: Persian Display/Heading/Body/Label and Latin Code.
+- Added 2 effect styles: Card elevation and TAJ glow.
+- Added a foundations specimen page with 16 semantic color swatches, 9 spacing samples and 7 shape samples.
+- Added a Button component set with 18 variants: Small/Medium × Primary/Secondary/Outline × Default/Pressed/Disabled. The label is an editable component property. Each variant has a minimum 96 px width and 40/48 px height in the Figma specimen.
+
+### Native source foundation
+- Added `AlfaDragonTokens.kt`: centralized color, spacing and shape constants, no new dependency.
+- Added `AlfaDragonComponents.kt`: reusable primary/outlined buttons, rectangular action card, status pill, section header, text field and confirmation dialog.
+- These components are intentionally not wired into existing screens yet. The first integration must be isolated and tested before replacing existing production behavior.
+
+### Current evidence
+- Android permissions/consent validation passed on the first experiment CI run.
+- Latest experiment CI run is compiling the Native app; final compile, emulator, APK signing and smoke-test results are not yet available.
+- Figma Button visual review shows the intended three-column state matrix and distinct Primary/Secondary/Outline treatments.
+
 ## 10. CI
 
 The Native build workflow is configured to run on this experiment branch when Android source/config paths change. CI success is evidence for that commit only; it is not proof of real-account RLS, device behavior or release acceptance.
