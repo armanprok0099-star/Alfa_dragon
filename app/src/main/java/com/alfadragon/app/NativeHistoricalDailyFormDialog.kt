@@ -169,7 +169,7 @@ internal fun NativeHistoricalDailyFormDialog(
                         error = "پیش‌نمایش ${payloadRows.length()} ردیف آماده است. برای ذخیره دوباره تأیید کن."
                         previewReady = true
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("پیش‌نمایش فرم روزانه") }
+                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-historical-form-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("پیش‌نمایش فرم روزانه") }
                 Button(enabled = previewReady && !busy, onClick = {
                     busy = true
                     error = ""
@@ -203,7 +203,7 @@ internal fun NativeHistoricalDailyFormDialog(
                             error = e.message ?: "ذخیره فرم روزانه ناموفق بود."
                         } finally { busy = false }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "در حال ذخیره…" else "تأیید نهایی و ذخیره فرم روزانه") }
+                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-historical-form-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(if (busy) "در حال ذخیره…" else "تأیید نهایی و ذخیره فرم روزانه") }
             }
         }
     }
