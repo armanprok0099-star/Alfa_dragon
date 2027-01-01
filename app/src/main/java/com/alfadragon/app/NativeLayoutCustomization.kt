@@ -66,12 +66,14 @@ internal fun nativeLayoutModifier(
                     dragMode = if (point.x >= size.width - handleSize && point.y >= size.height - handleSize) "resize" else "move"
                 },
                 onDragEnd = {
-                    prefs.edit()
+                    val edit = prefs.edit()
                         .putFloat("$key.x", with(density) { dragX.toDp().value })
                         .putFloat("$key.y", with(density) { dragY.toDp().value })
-                        .putFloat("$key.width", widthDp.coerceIn(90f, 480f))
-                        .putFloat("$key.height", heightDp.coerceIn(70f, 420f))
-                        .apply()
+                    if (dragMode == "resize") {
+                        edit.putFloat("$key.width", widthDp.coerceIn(90f, 480f))
+                            .putFloat("$key.height", heightDp.coerceIn(70f, 420f))
+                    }
+                    edit.apply()
                 }
             ) { change, amount ->
                 change.consume()
