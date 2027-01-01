@@ -64,6 +64,7 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     var region by remember { mutableStateOf("همه") }
     var expanded by remember { mutableStateOf("") }
     var trendMode by remember { mutableStateOf("روزانه") }
+    var visibleCount by remember { mutableStateOf(25) }
     val today = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
     fun date(row: JSONObject) = runCatching { LocalDate.parse(row.optString("visit_date").take(10)) }.getOrNull()
     fun jalaliMonth(row: JSONObject) = date(row)?.let { JalaliCalendar.fromGregorian(it).take(7) } ?: "بدون تاریخ"
@@ -153,7 +154,7 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
             (listOf("همه") + regions).forEach { value -> FilterChip(selected = region == value, onClick = { region = value }, label = { Text(value) }) }
         }
         Text("گزارش‌ها (" + filtered.size + ")", color = Color.White, fontWeight = FontWeight.SemiBold)
-        filtered.sortedByDescending { it.optString("visit_date") }.take(25).forEach { row ->
+        filtered.sortedByDescending { it.optString("visit_date") }.take(visibleCount).forEach { row ->
             val id = row.optString("id")
             val isExpanded = expanded == id
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
@@ -173,6 +174,11 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
                     }
                     TextButton(onClick = { expanded = if (isExpanded) "" else id }) { Text(if (isExpanded) "بستن جزئیات" else "مشاهده جزئیات کامل") }
                 }
+            }
+        }
+        if (visibleCount < filtered.size) {
+            TextButton(onClick = { visibleCount = (visibleCount + 25).coerceAtMost(filtered.size) }) {
+                Text("نمایش گزارش‌های بیشتر • " + (filtered.size - visibleCount) + " باقی‌مانده")
             }
         }
         if (filtered.isEmpty()) Text("با فیلترهای فعلی گزارشی پیدا نشد.", color = Color.White)
