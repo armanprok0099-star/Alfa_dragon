@@ -1541,7 +1541,6 @@ internal fun NativeTajGoldAction(
 }
 
 @Composable
-@Composable
 internal fun NativeUtilityAction(
     label: String,
     onClick: () -> Unit,
