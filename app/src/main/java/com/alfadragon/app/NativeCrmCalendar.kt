@@ -214,7 +214,7 @@ internal fun NativeCrmCalendar(
                 Text("سوابق گزارش ویزیت • انتخاب سال", fontWeight = FontWeight.SemiBold)
                 archiveYears.forEach { year ->
                     val yearLabel = year.toString().map { digit -> if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit }.joinToString("")
-                    TextButton(onClick = { selectedYear = year; selectedMonth = null; selectedDate = null }) {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-crm-calendar-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedYear = year; selectedMonth = null; selectedDate = null }) {
                         Text(if (year == selectedYear) "✓ سال $yearLabel" else "سال $yearLabel")
                     }
                 }
@@ -241,7 +241,7 @@ internal fun NativeCrmCalendar(
                 }
             } else {
                 val month = selectedMonth!!
-                TextButton(onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-crm-calendar-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
                 Text("${months[month - 1]} $archiveYearLabel • انتخاب یک روز", fontWeight = FontWeight.SemiBold)
                 if (selectedDate == null) {
                     (1..dayCount(month)).forEach { day ->
@@ -268,7 +268,7 @@ internal fun NativeCrmCalendar(
                                 Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }, modifier = Modifier.fillMaxWidth(), color = dayTextColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start)
                             }
                             if (canManage) {
-                                TextButton(onClick = { openManagerEditor(iso) }) {
+                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-crm-calendar-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { openManagerEditor(iso) }) {
                                     Text(if (isFinal || isDraft) "✎" else "＋", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
                                 }
                             } else {
@@ -291,7 +291,7 @@ internal fun NativeCrmCalendar(
                     }
                 } else {
                     val iso = selectedDate!!
-                    TextButton(onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-crm-calendar-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
                     Text("گزارش روز ${JalaliCalendar.fromGregorian(LocalDate.parse(iso))}", fontWeight = FontWeight.Bold)
                     when {
                         loading -> Text("در حال دریافت گزارش‌های این روز…")
