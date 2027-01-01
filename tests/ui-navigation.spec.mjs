@@ -23,12 +23,13 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
           const seedCafeRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-cafe",organization_id:"test-org",name:"Taste",phone:"02177000000",neighborhood:"نارمک",address:"تهران، نارمک، خیابان نمونه",needs_summary:"اسپرسو و قهوه ترکیبی",status:"active",cooperation_status:"active"},
             {id:"taste-yeh-cafe",organization_id:"test-org",name:"کافه ياس",phone:"02177000001",neighborhood:"نارمک",address:"تهران، نارمک",needs_summary:"قهوه اسپرسو",status:"prospect",cooperation_status:"negotiation"},
-            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active",cooperation_status:"temporarily_paused"}
+            {id:"test-cafe",organization_id:"test-org",name:"کافه آزمایشی",phone:"09123456789",address:"تهران، یوسف‌آباد، خیابان نمونه",monthly_consumption_kg:35,current_supplier:"تأمین‌کننده آزمایشی",needs_summary:"اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰",territory_id:"test-territory",neighborhood:"یوسف‌آباد",status:"active",cooperation_status:"temporarily_paused"}
           ] : [])};
           const seedContactRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-contact",organization_id:"test-org",cafe_id:"taste-cafe",full_name:"آقای مدیر تست",role_title:"مدیر",phone:"09120000000",email:"taste@example.invalid",is_primary:true},
             {id:"taste-yeh-contact",organization_id:"test-org",cafe_id:"taste-yeh-cafe",full_name:"مدیر یاس",phone:"09120000001",is_primary:true},
-            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",is_primary:true}
+            {id:"test-contact",organization_id:"test-org",cafe_id:"test-cafe",full_name:"مدیر آزمایشی",phone:"09120000000",is_primary:true},
+            {id:"test-contact-secondary",organization_id:"test-org",cafe_id:"test-cafe",full_name:"دفتر کافه آزمایشی",phone:"02144000000",is_primary:false}
           ] : [])};
           const seedInvoiceRows = ${JSON.stringify(seedKnownCustomer ? [
             {id:"taste-invoice-1",invoice_number:14051,organization_id:"test-org",cafe_id:"taste-cafe",customer_name_snapshot:"Taste",manager_name_snapshot:"آقای مدیر تست",phone_snapshot:"09120000000",issue_date:"2026-09-04",status:"final",currency:"TOMAN",subtotal:2500000,discount:0,tax:0,total:2500000},
@@ -38,7 +39,7 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
             {id:"taste-item-1",invoice_id:"taste-invoice-1",product_name_snapshot:"قهوه ۵۰/۵۰",quantity:2,unit:"kg",unit_price:1250000,line_total:2500000,sort_order:1},
             {id:"taste-item-2",invoice_id:"taste-invoice-2",product_name_snapshot:"قهوه عربیکا",quantity:1,unit:"kg",unit_price:1250000,line_total:1250000,sort_order:1}
           ] : [])};
-          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:seedStandaloneHistory?null:"test-cafe",cafe_name_snapshot:seedStandaloneHistory?"کافه دارای سابقه":"کافه آزمایشی",phone_snapshot:seedStandaloneHistory?null:"09123456789",status:"final",visit_date:seedStandaloneHistory?"2026-12-27":"2026-12-20",visit_type:"new",needs_snapshot:"50/50",report_text:"مراجعه جدید با نیاز 50/50 برای تست محصول",goal_snapshot:"تست محصول",cafe_grade_snapshot:"B",territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z",finalized_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z"}] : [])};
+          const seedVisitReports = ${JSON.stringify(seedKnownCustomer ? [{id:"test-known-report",organization_id:"test-org",cafe_id:seedStandaloneHistory?null:"test-cafe",cafe_name_snapshot:seedStandaloneHistory?"کافه دارای سابقه":"کافه آزمایشی",phone_snapshot:seedStandaloneHistory?null:"09123456789",status:"final",visit_date:seedStandaloneHistory?"2026-12-27":"2026-12-20",visit_type:"new",needs_snapshot:"50/50",report_text:"مراجعه جدید با نیاز 50/50 برای تست محصول",goal_snapshot:"تست محصول",cafe_grade_snapshot:"B",conversion_probability:"unknown",mobile_phone_snapshot:"09123456789",landline_phone_snapshot:"09120000000",territory_name_snapshot:"یوسف‌آباد",north_boundary_snapshot:"خیابان شمالی",south_boundary_snapshot:"خیابان جنوبی",east_boundary_snapshot:"خیابان شرقی",west_boundary_snapshot:"خیابان غربی",no_cooperation_followup_days:null,created_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z",finalized_at:seedStandaloneHistory?"2026-12-27T08:30:00Z":"2026-12-20T08:30:00Z"}] : [])};
           const qaWrites = [];
           const qaPasswordResetRequests = [];
           const qaPasswordUpdates = [];
@@ -90,6 +91,11 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 }
                 if (action === "server_time") return { data: { server_now: "2026-12-27T08:30:00.000Z", time_zone: "Asia/Tehran" }, error: null };
                 if (action === "device_register") return { data: { registered: false, count: 0 }, error: null };
+                if (action === "crm_daily_form_commit") {
+                  qaCrmCommits.push(options.body);
+                  const rows = options.body?.rows || [];
+                  return { data: { saved: true, data: { saved: true, idempotent_replay: false, form_id: options.body?.form_id, report_date: options.body?.report_date, row_count: rows.length, rows: rows.map((row,index) => ({ row_index:index+1, operation_id:row.operation_id, cafe_id:row.cafe_id || (row.create_profile ? "test-new-cafe" : null), visit_report_id:"test-new-report", followup_id:row.followup ? "test-followup" : null })) } }, error: null };
+                }
                 if (action === "crm_commit") {
                   qaCrmCommits.push(options.body);
                   return { data: { saved: true, data: { territory_id: "test-territory", cafe_id: options.body?.cafe_id || (options.body?.create_profile ? "test-new-cafe" : null), visit_report_id: "test-new-report", followup_id: options.body?.followup ? "test-followup" : null } }, error: null };
@@ -107,14 +113,16 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                 }
                 if (action === "read") {\n                  const table = options.body?.table;\n                  const moduleKey = options.body?.module_key || "taj";\n                  const filterId = options.body?.filters?.id;\n                  const rows = table === "invoices" && qaSalesCommits.length && (!filterId || filterId === "test-invoice")\n                    ? [{ id:"test-invoice", invoice_number:1, organization_id:"test-org", cafe_id:"test-cafe", customer_name_snapshot:"کافه آزمایشی", issue_date:"2026-12-27", delivery_date:"2026-12-27", status:"final", currency:"TOMAN", subtotal:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0), discount:Number(qaSalesCommits.at(-1).discount||0), tax:Number(qaSalesCommits.at(-1).tax||0), total:qaSalesCommits.at(-1).items.reduce((sum,item)=>sum+Number(item.quantity)*1250000,0)-Number(qaSalesCommits.at(-1).discount||0)+Number(qaSalesCommits.at(-1).tax||0) }]\n                    : table === "invoice_items" && qaSalesCommits.length && (!options.body?.filters?.invoice_id || options.body?.filters?.invoice_id === "test-invoice")\n                      ? qaSalesCommits.at(-1).items.map((item,index)=>({id:"test-invoice-item-"+(index+1),invoice_id:"test-invoice",product_id:item.product_id,price_version_id:item.price_version_id,product_name_snapshot:"قهوه ترکیبی تست",quantity:item.quantity,unit:"kg",unit_price:1250000,line_total:Number(item.quantity)*1250000,sort_order:index+1}))\n                    : table === "operational_missions" && moduleKey === "taj.actions"
                       ? [{id:"overdue-taj-action",organization_id:"test-org",source_module:"taj",source_submodule:"taj.crm",title:"پیگیری موعدگذشته تست",description:"تماس با مدیر کافه برای نتیجه نمونه",status:"planned",deadline_at:"2020-01-01T10:00:00Z",source_record_id:"test-cafe"}]
-                    : table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
+                    : table === "operational_missions" && filterId === "00000000-0000-4000-8000-000000000001" && qaMissionCompletions.length\n                    ? [{ id: filterId, organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "completed", deadline_at: "2026-12-27T10:00:00+03:30" }]\n                    : table === "operational_missions"\n                      ? [\n                          { id: "00000000-0000-4000-8000-000000000001", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آزمایشی", description: "مأموریت امروز برای ثبت گزارش", status: "planned", deadline_at: "2026-12-27T10:00:00+03:30" },\n                          { id: "00000000-0000-4000-8000-000000000002", organization_id: "test-org", source_module: "taj", source_submodule: "taj.crm", title: "مأموریت آینده آزمایشی", description: "مراجعه بعدی و پیگیری مشتری", status: "planned", deadline_at: "2026-12-28T10:00:00+03:30" }\n                        ]\n                    : table === "operation_events" && options.body?.filters?.entity_table === "taj_crm_daily_forms"
+                      ? (window.__qaDailyFormHeaders || [])
+                    : table === "operation_events" && filterId === "test-mission-event"\n                      ? [{ id: "test-mission-event", operation_id: "00000000-0000-4000-8000-000000000001", event_type: "mission_completion_report" }]\n                    : filterId === "test-write-id"
                     ? [{ id: "test-write-id", organization_id: "test-org", account_name: "حساب ثبت‌شده آزمایشی", account_type: "company", contact_status: "uncontacted" }]
                     : table === "visit_reports" && filterId === "test-new-report"
-                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.cafe_id || (qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                      ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || (qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", north_boundary_snapshot: "شمال", south_boundary_snapshot: "جنوب", east_boundary_snapshot: "شرق", west_boundary_snapshot: "غرب", cafe_grade_snapshot: "B", conversion_probability: qaCrmCommits.at(-1)?.rows?.[0]?.visit?.conversion_probability || "unknown", mobile_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.phone || null, landline_phone_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.contact?.phone || null, no_cooperation_followup_days: null, cafe_name_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.name || "کافه مستقل آزمایشی", status: "final", visit_date: "2026-12-27", created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
                     : table === "visit_reports" && seedVisitReports.length
                       ? seedVisitReports
                     : table === "customer_followups"
-                      ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
+                      ? [{ id: "test-followup", organization_id: "test-org", visit_report_id: options.body?.filters?.visit_report_id || "test-new-report", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || null, due_at: "2026-12-28T06:30:00Z", status: "open" }]
                     : table === "organizations"
                       ? [{ id: "test-org", name: "سازمان آزمایشی" }]
                       : table === "products" && seedProductRows.length
@@ -125,8 +133,8 @@ async function installSupabaseMock(page, authenticated = false, dashboardRole = 
                         ? [{ id: "test-account", organization_id: "test-org", account_name: "حساب آزمایشی", industry: "کافه", contact_status: "qualified", city: "تهران", primary_contact_name: "مدیر آزمایشی" }]
                         : table === "visit_reports"
                           ? qaCrmCommits.length
-                            ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: null, territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
-                            : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
+                            ? [{ id: "test-new-report", organization_id: "test-org", cafe_id: qaCrmCommits.at(-1)?.rows?.[0]?.cafe_id || (qaCrmCommits.at(-1)?.rows?.[0]?.create_profile ? "test-new-cafe" : null), territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: qaCrmCommits.at(-1)?.rows?.[0]?.cafe?.name || "کافه مستقل آزمایشی", manager_name_snapshot: "مدیر آزمایشی", phone_snapshot: "09120000000", address_snapshot: "تهران، یوسف‌آباد", needs_snapshot: "قهوه اسپرسو", visit_type: "new", status: "final", report_text: "گزارش مستقل برای آزمون مسیر بدون پرونده مشتری", cooperation_status: "negotiation", visit_date: "2026-12-27", cafe_grade_snapshot: "B", north_boundary_snapshot: "شمال آزمایشی", south_boundary_snapshot: "جنوب آزمایشی", east_boundary_snapshot: "شرق آزمایشی", west_boundary_snapshot: "غرب آزمایشی", no_cooperation_followup_days: null, created_at: "2026-12-27T08:30:00Z", finalized_at: "2026-12-27T08:30:00Z" }]
+                            : [{ id: "test-visit", organization_id: "test-org", cafe_id: "test-cafe", territory_id: "test-territory", territory_name_snapshot: "یوسف‌آباد", cafe_name_snapshot: "کافه آزمایشی", manager_name_snapshot: "مدیر آزمایشی", visit_type: "new", status: "final", product_snapshot: "50/50 روبوستا عربیکا", needs_snapshot: "تست محصول", goal_snapshot: "تست محصول", report_text: "درخواست تست ترکیب ۵۰/۵۰", cooperation_status: "interested", visit_date: "2026-12-24", cafe_grade_snapshot: "B", conversion_probability: "unknown", mobile_phone_snapshot: "09123456789", landline_phone_snapshot: "09120000000", north_boundary_snapshot: "خیابان شمالی", south_boundary_snapshot: "خیابان جنوبی", east_boundary_snapshot: "خیابان شرقی", west_boundary_snapshot: "خیابان غربی", no_cooperation_followup_days: null, created_at: "2026-12-24T10:00:00+03:30", finalized_at: "2026-12-24T10:00:00+03:30", visit_number: 1 }]
                           : table === "cafes" && seedCafeRows.length
                             ? seedCafeRows
                             : table === "customer_contacts" && seedContactRows.length
@@ -267,6 +275,7 @@ async function waitForCrmClock(workspace,openReport=false) {
   await expect(workspace.locator(".crm-area-panel .crm-live-meta")).toContainText("تاریخ گزارش: ۱۴۰۵/۱۰/۰۶", { timeout: 15000 });
   if(openReport){
     await expect(workspace.locator(".crm-new-report-launch")).toBeVisible();
+    await expect(workspace.locator(".crm-new-report-launch")).toBeEnabled({timeout:15000});
     await workspace.locator(".crm-new-report-launch").click();
     await expect(workspace.locator(".crm-new-report-window")).toBeVisible();
   }
@@ -486,6 +495,18 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
     await page.locator('.dashboard-root-card[data-module-key="' + root.module_key + '"]').click();
     const children = childrenByRoot.get(root.module_key);
     await expect(page.locator(".dashboard-child-card")).toHaveCount(children.length);
+    const rootSteps=page.locator(".root-module-workflow-step");
+    if(root.module_key==="taj"){
+      await expect(rootSteps).toHaveCount(0);
+      await expect(page.locator(".root-module-workflow")).toHaveCount(0);
+    }else{
+      await expect(rootSteps).toHaveCount(children.length);
+      await expect(page.locator(".root-module-workflow h3")).toContainText(root.title||root.module_key);
+      await rootSteps.first().click();
+      await expect(page.locator("#module-panel")).toBeVisible();
+      await page.locator(".orbit-back").click();
+      await expect(page.locator(".root-module-workflow")).toBeVisible();
+    }
 
       for (const child of children) {
       await page.locator('.dashboard-child-card[data-module-key="' + child.module_key + '"]').click();
@@ -539,11 +560,15 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
         await expect(crm.locator(".crm-rows-panel .crm-form")).toBeVisible();
         await expect(crm.locator(".crm-row-body:not(.hidden)")).toHaveCount(1);
         const firstReport=crm.locator(".crm-row-body:not(.hidden)");
-        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='consumption_0']","[name='supplier_0']","[name='needs_0']","[name='manager_0']","[name='report_0']","[name='cooperation_0']","[name='followup_0']"]){
+        for(const field of ["[name='cafe_name_0']","[name='address_0']","[name='phone_0']","[name='needs_0']","[name='manager_0']","[name='manager_phone_0']","[name='report_0']","[name='conversion_probability_0']","[name='followup_0']"]){
           await expect(firstReport.locator(field)).toBeVisible();
         }
+        for(const field of ["[name='consumption_0']","[name='supplier_0']","[name='cooperation_0']","[name='cafe_grade_0']","[name='no_cooperation_delay_0']","[name='followup_details_0']"]){
+          await expect(firstReport.locator(field)).toBeHidden();
+        }
+        await expect(crm.locator(".crm-row-card").first().locator(".crm-row-profile-action")).toBeVisible();
         await expect(crm.locator(".crm-form button[type='submit']")).toBeVisible();
-        expect(await firstReport.locator(".crm-field").count()).toBeGreaterThan(10);
+        expect(await firstReport.locator(".crm-field:visible").count()).toBeGreaterThan(6);
         await expect(crm.locator(".crm-history-toggle")).toBeVisible();
         await closeTopLevelAction(page);
         await expectNoHorizontalOverflow(page);
@@ -556,7 +581,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
         const productMenu=page.locator(".taj-products-action-grid");
         await expect(productMenu).toBeVisible();
         const productActions=productMenu.locator(":scope > .taj-products-action-card");
-        await expect(productActions).toHaveCount(10);
+        await expect(productActions).toHaveCount(8);
         for(let actionIndex=0;actionIndex<8;actionIndex++){
           await productActions.nth(actionIndex).click();
           await expect(page.locator(".taj-products-active-view")).toBeVisible();
@@ -571,7 +596,7 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       }
       const menu=page.locator("#module-content > .workspace-module-action-grid");
       await expect(menu).toBeVisible();
-      const guideStage=await openTopLevelAction(page,"گردش‌کار تخصصی");
+      const guideStage=await openTopLevelAction(page,"گردش کار اختصاصی");
       const flowCard=guideStage.locator(".specialized-flow");
       await expect(flowCard).toBeVisible();
       const appearance=await page.locator("#module-panel").evaluate(el=>{
@@ -590,8 +615,16 @@ test("all 25 enabled submodules open, expand, navigate stages, and return correc
       const workflow=workflowRecord.workflow;
       const expectedStages=workflow.stages.length>1?workflow.stages:(workflow.specialized_flow.execution_sequence||[]).map(label=>({label}));
       await expect(stages).toHaveCount(expectedStages.length||workflow.stages.length);
+      await expect(stages.locator(".workflow-stage-icon")).toHaveCount(expectedStages.length||workflow.stages.length);
+      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("مرحله 1 از");
+      await expect(page.locator(".workflow-stage-previous")).toBeDisabled();
+      await expect(page.locator(".workflow-stage-detail > small")).toContainText("منبع داده:");
+      await expect(page.locator(".workflow-stage-detail > p")).toContainText("راهنمای عملیات");
       await stages.last().click();
       await expect(page.locator(".workflow-stage-detail > b")).toHaveText((expectedStages.at(-1)||workflow.stages.at(-1)).label);
+      await expect(page.locator(".workflow-stage-progress-meta")).toContainText("از "+String(expectedStages.length||workflow.stages.length));
+      await expect(page.locator(".workflow-stage-next")).toBeDisabled();
+      if((expectedStages.length||workflow.stages.length)>1)await expect(page.locator(".workflow-stage-previous")).toBeEnabled();
       await closeInnerAction(guideStage);
       await closeTopLevelAction(page);
       if(["taj.missions","alfa.accounts","growth.routine","smart.priorities"].includes(child.module_key)) await exerciseWorkspaceActions(page);
@@ -731,10 +764,9 @@ test("TAJ CRM history filters by Jalali month, territory, and product before tim
   await expect(history).toContainText("هیچ موردی برای تاریخ انتخابی ثبت نشده است");
   await history.getByRole("button",{name:"بازگشت به روزها"}).click();
   await history.locator(".history-day-choice").filter({hasText:/^۲۹ آذر\s/}).click();
-  await expect(history.locator(".history-cafe-choice")).toHaveCount(1);
-  await history.locator(".history-cafe-choice").click();
-  await expect(history.locator(".history-profile-card")).toBeVisible();
-  await expect(history).toContainText("کافه آزمایشی");
+  await expect(history.locator(".history-cafe-choice")).toHaveCount(20);
+  await expect(history.locator(".history-cafe-choice").first()).toContainText("کافه آزمایشی");
+  await expect(history.locator(".history-cafe-choice").first()).toContainText("گزارش مذاکره");
   await crmWorkspace.locator(".crm-history-dialog").getByRole("button",{name:"بستن آرشیو"}).click();
   await expect(crmWorkspace.locator(".crm-history-dialog")).toBeHidden();
 });
@@ -936,7 +968,7 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   await expect(page.locator("#module-content > .specialized-flow")).toBeHidden();
   await expect(page.locator("#module-content > .read-summary")).toBeHidden();
   const actions=menu.locator(":scope > .taj-products-action-card");
-  await expect(actions).toHaveCount(10);
+  await expect(actions).toHaveCount(8);
   const labels=["کاتالوگ محصولات","پرونده محصول","مشخصات فنی","تاریخچه قیمت","ثبت محصول جدید","ویرایش مشخصات محصول","تنوع‌ساز محصول","ثبت نسخه قیمت"];
   for(let i=0;i<labels.length;i++){
     await expect(actions.nth(i)).toContainText(labels[i]);
@@ -998,13 +1030,9 @@ test("TAJ Products exposes eight in-place actions and working pencil/deactivatio
   expect(await priceUnit.locator("option").evaluateAll(options=>options.map(option=>option.value))).toEqual(["","kg"]);
   await page.locator(".taj-products-back").click();
 
-  await actions.nth(8).click();
-  await expect(page.locator(".taj-products-panel:not(.hidden) [data-entry-table='operational_missions'] .operational-form")).toBeVisible();
-  await expect(page.locator(".taj-products-panel:not(.hidden) .module-notification-center")).toBeVisible();
-  await page.locator(".taj-products-back").click();
-  await actions.nth(9).click();
-  await expect(page.locator(".taj-products-panel:not(.hidden) .operation-event-form")).toBeVisible();
-  await page.locator(".taj-products-back").click();
+  await expect(page.locator(".taj-products-panel [data-entry-table='operational_missions']")).toHaveCount(0);
+  await expect(page.locator(".taj-products-panel .module-notification-center")).toHaveCount(0);
+  await expect(page.locator(".taj-products-panel .operation-event-form")).toHaveCount(0);
 
   await actions.nth(0).click();
   const productCard=page.locator(".taj-products-card").filter({hasText:"قهوه ترکیبی تست"});
@@ -1337,7 +1365,7 @@ test("specialist ALFA, GROWTH, and SMART workspaces expose their real entry poin
 });
 
 
-test("TAJ CRM reveals visit rows one at a time with both row-local and independent add controls", async ({ page }) => {
+test("TAJ CRM reveals visit rows one at a time using only the final row-local add control", async ({ page }) => {
   await installSupabaseMock(page,true);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
@@ -1349,20 +1377,41 @@ test("TAJ CRM reveals visit rows one at a time with both row-local and independe
   const rows=workspace.locator(".crm-row-card");
   await expect(rows.first()).toBeVisible();
   await expect(rows.nth(1)).toBeHidden();
-  await rows.first().getByRole("button",{name:/افزودن ردیف بعدی/}).click();
-  await expect(rows.nth(1)).toBeVisible();
-  await expect(rows.nth(1).locator(".crm-row-body")).toBeVisible();
-  await expect(rows.nth(2)).toBeHidden();
-  await rows.nth(1).getByRole("button",{name:/افزودن ردیف بعدی/}).click();
-  await expect(rows.nth(2)).toBeVisible();
-  await workspace.locator(".crm-add-row-global").click();
-  await expect(rows.nth(3)).toBeVisible();
-  for(let index=4;index<20;index++) await workspace.locator(".crm-add-row-global").click();
+  await expect(workspace.locator(".crm-add-row-global")).toHaveCount(0);
+  for(let index=0;index<19;index++){
+    await rows.nth(index).getByRole("button",{name:/افزودن ردیف بعدی/}).click();
+    await expect(rows.nth(index+1)).toBeVisible();
+    await expect(rows.nth(index+1).locator(".crm-row-body")).toBeVisible();
+  }
   await expect(rows.nth(19)).toBeVisible();
-  await expect(workspace.locator(".crm-add-row-global")).toBeDisabled();
+  await expect(rows.nth(19).getByRole("button",{name:/حداکثر ۲۰ ردیف/})).toBeDisabled();
 });
 
-test("TAJ CRM can commit a standalone visit without creating a customer profile", async ({ page }) => {
+test("TAJ CRM locks a second daily form after the current day is finalized", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.addInitScript(() => {
+    window.__qaDailyFormHeaders = [{
+      id: "test-daily-form-event",
+      actor_id: "test-user",
+      organization_id: "test-org",
+      entity_table: "taj_crm_daily_forms",
+      event_type: "taj_crm_daily_form_finalized",
+      payload: { report_date: "2026-12-27", row_count: 2, rows: [] }
+    }];
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const workspace = stage.locator(".crm-workspace");
+  await waitForCrmClock(workspace, false);
+  await expect(workspace.locator(".crm-daily-form-status")).toContainText("فرم روزانه امروز با 2 ردیف نهایی شده", { timeout: 15000 });
+  await expect(workspace.locator(".crm-new-report-launch")).toBeDisabled();
+  await expect(workspace.locator(".crm-history-launch")).toBeEnabled();
+});
+
+test("TAJ CRM captures separate conversion probability and creates a new customer profile", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1378,32 +1427,42 @@ test("TAJ CRM can commit a standalone visit without creating a customer profile"
   await workspace.locator('[name="east_boundary"]').fill("شرق آزمایشی");
   await workspace.locator('[name="west_boundary"]').fill("غرب آزمایشی");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).not.toBeChecked();
+  await row.locator('[name="phone_0"]').fill("09120000000");
+  await row.locator('[name="manager_0"]').fill("مدیر آزمون");
+  await row.locator('[name="manager_phone_0"]').fill("02112345678");
+  await row.locator('[name="report_0"]').fill("خلاصه مذاکره برای آزمون احتمال تبدیل مشتری");
+  await row.locator('[name="conversion_probability_0"]').selectOption("near_purchase");
+  await expect(row.locator('[name="conversion_probability_0"]')).toHaveValue("near_purchase");
+  await expect(row.locator('[name="cooperation_0"]')).toBeHidden();
+  await expect(row.locator('[name="cafe_grade_0"]')).toBeHidden();
+  await expect(row.locator('.crm-profile-link-toggle')).toBeHidden();
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toBeVisible();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.action).toBe("crm_commit");
-  expect(commit.cafe_id).toBeNull();
-  expect(commit.create_profile).toBe(false);
-  expect(commit.visit.expected_visit_date).toBe("2026-12-27");
+  expect(commit.action).toBe("crm_daily_form_commit");
+  expect(commit.report_date).toBe("2026-12-27");
+  expect(commit.rows).toHaveLength(1);
+  expect(commit.rows[0].cafe_id).toBeNull();
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].cafe.name).toBe("کافه مستقل آزمایشی");
+  expect(commit.rows[0].cafe.phone).toBe("09120000000");
+  expect(commit.rows[0].contact.phone).toBe("02112345678");
+  expect(commit.rows[0].visit.report_text).toContain("خلاصه مذاکره");
+  expect(commit.rows[0].visit.conversion_probability).toBe("near_purchase");
   expect(commit.territory.north_boundary).toBe("شمال آزمایشی");
   expect(commit.territory.south_boundary).toBe("جنوب آزمایشی");
   expect(commit.territory.east_boundary).toBe("شرق آزمایشی");
   expect(commit.territory.west_boundary).toBe("غرب آزمایشی");
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 
-test("TAJ CRM standalone reports remain visible in the history archive", async ({ page }) => {
-  await installSupabaseMock(page, true);
+test("TAJ CRM prior standalone history remains visible without creating a duplicate customer", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
@@ -1413,14 +1472,13 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await waitForCrmClock(workspace,true);
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
-  await row.locator('[name="cafe_name_0"]').fill("کافه مستقل آزمایشی");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
+  await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
   const historyStage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const historyWorkspace=historyStage.locator(".crm-workspace");
   await historyWorkspace.locator(".crm-history-launch").click();
@@ -1428,8 +1486,10 @@ test("TAJ CRM standalone reports remain visible in the history archive", async (
   await historyWorkspace.locator('[name="history_filter_date"]').selectOption("۱۴۰۵-دی");
   await historyWorkspace.locator(".history-choice").filter({hasText:"دی"}).click();
   await historyWorkspace.locator(".history-day-choice").filter({hasText:/^۶ دی\s/}).click();
-  await historyWorkspace.locator(".history-cafe-choice").filter({hasText:"کافه مستقل آزمایشی"}).click();
-  await expect(historyWorkspace.locator(".history-standalone-report")).toContainText("گزارش مستقل برای آزمون مسیر بدون پرونده مشتری");
+  await expect(historyWorkspace.locator(".history-cafe-choice")).toHaveCount(20);
+  const standaloneRow=historyWorkspace.locator(".history-cafe-choice").filter({hasText:"مراجعه جدید با نیاز 50/50 برای تست محصول"}).first();
+  await expect(standaloneRow).toContainText("کافه دارای سابقه");
+  await expect(standaloneRow).toContainText("مراجعه جدید با نیاز 50/50 برای تست محصول");
 });
 
 test("SMART future mission stays scheduled until its Tehran due day", async ({ page }) => {
@@ -1450,7 +1510,7 @@ test("SMART future mission stays scheduled until its Tehran due day", async ({ p
   await expect.poll(() => page.evaluate(() => window.__qaMissionCompletions.length)).toBe(0);
 });
 
-test("TAJ CRM standalone follow-up is attached to the report without a cafe", async ({ page }) => {
+test("TAJ CRM next-visit registration schedules a mission for a new customer", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1462,29 +1522,34 @@ test("TAJ CRM standalone follow-up is attached to the report without a cafe", as
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه مستقل دارای پیگیری");
-  await row.locator('.crm-profile-link-toggle input[type="checkbox"]').uncheck();
-  await row.locator('[name="report_0"]').fill("گزارش مستقل با پیگیری آینده");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="phone_0"]').fill("09120000000");
+  await row.locator('[name="manager_0"]').fill("مدیر پیگیری");
+  await row.locator('[name="manager_phone_0"]').fill("02112345678");
+  await row.locator('[name="report_0"]').fill("خلاصه مذاکره با پیگیری آینده");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await expect(row.locator('[name="followup_0"]')).toHaveAttribute("data-date-kind","date");
   await expect(row.locator(".jalali-calendar-trigger")).toBeVisible();
   await row.locator(".jalali-calendar-trigger").click();
   await expect(row.locator(".jalali-calendar-popover")).toBeVisible();
   await row.locator('[name="followup_0"]').fill("۱۴۰۵/۱۰/۰۷");
   await row.locator(".jalali-calendar-trigger").click();
-  await row.locator('[name="followup_details_0"]').fill("تماس برای پیگیری نتیجه تست");
+  await row.locator(".crm-register-followup").click();
   await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.cafe_id).toBeNull();
-  expect(commit.followup).toBeTruthy();
-  expect(commit.followup.due_at).toContain("2026-12-28");
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  expect(commit.action).toBe("crm_daily_form_commit");
+  expect(commit.rows[0].cafe_id).toBeNull();
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].visit.conversion_probability).toBe("unknown");
+  expect(commit.rows[0].followup).toBeTruthy();
+  expect(commit.rows[0].followup.due_at).toContain("2026-12-28");
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
-test("TAJ CRM matches prior standalone report history without creating a duplicate customer", async ({ page }) => {
+test("TAJ CRM creates a profile when prior standalone history has no customer identity", async ({ page }) => {
   await installSupabaseMock(page, true, null, false, true, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1496,19 +1561,17 @@ test("TAJ CRM matches prior standalone report history without creating a duplica
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه دارای سابقه");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).not.toBeChecked();
-  await expect(linkProfile).toBeDisabled();
+  // A historical report with no cafe_id is not a profile; create one new identity for this cafe.
   await row.locator('[name="report_0"]').fill("گزارش جدید برای مشتری دارای سابقه مستقل");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("گزارش مستقل بدون پرونده مشتری");
+  await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.create_profile).toBe(false);
-  expect(commit.cafe_id).toBeNull();
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].cafe_id).toBeNull();
 });
 
 test("TAJ CRM automatically creates a profile for an unmatched new customer", async ({ page }) => {
@@ -1523,19 +1586,17 @@ test("TAJ CRM automatically creates a profile for an unmatched new customer", as
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
   await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه تازه آزمایشی");
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
   await row.locator('[name="report_0"]').fill("گزارش با ساخت خودکار پرونده مشتری جدید");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await workspace.locator(".crm-form button[type=submit]").click();
   await expect(workspace.locator(".crm-review")).toContainText("ساخت پرونده جدید");
   await expect(workspace.locator(".crm-review button.primary")).toBeEnabled();
   await workspace.locator(".crm-review button.primary").click();
   await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
   const commit = await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.create_profile).toBe(true);
-  expect(commit.cafe_id).toBeNull();
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  expect(commit.rows[0].create_profile).toBe(true);
+  expect(commit.rows[0].cafe_id).toBeNull();
+  await expect(page.locator("#global-message")).toContainText("فرم روزانه به‌صورت اتمیک نهایی", { timeout: 15000 });
 });
 
 
@@ -1555,13 +1616,16 @@ test("TAJ CRM matches an existing customer by Persian phone digits", async ({ pa
   const phoneInput=row.locator('[name="phone_0"]');
   await phoneInput.fill("۰۹۱۲۳۴۵۶۷۸۹");
   await phoneInput.dispatchEvent("change");
-  const linkProfile=row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
+  const identityDialog=workspace.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible();
+  await expect(identityDialog).toContainText("کافه آزمایشی");
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
   await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایشی");
+  await expect(workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action")).toBeVisible();
   await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
 });
 
-test("TAJ CRM profile linkage is explicit for matched customers and can be switched off", async ({ page }) => {
+test("TAJ CRM profile selection uses the row-local two-option chooser", async ({ page }) => {
   await installSupabaseMock(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1570,29 +1634,15 @@ test("TAJ CRM profile linkage is explicit for matched customers and can be switc
   const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
   const workspace = stage.locator(".crm-workspace");
   await waitForCrmClock(workspace,true);
-  await workspace.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   const row = workspace.locator(".crm-row-body:not(.hidden)").first();
-  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
-  // Exact unique name matches auto-link to the existing organization profile.
-  const linkProfile = row.locator('.crm-profile-link-toggle input[type="checkbox"]');
-  await expect(linkProfile).toBeChecked();
-  await linkProfile.uncheck();
-  await expect(linkProfile).not.toBeChecked();
-  await linkProfile.check();
-  await expect(linkProfile).toBeChecked();
-  await row.locator('[name="report_0"]').fill("گزارش مشتری متصل");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
-  await workspace.locator(".crm-form button[type=submit]").click();
-  await expect(workspace.locator(".crm-review")).toContainText("متصل به پرونده موجود");
-  const reviewConfirm=workspace.locator(".crm-review button.primary");
-  await expect(reviewConfirm).toBeEnabled();
-  await reviewConfirm.click();
-  await expect.poll(() => page.evaluate(() => window.__qaCrmCommits.length)).toBe(1);
-  const commit=await page.evaluate(() => window.__qaCrmCommits[0]);
-  expect(commit.cafe_id).toBe("test-cafe");
-  expect(commit.create_profile).toBe(false);
-  expect(commit.update_profile).toBe(false);
-  await expect(page.locator("#global-message")).toContainText("ثبت نهایی و بازخوانی همه ردیف‌های تأییدشده موفق بود", { timeout: 15000 });
+  await workspace.locator(".crm-row-card").first().locator(".crm-row-profile-action").click();
+  const chooser = workspace.locator(".crm-row-profile-chooser[open]");
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator(".crm-row-choose-existing")).toBeVisible();
+  await expect(chooser.locator(".crm-row-create-new")).toBeVisible();
+  await expect(chooser.locator(".crm-customer-profile-close")).toBeVisible();
+  await chooser.locator(".crm-customer-profile-close").click();
+  await expect(chooser).toBeHidden();
 });
 
 
@@ -1629,6 +1679,75 @@ test("TAJ customer registration uses a separate preview-confirm dialog and atomi
   await expect.poll(()=>page.evaluate(()=>window.__qaCrmCommits.length)).toBe(0);
   await expect(dialog).not.toBeVisible();
   await expect(stage.locator(".crm-customer-list-dialog")).toBeVisible();
+});
+
+test("TAJ manual customer registration confirms an existing cafe identity before creating a profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  const dialog=stage.locator(".crm-customer-register-dialog");
+  await dialog.locator('[name="name"]').fill("کافه آزمایشی");
+  await dialog.locator(".crm-customer-register-form button[type=submit]").click();
+  const identity=dialog.locator(".crm-manual-identity-dialog");
+  await expect(identity).toBeVisible();
+  await expect(identity).toContainText("test-cafe");
+  await expect(identity).toContainText("شماره‌های تماس");
+  await identity.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
+  await expect(dialog).not.toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(0);
+});
+
+test("TAJ manual customer registration creates a separate cafe only after rejecting a similar profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  const dialog=stage.locator(".crm-customer-register-dialog");
+  await dialog.locator('[name="name"]').fill("کافه آزمایشی");
+  await dialog.locator('[name="phone"]').fill("09121112233");
+  await dialog.locator(".crm-customer-register-form button[type=submit]").click();
+  const identity=dialog.locator(".crm-manual-identity-dialog");
+  await expect(identity).toBeVisible();
+  await identity.getByRole("button",{name:"عدم تأیید؛ کافه جدید است"}).click();
+  await expect(dialog.locator(".crm-customer-register-preview")).toContainText("کافه آزمایشی");
+  await dialog.getByRole("button",{name:"تأیید نهایی و ثبت پروفایل"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(1);
+  const request=await page.evaluate(()=>window.__qaCustomerProfiles[0]);
+  expect(request.args.p_cafe.name).toBe("کافه آزمایشی");
+});
+
+test("TAJ customer registration restores an interrupted local draft without writing to Supabase", async ({ page }) => {
+  await installSupabaseMock(page,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  let stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  let dialog=stage.locator(".crm-customer-register-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[name="name"]').fill("کافه پیش‌نویس ثبت");
+  await dialog.locator('[name="city"]').fill("تهران");
+  await dialog.locator('[name="monthly_consumption_kg"]').fill("4.5");
+  await dialog.locator('[name="manager_name"]').fill("مدیر پیش‌نویس");
+  await expect(dialog.locator(".crm-customer-register-draft-status")).toContainText("پیش‌نویس خودکار ذخیره شد",{timeout:15000});
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
+  stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-customer-register-launch").click();
+  dialog=stage.locator(".crm-customer-register-dialog");
+  await expect(dialog.locator('[name="name"]')).toHaveValue("کافه پیش‌نویس ثبت",{timeout:15000});
+  await expect(dialog.locator('[name="monthly_consumption_kg"]')).toHaveValue("4.5");
+  await expect(dialog.locator('[name="manager_name"]')).toHaveValue("مدیر پیش‌نویس");
+  await expect.poll(()=>page.evaluate(()=>window.__qaCustomerProfiles.length)).toBe(0);
 });
 
 test("TAJ CRM global PDF preview selects a Jalali month and sends an exact date scope", async ({ page }) => {
@@ -1754,6 +1873,9 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
     const card=directory.locator(".crm-customer-card").filter({hasText:name});
     const strip=card.locator(".crm-customer-status-strip");
     await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
+    await expect(strip.locator(".crm-customer-status-option").first()).toHaveCSS("white-space","nowrap");
+    await expect(strip.locator(".crm-customer-status-option").first()).toHaveCSS("display","flex");
+    await expect(strip.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).resolves.toBe(3);
     await expect(strip.locator(".crm-customer-status-option.is-selected.is-"+expected)).toHaveCount(1);
   }
   await search.fill("tASTE");
@@ -1766,6 +1888,8 @@ test("TAJ customer directory searches normalized Persian names and opens Taste i
   await expect(statusStrip).toContainText("فعال");
   await expect(statusStrip).toContainText("نیمه‌فعال");
   await expect(statusStrip).toContainText("غیرفعال");
+  await expect(taste.locator(".crm-customer-edit")).toBeVisible();
+  await expect(taste.locator(".crm-customer-edit")).toHaveAttribute("aria-label",/ویرایش اطلاعات/);
   await taste.click();
   const profile=directory.locator(".crm-customer-profile-panel");
   await expect(profile).toContainText("محدوده نارمک");
@@ -1926,7 +2050,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   let stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   let workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   let dialog=workspace.locator(".crm-new-report-window");
   await expect(dialog).toBeVisible();
@@ -1934,7 +2058,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
   await row.locator('[name="cafe_name_0"]').fill("کافه پیش‌نویس آزمایشی");
   await row.locator('[name="report_0"]').fill("پیش‌نویس برای آزمون بازیابی پس از خروج");
-  await row.locator('[name="cooperation_0"]').selectOption("negotiation");
+  await row.locator('[name="conversion_probability_0"]').selectOption("unknown");
   await dialog.locator(".crm-save-draft-button").click();
   await expect(dialog.locator(".crm-draft-status")).toContainText("پیش‌نویس ذخیره شد");
   const count=await page.evaluate(()=>new Promise(resolve=>{
@@ -1949,7 +2073,7 @@ test("TAJ CRM local draft survives closing and a full page reload", async ({ pag
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   dialog=workspace.locator(".crm-new-report-window");
   await expect(dialog.locator(".crm-saved-drafts")).toContainText("یوسف‌آباد");
@@ -1991,6 +2115,36 @@ test("specialist module one-character draft persists locally without timeout and
 });
 
 
+test("TAJ CRM customer profile actions and three-state activity editor are visible and functional", async ({ page }) => {
+  await installSupabaseMock(page,true,null,false,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await expect(stage.locator(".crm-customer-register-launch")).toBeVisible();
+  await expect(stage.locator(".crm-customer-list-launch")).toBeVisible();
+  await stage.locator(".crm-customer-list-launch").click();
+  const card=stage.locator(".crm-customer-card").filter({hasText:"Taste"}).first();
+  await expect(card).toBeVisible();
+  const statusStrip=card.locator(".crm-customer-status-strip");
+  await expect(statusStrip.locator(".crm-customer-status-option")).toHaveCount(3);
+  await expect(statusStrip.locator(".crm-customer-status-option.is-selected")).toHaveCount(1);
+  await expect(statusStrip.locator(".crm-customer-status-option")).toHaveCount(3);
+  await statusStrip.getByRole("button",{name:/نیمه‌فعال/}).click();
+  const statusEditor=stage.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  await expect(statusEditor.locator('[name="cooperation_status"]')).toHaveValue("negotiation");
+  await stage.locator(".crm-customer-identity-editor .crm-customer-profile-close").click();
+  await card.locator(".crm-customer-edit").click();
+  const form=stage.locator(".crm-customer-identity-editor .crm-customer-edit-form");
+  const status=form.locator('[name="cooperation_status"]');
+  await expect(status).toBeVisible();
+  await expect(status.locator("option")).toHaveCount(3);
+  await status.selectOption("temporarily_paused");
+  await form.getByRole("button",{name:"پیش‌نمایش تغییرات"}).click();
+  await expect(form.locator(".crm-customer-edit-preview")).toContainText("temporarily_paused");
+});
+
 test("TAJ customer identity profile keeps a one-character local draft when the editor is reopened", async ({ page }) => {
   await installSupabaseMock(page,true,null,false,true);
   await page.setViewportSize({width:390,height:844});
@@ -2005,7 +2159,14 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   let form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible();
   await form.locator('[name="name"]').fill("X");
+  await form.locator('[name="city"]').fill("تهران");
+  await form.locator('[name="monthly_consumption_kg"]').fill("3.5");
+  await form.locator('[name="current_supplier"]').fill("تأمین‌کننده آزمون");
+  await form.locator('[name="notes"]').fill("یادداشت پرونده");
   await expect(form.locator(".crm-customer-edit-draft")).toContainText("X",{timeout:15000});
+  await page.waitForTimeout(300);
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator(".crm-customer-edit-preview")).toContainText('"monthly_consumption_kg": 3.5');
   await page.reload();
   await expect(page.locator("#module-title")).toHaveText("مشتریان و CRM",{timeout:15000});
   await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
@@ -2013,6 +2174,9 @@ test("TAJ customer identity profile keeps a one-character local draft when the e
   form=page.locator(".crm-customer-identity-editor .crm-customer-edit-form");
   await expect(form).toBeVisible({timeout:15000});
   await expect(form.locator('[name="name"]')).toHaveValue("X",{timeout:15000});
+  await expect(form.locator('[name="monthly_consumption_kg"]')).toHaveValue("3.5");
+  await expect(form.locator('[name="current_supplier"]')).toHaveValue("تأمین‌کننده آزمون");
+  await expect(form.locator('[name="notes"]')).toHaveValue("یادداشت پرونده");
 });
 
 
@@ -2024,7 +2188,7 @@ test("TAJ CRM reopens the exact interrupted report form and restores its latest 
   await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
   const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
   const workspace=stage.locator(".crm-workspace");
-  await waitForCrmClock(workspace,true);
+  await waitForCrmClock(workspace,false);
   await workspace.locator(".crm-new-report-launch").click();
   const dialog=workspace.locator(".crm-new-report-window");
   await dialog.locator('[name="crm_area_name"]').fill("یوسف‌آباد");
@@ -2129,4 +2293,388 @@ test("Supabase PASSWORD_RECOVERY event validates and updates the new owner passw
   await expect(page.locator("#login-form")).toBeVisible();
   expect(await page.evaluate(()=>window.__qaPasswordUpdates)).toEqual([{password:"AlfaDragon!2026"}]);
   expect(await page.evaluate(()=>window.__qaSignOuts.length)).toBe(1);
+});
+
+
+test("TAJ CRM exposes the customer actions and all three lifecycle indicators visibly on cards", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await expect(stage.locator(".crm-customer-register-launch")).toBeVisible();
+  await expect(stage.locator(".crm-customer-list-launch")).toBeVisible();
+  await stage.locator(".crm-customer-list-launch").click();
+  const directory = stage.locator(".crm-customer-list-dialog");
+  await expect(directory).toBeVisible();
+  const card = directory.locator(".crm-customer-card").first();
+  await expect(card).toBeVisible();
+  const strip = card.locator(".crm-customer-status-strip");
+  await expect(strip).toBeVisible();
+  await expect(strip.locator(".crm-customer-status-option")).toHaveCount(3);
+  for (const [status, expectedValue] of [["active", "active"], ["semi", "negotiation"], ["inactive", "temporarily_paused"]]) {
+    const control = strip.locator(".crm-customer-status-option.is-" + status);
+    await expect(control).toBeVisible();
+    await control.click();
+    const editor = stage.locator(".crm-customer-profile-dialog .crm-customer-identity-editor");
+    await expect(editor).toBeVisible();
+    await expect(editor.locator('[name="cooperation_status"]')).toHaveValue(expectedValue);
+    await expect(editor.getByRole("button", { name: "تأیید نهایی و ذخیره" })).toBeDisabled();
+    await editor.getByRole("button", { name: "پیش‌نمایش تغییرات" }).click();
+    await expect(editor.getByRole("button", { name: "تأیید نهایی و ذخیره" })).toBeEnabled();
+    await editor.locator(".crm-customer-profile-close").click();
+  }
+});
+
+
+test("CRM visit form and archive are separate modal actions, not inline content", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  const formLaunch = stage.locator(".crm-new-report-launch");
+  const historyLaunch = stage.locator(".crm-history-launch");
+  await expect(formLaunch).toBeVisible();
+  await expect(formLaunch).toContainText("ثبت گزارش ویزیت");
+  await expect(historyLaunch).toBeVisible();
+  await formLaunch.click();
+  await expect(stage.locator(".crm-new-report-window")).toBeVisible();
+  await stage.locator(".crm-new-report-window-close").click();
+  await historyLaunch.click();
+  await expect(stage.locator(".crm-history-dialog")).toBeVisible();
+  await expect(stage.locator(".crm-history-dialog")).toContainText("انتخاب ماه");
+});
+
+
+test("manager can open the same 20-row historical daily form from a red archive day", async ({ page }) => {
+  await installSupabaseMock(page, true, "admin", false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-history-launch").click();
+  await stage.locator(".history-month-choice").first().click();
+  const plus = stage.locator(".history-day-add").first();
+  await expect(plus).toBeVisible();
+  await plus.click();
+  await expect(stage.locator(".history-manager-row")).toHaveCount(20);
+  await expect(stage.locator("text=ویرایش فرم روزانه")).toBeVisible();
+  await expect(stage.locator("text=تأیید نهایی و ذخیره فرم روزانه")).toBeVisible();
+});
+
+
+test("visit form and archive actions are exclusive to CRM and customers", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // This test must begin at the root dashboard, independent of the last workspace persisted by prior tests.
+  await page.addInitScript(() => localStorage.removeItem("alfa-dragon-navigation-state-v1"));
+  await page.goto("/");
+  for (const moduleKey of ["taj.sales", "taj.missions", "taj.reports", "taj.actions"]) {
+    await page.goto("/");
+    await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+    await page.locator('.dashboard-child-card[data-module-key="' + moduleKey + '"]').click();
+    await expect(page.locator(".crm-new-report-launch")).toHaveCount(0);
+    await expect(page.locator(".crm-history-launch")).toHaveCount(0);
+    await expect(page.locator('[data-table-name="visit_reports"]')).toHaveCount(0);
+  }
+});
+
+
+test("CRM visit row opens a centered two-choice profile dialog and returns the selected existing customer to that row", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const form = stage.locator(".crm-new-report-window");
+  const row = form.locator(".crm-row-card").first();
+  const profileAction = row.locator(".crm-row-profile-action");
+  await expect(profileAction).toBeVisible();
+  await profileAction.click();
+  const chooser = stage.locator(".crm-row-profile-chooser[open]");
+  await expect(chooser).toBeVisible();
+  await expect(chooser.getByRole("button", { name: "انتخاب مشتری موجود" })).toBeVisible();
+  await expect(chooser.getByRole("button", { name: "ثبت اطلاعات اولیه مشتری جدید" })).toBeVisible();
+  await chooser.getByRole("button", { name: "انتخاب مشتری موجود" }).click();
+  const directory = stage.locator(".crm-customer-list-dialog");
+  await expect(directory).toBeVisible();
+  await directory.locator(".crm-customer-card").filter({ hasText: "Taste" }).first().click();
+  await expect(directory).toBeHidden();
+  await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("Taste");
+  await expect(row.locator(".crm-profile-preview")).toContainText("taste-cafe");
+});
+
+test("CRM similar cafe name opens identity confirmation and fills the existing profile fields", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const form = stage.locator(".crm-new-report-window");
+  const row = form.locator(".crm-row-card").first();
+  const name = row.locator('[name="cafe_name_0"]');
+  await name.fill("کافه آزمایثی");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await expect(identityDialog).toContainText("آیا منظورتان");
+  await expect(identityDialog).toContainText("مدیر آزمایشی");
+  await expect(identityDialog).toContainText("تهران، یوسف‌آباد، خیابان نمونه");
+  await expect(identityDialog).toContainText("09123456789");
+  await expect(identityDialog).toContainText("09120000000");
+  await expect(identityDialog).toContainText("02144000000");
+  await expect(identityDialog).toContainText("اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰");
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
+  await expect(name).toHaveValue("کافه آزمایشی");
+  await expect(row.locator('[name="address_0"]')).toHaveValue("تهران، یوسف‌آباد، خیابان نمونه");
+  await expect(row.locator('[name="phone_0"]')).toHaveValue("09123456789");
+  await expect(row.locator('[name="manager_phone_0"]')).toHaveValue("09120000000");
+  await expect(row.locator('[name="manager_0"]')).toHaveValue("مدیر آزمایشی");
+  await expect(row.locator('[name="consumption_0"]')).toHaveValue("35");
+  await expect(row.locator('[name="supplier_0"]')).toHaveValue("تأمین‌کننده آزمایشی");
+  await expect(row.locator('[name="needs_0"]')).toHaveValue("اسپرسو، قهوه دمی و ترکیب ۵۰/۵۰");
+  await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
+});
+
+test("CRM rejecting a similar cafe keeps entered identity fields and creates a separate profile", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایثی");
+  await row.locator('[name="phone_0"]').fill("09129999999");
+  await row.locator('[name="manager_0"]').fill("مدیر کافه جدید");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await identityDialog.getByRole("button",{name:"عدم تأیید؛ کافه جدید است"}).click();
+  await expect(row.locator('[name="cafe_name_0"]')).toHaveValue("کافه آزمایثی");
+  await expect(row.locator('[name="phone_0"]')).toHaveValue("09129999999");
+  await expect(row.locator('[name="manager_0"]')).toHaveValue("مدیر کافه جدید");
+  await expect(row.locator(".crm-profile-preview")).toContainText("شناسه موقت پیش‌نویس");
+  await expect(row.locator(".crm-profile-link-toggle input")).toBeChecked();
+});
+
+test("CRM exact cafe name also requires explicit identity confirmation", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آزمایشی");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await expect(identityDialog).toBeVisible({timeout:3000});
+  await expect(identityDialog).toContainText("شناسه مشتری");
+  await page.keyboard.press("Escape");
+  await expect(identityDialog).toBeVisible();
+  await identityDialog.getByRole("button",{name:"تأیید؛ همین کافه است"}).click();
+  await expect(row.locator(".crm-profile-preview")).toContainText("test-cafe");
+});
+
+test("CRM cafe-name prefix alone does not trigger an identity match", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true, false);
+  await page.setViewportSize({ width:390,height:844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage=await openTopLevelAction(page,"مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-new-report-launch").click();
+  const row=stage.locator(".crm-new-report-window .crm-row-card").first();
+  await row.locator('[name="cafe_name_0"]').fill("کافه آز");
+  const identityDialog=stage.locator('.crm-row-profile-chooser[aria-label="تأیید هویت کافه مشابه"]');
+  await page.waitForTimeout(900);
+  await expect(identityDialog).toBeHidden();
+  await expect(row.locator(".crm-profile-link-toggle input")).toBeChecked();
+});
+
+
+test("TAJ new invoice recalculates row and final totals live from selected kg base price and quantity", async ({ page }) => {
+  await installSupabaseMock(page,true,null,true,true);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.sales"]').click();
+  const workspace=page.locator(".taj-sales-workspace");
+  await expect(workspace).toBeVisible({timeout:15000});
+  await workspace.locator(".taj-sales-open-invoice").click();
+  const dialog=workspace.locator(".taj-sales-invoice-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[name="sales_cafe_id"]').selectOption("taste-cafe");
+  const row=dialog.locator(".taj-sales-line").first();
+  await row.locator("select").nth(0).selectOption("test-product");
+  await expect(row.locator("select").nth(1)).toHaveValue("test-price");
+  await expect(row.locator(".taj-sales-price-meta")).toContainText("۱٬۲۵۰٬۰۰۰");
+  const quantity=row.locator('input[type="number"]');
+  await quantity.fill("2");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۲٬۵۰۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals")).toContainText("جمع اقلام: ۲٬۵۰۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۲٬۵۰۰٬۰۰۰");
+  await quantity.fill("1.25");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۱٬۵۶۲٬۵۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۱٬۵۶۲٬۵۰۰");
+  await quantity.fill("3");
+  await expect(row.locator(".taj-sales-line-total")).toContainText("۳٬۷۵۰٬۰۰۰");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۳٬۷۵۰٬۰۰۰");
+  await dialog.locator('[name="sales_discount"]').fill("100000");
+  await dialog.locator('[name="sales_tax"]').fill("50000");
+  await expect(dialog.locator(".taj-sales-totals strong")).toContainText("مبلغ نهایی: ۳٬۷۰۰٬۰۰۰");
+  await dialog.locator(".taj-sales-form button[type=submit]").click();
+  await expect(dialog.locator(".operational-preview")).toContainText("مبلغ نهایی: ۳٬۷۰۰٬۰۰۰");
+});
+
+
+test("TAJ archive renders each Jalali day as one full-width right-aligned RTL row", async ({ page }) => {
+  await installSupabaseMock(page, true, null, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const stage = await openTopLevelAction(page, "مشتریان و گزارش‌های ویزیت");
+  await stage.locator(".crm-history-launch").click();
+  const filters = stage.locator(".crm-history-filterbar");
+  await filters.locator("select").first().selectOption("۱۴۰۵");
+  await stage.locator(".history-month-choice").filter({ hasText: "آذر" }).first().click();
+  const dayGrid = stage.locator(".history-day-grid");
+  const days = stage.locator(".history-day-cell");
+  await expect(dayGrid).toBeVisible();
+  await expect(days).toHaveCount(30);
+  const layout = await dayGrid.evaluate(element => {
+    const style = getComputedStyle(element);
+    const button = element.querySelector(".history-day-button");
+    const buttonStyle = getComputedStyle(button);
+    const boxes = [...element.querySelectorAll(".history-day-button")].map(node => {
+      const rect = node.getBoundingClientRect();
+      return { x: rect.x, width: rect.width };
+    });
+    return {
+      display: style.display,
+      flexDirection: style.flexDirection,
+      direction: style.direction,
+      textAlign: buttonStyle.textAlign,
+      buttonDirection: buttonStyle.direction,
+      sameColumn: Math.max(...boxes.map(box => box.x)) - Math.min(...boxes.map(box => box.x)) < 1,
+      sameWidth: Math.max(...boxes.map(box => box.width)) - Math.min(...boxes.map(box => box.width)) < 1
+    };
+  });
+  expect(layout).toMatchObject({
+    display: "flex",
+    flexDirection: "column",
+    direction: "rtl",
+    textAlign: "right",
+    buttonDirection: "rtl",
+    sameColumn: true,
+    sameWidth: true
+  });
+  await expect(stage.locator(".history-day-final")).toHaveCount(1);
+  await expect(stage.locator(".history-day-empty")).toHaveCount(29);
+  const emptyDayText = await stage.locator(".history-day-empty .history-day-button small").first().textContent();
+  expect(emptyDayText?.trim()).toBe("");
+  await stage.locator(".history-day-final .history-day-button").click();
+  const pdfButton = stage.locator(".history-day-pdf");
+  await expect(pdfButton).toHaveText("PDF");
+  await pdfButton.click();
+  const confirmation = page.locator(".ad-pdf-confirm-dialog");
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: "تأیید نهایی و ساخت PDF" }).click();
+  await expect.poll(() => page.evaluate(() => window.__qaPdfRequests.filter(item => item.name === "request_taj_crm_report_pdf").length)).toBe(1);
+  const pdfRequest = await page.evaluate(() => window.__qaPdfRequests.find(item => item.name === "request_taj_crm_report_pdf"));
+  expect(pdfRequest.args).toMatchObject({
+    p_from_date: "2026-12-20",
+    p_to_date: "2026-12-20",
+    p_confirm: true
+  });
+  await expect(page.locator("#ad-pdf-dialog")).toBeVisible({ timeout: 15000 });
+});
+
+
+test("TAJ visual identity customizer applies the approved palette and persists selections", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const trigger=page.locator(".taj-visual-settings-trigger");
+  await expect(trigger).toBeVisible({timeout:15000});
+  await trigger.click();
+  const dialog=page.locator(".taj-visual-settings-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('select[name="background"]')).toHaveValue("#FF7417");
+  await expect(dialog.locator('select[name="silver"]')).toHaveValue("#777F89");
+  await expect(dialog.locator('select[name="pink"]')).toHaveValue("#FF168D");
+  await expect(dialog.locator('select[name="font"]')).toHaveValue("condensed");
+  await expect(dialog.locator('select[name="outline"]')).toHaveValue("thick");
+  await expect(dialog.locator('select[name="glow"]')).toHaveValue("high");
+  await expect(dialog.locator('select[name="mark"]')).toHaveValue("dragon");
+  await dialog.locator('select[name="background"]').selectOption("#FFFFFF");
+  await dialog.locator('select[name="font"]').selectOption("modern");
+  await dialog.getByRole("button",{name:"ذخیره تنظیمات"}).click();
+  await expect(dialog).toBeHidden();
+  const saved=await page.evaluate(()=>({settings:JSON.parse(localStorage.getItem("alfa-dragon-taj-visual-v1")),background:getComputedStyle(document.documentElement).getPropertyValue("--taj-bg").trim(),font:document.documentElement.dataset.tajFont}));
+  expect(saved.settings.background).toBe("#FFFFFF");
+  expect(saved.settings.font).toBe("modern");
+  expect(saved.background).toBe("#FFFFFF");
+  expect(saved.font).toBe("modern");
+  await page.reload();
+  await expect(page.locator("#app-view")).toBeVisible();
+  const restoredTrigger=page.locator(".taj-visual-settings-trigger");
+  if(!(await restoredTrigger.isVisible())){
+    const tajRoot=page.locator('.dashboard-root-card[data-module-key="taj"]');
+    await expect(tajRoot).toBeVisible({timeout:15000});
+    await tajRoot.click();
+    await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  }
+  await expect(restoredTrigger).toBeVisible({timeout:15000});
+  const restored=await page.evaluate(()=>({settings:JSON.parse(localStorage.getItem("alfa-dragon-taj-visual-v1")),background:getComputedStyle(document.documentElement).getPropertyValue("--taj-bg").trim(),font:document.documentElement.dataset.tajFont}));
+  expect(restored.settings.background).toBe("#FFFFFF");
+  expect(restored.settings.font).toBe("modern");
+  expect(restored.background).toBe("#FFFFFF");
+  expect(restored.font).toBe("modern");
+});
+
+
+test("TAJ root removes the redundant module execution path and keeps all six submodules", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await expect(page.locator("#app-view")).toBeVisible();
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await expect(page.locator("#root-grid[data-parent-module-key='taj'] .root-module-workflow")).toHaveCount(0);
+  await expect(page.locator("#root-grid[data-parent-module-key='taj'] .dashboard-child-card")).toHaveCount(6);
+});
+
+test("TAJ submodule workflow is compact and its quick links are real keys", async ({ page }) => {
+  await installSupabaseMock(page, true);
+  await page.goto("http://127.0.0.1:4173/");
+  await page.locator('.dashboard-root-card[data-module-key="taj"]').click();
+  await page.locator('.dashboard-child-card[data-module-key="taj.crm"]').click();
+  const panel=page.locator('#module-panel[data-module-key="taj.crm"]');
+  await expect(panel).toBeVisible();
+  await openTopLevelAction(page,"گردش کار اختصاصی");
+  const flow=panel.locator('.specialized-flow-taj');
+  await expect(flow).toBeVisible();
+  await expect(flow.locator('.specialized-flow-title')).toHaveText("گردش کار اختصاصی");
+  await expect(flow.locator('.specialized-flow-purpose')).toBeHidden();
+  await expect(flow.locator('.specialized-flow-policy')).toBeHidden();
+  await expect(flow.locator('.specialized-flow-grid')).toBeHidden();
+  const stageAction=await openInnerAction(flow,"مسیر عملیاتی و مراحل اجرا");
+  await expect(stageAction.locator('.workflow-stage-navigator')).toBeVisible();
+  await expect(stageAction.locator('.workflow-stage-chip')).toHaveCount(8);
+  await closeInnerAction(flow);
+  const linksAction=await openInnerAction(flow,"ارتباط با زیرماژول‌های مرتبط");
+  const quickLinks=linksAction.locator('.workflow-link');
+  await expect(quickLinks).toHaveCount(4);
+  await expect(quickLinks.first()).toHaveCSS("border-top-style","solid");
+  await expect(quickLinks.first()).toHaveCSS("border-top-width","2px");
 });

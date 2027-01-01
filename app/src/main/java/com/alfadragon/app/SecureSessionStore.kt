@@ -109,6 +109,11 @@ class SecureSessionStore(context: Context) {
         getSecret("native_draft:$userId:$formKey")
     fun setNativeDraft(userId: String, formKey: String, value: String): Boolean =
         putSecretSync("native_draft:$userId:$formKey", value)
+    fun nativeDraftKeys(userId: String, formKeyPrefix: String): List<String> {
+        val prefix = "native_draft:$userId:$formKeyPrefix"
+        return prefs.all.keys.filter { it.startsWith(prefix) && !it.endsWith(":_touched") }
+            .map { it.removePrefix("native_draft:$userId:") }.sorted()
+    }
     fun hasNativeDraft(userId: String, formKeyPrefix: String): Boolean =
         prefs.all.keys.filter { it.startsWith("native_draft:$userId:$formKeyPrefix") && it.endsWith(":_touched") }
             .any { getSecret(it) == "true" }

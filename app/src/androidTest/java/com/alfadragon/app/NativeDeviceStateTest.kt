@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,22 @@ import java.util.concurrent.TimeUnit
 class NativeDeviceStateTest {
     private val context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun allNativeModuleArtworkAssetsAreBundledAndDecodable() {
+        NATIVE_ARTWORK_ASSETS.forEach { asset ->
+            assertNotNull("Missing or unreadable local artwork: $asset", loadNativeArtworkBitmap(context, asset))
+        }
+    }
+
+    @Test
+    fun tajOperatorNotificationRoutingCannotOpenOtherPanels() {
+        assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj"))
+        assertTrue(nativeNotificationDestinationAllowed("taj_operator", "taj.crm"))
+        assertFalse(nativeNotificationDestinationAllowed("taj_operator", "alfa.accounts"))
+        assertFalse(nativeNotificationDestinationAllowed("taj_operator", "growth.finance"))
+        assertTrue(nativeNotificationDestinationAllowed("standard", "alfa.accounts"))
+    }
 
     @Test
     fun backgroundConsentAndSetupAreScopedToTheSignedInUser() {
@@ -122,6 +139,88 @@ class NativeDeviceStateTest {
     }
 
     @Test
+    fun nativeCustomerCreationDraftAndOpenFormRestoreForSameUserOnly() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "customer-create-user-a-$suffix"
+        val userB = "customer-create-user-b-$suffix"
+        val formKey = "customer-create:"
+        val store = SecureSessionStore(context)
+
+        store.setNativeDraft(userA, "$formKey:name", "کافه آزمایشی")
+        store.setNativeDraft(userA, "$formKey:manager_name", "مدیر آزمایشی")
+        store.setNativeDraft(userA, "$formKey:_touched", "true")
+        store.setLastNativeDialog(userA, "taj.crm", "customer_create")
+
+        val restored = SecureSessionStore(context)
+        assertTrue(restored.hasNativeDraft(userA, formKey))
+        assertEquals("کافه آزمایشی", restored.nativeDraft(userA, "$formKey:name"))
+        assertEquals("مدیر آزمایشی", restored.nativeDraft(userA, "$formKey:manager_name"))
+        assertEquals("customer_create", restored.lastNativeDialog(userA, "taj.crm"))
+        assertNull(restored.nativeDraft(userB, "$formKey:name"))
+        assertNull(restored.lastNativeDialog(userB, "taj.crm"))
+
+        restored.clearNativeDrafts(userA, formKey)
+        restored.setLastNativeDialog(userA, "taj.crm", null)
+        assertFalse(SecureSessionStore(context).hasNativeDraft(userA, formKey))
+        assertNull(SecureSessionStore(context).lastNativeDialog(userA, "taj.crm"))
+    }
+
+    @Test
+    fun workflowDraftPayloadIsRestoredAndClearedAsAWholeForm() {
+        val userId = "workflow-draft-" + UUID.randomUUID().toString()
+        val formKey = "native-workflow:alfa-accounts"
+        val payload = JSONObject().put("account_name", "QA draft").put("account_id", "account-qa-123")
+            .put("priority_score", "70").toString()
+        val store = SecureSessionStore(context)
+        store.setNativeDraft(userId, "$formKey:values", payload)
+        store.setNativeDraft(userId, "$formKey:stage", "2")
+        store.setNativeDraft(userId, "$formKey:_touched", "true")
+
+        val restored = SecureSessionStore(context)
+        assertTrue(restored.hasNativeDraft(userId, "$formKey:"))
+        val fields = JSONObject(restored.nativeDraft(userId, "$formKey:values") ?: "{}")
+        assertEquals("QA draft", fields.optString("account_name"))
+        assertEquals("account-qa-123", fields.optString("account_id"))
+        assertEquals("70", fields.optString("priority_score"))
+        assertEquals("2", restored.nativeDraft(userId, "$formKey:stage"))
+
+        restored.clearNativeDrafts(userId, "$formKey:")
+        val cleared = SecureSessionStore(context)
+        assertNull(cleared.nativeDraft(userId, "$formKey:values"))
+        assertFalse(cleared.hasNativeDraft(userId, "$formKey:"))
+    }
+
+    @Test
+    fun missionCompletionDraftAndOpenDialogRestoreForSameUserOnly() {
+        val suffix = UUID.randomUUID().toString()
+        val userA = "mission-user-a-$suffix"
+        val userB = "mission-user-b-$suffix"
+        val missionId = "mission-$suffix"
+        val formKey = "mission-completion:$missionId"
+
+        val store = SecureSessionStore(context)
+        store.setNativeDraft(userA, "$formKey:report", "گزارش تکمیل آزمایشی")
+        store.setNativeDraft(userA, "$formKey:_touched", "true")
+        store.setLastNativeDialog(userA, "taj.missions", "complete_success")
+        store.setLastNativeDialogPayload(userA, "taj.missions", missionId)
+
+        val restored = SecureSessionStore(context)
+        assertEquals("گزارش تکمیل آزمایشی", restored.nativeDraft(userA, "$formKey:report"))
+        assertTrue(restored.hasNativeDraft(userA, "$formKey:"))
+        assertEquals("complete_success", restored.lastNativeDialog(userA, "taj.missions"))
+        assertEquals(missionId, restored.lastNativeDialogPayload(userA, "taj.missions"))
+        assertNull(restored.nativeDraft(userB, "$formKey:report"))
+        assertNull(restored.lastNativeDialog(userB, "taj.missions"))
+        assertNull(restored.lastNativeDialogPayload(userB, "taj.missions"))
+
+        restored.setLastNativeDialog(userA, "taj.missions", "complete_failure")
+        assertEquals("complete_failure", SecureSessionStore(context).lastNativeDialog(userA, "taj.missions"))
+        restored.setLastNativeDialog(userA, "taj.missions", null)
+        restored.setLastNativeDialogPayload(userA, "taj.missions", null)
+        assertEquals("گزارش تکمیل آزمایشی", SecureSessionStore(context).nativeDraft(userA, "$formKey:report"))
+    }
+
+    @Test
     fun customerAndProductGalleryImagesPersistLocallyPerDeviceAndUser() {
         val suffix = UUID.randomUUID().toString()
         val userA = "image-user-a-$suffix"
@@ -142,7 +241,15 @@ class NativeDeviceStateTest {
         assertTrue(restored != null && restored.width > 0 && restored.height > 0)
         restored?.recycle()
 
+        saveNativeProfileImage(context, userA, "customer", recordId, Uri.fromFile(source), "background")
+        val backgroundFile = nativeProfileImageFile(context, userA, "customer", recordId, "background")
+        val backgroundImage = loadNativeProfileImage(context, userA, "customer", recordId, "background")
+        assertTrue(backgroundFile.isFile && backgroundFile.absolutePath != saved.absolutePath)
+        assertNotNull(backgroundImage)
+        backgroundImage?.recycle()
+
         assertNull(loadNativeProfileImage(context, userB, "customer", recordId))
+        assertNull(loadNativeProfileImage(context, userB, "customer", recordId, "background"))
         assertNull(loadNativeProfileImage(context, userA, "product", recordId))
         saveNativeProfileImage(context, userA, "product", recordId, Uri.fromFile(source))
         val productImage = loadNativeProfileImage(context, userA, "product", recordId)
@@ -153,6 +260,7 @@ class NativeDeviceStateTest {
         assertNotNull(loadNativeProfileImage(context, userA, "module", "taj"))
         assertNotNull(loadNativeProfileImage(context, userA, "submodule", "taj.crm"))
         nativeProfileImageFile(context, userA, "product", recordId).delete()
+        nativeProfileImageFile(context, userA, "customer", recordId, "background").delete()
         nativeProfileImageFile(context, userA, "module", "taj").delete()
         nativeProfileImageFile(context, userA, "submodule", "taj.crm").delete()
         saved.delete()

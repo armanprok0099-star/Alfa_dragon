@@ -253,28 +253,38 @@ BEGIN
   END;
   IF NOT v_denied THEN RAISE EXCEPTION 'TAJ operator unexpectedly inserted an operation event outside the CRM RPC'; END IF;
 
-  v_result := public.alfa_dragon_commit_crm_visit(
+  v_result := public.taj_crm_daily_form_commit(
     '00000000-0000-4000-8000-000000000601',
-    '00000000-0000-4000-8000-000000000703',
-    NULL,
-    '{"name":"CI CRM Territory","north_boundary":"North","south_boundary":"South","east_boundary":"East","west_boundary":"West","description":"Synthetic RLS test"}'::jsonb,
-    NULL,
-    '{"name":"CI CRM Cafe","city":"Tehran","address":"CI","phone":"0000000000","needs_summary":"Synthetic CRM RPC test"}'::jsonb,
-    NULL,
-    '{"full_name":"CI CRM Contact","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
-    false,
-    '{"visit_type":"new","report_text":"CI CRM approved write path","cooperation_status":"negotiation","cafe_grade":"A"}'::jsonb,
-    NULL,
-    '[{"stage_key":"visit_saved","event_type":"visit_saved","result_status":"succeeded","payload":{"origin":"isolated-ci"}}]'::jsonb
+    '00000000-0000-4000-8000-000000000705',
+    (pg_catalog.now() at time zone 'Asia/Tehran')::date,
+    '00000000-0000-4000-8000-000000000801',
+    '{"name":"CI Existing Territory","north_boundary":"North","south_boundary":"South","east_boundary":"East","west_boundary":"West","description":"Synthetic RLS test"}'::jsonb,
+    jsonb_build_array(jsonb_build_object(
+      'operation_id','00000000-0000-4000-8000-000000000703',
+      'cafe_id',NULL,
+      'create_profile',false,
+      'cafe','{"name":"CI CRM Cafe","city":"Tehran","address":"CI","phone":"0000000000","needs_summary":"Synthetic CRM RPC test"}'::jsonb,
+      'contact_id',NULL,
+      'contact','{"full_name":"CI CRM Contact","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
+      'visit','{"visit_type":"new","report_text":"CI CRM approved write path","cooperation_status":"negotiation","cafe_grade":"A","conversion_probability":"unknown"}'::jsonb,
+      'followup',NULL,
+      'events','[{"stage_key":"visit_saved","event_type":"visit_saved","result_status":"succeeded","payload":{"origin":"isolated-ci"}}]'::jsonb
+    )),
+    true
   );
 
-  IF coalesce(v_result->>'saved','false') <> 'true' THEN
-    RAISE EXCEPTION 'Approved CRM RPC did not report success: %', v_result;
+  IF coalesce(v_result->>'saved','false') <> 'true'
+     OR coalesce((v_result->>'row_count')::integer,0) <> 1 THEN
+    RAISE EXCEPTION 'Approved daily CRM RPC did not report success: %', v_result;
   END IF;
-  v_report_id := (v_result->>'visit_report_id')::uuid;
+  v_report_id := (v_result#>>'{rows,0,visit_report_id}')::uuid;
   IF v_report_id IS NULL THEN RAISE EXCEPTION 'Approved CRM RPC did not return a visit report id'; END IF;
-  SELECT count(*) INTO v_count FROM public.visit_reports WHERE id=v_report_id AND status='final';
-  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create exactly one finalized visit report'; END IF;
+  SELECT count(*) INTO v_count FROM public.visit_reports
+   WHERE id=v_report_id AND status='final'
+     AND conversion_probability='unknown'
+     AND mobile_phone_snapshot='0000000000'
+     AND landline_phone_snapshot='0000000000';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not persist the exact conversion and phone snapshots'; END IF;
   SELECT count(*) INTO v_count FROM public.operation_events WHERE operation_id='00000000-0000-4000-8000-000000000703' AND module_key='taj.crm';
   IF v_count <> 1 THEN RAISE EXCEPTION 'Approved CRM RPC did not create the TAJ CRM operation event'; END IF;
 

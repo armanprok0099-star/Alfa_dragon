@@ -6,6 +6,7 @@ on:
       - main
       - test/isolated-db-main-20261224
       - feature/in-place-submodule-workspaces-20261222
+      - feature/native-four-panel-parity-20261229
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
@@ -81,6 +82,35 @@ jobs:
           test -n "$DB_CONTAINER"
           echo "Checking for automatic PDF triggers and cron jobs in $DB_CONTAINER"
           docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/ci/verify-pdf-on-demand-only.sql
+
+      - name: Verify mission success and non-execution reporting
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running synthetic mission outcome RPC test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/mission-hub-outcome-smoke.sql
+
+      - name: Verify TAJ customer follow-up success and non-execution reporting
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running synthetic TAJ follow-up outcome RPC test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/taj-followup-outcome-smoke.sql
+
+
+      - name: Verify TAJ daily form atomic commit and one-per-day guard
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running synthetic TAJ daily form RPC test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/taj-daily-form-smoke.sql
+
+      - name: Verify atomic TAJ mission planning and RLS
+        run: |
+          DB_CONTAINER="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
+          test -n "$DB_CONTAINER"
+          echo "Running synthetic atomic TAJ mission planning RPC test in $DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < tests/sql/taj-mission-plan-smoke.sql
 
       - name: Verify local database status
         run: |

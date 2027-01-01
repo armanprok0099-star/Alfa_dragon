@@ -2452,24 +2452,14 @@ export const workflows = [
     ],
     "workflow": {
       "stages": [
-        {
-          "id": "history",
-          "label": "سابقه گزارش",
-          "default": true,
-          "interaction": "in_place"
-        },
-        {
-          "id": "new_visit",
-          "label": "ثبت گزارش جدید",
-          "sections": [
-            "area",
-            "customer_type",
-            "customer_profile_and_visit_report",
-            "review",
-            "confirm"
-          ],
-          "interaction": "in_place"
-        }
+        {"id":"customer_search","label":"جست‌وجوی مشتری و تشخیص مشابه","interaction":"in_place"},
+        {"id":"customer_selection","label":"انتخاب جدید یا قبلی","interaction":"in_place"},
+        {"id":"customer_profile","label":"تکمیل پروفایل و تماس تصمیم‌گیر","interaction":"in_place"},
+        {"id":"visit_report","label":"ثبت گزارش ویزیت","interaction":"in_place"},
+        {"id":"needs_review","label":"بررسی نیاز و شرایط تأمین","interaction":"in_place"},
+        {"id":"next_step","label":"تعیین گام بعدی","interaction":"in_place"},
+        {"id":"preview","label":"پیش‌نمایش","interaction":"in_place"},
+        {"id":"confirm","label":"تأیید نهایی","interaction":"in_place"}
       ],
       "ui_presentation": {
         "accent": "#9dffcf",
@@ -2896,5 +2886,5 @@ export const workflows = [
       },
       "operational_contract":{"entry_table":null,"read_tables":["cafes","customer_followups","operational_missions","daily_missions","mission_stops","visit_reports","notifications","organizations"],"write_tables":[]}
     }
-  }
+  }  
 ];

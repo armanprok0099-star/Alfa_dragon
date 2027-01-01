@@ -60,11 +60,94 @@ assert '"Access-Control-Allow-Methods": "POST, OPTIONS"' in pdf_worker
 assert 'text:"In the name of God"' in pdf_worker or 'text: "In the name of God"' in pdf_worker
 assert "جناب آقای مهندس آرمان علیزاده" in pdf_worker
 assert "شماره سند:" not in pdf_worker and "سامانه مدیریت ارتباط با مشتری و فروش" not in pdf_worker
-assert 'fa(new Date().toISOString().slice(0,10))' in pdf_worker or 'fa(new Date().toISOString().slice(0, 10))' in pdf_worker
+assert 'payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)' in pdf_worker
 assert 'data.invoice_number' in pdf_worker and 'data.customer_name_snapshot' in pdf_worker and 'invoiceCurrency' in pdf_worker
 assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });' in pdf_worker
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
+
+# Manager-only historical daily-form edits preserve the immutable date for all ordinary writes.
+manager_daily_migration = (ROOT / "supabase/migrations/20261230130000_taj_crm_manager_historical_daily_forms.sql").read_text(encoding="utf-8")
+daily_form_migration = (ROOT / "supabase/migrations/20261230120000_taj_crm_daily_form_atomic_commit.sql").read_text(encoding="utf-8")
+manager_start = manager_daily_migration.index("create or replace function public.taj_crm_manager_daily_form_commit")
+manager_body_start = manager_daily_migration.index("as $function$", manager_start)
+manager_signature = manager_daily_migration[manager_start:manager_body_start]
+assert "security invoker" in manager_signature.lower()
+assert "private.can_manage_org(p_organization_id)" in manager_daily_migration
+assert "app.taj_crm_historical_daily_form" in manager_daily_migration
+assert "p_report_date < date '2026-03-21' or p_report_date > v_today" in manager_daily_migration
+assert "organization_id,\n  ((payload->>'report_date'))" in daily_form_migration
+assert "hashtextextended(p_organization_id::text || ':' || p_report_date::text,0)" in daily_form_migration
+assert "DAILY_FORM_ALREADY_FINAL" in daily_form_migration
+assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
+assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
+
+# A next-visit date entered in the TAJ daily CRM form must create a real daily mission stop.
+daily_mission_handoff_path = ROOT / "supabase/migrations/20261231121000_taj_crm_daily_form_mission_handoff.sql"
+assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migration is missing"
+daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
+for required in (
+    "private.taj_crm_create_daily_mission_for_visit",
+    "security invoker",
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "daily_missions_org_insert",
+    "mission_stops_org_insert",
+    "taj_crm_followup_mission_created",
+    "mission_stop_id",
+    "MISSION_DATE_CANNOT_BE_IN_PAST",
+    "nullif(btrim(p_territory->>'north_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'south_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'east_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'west_boundary'),'') is null",
+):
+    assert required in daily_mission_handoff, f"TAJ CRM mission handoff is missing: {required}"
+helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_create_daily_mission_for_visit")
+helper_body = daily_mission_handoff.index("as $function$", helper_start)
+assert "security invoker" in daily_mission_handoff[helper_start:helper_body].lower()
+assert "security definer" not in daily_mission_handoff[helper_start:helper_body].lower()
+link_helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_link_visit_report_mission")
+link_helper_body = daily_mission_handoff.index("as $function$", link_helper_start)
+link_helper_signature = daily_mission_handoff[link_helper_start:link_helper_body].lower()
+assert "security definer" in link_helper_signature
+for required in (
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "status='final'",
+    "updated_by=v_actor",
+    "mission_id is null",
+    "mission_stop_id is null",
+):
+    assert required in daily_mission_handoff[link_helper_start:], f"Narrow CRM mission-link helper is missing: {required}"
+assert "revoke all on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "grant execute on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "drop table" not in daily_mission_handoff.lower() and "delete from" not in daily_mission_handoff.lower()
+daily_form_smoke = (ROOT / "tests/sql/taj-daily-form-smoke.sql").read_text(encoding="utf-8")
+assert "TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION" in daily_form_smoke
+assert "TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED" in daily_form_smoke
+assert "TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED" in daily_form_smoke
+
+# Native mission planning must use one caller-scoped, confirmation-gated transaction.
+mission_plan_path = ROOT / "supabase/migrations/20261231123000_taj_mission_plan_atomic_commit.sql"
+assert mission_plan_path.is_file(), "Atomic TAJ mission planning migration is missing"
+mission_plan_migration = mission_plan_path.read_text(encoding="utf-8")
+plan_start = mission_plan_migration.index("create or replace function public.taj_mission_plan_commit")
+plan_body = mission_plan_migration.index("as $function$", plan_start)
+plan_signature = mission_plan_migration[plan_start:plan_body].lower()
+assert "security invoker" in plan_signature
+assert "security definer" not in plan_signature
+for required in (
+    "p_confirm is distinct from true",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "MISSION_STOP_COUNT_INVALID",
+    "MISSION_STOP_IDS_AND_CUSTOMERS_MUST_BE_UNIQUE",
+):
+    assert required in mission_plan_migration, f"Atomic TAJ mission planning is missing: {required}"
+assert "drop table" not in mission_plan_migration.lower() and "delete from" not in mission_plan_migration.lower()
+
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
@@ -92,7 +175,7 @@ assert "CREATE POLICY generated_documents_org_insert ON public.generated_documen
 assert "record_type = 'section_report'" in migration
 
 
-# Mission handoff, manager push, and completion workflow guardrails.
+# Mission handoff, member-scoped push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
 crm_final_migration = (ROOT / "supabase/migrations/20261227132251_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
@@ -124,8 +207,9 @@ for required in (
 ):
     assert required in mission_migration, f"Mission workflow migration is missing: {required}"
 
-assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
-assert '["owner","admin","manager"].includes(String(membership?.role || ""))' in api, "Active managers must be allowed to register their own push subscription"
+assert "ACTIVE_ORG_MEMBERSHIP_REQUIRED" in api
+assert 'membership?.status !== "active"' in api, "Only active organization members may register a device-scoped push subscription"
+assert '["owner","admin","manager"].includes(String(membership?.role || ""))' not in api, "Push registration must not depend on an unsupported manager membership role"
 assert 'action === "push_public_config"' in api
 assert 'action === "push_register"' in api
 assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]

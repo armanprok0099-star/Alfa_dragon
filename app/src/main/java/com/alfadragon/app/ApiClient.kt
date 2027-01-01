@@ -53,6 +53,22 @@ class ApiClient(private val store: SecureSessionStore) {
 
     suspend fun setPassword(password: String) = withContext(Dispatchers.IO) {
         require(password.length >= 12 && password.length <= 128) { "رمز باید بین ۱۲ تا ۱۲۸ نویسه باشد." }
+        val ownerResult = try {
+            function(JSONObject().put("action", "set_owner_password").put("new_password", password))
+        } catch (e: Exception) {
+            val ownerActionError = e.message.orEmpty()
+            val unsupportedOwnerAction = listOf("OWNER_ONLY", "UNKNOWN_ACTION", "FUNCTION_NOT_FOUND", "404", "not found")
+                .any { ownerActionError.contains(it, ignoreCase = true) }
+            if (unsupportedOwnerAction) null else throw e
+        }
+        if (ownerResult != null) {
+            if (!ownerResult.optBoolean("password_updated", false)) {
+                throw IOException(ownerResult.optString("error").ifBlank { "سرور ثبت رمز اختصاصی را تأیید نکرد." })
+            }
+            return@withContext
+        }
+
+        // Non-owner accounts use the normal authenticated Supabase Auth user-update endpoint.
         val session = validSession()
         val payload = JSONObject().put("password", password)
         val request = Request.Builder()
@@ -65,8 +81,22 @@ class ApiClient(private val store: SecureSessionStore) {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                val detail = runCatching { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } }.getOrNull()
-                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ثبت رمز اختصاصی ناموفق بود (${response.code}).")
+                val detail = runCatching {
+                    val body = JSONObject(text)
+                    val weakReasons = body.optJSONObject("weak_password")?.optJSONArray("reasons")
+                    val reasonText = weakReasons?.let { reasons ->
+                        (0 until reasons.length()).map { reasons.optString(it) }.filter { it.isNotBlank() }.joinToString("، ")
+                    }.orEmpty()
+                    listOf(
+                        body.optString("message"), body.optString("msg"), body.optString("error_description"),
+                        body.optString("error"), body.optString("code"), reasonText
+                    ).filter { it.isNotBlank() && it != "null" }.distinct().joinToString(" • ")
+                }.getOrNull()
+                val message = detail?.takeIf { it.isNotBlank() }
+                    ?: text.take(500).takeIf { it.isNotBlank() }
+                    ?: "جزئیات رد درخواست از سرور دریافت نشد."
+                if (response.code == 422) throw IOException("سرور تغییر رمز را نپذیرفت (422): $message")
+                throw IOException("ثبت رمز اختصاصی ناموفق بود (${response.code}): $message")
             }
         }
     }
@@ -211,26 +241,27 @@ class ApiClient(private val store: SecureSessionStore) {
         }
     }
 
-    suspend fun registerDevice(consent: Boolean, setupCompleted: Boolean, backgroundStatus: String, notificationPermission: String, backgroundRestricted: Boolean, batteryOptimizationExempt: Boolean): JSONObject {
-        val response = function(
-            JSONObject()
-                .put("action", "device_register")
-                .put("module_key", "taj.crm")
-                .put("identity", store.deviceIdentity())
-                .put("device_type", "android_native")
-                .put("device_label", "ALFA DRAGON • ${Build.MANUFACTURER} ${Build.MODEL}".take(120))
-                .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
-                .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-                .put("app_version", "1.0.0")
-                .put("notification_permission", notificationPermission)
-                .put("push_enabled", false)
-                .put("permission_setup_completed", setupCompleted)
-                .put("background_sync_consent", consent)
-                .put("background_sync_status", backgroundStatus)
-                .put("background_execution_allowed", !backgroundRestricted)
-                .put("background_restricted", backgroundRestricted)
-                .put("battery_optimization_exempt", batteryOptimizationExempt)
-        )
+    suspend fun registerDevice(consent: Boolean?, setupCompleted: Boolean, backgroundStatus: String?, notificationPermission: String, backgroundRestricted: Boolean, batteryOptimizationExempt: Boolean): JSONObject {
+        val payload = JSONObject()
+            .put("action", "device_register")
+            .put("module_key", "taj.crm")
+            .put("identity", store.deviceIdentity())
+            .put("device_type", "android_native")
+            .put("device_label", "ALFA DRAGON • ${Build.MANUFACTURER} ${Build.MODEL}".take(120))
+            .put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(120))
+            .put("os_version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            .put("app_version", "1.0.0")
+            .put("notification_permission", notificationPermission)
+            .put("push_enabled", false)
+            .put("permission_setup_completed", setupCompleted)
+            .put("background_execution_allowed", !backgroundRestricted)
+            .put("background_restricted", backgroundRestricted)
+            .put("battery_optimization_exempt", batteryOptimizationExempt)
+        // Null means "not yet known on this installation": preserve the server's
+        // prior consent/status instead of accidentally revoking it during bootstrap.
+        if (consent != null) payload.put("background_sync_consent", consent)
+        if (backgroundStatus != null) payload.put("background_sync_status", backgroundStatus)
+        val response = function(payload)
         val devices = response.optJSONArray("devices")
             ?: throw IOException("سرور ثبت دستگاه را تأیید نکرد؛ همگام‌سازی پس‌زمینه فعال نشد.")
         if (!response.optBoolean("registered") || devices.length() == 0) {
@@ -238,20 +269,34 @@ class ApiClient(private val store: SecureSessionStore) {
         }
         val device = devices.optJSONObject(0)
             ?: throw IOException("پاسخ ثبت دستگاه معتبر نیست.")
-        if (device.optString("device_type") != "android_native" ||
-            !device.has("permission_setup_completed") ||
-            device.optBoolean("permission_setup_completed") != setupCompleted ||
-            !device.has("background_sync_consent") ||
-            device.optBoolean("background_sync_consent") != consent ||
-            device.optString("background_sync_status") != backgroundStatus ||
-            !device.has("background_execution_allowed") ||
-            device.optBoolean("background_execution_allowed") != !backgroundRestricted ||
-            !device.has("background_restricted") ||
-            device.optBoolean("background_restricted") != backgroundRestricted ||
-            !device.has("battery_optimization_exempt") ||
-            device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt
-        ) {
-            throw IOException("نسخه API سرور با ثبت رضایت Native Android هماهنگ نیست؛ همگام‌سازی پس‌زمینه فعال نشد.")
+        val mismatches = mutableListOf<String>()
+        if (device.optString("device_type") != "android_native") mismatches += "device_type"
+        if (!device.has("permission_setup_completed")) {
+            mismatches += "permission_setup_completed_missing"
+        } else {
+            val serverSetupCompleted = device.optBoolean("permission_setup_completed")
+            // Server setup completion is monotonic. A reinstall may lose local preferences;
+            // the authenticated server record is authoritative and must not trigger a false mismatch.
+            if (serverSetupCompleted) {
+                store.readSession()?.userId?.let { store.setSetupCompleted(it, true) }
+            } else if (setupCompleted) {
+                mismatches += "permission_setup_completed"
+            }
+        }
+        if (!device.has("background_sync_consent")) {
+            mismatches += "background_sync_consent_missing"
+        } else {
+            val serverConsent = device.optBoolean("background_sync_consent")
+            if (consent != null && serverConsent != consent) mismatches += "background_sync_consent"
+            store.readSession()?.userId?.let { store.setBackgroundConsent(it, serverConsent) }
+        }
+        if (!device.has("background_sync_status")) mismatches += "background_sync_status_missing"
+        else if (backgroundStatus != null && device.optString("background_sync_status") != backgroundStatus) mismatches += "background_sync_status"
+        if (!device.has("background_execution_allowed") || device.optBoolean("background_execution_allowed") != !backgroundRestricted) mismatches += "background_execution_allowed"
+        if (!device.has("background_restricted") || device.optBoolean("background_restricted") != backgroundRestricted) mismatches += "background_restricted"
+        if (!device.has("battery_optimization_exempt") || device.optBoolean("battery_optimization_exempt") != batteryOptimizationExempt) mismatches += "battery_optimization_exempt"
+        if (mismatches.isNotEmpty()) {
+            throw IOException("تطبیق ثبت دستگاه ناموفق بود (${mismatches.joinToString("، ")}). پاسخ سرور و نسخه Native باید هم‌قرارداد باشند؛ همگام‌سازی فعال نشد.")
         }
         return response
     }

@@ -48,9 +48,11 @@ const FIELD_LABELS: Record<string, string> = {
   south_boundary: "مرز جنوبی", east_boundary: "مرز شرقی", west_boundary: "مرز غربی",
   route_notes: "یادداشت مسیر", stop_number: "شماره توقف", stop_type: "نوع توقف",
   cafe_name_snapshot: "نام مشتری", manager_name_snapshot: "نام مدیر",
-  phone_snapshot: "تلفن ثبت‌شده", address_snapshot: "نشانی ثبت‌شده",
-  needs_snapshot: "نیازهای مشتری", report_text: "شرح گزارش",
-  visit_number: "شماره ویزیت", visit_date: "تاریخ ویزیت (شمسی تهران)", follow_up_at: "زمان پیگیری",
+  phone_snapshot: "تلفن ثبت‌شده", mobile_phone_snapshot: "شماره موبایل", landline_phone_snapshot: "شماره ثابت",
+  address_snapshot: "نشانی ثبت‌شده",
+  needs_snapshot: "لاین / محصولات مصرفی", report_text: "خلاصه مذاکره و نتیجه ویزیت",
+  conversion_probability: "احتمال تبدیل مشتری",
+  visit_number: "شماره ویزیت", visit_date: "تاریخ ویزیت (شمسی تهران)", follow_up_at: "تاریخ مراجعه بعدی",
   customer_name_snapshot: "نام مشتری", invoice_number: "شماره فاکتور",
   issue_date: "تاریخ صدور", delivery_date: "تاریخ تحویل",
   subtotal: "جمع جزء", discount: "تخفیف", tax: "مالیات", total: "مبلغ نهایی",
@@ -112,7 +114,9 @@ function displayRows(obj: Record<string, unknown>, omit: string[] = []) {
       !key.endsWith("_id"))
     .map(([key, value]) => ([
       { text: FIELD_LABELS[key] || key, bold: true, alignment: "right" },
-      { text: fa(value), alignment: "right" },
+      { text: key === "conversion_probability"
+          ? ({ near_purchase: "نزدیک به خرید", low_interest: "تمایل کم", unknown: "نامشخص" } as Record<string, string>)[String(value)] || "نامشخص"
+          : fa(value), alignment: "right" },
     ]));
 }
 
@@ -164,21 +168,135 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
     const payload=(data.report_payload||{}) as Record<string,any>;
     const reportRows=Array.isArray(payload.rows)?payload.rows:[];
     const title=String(payload.title||"گزارش بخش عملیاتی");
-    const content:any[]=[
-      {text:"In the name of God",fontSize:12,bold:true,alignment:"center",margin:[0,0,0,12]},
-      {text:"جناب آقای مهندس آرمان علیزاده",fontSize:10,bold:true,alignment:"right",margin:[0,0,0,5]},
-      {text:"تاریخ: "+fa(new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
-      {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
-    ];
+    const isTajVisitTable=payload.table_name==="visit_reports"||(payload.module==="taj.crm"&&String(payload.title||"").includes("ویزیت"));
+    if(isTajVisitTable){
+      const byDay=new Map<string,any[]>();
+      reportRows.forEach((row:any)=>{
+        const date=String(row.visit_date||payload.report_date||payload.to_date||payload.from_date||"").slice(0,10);
+        if(!byDay.has(date))byDay.set(date,[]);
+        byDay.get(date)!.push(row);
+      });
+      const dayEntries=[...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+      const content:any[]=[];
+      dayEntries.forEach(([date,dayRows],dayIndex)=>{
+        const ordered=dayRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
+        const first=ordered[0]||{};
+        const territory=String(first.territory_name_snapshot||payload.territory_name||"");
+        content.push({
+          text:String(payload.title||"گزارش ویزیت روزانه TAJ")+" • "+fa(date),
+          fontSize:15,bold:true,alignment:"right",color:"#244b70",
+          margin:[0,dayIndex?0:0,0,4],
+          ...(dayIndex?{pageBreak:"before"}:{})
+        });
+        if(territory)content.push({text:"محدوده: "+fa(territory),fontSize:10,alignment:"right",margin:[0,0,0,8]});
+        const cell=(value:any)=>value===null||value===undefined?"":fa(value);
+        content.push({
+          table:{
+            headerRows:1,
+            widths:["16%","13%","18%","13%","13%","13%","14%"],
+            body:[
+              ["نام کافه","نام مدیر","آدرس","شماره موبایل","شماره ثابت","لاین‌های مصرفی","گزارش مذاکره"],
+              ...ordered.map((row:any)=>[
+                cell(row.cafe_name_snapshot),
+                cell(row.manager_name_snapshot),
+                cell(row.address_snapshot),
+                cell(row.mobile_phone_snapshot),
+                cell(row.landline_phone_snapshot),
+                cell(row.needs_snapshot),
+                cell(row.report_text)
+              ])
+            ]
+          },
+          layout:{
+            fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",
+            hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",
+            paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5
+          }
+        });
+      });
+      return {
+        pageSize:"A4",pageMargins:[30,36,30,42],rtl:true,
+        defaultStyle:{font:"Cairo",fontSize:8,lineHeight:1.25},
+        content,
+        footer:(currentPage:number,pageCount:number)=>({text:"صفحه "+fa(currentPage)+" از "+fa(pageCount),alignment:"center",fontSize:8,color:"#64748B",margin:[0,12,0,0]})
+      };
+    }
+    const content:any[]=isTajVisitTable
+      ? [{text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}]
+      : [
+          {text:"In the name of God",fontSize:12,bold:true,alignment:"center",margin:[0,0,0,12]},
+          {text:"جناب آقای مهندس آرمان علیزاده",fontSize:10,bold:true,alignment:"right",margin:[0,0,0,5]},
+          {text:"تاریخ: "+fa(payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)),fontSize:9,alignment:"right",margin:[0,0,0,14]},
+          {text:title,fontSize:16,bold:true,alignment:"right",color:"#244b70",margin:[0,0,0,10]}
+        ];
     if(payload.from_date&&payload.to_date){
       content.push({text:"بازه گزارش: "+fa(payload.from_date)+" تا "+fa(payload.to_date),fontSize:9,alignment:"right",margin:[0,0,0,12]});
     }
-    reportRows.forEach((row:any,index:number)=>{
-      const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by","operation_id","status","finalized_at"]);
-      if(!fields.length)return;
-      content.push({text:"رکورد "+fa(index+1),fontSize:11,bold:true,alignment:"right",color:"#244b70",margin:[0,9,0,5]});
-      content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
-    });
+    if(payload.table_name==="visit_reports"||(payload.module==="taj.crm"&&String(payload.title||"").includes("ویزیت"))) {
+      const byDay=new Map<string,any[]>();
+      reportRows.forEach((row:any)=>{
+        const date=String(row.visit_date||payload.report_date||payload.to_date||payload.from_date||"").slice(0,10);
+        if(!byDay.has(date))byDay.set(date,[]);
+        byDay.get(date)!.push(row);
+      });
+      const dayEntries=[...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+      dayEntries.forEach(([date,dayRows],dayIndex)=>{
+        const ordered=dayRows.slice().sort((a:any,b:any)=>Number(a.visit_number||0)-Number(b.visit_number||0));
+        const first=ordered[0]||{};
+        content.push({
+          text:"فرم گزارش ویزیت • "+fa(date),
+          fontSize:12,bold:true,alignment:"right",color:"#244b70",
+          margin:[0,dayIndex?0:8,0,6],
+          ...(dayIndex?{pageBreak:"before"}:{})
+        });
+        const fixedRows=[
+          ["تاریخ شمسی تهران",date],
+          ["محدوده",first.territory_name_snapshot],
+          ["مرز شمال",first.north_boundary_snapshot],
+          ["مرز جنوب",first.south_boundary_snapshot],
+          ["مرز شرق",first.east_boundary_snapshot],
+          ["مرز غرب",first.west_boundary_snapshot]
+        ].filter(([,value])=>value!==null&&value!==undefined&&value!=="")
+          .map(([label,value])=>[{text:String(label),bold:true,alignment:"right"},{text:fa(value),alignment:"right"}]);
+        if(fixedRows.length) content.push({
+          table:{widths:["28%","72%"],body:fixedRows},
+          layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#EAF5F7",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5},
+          margin:[0,0,0,10]
+        });
+        const actualRows=ordered.filter((row:any)=>row&&(
+          row.id||row.cafe_name_snapshot||row.manager_name_snapshot||row.address_snapshot||
+          row.phone_snapshot||row.needs_snapshot||row.report_text
+        ));
+        if(!actualRows.length)return;
+        content.push({text:"ردیف‌های ثبت‌شده گزارش ویزیت • "+fa(actualRows.length)+" ردیف",fontSize:11,bold:true,alignment:"right",margin:[0,4,0,5]});
+        content.push({
+          table:{
+            headerRows:1,
+            widths:["7%","18%","14%","22%","14%","13%","12%"],
+            body:[
+              ["ردیف","نام کافه","نام مدیر","آدرس","شماره تماس","لاین مصرفی","گزارش مذاکره"],
+              ...actualRows.map((row:any,index:number)=>[
+                fa(index+1),
+                row.cafe_name_snapshot?fa(row.cafe_name_snapshot):"",
+                row.manager_name_snapshot?fa(row.manager_name_snapshot):"",
+                row.address_snapshot?fa(row.address_snapshot):"",
+                row.phone_snapshot?fa(row.phone_snapshot):"",
+                row.needs_snapshot?fa(row.needs_snapshot):"",
+                row.report_text?fa(row.report_text):""
+              ])
+            ]
+          },
+          layout:{fillColor:(n:number)=>n===0?"#DCEFF2":n%2?"#FFFFFF":"#F3F8F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>4,paddingRight:()=>4,paddingTop:()=>5,paddingBottom:()=>5}
+        });
+      });
+    } else {
+      reportRows.forEach((row:any,index:number)=>{
+        const fields=displayRows(row,["created_at","updated_at","organization_id","created_by","updated_by","operation_id","status","finalized_at"]);
+        if(!fields.length)return;
+        content.push({text:"رکورد "+fa(index+1),fontSize:11,bold:true,alignment:"right",color:"#244b70",margin:[0,9,0,5]});
+        content.push({table:{widths:["34%","66%"],body:fields},layout:{fillColor:(n:number)=>n%2?"#FFFFFF":"#F3F6F9",hLineColor:() => "#D8E1E8",vLineColor:() => "#D8E1E8",paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>5,paddingBottom:()=>5}});
+      });
+    }
     const reportItems=Array.isArray(payload.items)?payload.items:[];
     if(reportItems.length){
       content.push({text:"اقلام فاکتورها",fontSize:12,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
@@ -209,7 +327,7 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
       mission_stops:"توقف‌های مأموریت",
       operation_events:"رویدادها و سوابق اجرایی"
     };
-    for(const [tableName,tableRows] of Object.entries(relatedTables)){
+    for(const [tableName,tableRows] of Object.entries(isTajVisitTable?{}:relatedTables)){
       if(!Array.isArray(tableRows)||!tableRows.length)continue;
       content.push({text:relatedLabels[tableName]||tableName,fontSize:13,bold:true,alignment:"right",color:"#244b70",margin:[0,14,0,6]});
       tableRows.forEach((row:any,index:number)=>{
@@ -245,11 +363,33 @@ function makeDefinition(type: string, doc: any, data: Record<string, unknown>, e
           { text: String(label), bold: true, alignment: "right" },
           { text: fa(value), alignment: "right" },
         ])
-    : displayRows(data, ["created_at", "updated_at"]);
+    : type === "visit_report"
+      ? [
+          ["محدوده", data.territory_name_snapshot],
+          ["شمال", data.north_boundary_snapshot],
+          ["جنوب", data.south_boundary_snapshot],
+          ["شرق", data.east_boundary_snapshot],
+          ["غرب", data.west_boundary_snapshot],
+          ["تاریخ گزارش (شمسی تهران)", data.visit_date],
+          ["نام کافه", data.cafe_name_snapshot],
+          ["نام مدیر", data.manager_name_snapshot],
+          ["شماره موبایل", data.mobile_phone_snapshot],
+          ["شماره ثابت", data.landline_phone_snapshot],
+          ["نشانی", data.address_snapshot],
+          ["لاین / محصولات مصرفی", data.needs_snapshot],
+          ["خلاصه مذاکره و نتیجه ویزیت", data.report_text],
+          ["تاریخ مراجعه بعدی", data.follow_up_at],
+          ["احتمال تبدیل مشتری", ({ near_purchase: "نزدیک به خرید", low_interest: "تمایل کم", unknown: "نامشخص" } as Record<string, string>)[String(data.conversion_probability)] || null],
+        ].filter(([, value]) => value !== null && value !== undefined && value !== "")
+          .map(([label, value]) => [
+            { text: String(label), bold: true, alignment: "right" },
+            { text: label === "احتمال تبدیل مشتری" ? String(value) : fa(value), alignment: "right" },
+          ])
+      : displayRows(data, ["created_at", "updated_at"]);
   const content: any[] = [
     { text: "In the name of God", fontSize: 12, bold: true, alignment: "center", margin: [0, 0, 0, 12] },
     { text: "جناب آقای مهندس آرمان علیزاده", fontSize: 10, bold: true, alignment: "right", margin: [0, 0, 0, 5] },
-    { text: "تاریخ: " + fa(new Date().toISOString().slice(0, 10)), fontSize: 9, alignment: "right", margin: [0, 0, 0, 14] },
+    { text: "تاریخ: " + fa(type === "invoice" ? data.issue_date : new Date().toISOString().slice(0, 10)), fontSize: 9, alignment: "right", margin: [0, 0, 0, 14] },
     { text: title, fontSize: 16, bold: true, alignment: "right", color: "#183B56", margin: [0, 0, 0, 10] },
   ];
   const extraRows = Object.entries(extra).filter(([k]) => !k.startsWith("__"))
