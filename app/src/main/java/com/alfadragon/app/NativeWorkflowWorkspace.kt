@@ -342,8 +342,7 @@ internal fun NativeHomePortalScreen(
                     else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.56f), Color(0xFFD4E5F8).copy(alpha = 0.58f), Color(0xFFD9DEE5).copy(alpha = 0.56f)))
                 }
                 Card(
-                    Modifier.fillMaxWidth()
-                        .then(nativeLayoutModifier(context, "home-${item.first}", layoutRevision, layoutEditMode, defaultHeightDp = 154f))
+                    Modifier.then(nativeLayoutModifier(context, "home-${item.first}", layoutRevision, layoutEditMode, defaultHeightDp = 154f)).fillMaxWidth()
                         .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
@@ -462,7 +461,7 @@ internal fun NativeRootPanelScreen(
             Modifier.fillMaxWidth().padding(top = 6.dp)
                 .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
         ) {
-            Box(Modifier.fillMaxWidth().then(nativeLayoutModifier(context, "root-$rootKey", layoutRevision, layoutEditMode, defaultHeightDp = 132f))) {
+            Box(Modifier.then(nativeLayoutModifier(context, "root-$rootKey", layoutRevision, layoutEditMode, defaultHeightDp = 132f)).fillMaxWidth()) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
                 NativeDeviceBackgroundImage(userId, "module", rootKey, visualPhotoRefresh, alpha = 0.48f)
                 Row(
@@ -492,8 +491,7 @@ internal fun NativeRootPanelScreen(
         ) {
             items(children, key = { it.key }) { child ->
                 Card(
-                    Modifier.fillMaxWidth()
-                        .then(nativeLayoutModifier(context, "submodule-${child.key}", layoutRevision, layoutEditMode, defaultHeightDp = 126f))
+                    Modifier.then(nativeLayoutModifier(context, "submodule-${child.key}", layoutRevision, layoutEditMode, defaultHeightDp = 126f)).fillMaxWidth()
                         .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onOpenModule(child) }
                 ) {
