@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
  * Lightweight native table for compact business data.
  *
  * Horizontal scrolling is intentional on phones: columns keep a readable minimum width
- * instead of shrinking until Persian labels and values overlap.
+ * instead of shrinking until Persian labels and values overlap. Keep this table read-only:
+ * domain-specific editing and persistence belong to the owning CRM workflow.
  */
 @Composable
 internal fun AlfaDragonDataTable(
