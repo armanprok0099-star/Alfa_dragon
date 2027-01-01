@@ -2,6 +2,7 @@ package com.alfadragon.app
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,7 @@ import java.time.ZoneId
 import java.time.YearMonth
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.OffsetDateTime
 
 private val GlassWhite = Color(0xFFF7F8FA)
 private val GlassPink = Color(0xFFFF168D)
@@ -163,7 +165,7 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
 }
 
 @Composable
-internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
+private fun formatTajGlassDate(value: String): String {\n    if (value.isBlank()) return "—"\n    val zone = ZoneId.of("Asia/Tehran")\n    val day = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDate() }\n        .recoverCatching { Instant.parse(value).atZone(zone).toLocalDate() }\n        .recoverCatching { LocalDate.parse(value.take(10)) }.getOrNull() ?: return value\n    return JalaliCalendar.fromGregorian(day)\n}\n\n@Composable\ninternal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
     var search by remember { mutableStateOf("") }
     var lane by remember { mutableStateOf("همه") }
     var area by remember { mutableStateOf("همه محدوده‌ها") }
@@ -215,7 +217,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(cafe?.optString("name").orEmpty().ifBlank { row.optString("title") }, color = Color.White, fontWeight = FontWeight.Bold)
                         Text(row.optString("title"), color = Color(0xFFFFC08F), fontSize = 11.sp)
-                        Text("موعد: " + formatJalaliDate(row.optString("due_at")) + " • " + if (late) "عقب‌افتاده" else "در برنامه", color = if (late) Color(0xFFFF7777) else Color(0xFFE0E4E8), fontSize = 10.sp)
+                        Text("موعد: " + formatTajGlassDate(row.optString("due_at")) + " • " + if (late) "عقب‌افتاده" else "در برنامه", color = if (late) Color(0xFFFF7777) else Color(0xFFE0E4E8), fontSize = 10.sp)
                         Text("تماس: " + cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } + " • محدوده: " + cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty().ifBlank { "ثبت نشده" } }, color = Color(0xFFE0E4E8), fontSize = 10.sp)
                         Text(row.optString("details").ifBlank { row.optString("notes") }, color = Color(0xFFE0E4E8), fontSize = 10.sp, maxLines = 2)
                     }
