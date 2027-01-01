@@ -1399,6 +1399,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             add("action-exit" to "دکمه خروج")
             add("action-appearance" to "دکمه شخصی‌سازی ظاهری")
             add("action-password" to "دکمه تنظیم رمز")
+            add("action-root-image" to "دکمه افزودن تصویر پنل")
+            modules.filter { it.parent != null }.forEach { add("action-submodule-${it.key}" to "دکمه تصویر ${it.title}") }
             add("screen-home" to "صفحه اصلی")
             listOf("taj" to "TAJ", "alfa" to "ALFA", "growth" to "GROWTH", "smart" to "SMART").forEach { (key, title) ->
                 add("home-$key" to "کارت $title در صفحه اصلی")
@@ -1410,11 +1412,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             for (index in 0 until cafes.length()) {
                 val cafe = cafes.optJSONObject(index) ?: continue
                 add("customer-${cafe.optString("id")}" to "کارت مشتری • ${cafe.optString("name")}")
+                add("action-customer-${cafe.optString("id")}" to "دکمه تصویر مشتری • ${cafe.optString("name")}")
             }
             val products = data["products"] ?: JSONArray()
             for (index in 0 until products.length()) {
                 val product = products.optJSONObject(index) ?: continue
                 add("product-${product.optString("id")}" to "کارت محصول • ${product.optString("name")}")
+                add("action-product-${product.optString("id")}" to "دکمه تصویر محصول • ${product.optString("name")}")
             }
         }
         AlertDialog(
@@ -2089,7 +2093,7 @@ private fun CrmNativeScreen(
                                     store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
                                     store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                                 }
-                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("customer", cafe.optString("id")) }, modifier = Modifier.fillMaxWidth())
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("customer", cafe.optString("id")) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(context, "action-customer-${cafe.optString("id")}", layoutRevision, layoutEditMode)))
                                 }
                             }
                         }
@@ -2839,7 +2843,7 @@ private fun ProductsNativeScreen(
                                 Text(product.optString("sku", "بدون کد") + " • " + product.optString("category", "بدون دسته‌بندی"), style = MaterialTheme.typography.bodySmall)
                                 Text(if (product.optBoolean("is_active", true)) "فعال" else "غیرفعال", style = MaterialTheme.typography.labelSmall)
                             }
-                            NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("product", id) })
+                            NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("product", id) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-product-$id", layoutRevision, layoutEditMode)))
                         }
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
