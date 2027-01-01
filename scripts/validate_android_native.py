@@ -152,6 +152,7 @@ assert 'NativeImageChoiceRow("اعمال تصویر پروفایل")' in activit
 assert 'NativeImageChoiceRow("اعمال تصویر پس‌زمینه")' in activity
 assert 'NativeDeviceBackgroundImage' in activity and 'NativeDeviceBackgroundImage' in workflow_workspace
 assert 'nativeLayoutModifier' in activity and 'nativeLayoutModifier' in workflow_workspace
+assert all('nativeLayoutModifier' in source for source in [daily_crm, mission_planner, sales_archive, crm_calendar, historical_crm])
 assert 'set_owner_password' in api and 'password_updated' in api
 assert 'text_outline' in activity and 'tajVisualTextColor' in activity
 assert 'defaultHeightDp' in layout_customization and 'detectDragGestures' in layout_customization
