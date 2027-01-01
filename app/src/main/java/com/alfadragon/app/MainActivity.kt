@@ -1431,6 +1431,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
             modules.filter { it.parent != null }.forEach { add("submodule-${it.key}" to "کارت زیرماژول ${it.title}") }
             add("screen-$currentModule" to "صفحه اختصاصی ${moduleTitle(currentModule)}")
+            add("workflow-navigator-$currentModule" to "پنل گردش‌کار جاری")
+            for (index in 0..29) add("workflow-stage-$currentModule-$index" to "مرحله گردش‌کار ${index + 1}")
             val cafes = data["cafes"] ?: JSONArray()
             for (index in 0 until minOf(cafes.length(), 50)) {
                 val cafe = cafes.optJSONObject(index) ?: continue
