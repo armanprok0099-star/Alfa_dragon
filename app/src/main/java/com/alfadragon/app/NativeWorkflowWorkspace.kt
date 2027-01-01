@@ -364,7 +364,7 @@ internal fun NativeHomePortalScreen(
                             Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("module", item.first) })
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("module", item.first) }, layoutKey = "action-home-${item.first}")
                             }
                         }
                     }
@@ -415,7 +415,7 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NativeBlackSilverAction("＋ افزودن تصویر", onClick = { onPickImage("module", rootKey) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-root-image", layoutRevision, layoutEditMode)))
+            NativeBlackSilverAction("＋ افزودن تصویر", onClick = { onPickImage("module", rootKey) }, modifier = Modifier, layoutKey = "action-root-image")
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
             else TextButton(onClick = onBack) { Text("← بازگشت") }
@@ -479,7 +479,7 @@ internal fun NativeRootPanelScreen(
                             Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-submodule-${child.key}", layoutRevision, layoutEditMode)))
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) }, modifier = Modifier, layoutKey = "action-submodule-${child.key}")
                             }
                         }
                     }
