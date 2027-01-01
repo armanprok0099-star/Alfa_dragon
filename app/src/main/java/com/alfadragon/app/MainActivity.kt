@@ -230,7 +230,7 @@ private fun NativeDialogTitle(title: String, onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = onClose, modifier = Modifier.nativePressFeedback()) { Text("×") }
+        TextButton(onClick = onClose, modifier = Modifier.nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("×") }
     }
 }
 
@@ -1056,7 +1056,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                             }
                         },
                         enabled = !busy && newPassword.length >= 12 && newPassword == confirmNewPassword,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
                     ) { Text(if (busy) "در حال ثبت…" else "ثبت رمز اختصاصی") }
                     NativeTajGoldAction("بعداً انجام می‌دهم", onClick = { showPasswordSetup = false })
                 }
@@ -1448,7 +1448,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             text = {
                 Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Box {
-                        OutlinedButton(onClick = { layoutTargetMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { layoutTargetMenuExpanded = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Text(layoutTargets.firstOrNull { it.first == layoutTarget }?.second ?: layoutTarget, maxLines = 1)
                         }
                         DropdownMenu(expanded = layoutTargetMenuExpanded, onDismissRequest = { layoutTargetMenuExpanded = false }) {
@@ -1657,7 +1657,7 @@ private fun LoginScreen(
         Text("ایمیل را وارد کن؛ لینک یک‌بارمصرف به همان نشانی ارسال می‌شود و با بازکردنش به همین برنامه برمی‌گردی.", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(value = email, onValueChange = onEmail, label = { Text("ایمیل حساب") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy, textStyle = TextStyle(textDirection = TextDirection.Ltr))
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onSendMagicLink, enabled = !busy && email.contains("@") && email.contains("."), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onSendMagicLink, enabled = !busy && email.contains("@") && email.contains("."), modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Text(if (busy) "در حال ارسال لینک…" else "ارسال مجیک‌لینک")
         }
         if (info.isNotBlank()) Text(info, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
@@ -1666,7 +1666,7 @@ private fun LoginScreen(
         Text(if (hasSavedAccountEmail) "ایمیل حساب تأییدشده روی این دستگاه ذخیره شده است؛ برای ورود فقط رمز را وارد کن." else "برای اولین ورود روی این دستگاه، ابتدا با مجیک‌لینک وارد شو و رمز اختصاصی بساز.") 
         OutlinedTextField(value = password, onValueChange = onPassword, label = { Text("رمز اختصاصی") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy, textStyle = TextStyle(textDirection = TextDirection.Ltr))
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onPasswordLogin, enabled = !busy && hasSavedAccountEmail && password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onPasswordLogin, enabled = !busy && hasSavedAccountEmail && password.isNotBlank(), modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Text(if (busy) "در حال ورود…" else "ورود با رمز اختصاصی")
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
@@ -2077,17 +2077,17 @@ private fun CrmNativeScreen(
                 customerCreateError = ""
                 store.setLastNativeDialog(userId, "taj.crm", "customer_create")
                 showCustomerCreateDialog = true
-            }, modifier = Modifier.weight(1f)) { Text("ثبت پروفایل مشتری جدید") }
-            OutlinedButton(onClick = { showCustomerListDialog = true }, modifier = Modifier.weight(1f)) { Text("مشاهده لیست مشتریان") }
+            }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ثبت پروفایل مشتری جدید") }
+            OutlinedButton(onClick = { showCustomerListDialog = true }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("مشاهده لیست مشتریان") }
         }
-        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت — فرم دو‌بخشی") }
+        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ثبت گزارش ویزیت — فرم دو‌بخشی") }
         val todayIso = LocalDate.now(ZoneId.of("Asia/Tehran")).toString()
         val dailyDraft = store.nativeDraft(userId, "taj-daily-form:$todayIso")
         val hasVisitDraft = store.hasNativeDraft(userId, "visit:")
         if (!dailyDraft.isNullOrBlank() || hasVisitDraft) {
             val dailyDraftCount = runCatching { JSONObject(dailyDraft ?: "{}").optJSONArray("rows")?.length() ?: 0 }.getOrDefault(0)
             val draftDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))
-            TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Text("پیش‌نویس فرم روزانه • $dailyDraftCount ردیف • $draftDate")
             }
         }
@@ -2445,7 +2445,7 @@ private fun NativeCrmHistoryFilter(
     var expanded by remember(label) { mutableStateOf(false) }
     val selectedLabel = options.firstOrNull { it.second == selectedValue }?.first ?: label
     Box(modifier) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Text(if (selectedValue.isBlank()) label else selectedLabel, maxLines = 1)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -2482,13 +2482,13 @@ internal fun NativeCustomerStatusButtons(
                         containerColor = tint,
                         contentColor = Color.White
                     ),
-                    modifier = Modifier.weight(1f).nativePressFeedback()
+                    modifier = Modifier.weight(1f).nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
                 ) { Text(label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
             } else {
                 OutlinedButton(
                     enabled = enabled,
                     onClick = { onSelect(databaseStatus) },
-                    modifier = Modifier.weight(1f).nativePressFeedback()
+                    modifier = Modifier.weight(1f).nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
                 ) { Text(label, color = tint, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
             }
         }
@@ -2561,11 +2561,11 @@ private fun CustomerEditDialog(
                         if (selectedCooperationKey == key) {
                             Button(onClick = { cooperationStatus = key; preview = false },
                                 colors = ButtonDefaults.buttonColors(containerColor = tint, contentColor = Color.White),
-                                modifier = Modifier.weight(1f).nativePressFeedback()) {
+                                modifier = Modifier.weight(1f).nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                 Text(label, style = MaterialTheme.typography.labelSmall)
                             }
                         } else {
-                            OutlinedButton(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f).nativePressFeedback()) {
+                            OutlinedButton(onClick = { cooperationStatus = key; preview = false }, modifier = Modifier.weight(1f).nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                 Text(label, color = tint, style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -2598,7 +2598,7 @@ private fun CustomerEditDialog(
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!preview) {
-                    Button(onClick = { if (valid) { preview = true; error = "" } }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback()) { Text("پیش‌نمایش تغییرات") }
+                    Button(onClick = { if (valid) { preview = true; error = "" } }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("پیش‌نمایش تغییرات") }
                 } else {
                     Button(onClick = {
                         if (!valid) { error = "اطلاعات واردشده معتبر نیست."; preview = false; return@Button }
@@ -2643,7 +2643,7 @@ private fun CustomerEditDialog(
                                 preview = false
                             } finally { busy = false }
                         }
-                    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback()) { Text(if (busy) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیره") }
+                    }, enabled = valid && !busy, modifier = Modifier.fillMaxWidth().nativePressFeedback().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(if (busy) "در حال ذخیره و راستی‌آزمایی…" else "تأیید نهایی و ذخیره") }
                 }
             }
         },
@@ -2811,9 +2811,9 @@ private fun CustomerProfileDialog(
         },
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (canEditCustomerProfile) OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("ویرایش اطلاعات مشتری") }
-                Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت جدید") }
-                if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
+                if (canEditCustomerProfile) OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ویرایش اطلاعات مشتری") }
+                Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ثبت گزارش ویزیت جدید") }
+                if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("صدور فاکتور برای همین مشتری") }
             }
         },
         dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
@@ -2854,7 +2854,7 @@ private fun ProductsNativeScreen(
         Text("محصولات: ${products.length()} • نسخه‌های قیمت: ${prices.length()}", style = MaterialTheme.typography.bodySmall)
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
         OutlinedTextField(productSearch, { productSearch = it }, label = { Text("جست‌وجوی نام، کد، دسته یا خاستگاه محصول") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        if (canManage) Button(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }, modifier = Modifier.fillMaxWidth()) { Text("افزودن محصول جدید") }
+        if (canManage) Button(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("افزودن محصول جدید") }
         if (canManage && store.hasNativeDraft(userId, "product:new:")) {
             TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }) {
                 Text("پیش‌نویس محصول • " + (store.nativeDraft(userId, "product:new:name")?.ifBlank { "محصول جدید" } ?: "محصول جدید"))
@@ -2887,7 +2887,7 @@ private fun ProductsNativeScreen(
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
                             Text("قیمت جاری: " + (current?.optString("price") ?: "ثبت نشده") + " " + (current?.optString("currency") ?: ""))
-                            OutlinedButton(onClick = { historyProduct = product }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده تاریخچه قیمت (" + productPrices.size + ")") }
+                            OutlinedButton(onClick = { historyProduct = product }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("مشاهده تاریخچه قیمت (" + productPrices.size + ")") }
                         } else Text("قیمت ثبت‌شده‌ای برای این محصول پیدا نشد.", style = MaterialTheme.typography.bodySmall)
                         if (canManage) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3148,7 +3148,7 @@ private fun ProductEditorDialog(
                 OutlinedTextField(name, { name = it; invalidate() }, label = { Text("نام محصول") }, modifier = Modifier.fillMaxWidth())
                 Text("گروه محصول", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { groupMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(groupCode) { "coffee" -> "قهوه"; "powder" -> "پودر"; else -> "چای" }) }
+                    OutlinedButton(onClick = { groupMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(when(groupCode) { "coffee" -> "قهوه"; "powder" -> "پودر"; else -> "چای" }) }
                     DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
                         listOf("coffee" to "قهوه", "powder" to "پودر", "tea" to "چای").forEach { (value,label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -3169,7 +3169,7 @@ private fun ProductEditorDialog(
                 }
                 Text("نوع محصول", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(productType) { "single_origin" -> "تک‌خاستگاه"; "blend" -> "ترکیبی"; "powder" -> "پودر"; else -> "چای" }) }
+                    OutlinedButton(onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(when(productType) { "single_origin" -> "تک‌خاستگاه"; "blend" -> "ترکیبی"; "powder" -> "پودر"; else -> "چای" }) }
                     DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                         val allowedTypes = when (groupCode) {
                             "coffee" -> listOf("single_origin" to "تک‌خاستگاه", "blend" to "ترکیبی")
@@ -3196,7 +3196,7 @@ private fun ProductEditorDialog(
                 if (groupCode == "coffee" && productType == "single_origin") {
                     Text("گونه", fontWeight = FontWeight.SemiBold)
                     Box {
-                        OutlinedButton(onClick = { speciesMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(when(species) { "arabica" -> "عربیکا"; "robusta" -> "روبوستا"; else -> "ثبت نشده" }) }
+                        OutlinedButton(onClick = { speciesMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(when(species) { "arabica" -> "عربیکا"; "robusta" -> "روبوستا"; else -> "ثبت نشده" }) }
                         DropdownMenu(expanded = speciesMenu, onDismissRequest = { speciesMenu = false }) {
                             listOf("" to "ثبت نشده", "arabica" to "عربیکا", "robusta" to "روبوستا").forEach { (value,label) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -3236,7 +3236,7 @@ private fun ProductEditorDialog(
                 }
                 Text("درجه", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(grade.ifBlank { "ثبت نشده" }) }
+                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(grade.ifBlank { "ثبت نشده" }) }
                     DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
                         listOf("" to "ثبت نشده", "A" to "A", "B" to "B", "AB" to "AB").forEach { (value,label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = { grade = value; invalidate(); gradeMenu = false })
@@ -3515,14 +3515,14 @@ private fun SalesNativeScreen(
                     if (canManage) OutlinedButton(onClick = {
                         targetDialog = true
                         store.setLastNativeDialog(userId, "taj.sales", "sales_target")
-                    }, modifier = Modifier.fillMaxWidth()) {
+                    }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Text(if (target > 0) "ویرایش تارگت ماه" else "ثبت تارگت ماه")
                     }
                     if (canManage && store.hasNativeDraft(userId, "sales-target:$jalaliYear:$jalaliMonth:")) {
                         TextButton(onClick = {
                             targetDialog = true
                             store.setLastNativeDialog(userId, "taj.sales", "sales_target")
-                        }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس تارگت ماه") }
+                        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-38", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ادامه پیش‌نویس تارگت ماه") }
                     }
                 }
             }
@@ -3532,7 +3532,7 @@ private fun SalesNativeScreen(
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = { choosePdfDirectoryLauncher.launch(null) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
         ) { Text(if (pdfDirectoryUri.isNullOrBlank()) "تنظیم پوشه ذخیره PDF (یک‌بار)" else "تغییر پوشه ذخیره PDF") }
         Text(
             pdfSaveStatus.ifBlank {
@@ -3551,7 +3551,7 @@ private fun SalesNativeScreen(
         Button(
             onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") },
             enabled = canManage && cafes.length() > 0 && products.length() > 0 && prices.length() > 0,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
         ) { Text("ایجاد فاکتور جدید") }
         if (canManage && store.hasNativeDraft(userId, "invoice:")) {
             val draftCustomerId = store.nativeDraft(userId, "invoice:customer_id").orEmpty()
@@ -3845,7 +3845,7 @@ private fun SalesInvoiceDialog(
             Column(Modifier.height(520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("مشتری", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { cafeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(selectedCafe?.optString("name") ?: "انتخاب مشتری") }
+                    OutlinedButton(onClick = { cafeMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(selectedCafe?.optString("name") ?: "انتخاب مشتری") }
                     DropdownMenu(expanded = cafeMenu, onDismissRequest = { cafeMenu = false }) {
                         cafeList.forEach { cafe ->
                             DropdownMenuItem(text = { Text(cafe.optString("name")) }, onClick = {
@@ -3868,7 +3868,7 @@ private fun SalesInvoiceDialog(
                                 if (invoiceLines.size > 1) TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { removeLine(index) }, enabled = !busy) { Text("حذف قلم") }
                             }
                             Box {
-                                OutlinedButton(onClick = { openProductIndex = index }, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(onClick = { openProductIndex = index }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                     Text(selectedProduct?.optString("name") ?: "انتخاب محصول")
                                 }
                                 DropdownMenu(expanded = openProductIndex == index, onDismissRequest = { openProductIndex = -1 }) {
@@ -3886,7 +3886,7 @@ private fun SalesInvoiceDialog(
                                 }
                             }
                             Box {
-                                OutlinedButton(onClick = { openPriceIndex = index }, modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(onClick = { openPriceIndex = index }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                     Text(selectedPrice?.let { it.optString("price") + " " + it.optString("currency") + " • " + it.optString("price_label") } ?: "انتخاب نسخه قیمت معتبر در تاریخ صدور")
                                 }
                                 DropdownMenu(expanded = openPriceIndex == index, onDismissRequest = { openPriceIndex = -1 }) {
@@ -3914,7 +3914,7 @@ private fun SalesInvoiceDialog(
                         }
                     }
                 }
-                OutlinedButton(onClick = { addLine() }, enabled = invoiceLines.size < 50 && !busy, modifier = Modifier.fillMaxWidth()) { Text("＋ افزودن قلم جدید") }
+                OutlinedButton(onClick = { addLine() }, enabled = invoiceLines.size < 50 && !busy, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("＋ افزودن قلم جدید") }
                 OutlinedTextField(issueDate, { issueDate = it; preview = false }, label = { Text("تاریخ صدور — شمسی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(deliveryDate, { deliveryDate = it; preview = false }, label = { Text("تاریخ تحویل — شمسی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(discount, { discount = it; preview = false }, label = { Text("تخفیف (" + currency + ")") }, modifier = Modifier.fillMaxWidth())
@@ -4195,12 +4195,12 @@ private fun MissionsNativeScreen(
                 Button(onClick = {
                     showMissionPlanner = true
                     store.setLastNativeDialog(userId, "taj.missions", "plan")
-                }, modifier = Modifier.weight(1f)) { Text("＋ برنامه‌ریزی مأموریت") }
+                }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("＋ برنامه‌ریزی مأموریت") }
                 if (store.hasNativeDraft(userId, "taj-mission-plan-v1:")) {
                     OutlinedButton(onClick = {
                         showMissionPlanner = true
                         store.setLastNativeDialog(userId, "taj.missions", "plan")
-                    }, modifier = Modifier.weight(1f)) { Text("ادامه پیش‌نویس") }
+                    }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ادامه پیش‌نویس") }
                 }
             }
         }
@@ -4295,7 +4295,7 @@ private fun MissionsNativeScreen(
                                     store.setLastNativeDialog(userId, "taj.missions", "detail")
                                     store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-48", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
                             ) { Text("مشاهده گزارش دقیق مأموریت") }
                         }
                         if (canManage && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !isFinal) {
@@ -4446,7 +4446,7 @@ private fun MissionsNativeScreen(
                                     Text("محدوده: ${cafe.optString("area").ifBlank { cafe.optString("neighborhood") }}")
                                     Text("نشانی: ${cafe.optString("address")}")
                                     Text("لاین مصرفی: ${cafe.optString("coffee_lines").ifBlank { cafe.optString("consumption_line") }}")
-                                    Button(onClick = { onVisitCafe(cafe) }, modifier = Modifier.fillMaxWidth()) {
+                                    Button(onClick = { onVisitCafe(cafe) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-button-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Text("ثبت گزارش ویزیت در CRM")
                                     }
                                 }
@@ -4727,7 +4727,7 @@ private fun ReportsNativeScreen(
                 OutlinedTextField(fromDateText, { fromDateText = it; filterError = "" }, label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(toDateText, { toDateText = it; filterError = "" }, label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Box {
-                    OutlinedButton(onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Text(if (territoryFilter == "all") "همه محدوده‌ها" else territoryFilter)
                     }
                     DropdownMenu(expanded = territoryMenu, onDismissRequest = { territoryMenu = false }) {
@@ -4989,7 +4989,7 @@ private fun ActionsNativeScreen(
                             }
                             Text("ثبت مأموریت: ${formatJalaliDate(mission.optString("created_at"))} • موعد: ${formatJalaliDate(mission.optString("deadline_at"))}", style = MaterialTheme.typography.labelSmall)
                             Text("توضیحات: ${mission.optString("description").ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("مشاهده گزارش دقیق مأموریت") }
+                            TextButton(onClick = { onOpenMission(missionId) }, modifier = Modifier.align(Alignment.CenterHorizontally).then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-55", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("مشاهده گزارش دقیق مأموریت") }
                             val missionDue = missionIsDue(mission.optString("deadline_at"))
                             val missionFinal = mission.optString("status") in setOf("completed", "cancelled", "closed")
                             if (canManageMissions && missionDue && !missionFinal) {
@@ -5021,7 +5021,7 @@ private fun ActionsNativeScreen(
                                     selectedMissionOutcome = store.nativeDraft(userId, "mission-completion:$missionId:outcome") ?: "success"
                                     store.setLastNativeDialog(userId, "taj.missions", "complete_${selectedMissionOutcome}")
                                     store.setLastNativeDialogPayload(userId, "taj.missions", missionId)
-                                }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس گزارش مأموریت") }
+                                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-56", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ادامه پیش‌نویس گزارش مأموریت") }
                             }
                         }
                         Text("زمان اعلان: ${formatJalaliDate(notification.optString("scheduled_at"))} • ${when (notification.optString("notification_type")) { "success" -> "موفقیت"; "reminder" -> "یادآوری"; "warning" -> "هشدار"; else -> "اعلان" }}", style = MaterialTheme.typography.labelSmall)
@@ -5117,7 +5117,7 @@ private fun ActionsNativeScreen(
                                 selectedFollowupOutcome = store.nativeDraft(userId, "followup-outcome:$followupId:outcome") ?: "success"
                                 store.setLastNativeDialog(userId, "taj.actions", "followup_${selectedFollowupOutcome}")
                                 store.setLastNativeDialogPayload(userId, "taj.actions", followupId)
-                            }, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس گزارش پیگیری") }
+                            }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-textbutton-57", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ادامه پیش‌نویس گزارش پیگیری") }
                         }
                     }
                 }
@@ -5526,7 +5526,7 @@ internal fun VisitReportDialog(
                 if (onPrepared == null) {
                 Text("وضعیت همکاری", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cooperationLabel(cooperationStatus)) }
+                    OutlinedButton(onClick = { statusMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(cooperationLabel(cooperationStatus)) }
                     DropdownMenu(expanded = statusMenu, onDismissRequest = { statusMenu = false }) {
                         listOf("active","near_purchase","negotiation","temporarily_paused","unsuccessful").forEach { value ->
                             DropdownMenuItem(text = { Text(cooperationLabel(value)) }, onClick = {
@@ -5542,7 +5542,7 @@ internal fun VisitReportDialog(
                 }
                 Text("سطح کافه", fontWeight = FontWeight.SemiBold)
                 Box {
-                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(cafeGrade.ifBlank { "ثبت نشده" }) }
+                    OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(cafeGrade.ifBlank { "ثبت نشده" }) }
                     DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
                         listOf("","A+","A","B+","B","C").forEach { value ->
                             DropdownMenuItem(text = { Text(value.ifBlank { "ثبت نشده" }) }, onClick = { cafeGrade = value; preview = false; gradeMenu = false })
@@ -5552,7 +5552,7 @@ internal fun VisitReportDialog(
                 if (cooperationStatus == "unsuccessful") {
                     Text("فاصله پیگیری بعدی", fontWeight = FontWeight.SemiBold)
                     Box {
-                        OutlinedButton(onClick = { delayMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("$noCooperationDelay روز") }
+                        OutlinedButton(onClick = { delayMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("$noCooperationDelay روز") }
                         DropdownMenu(expanded = delayMenu, onDismissRequest = { delayMenu = false }) {
                             listOf("30","90","180").forEach { value ->
                                 DropdownMenuItem(text = { Text("$value روز") }, onClick = {
@@ -5600,7 +5600,7 @@ internal fun VisitReportDialog(
                 if (onPrepared != null) {
                     Text("احتمال تبدیل مشتری", fontWeight = FontWeight.SemiBold)
                     Box {
-                        OutlinedButton(onClick = { conversionProbabilityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { conversionProbabilityMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-activity-outlinedbutton-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Text(when (conversionProbability) {
                                 "near_purchase" -> "نزدیک به خرید"
                                 "low_interest" -> "تمایل کم"
