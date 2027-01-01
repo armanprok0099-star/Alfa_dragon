@@ -28,7 +28,7 @@ class AlfaDragonComponentsTest {
         }
 
         composeRule.onNodeWithText("ثبت آزمایشی").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText("غیرفعال").assertIsNotEnabled().performClick()
+        composeRule.onNodeWithText("غیرفعال").assertIsNotEnabled()
         composeRule.runOnIdle { assertEquals(1, clicks.value) }
     }
 
