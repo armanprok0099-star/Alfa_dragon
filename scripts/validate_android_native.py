@@ -16,6 +16,7 @@ workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encod
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
+layout_customization = (ROOT / "app/src/main/java/com/alfadragon/app/NativeLayoutCustomization.kt").read_text(encoding="utf-8")
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
 mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 sales_archive = (ROOT / "app/src/main/java/com/alfadragon/app/NativeSalesArchive.kt").read_text(encoding="utf-8")
@@ -139,10 +140,22 @@ assert 'راهنمای اجرای گام' in workflow_workspace
 # no explanatory subcolumns, with gold framed quick connections and stage controls.
 assert 'internal fun NativeTajGoldAction(' in activity
 assert 'NativeTajGoldAction(' in activity
-assert 'NativeTajGoldAction("تنظیم رمز"' in activity
-assert 'NativeTajGoldAction("خروج"' in activity
-assert 'NativeTajGoldAction("＋ تصویر"' in activity
+assert 'NativeBlackSilverAction("تنظیم رمز"' in activity
+assert 'NativeBlackSilverAction("خروج"' in activity
+assert 'NativeBlackSilverAction("افزودن تصویر"' in activity
+assert 'NativeBlackSilverAction("＋ تصویر"' in activity
+assert 'NativeBlackSilverAction("＋ تصویر"' in workflow_workspace
+assert 'NativeBlackSilverAction("＋ افزودن تصویر"' in workflow_workspace
 assert 'NativeTajGoldAction("← بازگشت"' in workflow_workspace
+assert 'NativeRootWorkflowNavigator(rootKey, children, onOpenModule)' not in workflow_workspace
+assert 'NativeImageChoiceRow("اعمال تصویر پروفایل")' in activity
+assert 'NativeImageChoiceRow("اعمال تصویر پس‌زمینه")' in activity
+assert 'NativeDeviceBackgroundImage' in activity and 'NativeDeviceBackgroundImage' in workflow_workspace
+assert 'nativeLayoutModifier' in activity and 'nativeLayoutModifier' in workflow_workspace
+assert 'set_owner_password' in api and 'password_updated' in api
+assert 'text_outline' in activity and 'tajVisualTextColor' in activity
+assert 'defaultHeightDp' in layout_customization and 'detectDragGestures' in layout_customization
+assert 'nativeProfileImageFile(context, userA, "customer", recordId, "background")' in device_test
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
 assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
 assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
