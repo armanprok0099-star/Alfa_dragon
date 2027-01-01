@@ -166,10 +166,15 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
 internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
     var search by remember { mutableStateOf("") }
     var lane by remember { mutableStateOf("همه") }
+    var area by remember { mutableStateOf("همه محدوده‌ها") }
     val now = remember { System.currentTimeMillis() }
     fun due(row: JSONObject) = runCatching { Instant.parse(row.optString("due_at")).toEpochMilli() }.getOrNull()
     fun isFinal(row: JSONObject) = row.optString("status") in setOf("completed","cancelled","closed","failed")
     val open = followups.filterNot { isFinal(it) }
+    val areas = cafes.map { it.optString("area").ifBlank { it.optString("neighborhood") } }.filter { it.isNotBlank() }.distinct().sorted()
+    val overdueRows = open.filter { due(it)?.let { t -> t < now } == true }
+    val upcomingRows = open.filter { due(it)?.let { t -> t in now..(now + 3L * 86400000) } == true }
+    val otherRows = open.filter { row -> row !in overdueRows && row !in upcomingRows }
     val overdue = open.count { due(it)?.let { t -> t < now } == true }
     val upcoming = open.count { due(it)?.let { t -> t in now..(now + 3L * 86400000) } == true }
     val filtered = open.filter { row ->
@@ -178,7 +183,8 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         val textMatch = term.isBlank() || row.optString("title").contains(term, true) ||
             row.optString("details").contains(term, true) || cafe?.optString("name").orEmpty().contains(term, true)
         val time = due(row)
-        textMatch && when (lane) {
+        val areaMatch = area == "همه محدوده‌ها" || cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty() } == area
+        textMatch && areaMatch && when (lane) {
             "عقب‌افتاده" -> time != null && time < now
             "سه روز آینده" -> time != null && time in now..(now + 3L * 86400000)
             else -> true
@@ -193,6 +199,10 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی مشتری یا موضوع") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("همه","عقب‌افتاده","سه روز آینده").forEach { value -> FilterChip(selected = lane == value, onClick = { lane = value }, label = { Text(value) }) }
+        }
+        Text("برنامه‌ریز فروش میدانی • فیلتر محدوده", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            (listOf("همه محدوده‌ها") + areas.take(10)).forEach { value -> FilterChip(selected = area == value, onClick = { area = value }, label = { Text(value) }) }
         }
         Text("خط زمانی و کارت فرصت مشتری", color = Color.White, fontWeight = FontWeight.SemiBold)
         filtered.take(20).forEach { row ->
@@ -209,6 +219,21 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
                         Text(row.optString("details").ifBlank { row.optString("notes") }, color = Color(0xFFE0E4E8), fontSize = 10.sp, maxLines = 2)
                     }
                     TextButton(onClick = { onOpen(row) }) { Text("اقدام") }
+                }
+            }
+        }
+        Text("تخته اولویت‌بندی • Kanban", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("عقب‌افتاده" to overdueRows, "نزدیک موعد" to upcomingRows, "سایر" to otherRows).forEach { (title, items) ->
+                Column(Modifier.width(176.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xAA171717))
+                    .border(1.dp, Color(0x88BFC6CE), RoundedCornerShape(14.dp)).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title + " • " + items.size, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    items.take(4).forEach { item ->
+                        val customer = cafes.firstOrNull { it.optString("id") == item.optString("cafe_id") }?.optString("name").orEmpty()
+                        Text(customer.ifBlank { item.optString("title") }, color = Color(0xFFFFC08F), fontSize = 10.sp, maxLines = 2)
+                        TextButton(onClick = { onOpen(item) }) { Text("بازکردن اقدام") }
+                    }
                 }
             }
         }
