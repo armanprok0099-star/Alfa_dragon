@@ -1469,6 +1469,39 @@ private fun LoginScreen(
 
 
 @Composable
+private fun NativeTajGoldAction(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .nativePressFeedback()
+            .shadow(7.dp, RoundedCornerShape(10.dp))
+            .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
+        shape = RoundedCornerShape(10.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFFD9B66D),
+            contentColor = Color.White,
+            disabledContainerColor = Color(0xFFB9A77F),
+            disabledContentColor = Color.White.copy(alpha = 0.72f)
+        )
+    ) {
+        Text(
+            label,
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium.copy(
+                drawStyle = Stroke(width = 1.15f),
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
 private fun NativeSpecializedWorkflowNavigator(
     moduleKey: String,
     workflow: JSONObject?,
@@ -1495,95 +1528,70 @@ private fun NativeSpecializedWorkflowNavigator(
     val index = selected.coerceIn(0, stages.length() - 1)
     val current = stages.optJSONObject(index) ?: JSONObject()
     val label = current.optString("label", current.optString("id", "مرحله ${index + 1}"))
-    val required = specialized.optJSONArray("required_source_tables") ?: JSONArray()
-    val sources = current.optJSONArray("source_tables") ?: JSONArray().apply {
-        if (required.length() > 0) {
-            val sourceIndex = (index * required.length() / stages.length()).coerceIn(0, required.length() - 1)
-            put(required.optString(sourceIndex))
-        }
-    }
-    val interaction = specialized.optJSONObject("interaction_contract") ?: JSONObject()
-    val sequenceStart = index * execution.length() / maxOf(1, stages.length())
-    val sequenceEnd = maxOf(sequenceStart + 1, (index + 1) * execution.length() / maxOf(1, stages.length())).coerceAtMost(execution.length())
-    val stepHints = if (execution.length() > 0) (sequenceStart until sequenceEnd).map { nativeWorkflowStepHint(execution.optString(it)) } else listOf(nativeWorkflowStepHint(label))
-    fun valuesOf(array: JSONArray?): String = if (array == null) "" else
-        (0 until array.length()).map { array.optString(it).trim() }
-            .filter { it.isNotBlank() && it != "null" }.joinToString(" • ")
-    fun glyph(value: String): String = when {
-        value.contains("جست") || value.contains("انتخاب") -> "⌕"
-        value.contains("مشتری") || value.contains("پروفایل") || value.contains("سازمان") -> "♙"
-        value.contains("ویزیت") || value.contains("گزارش") -> "▤"
-        value.contains("محصول") || value.contains("قیمت") || value.contains("فاکتور") -> "◇"
-        value.contains("مأموریت") || value.contains("پیگیری") || value.contains("موعد") -> "◷"
-        value.contains("بازبینی") || value.contains("مرور") || value.contains("کنترل") -> "◉"
-        value.contains("تأیید") || value.contains("نهایی") || value.contains("ثبت") -> "✓"
-        else -> "◆"
-    }
+    val related = specialized.optJSONArray("related_modules") ?: JSONArray()
+    val relatedTargets = (0 until related.length()).map { related.optString(it) }
+        .filter { it.isNotBlank() && it != moduleKey }.distinct()
+
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            .border(1.dp, Color(0xFF9FB8B3), RoundedCornerShape(17.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF172526), Color(0xFF243536), Color(0xFF10191A))), RoundedCornerShape(17.dp))
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        Modifier.fillMaxWidth().padding(bottom = 5.dp)
+            .shadow(13.dp, RoundedCornerShape(14.dp))
+            .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(14.dp))
+            .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
+            .background(
+                Brush.linearGradient(listOf(Color(0xFFFFE6EC), Color(0xFFFFD7B5), Color(0xFFFFF0D8))),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("▤ گردش‌کار اختصاصی", color = Color(0xFFE6D1A1), fontWeight = FontWeight.Bold)
-            Text("مرحله ${index + 1} از ${stages.length()}", color = Color(0xFFBDD0C8), style = MaterialTheme.typography.labelSmall)
+            Text("▤ گردش‌کار اختصاصی", color = Color(0xFF171717), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+            Text("مرحله ${index + 1} از ${stages.length()}", color = Color(0xFF303030), style = MaterialTheme.typography.labelSmall)
         }
-        Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF3B4D4A), RoundedCornerShape(99.dp))) {
-            Box(Modifier.fillMaxWidth((index + 1).toFloat() / stages.length().toFloat()).height(5.dp)
-                .background(Color(0xFF9DFFCF), RoundedCornerShape(99.dp)))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFFFFC1D8), RoundedCornerShape(99.dp))) {
+            Box(
+                Modifier.fillMaxWidth((index + 1).toFloat() / stages.length().toFloat())
+                    .height(4.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(99.dp))
+            )
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(stages.length()) { stageIndex ->
                 val stage = stages.optJSONObject(stageIndex) ?: JSONObject()
                 val stageLabel = stage.optString("label", stage.optString("id", "مرحله ${stageIndex + 1}"))
                 val active = stageIndex == index
                 Card(
                     Modifier.clickable { selected = stageIndex }
-                        .border(1.dp, if (active) Color(0xFF9DFFCF) else Color(0xFF667C78), RoundedCornerShape(12.dp))
+                        .shadow(4.dp, RoundedCornerShape(9.dp))
+                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
                 ) {
-                    Row(
-                        Modifier.background(if (active) Color(0xFF29483E) else Color(0xFF202F30))
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    Column(
+                        Modifier.background(
+                            if (active) Brush.verticalGradient(listOf(Color(0xFFFFD98A), Color(0xFFFFB8D0)))
+                            else Brush.verticalGradient(listOf(Color(0xFFF2E5C8), Color(0xFFE0E2E5)))
+                        ).padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        Text(glyph(stageLabel), color = Color(0xFFE6CA8E), fontWeight = FontWeight.Bold)
-                        Column {
-                            Text("مرحله ${stageIndex + 1}", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
-                            Text(stageLabel, color = Color(0xFFF2F5F2), style = MaterialTheme.typography.labelMedium)
-                        }
+                        Text("مرحله ${stageIndex + 1}", color = Color(0xFF292929), style = MaterialTheme.typography.labelSmall)
+                        Text(stageLabel, color = Color(0xFF111111), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
-        Text(label, color = Color(0xFFF0DDB7), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        val operations = valuesOf(current.optJSONArray("operations")).ifBlank { label + "؛ اجرای عملیات از فرم‌های همین صفحه." }
-        Text("عملیات: $operations", color = Color(0xFFE0E9E3), style = MaterialTheme.typography.bodySmall)
-        Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
-        val validation = valuesOf(current.optJSONArray("validation")).ifBlank { valuesOf(specialized.optJSONArray("validation_rules")) }
-        if (validation.isNotBlank()) Text("کنترل‌ها: $validation", color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
-        val outputs = valuesOf(current.optJSONArray("outputs")).ifBlank { valuesOf(specialized.optJSONArray("outputs")) }
-        if (outputs.isNotBlank()) Text("خروجی: $outputs", color = Color(0xFFD4E1D9), style = MaterialTheme.typography.bodySmall)
-        val sourceText = valuesOf(sources)
-        if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
-        val handoffs = valuesOf(specialized.optJSONArray("handoff_rules"))
-        if (handoffs.isNotBlank()) Text("اتصال بین‌بخشی: $handoffs", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
-        val related = specialized.optJSONArray("related_modules") ?: JSONArray()
-        if (related.length() > 0) {
+        Text(label, color = Color(0xFF161616), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black)
+        if (relatedTargets.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items((0 until related.length()).map { related.optString(it) }.filter { it.isNotBlank() && it != moduleKey }.distinct()) { target ->
-                    TextButton(onClick = { onOpenRelated(target) }) { Text("↗ " + moduleTitle(target)) }
+                items(relatedTargets) { target ->
+                    NativeTajGoldAction(
+                        label = "↗ ${moduleTitle(target)}",
+                        onClick = { onOpenRelated(target) }
+                    )
                 }
             }
         }
-        val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
-        val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
-        Text("امنیت: $security • راستی‌آزمایی: $verify", color = Color(0xFFB8C9C1), style = MaterialTheme.typography.labelSmall)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { selected = (index - 1).coerceAtLeast(0) }, enabled = index > 0) { Text("→ قبلی") }
-            TextButton(onClick = { selected = (index + 1).coerceAtMost(stages.length() - 1) }, enabled = index < stages.length() - 1) { Text("بعدی ←") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            NativeTajGoldAction("→ قبلی", onClick = { selected = (index - 1).coerceAtLeast(0) }, enabled = index > 0)
+            NativeTajGoldAction("بعدی ←", onClick = { selected = (index + 1).coerceAtMost(stages.length() - 1) }, enabled = index < stages.length() - 1)
         }
     }
 }
