@@ -1604,6 +1604,7 @@ internal fun NativeActionButton(
     }
 }
 
+@Composable
 private fun NativeSpecializedWorkflowNavigator(
     moduleKey: String,
     workflow: JSONObject?,
