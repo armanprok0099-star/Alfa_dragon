@@ -53,6 +53,19 @@ class ApiClient(private val store: SecureSessionStore) {
 
     suspend fun setPassword(password: String) = withContext(Dispatchers.IO) {
         require(password.length >= 12 && password.length <= 128) { "رمز باید بین ۱۲ تا ۱۲۸ نویسه باشد." }
+        val ownerResult = try {
+            function(JSONObject().put("action", "set_owner_password").put("new_password", password))
+        } catch (e: Exception) {
+            if (e.message?.contains("OWNER_ONLY", ignoreCase = true) == true) null else throw e
+        }
+        if (ownerResult != null) {
+            if (!ownerResult.optBoolean("password_updated", false)) {
+                throw IOException(ownerResult.optString("error").ifBlank { "سرور ثبت رمز اختصاصی را تأیید نکرد." })
+            }
+            return@withContext
+        }
+
+        // Non-owner accounts use the normal authenticated Supabase Auth user-update endpoint.
         val session = validSession()
         val payload = JSONObject().put("password", password)
         val request = Request.Builder()
@@ -72,20 +85,14 @@ class ApiClient(private val store: SecureSessionStore) {
                         (0 until reasons.length()).map { reasons.optString(it) }.filter { it.isNotBlank() }.joinToString("، ")
                     }.orEmpty()
                     listOf(
-                        body.optString("message"),
-                        body.optString("msg"),
-                        body.optString("error_description"),
-                        body.optString("error"),
-                        body.optString("code"),
-                        reasonText
+                        body.optString("message"), body.optString("msg"), body.optString("error_description"),
+                        body.optString("error"), body.optString("code"), reasonText
                     ).filter { it.isNotBlank() && it != "null" }.distinct().joinToString(" • ")
                 }.getOrNull()
                 val message = detail?.takeIf { it.isNotBlank() }
                     ?: text.take(500).takeIf { it.isNotBlank() }
                     ?: "جزئیات رد درخواست از سرور دریافت نشد."
-                if (response.code == 422) {
-                    throw IOException("سرور تغییر رمز را نپذیرفت (422): $message")
-                }
+                if (response.code == 422) throw IOException("سرور تغییر رمز را نپذیرفت (422): $message")
                 throw IOException("ثبت رمز اختصاصی ناموفق بود (${response.code}): $message")
             }
         }
