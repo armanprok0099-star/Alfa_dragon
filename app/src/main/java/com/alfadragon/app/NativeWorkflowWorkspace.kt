@@ -922,7 +922,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد پرونده سازمان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("پرونده‌های موجود: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
@@ -1047,7 +1047,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد فرصت تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("فرصت‌های ثبت‌شده: " + records.length() + " • سازمان‌های قابل انتخاب: " + accounts.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
@@ -1211,7 +1211,7 @@ private fun NativeAlfaRequirementsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("نیازسنجی فرصت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("نیازهای ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
@@ -1342,7 +1342,7 @@ private fun NativeAlfaSuppliersCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت تأمین‌کننده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("تأمین‌کنندگان ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
             } else if (stage == 1) {
@@ -1444,7 +1444,7 @@ private fun NativeAlfaQuotesCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت استعلام و قیمت تأمین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("استعلام‌های ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-37", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
             } else if (stage == 1) {
@@ -1557,7 +1557,7 @@ private fun NativeAlfaProposalsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-51", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("پیشنهادهای ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-45", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
             } else if (stage == 1) {
@@ -1661,7 +1661,7 @@ private fun NativeAlfaFollowupsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت پیگیری و مذاکره", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-59", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("تعاملات ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-52", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["channel"] = "call"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت تعامل جدید") }
             } else if (stage == 1) {
@@ -1775,7 +1775,7 @@ private fun NativeAlfaEvidenceCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت سند و شواهد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-68", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("اسناد ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
             } else if (stage == 1) {
@@ -1882,7 +1882,7 @@ private fun NativeGrowthFinanceCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-78", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("تراکنش‌های ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-69", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
             } else if (stage == 1) {
@@ -1963,7 +1963,7 @@ private fun NativeGrowthFitnessCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-85", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("جلسه‌های ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-75", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
             } else if (stage == 1) {
@@ -2046,7 +2046,7 @@ private fun NativeGrowthHabitsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-92", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("عادت‌های ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-81", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
             } else if (stage == 1) {
@@ -2130,7 +2130,7 @@ private fun NativeGrowthHealthCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-98", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-86", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
             } else if (stage == 1) {
@@ -2219,7 +2219,7 @@ private fun NativeGrowthRoutineCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-105", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("وظایف ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-92", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
             } else if (stage == 1) {
@@ -2297,7 +2297,7 @@ private fun NativeGrowthLearningCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-111", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("مأموریت‌های یادگیری ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-97", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
             } else if (stage == 1) {
@@ -2392,7 +2392,7 @@ private fun NativeGrowthHabitLogCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-117", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("سوابق انجام عادت: " + logs.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-102", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
             } else if (stage == 1) {
@@ -2595,7 +2595,7 @@ private fun NativeGrowthLearningSessionCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-130", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("جلسه‌های یادگیری ثبت‌شده: " + records.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-114", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["session_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه مطالعه") }
             } else if (stage == 1) {
@@ -2686,7 +2686,7 @@ private fun NativeGrowthGoalCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (area == "finance") "هدف مالی / پس‌انداز" else "هدف تناسب‌اندام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-136", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("هدف‌های ثبت‌شده در این حوزه: " + (0 until records.length()).count { records.optJSONObject(it)?.optString("area") == area })
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-119", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
             } else if (stage == 1) {
@@ -2764,7 +2764,7 @@ private fun NativeGrowthRoutineDayCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه‌ریزی روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-142", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("روزهای برنامه‌ریزی‌شده: " + days.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-124", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
             } else if (stage == 1) {
@@ -2908,7 +2908,7 @@ private fun NativeGrowthRoutineActionCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("افزودن اقدام به برنامه روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-152", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
                 Text("اقدام‌های ثبت‌شده: " + actions.length())
                 TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-133", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDayId = ""; values.clear(); clearDraft(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
             } else if (stage == 1) {
