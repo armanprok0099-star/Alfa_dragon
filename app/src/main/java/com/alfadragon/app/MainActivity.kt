@@ -201,6 +201,7 @@ private data class VisitDraft(
 
 internal val LocalNativeTextOutlineColor = staticCompositionLocalOf { Color(0xFF111111) }
 internal val LocalNativeFrameColor = staticCompositionLocalOf { Color(0xFFC5CDD5) }
+internal val LocalNativeGlowColor = staticCompositionLocalOf { Color(0xFFFF168D) }
 internal val LocalNativeLayoutEditMode = staticCompositionLocalOf { false }
 internal val LocalNativeLayoutRevision = staticCompositionLocalOf { 0 }
 internal val LocalNativeLayoutScope = staticCompositionLocalOf { "global" }
@@ -1008,7 +1009,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
     MaterialTheme(
-        colorScheme = if (currentModule.startsWith("taj")) tajVisualScheme else AlfaDragonColors,
+        colorScheme = tajVisualScheme,
         typography = if (currentModule.startsWith("taj")) MaterialTheme.typography.copy(
             bodyLarge = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.SansSerif, fontWeight = if (tajVisualFont == "heavy") FontWeight.Black else FontWeight.Bold, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else if (tajVisualFont == "classic") 0.1.sp else (-0.15).sp),
             bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else if (tajVisualFont == "classic") 0.1.sp else (-0.15).sp),
@@ -1019,14 +1020,15 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     CompositionLocalProvider(
         LocalNativeTextOutlineColor provides Color(android.graphics.Color.parseColor(tajVisualTextOutline)),
         LocalNativeFrameColor provides Color(android.graphics.Color.parseColor(tajVisualFrame)),
+        LocalNativeGlowColor provides Color(android.graphics.Color.parseColor(tajVisualPink)),
         LocalNativeLayoutEditMode provides layoutEditMode,
         LocalNativeLayoutRevision provides layoutRevision,
         LocalNativeLayoutScope provides currentModule
     ) {
     Column(modifier = Modifier.fillMaxSize()
-        .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else if (currentModule.startsWith("taj") && tajVisualGlow == "medium") 8.dp else 3.dp, RoundedCornerShape(18.dp))
-        .background(if (currentModule.startsWith("taj")) Brush.verticalGradient(listOf(Color.White, Color(android.graphics.Color.parseColor(tajVisualBackground)))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
-        .border(if (currentModule.startsWith("taj")) if (tajVisualOutline == "thick") 3.dp else if (tajVisualOutline == "medium") 2.dp else 1.dp else 0.dp, if (currentModule.startsWith("taj")) LocalNativeFrameColor.current else MaterialTheme.colorScheme.background, RoundedCornerShape(18.dp))
+        .shadow(if (tajVisualGlow == "high") 14.dp else if (tajVisualGlow == "medium") 8.dp else 3.dp, RoundedCornerShape(18.dp), ambientColor = LocalNativeGlowColor.current, spotColor = LocalNativeGlowColor.current)
+        .background(Brush.verticalGradient(listOf(Color.White, Color(android.graphics.Color.parseColor(tajVisualBackground)))))
+        .border(if (tajVisualOutline == "thick") 3.dp else if (tajVisualOutline == "medium") 2.dp else 1.dp, LocalNativeFrameColor.current, RoundedCornerShape(18.dp))
         .padding(16.dp)) {
         if (showPasswordSetup) {
             Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
@@ -1698,8 +1700,8 @@ internal fun NativeTajGoldAction(
             .shadow(
                 9.dp,
                 RoundedCornerShape(10.dp),
-                ambientColor = Color(0xFFFF168D),
-                spotColor = Color(0xFFFF7417)
+                ambientColor = LocalNativeGlowColor.current,
+                spotColor = LocalNativeGlowColor.current
             )
             .border(2.dp, LocalNativeFrameColor.current, RoundedCornerShape(10.dp)),
         shape = RoundedCornerShape(10.dp),
@@ -1802,8 +1804,8 @@ private fun NativeSpecializedWorkflowNavigator(
             .shadow(
                 13.dp,
                 RoundedCornerShape(14.dp),
-                ambientColor = Color(0xFFFF168D),
-                spotColor = Color(0xFFFF7417)
+                ambientColor = LocalNativeGlowColor.current,
+                spotColor = LocalNativeGlowColor.current
             )
             .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(14.dp))
             .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
