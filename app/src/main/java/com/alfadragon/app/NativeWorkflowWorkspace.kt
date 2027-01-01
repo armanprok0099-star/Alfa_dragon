@@ -295,6 +295,9 @@ internal fun nativeWorkflowStepHint(raw: String): String {
 internal fun NativeHomePortalScreen(
     modules: List<ModuleItem>,
     accessProfile: String,
+    userId: String,
+    visualPhotoRefresh: Int,
+    onPickImage: (kind: String, targetId: String) -> Unit,
     onSelectRoot: (String) -> Unit
 ) {
     val roots = listOf(
@@ -329,10 +332,10 @@ internal fun NativeHomePortalScreen(
         ) {
             items(roots, key = { it.first }) { item ->
                 val interactionOverlay = when (item.first) {
-                    "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.82f), Color(0xFFFFE5A5).copy(alpha = 0.88f), Color(0xFFD7DDE3).copy(alpha = 0.82f)))
-                    "alfa" -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.82f), Color(0xFFBDECF8).copy(alpha = 0.84f), Color(0xFFDDE3E8).copy(alpha = 0.82f)))
-                    "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.82f), Color(0xFFBDEEDB).copy(alpha = 0.84f), Color(0xFFDDE4E1).copy(alpha = 0.82f)))
-                    else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.82f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.82f)))
+                    "taj" -> Brush.horizontalGradient(listOf(Color(0xFFE5E8ED).copy(alpha = 0.56f), Color(0xFFFFE5A5).copy(alpha = 0.60f), Color(0xFFD7DDE3).copy(alpha = 0.56f)))
+                    "alfa" -> Brush.horizontalGradient(listOf(Color(0xFFE7EDF1).copy(alpha = 0.56f), Color(0xFFBDECF8).copy(alpha = 0.58f), Color(0xFFDDE3E8).copy(alpha = 0.56f)))
+                    "growth" -> Brush.horizontalGradient(listOf(Color(0xFFE4ECE8).copy(alpha = 0.56f), Color(0xFFBDEEDB).copy(alpha = 0.58f), Color(0xFFDDE4E1).copy(alpha = 0.56f)))
+                    else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.56f), Color(0xFFD4E5F8).copy(alpha = 0.58f), Color(0xFFD9DEE5).copy(alpha = 0.56f)))
                 }
                 Card(
                     Modifier.fillMaxWidth().height(154.dp)
@@ -341,6 +344,7 @@ internal fun NativeHomePortalScreen(
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
+                        NativeDeviceBackgroundImage(userId, "module", item.first, visualPhotoRefresh, alpha = 0.48f)
                         Column(
                             Modifier.fillMaxSize()
                                 .background(interactionOverlay)
@@ -349,9 +353,15 @@ internal fun NativeHomePortalScreen(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                                NativeDeviceProfileImage(userId, "module", item.first, visualPhotoRefresh)
+                            }
                             Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
-                            Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("module", item.first) })
+                            }
                         }
                     }
                 }
@@ -435,8 +445,7 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (rootKey == "taj") NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("module", rootKey) })
-            else TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
+            NativeBlackSilverAction("＋ افزودن تصویر", onClick = { onPickImage("module", rootKey) })
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
             else TextButton(onClick = onBack) { Text("← بازگشت") }
@@ -447,6 +456,7 @@ internal fun NativeRootPanelScreen(
         ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
+                NativeDeviceBackgroundImage(userId, "module", rootKey, visualPhotoRefresh, alpha = 0.48f)
                 Row(
                     Modifier.fillMaxSize()
                         .background(bannerGradient)
@@ -465,7 +475,6 @@ internal fun NativeRootPanelScreen(
             }
         }
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
-        NativeRootWorkflowNavigator(rootKey, children, onOpenModule)
         Text("زیرماژول‌ها", modifier = Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -481,6 +490,7 @@ internal fun NativeRootPanelScreen(
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
+                        NativeDeviceBackgroundImage(userId, "submodule", child.key, visualPhotoRefresh, alpha = 0.48f)
                         Column(
                             Modifier.fillMaxSize()
                                 .background(
@@ -492,11 +502,14 @@ internal fun NativeRootPanelScreen(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                NativeDeviceProfileImage(userId, "submodule", child.key, visualPhotoRefresh)
+                            }
                             Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) })
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) })
                             }
                         }
                     }
