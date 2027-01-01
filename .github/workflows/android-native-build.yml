@@ -5,6 +5,7 @@ on:
     branches:
       - feature/native-four-panel-parity-20261229
       - integration/pr44-onward-final-settings-20261231
+      - experiment/native-component-ecosystem-20270101
     paths:
       - "android/**"
       - "app/**"
