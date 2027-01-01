@@ -155,6 +155,8 @@ assert 'nativeLayoutModifier' in activity and 'nativeLayoutModifier' in workflow
 assert all('nativeLayoutModifier' in source for source in [daily_crm, mission_planner, sales_archive, crm_calendar, historical_crm])
 assert 'set_owner_password' in api and 'password_updated' in api
 assert 'text_outline' in activity and 'tajVisualTextColor' in activity
+assert 'tajVisualFrame' in activity and 'tajVisualPink' in activity and 'tajVisualBackground' in activity
+assert 'LocalNativeGlowColor provides' in activity and 'colorScheme = tajVisualScheme' in activity
 assert 'defaultHeightDp' in layout_customization and 'detectDragGestures' in layout_customization
 assert 'drawWithContent' in layout_customization and 'dragMode == "resize"' in layout_customization
 assert 'LocalNativeLayoutEditMode.current' in activity and 'gold-button-' in activity
