@@ -1691,6 +1691,8 @@ private fun CrmNativeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var photoTargetId by remember { mutableStateOf("") }
+    var photoTargetKind by remember { mutableStateOf("customer-profile") }
+    var showPhotoChoice by remember { mutableStateOf(false) }
     var photoRefreshKey by remember { mutableStateOf(0) }
     var photoMessage by remember { mutableStateOf("") }
     var showCustomerCreateDialog by remember { mutableStateOf(false) }
@@ -1782,11 +1784,36 @@ private fun CrmNativeScreen(
     }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && photoTargetId.isNotBlank()) {
-            runCatching { saveNativeProfileImage(context, userId, "customer", photoTargetId, uri) }
-                .onSuccess { photoRefreshKey++; photoMessage = "تصویر مشتری فقط روی همین دستگاه ذخیره شد." }
+            runCatching { saveNativeProfileImage(context, userId, photoTargetKind, photoTargetId, uri) }
+                .onSuccess { photoRefreshKey++; photoMessage = if (photoTargetKind.endsWith("background")) "تصویر پس‌زمینه مشتری روی همین دستگاه ذخیره شد." else "تصویر پروفایل مشتری روی همین دستگاه ذخیره شد." }
                 .onFailure { photoMessage = it.message ?: "ذخیره تصویر مشتری ناموفق بود." }
         }
         photoTargetId = ""
+    }
+    if (showPhotoChoice) {
+        AlertDialog(
+            onDismissRequest = { showPhotoChoice = false },
+            title = { Text("انتخاب نوع تصویر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        photoTargetKind = "customer-profile"
+                        showPhotoChoice = false
+                        photoPicker.launch("image/*")
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پروفایل") }
+                    }
+                    OutlinedButton(onClick = {
+                        photoTargetKind = "customer-background"
+                        showPhotoChoice = false
+                        photoPicker.launch("image/*")
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پس‌زمینه") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPhotoChoice = false }) { Text("بستن") } }
+        )
     }
     var search by remember { mutableStateOf("") }
     var historySearch by remember { mutableStateOf("") }
@@ -1910,8 +1937,9 @@ private fun CrmNativeScreen(
                             store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                         }) {
                             Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                NativeDeviceBackgroundImage(userId, "customer-background", cafe.optString("id"), photoRefreshKey, Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(8.dp)))
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    NativeDeviceProfileImage(userId, "customer", cafe.optString("id"), photoRefreshKey)
+                                    NativeDeviceProfileImage(userId, "customer-profile", cafe.optString("id"), photoRefreshKey)
                                     Column(Modifier.weight(1f)) {
                                         Text(cafe.optString("name", "مشتری بدون نام"), fontWeight = FontWeight.SemiBold, maxLines = 2)
                                         Text(cafe.optString("phone", "تلفن ثبت نشده"), style = MaterialTheme.typography.bodySmall, maxLines = 2)
@@ -1937,7 +1965,7 @@ private fun CrmNativeScreen(
                                     store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
                                     store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                                 }
-                                NativeTajGoldAction("＋ تصویر", onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth())
+                                NativeUtilityAction("افزودن تصویر", onClick = { photoTargetId = cafe.optString("id"); showPhotoChoice = true }, modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }
@@ -2639,15 +2667,42 @@ private fun ProductsNativeScreen(
 ) {
     val context = LocalContext.current
     var photoTargetId by remember { mutableStateOf("") }
+    var photoTargetKind by remember { mutableStateOf("product-profile") }
+    var showPhotoChoice by remember { mutableStateOf(false) }
     var photoRefreshKey by remember { mutableStateOf(0) }
     var photoMessage by remember { mutableStateOf("") }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && photoTargetId.isNotBlank()) {
-            runCatching { saveNativeProfileImage(context, userId, "product", photoTargetId, uri) }
-                .onSuccess { photoRefreshKey++; photoMessage = "تصویر محصول فقط روی همین دستگاه ذخیره شد." }
+            runCatching { saveNativeProfileImage(context, userId, photoTargetKind, photoTargetId, uri) }
+                .onSuccess { photoRefreshKey++; photoMessage = if (photoTargetKind.endsWith("background")) "تصویر پس‌زمینه محصول روی همین دستگاه ذخیره شد." else "تصویر پروفایل محصول روی همین دستگاه ذخیره شد." }
                 .onFailure { photoMessage = it.message ?: "ذخیره تصویر محصول ناموفق بود." }
         }
         photoTargetId = ""
+    }
+    if (showPhotoChoice) {
+        AlertDialog(
+            onDismissRequest = { showPhotoChoice = false },
+            title = { Text("انتخاب نوع تصویر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        photoTargetKind = "product-profile"
+                        showPhotoChoice = false
+                        photoPicker.launch("image/*")
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پروفایل") }
+                    }
+                    OutlinedButton(onClick = {
+                        photoTargetKind = "product-background"
+                        showPhotoChoice = false
+                        photoPicker.launch("image/*")
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پس‌زمینه") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPhotoChoice = false }) { Text("بستن") } }
+        )
     }
     var createProduct by remember(userId) { mutableStateOf(false) }
     var priceProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
@@ -2683,14 +2738,15 @@ private fun ProductsNativeScreen(
                 val productPrices = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optString("product_id") == id }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
+                        NativeDeviceBackgroundImage(userId, "product-background", id, photoRefreshKey, Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(8.dp)))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            NativeDeviceProfileImage(userId, "product", id, photoRefreshKey)
+                            NativeDeviceProfileImage(userId, "product-profile", id, photoRefreshKey)
                             Column(Modifier.weight(1f)) {
                                 Text(product.optString("name", "محصول بدون نام"), fontWeight = FontWeight.SemiBold)
                                 Text(product.optString("sku", "بدون کد") + " • " + product.optString("category", "بدون دسته‌بندی"), style = MaterialTheme.typography.bodySmall)
                                 Text(if (product.optBoolean("is_active", true)) "فعال" else "غیرفعال", style = MaterialTheme.typography.labelSmall)
                             }
-                            NativeTajGoldAction("＋ تصویر", onClick = { photoTargetId = id; photoPicker.launch("image/*") })
+                            NativeUtilityAction("افزودن تصویر", onClick = { photoTargetId = id; showPhotoChoice = true })
                         }
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
