@@ -323,20 +323,21 @@ private fun AlfaDragonTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = AlfaDragonColors, content = content)
 }
 
-internal fun nativeProfileImageFile(context: Context, userId: String, kind: String, recordId: String): File {
+internal fun nativeProfileImageFile(context: Context, userId: String, kind: String, recordId: String, slot: String = "profile"): File {
     val digest = MessageDigest.getInstance("SHA-256")
         .digest("$userId:$kind:$recordId".toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
-    return File(File(context.filesDir, "device-profile-images"), "$digest.jpg")
+    val suffix = if (slot == "profile") "" else "-$slot"
+    return File(File(context.filesDir, "device-profile-images"), "$digest$suffix.jpg")
 }
 
-internal fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri) {
+internal fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri, slot: String = "profile") {
     require(userId.isNotBlank() && recordId.isNotBlank()) { "شناسه حساب یا پرونده معتبر نیست." }
     val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
         ?: throw IllegalStateException("خواندن تصویر انتخاب‌شده ممکن نشد.")
     val scale = minOf(1f, 1200f / maxOf(decoded.width, decoded.height).toFloat())
     val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
-    val file = nativeProfileImageFile(context, userId, kind, recordId)
+    val file = nativeProfileImageFile(context, userId, kind, recordId, slot)
     file.parentFile?.mkdirs()
     FileOutputStream(file).use { output ->
         if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 84, output)) throw IllegalStateException("فشرده‌سازی تصویر ناموفق بود.")
@@ -347,8 +348,8 @@ internal fun saveNativeProfileImage(context: Context, userId: String, kind: Stri
     decoded.recycle()
 }
 
-internal fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String): Bitmap? {
-    val file = nativeProfileImageFile(context, userId, kind, recordId)
+internal fun loadNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, slot: String = "profile"): Bitmap? {
+    val file = nativeProfileImageFile(context, userId, kind, recordId, slot)
     if (!file.isFile || file.length() <= 0L) return null
     return BitmapFactory.decodeFile(file.absolutePath)
 }
@@ -365,6 +366,29 @@ internal fun NativeDeviceProfileImage(userId: String, kind: String, recordId: St
         Box(Modifier.size(64.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
             Text("＋", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+@Composable
+internal fun NativeDeviceBackgroundImage(
+    userId: String,
+    kind: String,
+    recordId: String,
+    refreshKey: Int,
+    alpha: Float = 0.28f,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val bitmap = remember(userId, kind, recordId, refreshKey) {
+        runCatching { loadNativeProfileImage(context, userId, kind, recordId, "background") }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap.asImageBitmap(),
+            contentDescription = "تصویر پس‌زمینه",
+            modifier = modifier.fillMaxSize().graphicsLayer(alpha = alpha),
+            contentScale = ContentScale.Crop
+        )
     }
 }
 
@@ -1511,6 +1535,36 @@ internal fun NativeTajGoldAction(
             )
         }
     }
+}
+
+@Composable
+internal fun NativeBlackSilverAction(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.nativePressFeedback().border(1.4.dp, Color(0xFFC5CDD5), RoundedCornerShape(11.dp)),
+        shape = RoundedCornerShape(11.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF050505), contentColor = Color.White,
+            disabledContainerColor = Color(0xFF303030), disabledContentColor = Color.White.copy(alpha = 0.65f)
+        )
+    ) { Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+@Composable
+internal fun NativeImageChoiceRow(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF202020), Color(0xFF050505))))
+            .border(1.dp, Color(0xFFC5CDD5), RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 15.dp),
+        horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
+    ) { Text(label, color = Color.White, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
