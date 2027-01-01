@@ -1810,31 +1810,31 @@ private fun NativeSpecializedWorkflowNavigator(
         .filter { it.isNotBlank() && it != moduleKey }.distinct()
 
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 5.dp)
+        Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "workflow-navigator-$moduleKey", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)).padding(bottom = 5.dp)
             .shadow(
                 13.dp,
                 RoundedCornerShape(14.dp),
                 ambientColor = LocalNativeGlowColor.current,
                 spotColor = LocalNativeGlowColor.current
             )
-            .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(14.dp))
-            .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
+            .border(3.dp, LocalNativeFrameColor.current, RoundedCornerShape(14.dp))
+            .border(1.5.dp, LocalNativeFrameColor.current, RoundedCornerShape(14.dp))
             .background(
-                Brush.linearGradient(listOf(Color(0xFFFFE6EC), Color(0xFFFFD7B5), Color(0xFFFFF0D8))),
+                Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant)),
                 RoundedCornerShape(14.dp)
             )
             .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("▤ گردش‌کار اختصاصی", color = Color(0xFF171717), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
-            Text("مرحله ${index + 1} از ${stages.length()}", color = Color(0xFF303030), style = MaterialTheme.typography.labelSmall)
+            Text("▤ گردش‌کار اختصاصی", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+            Text("مرحله ${index + 1} از ${stages.length()}", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
         }
         Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFFFFC1D8), RoundedCornerShape(99.dp))) {
             Box(
                 Modifier.fillMaxWidth((index + 1).toFloat() / stages.length().toFloat())
                     .height(4.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(99.dp))
+                    .background(Brush.horizontalGradient(listOf(LocalNativeGlowColor.current, MaterialTheme.colorScheme.primary)), RoundedCornerShape(99.dp))
             )
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1843,9 +1843,10 @@ private fun NativeSpecializedWorkflowNavigator(
                 val stageLabel = stage.optString("label", stage.optString("id", "مرحله ${stageIndex + 1}"))
                 val active = stageIndex == index
                 Card(
-                    Modifier.clickable { selected = stageIndex }
-                        .shadow(4.dp, RoundedCornerShape(9.dp))
-                        .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(9.dp))
+                    Modifier.then(nativeLayoutModifier(LocalContext.current, "workflow-stage-$moduleKey-$stageIndex", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))
+                        .clickable { selected = stageIndex }
+                        .shadow(4.dp, RoundedCornerShape(9.dp), ambientColor = LocalNativeGlowColor.current, spotColor = LocalNativeGlowColor.current)
+                        .border(1.5.dp, LocalNativeFrameColor.current, RoundedCornerShape(9.dp))
                 ) {
                     Column(
                         Modifier.background(
