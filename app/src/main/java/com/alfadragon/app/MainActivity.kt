@@ -580,6 +580,30 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var currentModule by remember { mutableStateOf("home") }
     val tajVisualPrefs = remember { context.getSharedPreferences("alfa_dragon_taj_visual_v1", Context.MODE_PRIVATE) }
     var showTajVisualSettings by remember { mutableStateOf(false) }
+    var showLayoutEditor by remember { mutableStateOf(false) }
+    var layoutEditMode by remember { mutableStateOf(false) }
+    var layoutRevision by remember { mutableStateOf(0) }
+    var layoutTargetMenuExpanded by remember { mutableStateOf(false) }
+    var layoutTarget by remember { mutableStateOf("home-taj") }
+    var layoutWidth by remember { mutableStateOf(260f) }
+    var layoutHeight by remember { mutableStateOf(154f) }
+    var layoutOffsetX by remember { mutableStateOf(0f) }
+    var layoutOffsetY by remember { mutableStateOf(0f) }
+    val nativeLayoutPrefs = remember { context.getSharedPreferences("alfa_dragon_native_layout_v1", Context.MODE_PRIVATE) }
+    fun loadLayoutTarget(key: String) {
+        layoutTarget = key
+        layoutWidth = nativeLayoutPrefs.getFloat("$key.width", 260f)
+        layoutHeight = nativeLayoutPrefs.getFloat("$key.height", 154f)
+        layoutOffsetX = nativeLayoutPrefs.getFloat("$key.x", 0f)
+        layoutOffsetY = nativeLayoutPrefs.getFloat("$key.y", 0f)
+    }
+    fun saveLayoutTarget() {
+        nativeLayoutPrefs.edit().putFloat("$layoutTarget.width", layoutWidth)
+            .putFloat("$layoutTarget.height", layoutHeight)
+            .putFloat("$layoutTarget.x", layoutOffsetX.coerceIn(-72f, 72f))
+            .putFloat("$layoutTarget.y", layoutOffsetY.coerceIn(-72f, 72f)).apply()
+        layoutRevision++
+    }
     var tajVisualBackground by remember { mutableStateOf(tajVisualPrefs.getString("background", "#FF7417") ?: "#FF7417") }
     var tajVisualSilver by remember { mutableStateOf(tajVisualPrefs.getString("silver", "#777F89") ?: "#777F89") }
     var tajVisualPink by remember { mutableStateOf(tajVisualPrefs.getString("pink", "#FF168D") ?: "#FF168D") }
@@ -1028,22 +1052,23 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.weight(1f))
+                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-add-image", layoutRevision, layoutEditMode)))
                 NativeBlackSilverAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
                     modules = emptyList()
                     data = emptyMap()
-                }, modifier = Modifier.weight(1f))
+                }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-exit", layoutRevision, layoutEditMode)))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { showTajVisualSettings = true }, modifier = Modifier.weight(1f))
+                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { loadLayoutTarget(layoutTarget); showLayoutEditor = true }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-appearance", layoutRevision, layoutEditMode)))
                 NativeBlackSilverAction("تنظیم رمز", onClick = {
                     passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
                     showPasswordSetup = true
-                }, modifier = Modifier.weight(1f))
+                }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-password", layoutRevision, layoutEditMode)))
             }
+            if (layoutEditMode) NativeBlackSilverAction("پایان جابه‌جایی", onClick = { layoutEditMode = false }, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(6.dp))
         Row(
@@ -1103,12 +1128,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         if (busy) {
             Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().then(nativeLayoutModifier(context, "screen-$currentModule", layoutRevision, layoutEditMode))) {
         NativeDeviceBackgroundImage(session?.userId.orEmpty(), "screen", currentModule, visualPhotoRefresh, alpha = 0.14f)
         if (currentModule == "home") {
             NativeHomePortalScreen(
                 modules = modules,
                 accessProfile = accessProfile,
+                layoutEditMode = layoutEditMode,
+                layoutRevision = layoutRevision,
                 userId = session?.userId.orEmpty(),
                 visualPhotoRefresh = visualPhotoRefresh,
                 onPickImage = requestNativeImage,
@@ -1121,6 +1148,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             NativeRootPanelScreen(
                 rootKey = currentModule,
                 modules = modules,
+                layoutEditMode = layoutEditMode,
+                layoutRevision = layoutRevision,
                 userId = session?.userId.orEmpty(),
                 visualPhotoRefresh = visualPhotoRefresh,
                 visualPhotoMessage = visualPhotoMessage,
@@ -1149,6 +1178,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     workflow = workflows["taj.crm"],
                     visualPhotoRefresh = visualPhotoRefresh,
                     visualPhotoMessage = visualPhotoMessage,
+                    layoutEditMode = layoutEditMode,
+                    layoutRevision = layoutRevision,
                     onPickImage = requestNativeImage,
                     onOpenRelated = { target ->
                         if (modules.any { it.key == target }) {
@@ -1199,6 +1230,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     workflow = workflows["taj.products"],
                     visualPhotoRefresh = visualPhotoRefresh,
                     visualPhotoMessage = visualPhotoMessage,
+                    layoutEditMode = layoutEditMode,
+                    layoutRevision = layoutRevision,
                     onPickImage = requestNativeImage,
                     onOpenRelated = { target ->
                         if (modules.any { it.key == target }) {
@@ -1351,6 +1384,70 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
 
+    }
+    if (showLayoutEditor) {
+        val layoutTargets = buildList {
+            add("action-add-image" to "دکمه افزودن تصویر")
+            add("action-exit" to "دکمه خروج")
+            add("action-appearance" to "دکمه شخصی‌سازی ظاهری")
+            add("action-password" to "دکمه تنظیم رمز")
+            add("screen-home" to "صفحه اصلی")
+            listOf("taj" to "TAJ", "alfa" to "ALFA", "growth" to "GROWTH", "smart" to "SMART").forEach { (key, title) ->
+                add("home-$key" to "کارت $title در صفحه اصلی")
+                add("root-$key" to "کارت $title در پنل داخلی")
+            }
+            modules.filter { it.parent != null }.forEach { add("submodule-${it.key}" to "کارت زیرماژول ${it.title}") }
+            add("screen-$currentModule" to "صفحه اختصاصی ${moduleTitle(currentModule)}")
+            val cafes = data["cafes"] ?: JSONArray()
+            for (index in 0 until cafes.length()) {
+                val cafe = cafes.optJSONObject(index) ?: continue
+                add("customer-${cafe.optString("id")}" to "کارت مشتری • ${cafe.optString("name")}")
+            }
+            val products = data["products"] ?: JSONArray()
+            for (index in 0 until products.length()) {
+                val product = products.optJSONObject(index) ?: continue
+                add("product-${product.optString("id")}" to "کارت محصول • ${product.optString("name")}")
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showLayoutEditor = false },
+            title = { NativeDialogTitle("ویرایش چیدمان و اندازه اجزا") { showLayoutEditor = false } },
+            text = {
+                Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box {
+                        OutlinedButton(onClick = { layoutTargetMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(layoutTargets.firstOrNull { it.first == layoutTarget }?.second ?: layoutTarget, maxLines = 1)
+                        }
+                        DropdownMenu(expanded = layoutTargetMenuExpanded, onDismissRequest = { layoutTargetMenuExpanded = false }) {
+                            layoutTargets.forEach { (key, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = { loadLayoutTarget(key); layoutTargetMenuExpanded = false })
+                            }
+                        }
+                    }
+                    Text("عرض: ${layoutWidth.toInt()} dp")
+                    Slider(value = layoutWidth, onValueChange = { layoutWidth = it }, valueRange = 90f..380f)
+                    Text("ارتفاع: ${layoutHeight.toInt()} dp")
+                    Slider(value = layoutHeight, onValueChange = { layoutHeight = it }, valueRange = 70f..360f)
+                    Text("جابه‌جایی افقی: ${layoutOffsetX.toInt()} dp")
+                    Slider(value = layoutOffsetX, onValueChange = { layoutOffsetX = it }, valueRange = -72f..72f)
+                    Text("جابه‌جایی عمودی: ${layoutOffsetY.toInt()} dp")
+                    Slider(value = layoutOffsetY, onValueChange = { layoutOffsetY = it }, valueRange = -72f..72f)
+                    NativeBlackSilverAction("بازکردن تنظیمات رنگ و تایپوگرافی", onClick = {
+                        saveLayoutTarget()
+                        showLayoutEditor = false
+                        showTajVisualSettings = true
+                    }, modifier = Modifier.fillMaxWidth())
+                    Text("برای جابه‌جایی مستقیم، «فعال‌سازی حالت کشیدن» را بزن و سپس کارت یا دکمه را با لمس و کشیدن حرکت بده. محدودهٔ حرکت برای جلوگیری از خارج‌شدن اجزا از صفحه محدود است.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { Button(onClick = { saveLayoutTarget(); showLayoutEditor = false }) { Text("ذخیره اندازه و جایگاه") } },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = { layoutEditMode = true; showLayoutEditor = false }) { Text("فعال‌سازی حالت کشیدن") }
+                    TextButton(onClick = { layoutWidth = 260f; layoutHeight = 154f; layoutOffsetX = 0f; layoutOffsetY = 0f }) { Text("بازنشانی مقادیر") }
+                }
+            }
+        )
     }
     if (showVisualPhotoChoice) {
         AlertDialog(
