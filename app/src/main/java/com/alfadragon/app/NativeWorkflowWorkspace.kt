@@ -375,43 +375,6 @@ internal fun NativeHomePortalScreen(
 }
 
 @Composable
-private fun NativeRootWorkflowNavigator(
-    rootKey: String,
-    children: List<ModuleItem>,
-    onOpenModule: (ModuleItem) -> Unit
-) {
-    if (children.isEmpty()) return
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
-            .border(1.dp, Color(0xFF8CCFE0), MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(Color(0xFFF7FAF9), Color(0xFFE7EFED), Color(0xFFF5F0E4))), MaterialTheme.shapes.large)
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Text("مسیر اجرای ماژول • ${rootKey.uppercase()}", color = Color(0xFF8F7446), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
-        Text("زیرماژول‌ها بر اساس ترتیب ثبت‌شده در رجیستری؛ هر گام مستقیماً فضای کاری همان بخش را باز می‌کند.", color = Color(0xFF3B5557), style = MaterialTheme.typography.bodySmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(children, key = { it.key }) { child ->
-                Card(
-                    Modifier.nativePressFeedback().clickable { onOpenModule(child) }
-                        .border(1.dp, Color(0xFFB6C5C1), MaterialTheme.shapes.medium)
-                ) {
-                    Column(
-                        Modifier.background(Brush.verticalGradient(listOf(Color.White, Color(0xFFEAF1EF))))
-                            .padding(horizontal = 11.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("گام ${children.indexOf(child) + 1}", color = Color(0xFF9A7D4A), style = MaterialTheme.typography.labelSmall)
-                        Text(child.title, color = Color(0xFF182B2D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                        Text("ورود به عملیات  ↗", color = Color(0xFF167C83), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun NativeRootPanelScreen(
     rootKey: String,
     modules: List<ModuleItem>,
