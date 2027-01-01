@@ -23,6 +23,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -272,8 +274,8 @@ internal fun NativeDailyCrmReportDialog(
         Surface(
             modifier = Modifier.fillMaxWidth(0.96f).heightIn(max = 760.dp),
             shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+            color = AlfaDragonTokens.Color.TajOrange,
+            tonalElevation = 12.dp
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("گزارش روزانه ویزیت TAJ", style = MaterialTheme.typography.titleLarge)
@@ -297,7 +299,7 @@ internal fun NativeDailyCrmReportDialog(
                         }
                     }
                     else -> {
-                        Text("حداکثر ۲۰ ردیف؛ تمام ردیف‌ها با یک تأیید و در یک تراکنش ثبت می‌شوند.")
+                        NativeTajGlassPanel("مشخصات محدوده و سربرگ گزارش", "تاریخ شمسی خودکار • حداکثر ۲۰ ردیف • ثبت یکپارچه") {\n                        Text("حداکثر ۲۰ ردیف؛ تمام ردیف‌ها با یک تأیید و در یک تراکنش ثبت می‌شوند.")
                         Text("مشخصات محدودهٔ مشترک فرم", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         Text("نام محدوده و هر چهار مرز باید در همین فرم دستی تکمیل شوند؛ انتخاب محدوده مرزها را پر نمی‌کند.", style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
@@ -327,7 +329,7 @@ internal fun NativeDailyCrmReportDialog(
                                 enabled = statusChecked && !busy
                             ) { Text("افزودن ردیف اول و انتخاب پروفایل") }
                         }
-                        if (showExistingCafePicker) {
+                        }\n                        if (showExistingCafePicker) {
                             OutlinedTextField(
                                 value = cafeSearch,
                                 onValueChange = { cafeSearch = it; showCafeMatches = true },
@@ -361,7 +363,7 @@ internal fun NativeDailyCrmReportDialog(
                                 Text("بازگشت به انتخاب مسیر پروفایل")
                             }
                         }
-                        LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NativeTajGlassPanel("فهرست کافه‌ها و گزارش‌های ویزیت", "هر ردیف یک بازدید مستقل در همین گزارش روزانه است") {\n                        LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(rows) { index, row ->
                                 Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -388,7 +390,7 @@ internal fun NativeDailyCrmReportDialog(
                                 }
                             }
                         }
-                        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }\n                        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = { showPreview = true },
