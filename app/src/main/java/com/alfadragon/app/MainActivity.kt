@@ -541,7 +541,7 @@ private fun DevicePermissionRow(
                 Text(status, color = if (needsAction) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary)
             }
             Text(description, style = MaterialTheme.typography.bodySmall)
-            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onSettings) {
+            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onSettings) {
                 Text(if (title == "رضایت همگام‌سازی" || title == "تکمیل راه‌اندازی دستگاه") "تکمیل داخل برنامه" else "برو به تنظیمات")
             }
         }
@@ -1137,7 +1137,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Column(Modifier.padding(12.dp)) {
                     Text("اجرای پس‌زمینه این دستگاه محدود است.", fontWeight = FontWeight.SemiBold)
                     Text("وضعیت محدودیت پس‌زمینه در اندروید باید از تنظیمات خود برنامه اصلاح شود. اعلان‌ها مجوزی جداگانه و اختیاری دارند.")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { openSettings("app") }) { Text("بازکردن تنظیمات برنامه") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { openSettings("app") }) { Text("بازکردن تنظیمات برنامه") }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -1476,8 +1476,8 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             confirmButton = { Button(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { saveLayoutTarget(); showLayoutEditor = false }) { Text("ذخیره اندازه و جایگاه") } },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { saveLayoutTarget(); layoutEditMode = true; showLayoutEditor = false }) { Text("فعال‌سازی حالت کشیدن") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { layoutWidth = 260f; layoutHeight = 154f; layoutOffsetX = 0f; layoutOffsetY = 0f }) { Text("بازنشانی مقادیر") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { saveLayoutTarget(); layoutEditMode = true; showLayoutEditor = false }) { Text("فعال‌سازی حالت کشیدن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { layoutWidth = 260f; layoutHeight = 154f; layoutOffsetX = 0f; layoutOffsetY = 0f }) { Text("بازنشانی مقادیر") }
                 }
             }
         )
@@ -1500,7 +1500,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     }
                 }
             },
-            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showVisualPhotoChoice = false }) { Text("انصراف") } },
+            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showVisualPhotoChoice = false }) { Text("انصراف") } },
             dismissButton = {}
         )
     }
@@ -1511,27 +1511,27 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("پس‌زمینه: $tajVisualBackground")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FFFFFF", "#F5F1EA", "#FFD0A3", "#FF9B35", "#FF7417", "#C94E16"); tajVisualBackground = options[(options.indexOf(tajVisualBackground) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف پس‌زمینه") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FFFFFF", "#F5F1EA", "#FFD0A3", "#FF9B35", "#FF7417", "#C94E16"); tajVisualBackground = options[(options.indexOf(tajVisualBackground) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف پس‌زمینه") }
                     Text("سطح کارت نقره‌ای: $tajVisualSilver")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#E8EDF2", "#DCE8EF", "#C8C9CE", "#AEB7C1", "#777F89"); tajVisualSilver = options[(options.indexOf(tajVisualSilver) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف نقره‌ای") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#E8EDF2", "#DCE8EF", "#C8C9CE", "#AEB7C1", "#777F89"); tajVisualSilver = options[(options.indexOf(tajVisualSilver) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف نقره‌ای") }
                     Text("قاب: $tajVisualFrame")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#C5CDD5", "#111111", "#FF168D", "#FFD166", "#FFFFFF", "#777F89"); tajVisualFrame = options[(options.indexOf(tajVisualFrame) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ قاب") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#C5CDD5", "#111111", "#FF168D", "#FFD166", "#FFFFFF", "#777F89"); tajVisualFrame = options[(options.indexOf(tajVisualFrame) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ قاب") }
                     Text("هاله / درخشش: $tajVisualPink")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FF36C7", "#FF168D", "#D85C9B", "#FFA6D8", "#D000A8"); tajVisualPink = options[(options.indexOf(tajVisualPink) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ هاله") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FF36C7", "#FF168D", "#D85C9B", "#FFA6D8", "#D000A8"); tajVisualPink = options[(options.indexOf(tajVisualPink) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ هاله") }
                     Text("رنگ متن: $tajVisualTextColor")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FFFFFF", "#111111", "#222222", "#FFD166", "#FF7417", "#65CFF2"); tajVisualTextColor = options[(options.indexOf(tajVisualTextColor) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ متن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#FFFFFF", "#111111", "#222222", "#FFD166", "#FF7417", "#65CFF2"); tajVisualTextColor = options[(options.indexOf(tajVisualTextColor) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ متن") }
                     Text("رنگ دورخط حروف: $tajVisualTextOutline")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#111111", "#FFFFFF", "#FF168D", "#C5CDD5", "#FF7417"); tajVisualTextOutline = options[(options.indexOf(tajVisualTextOutline) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ دورخط حروف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { val options = listOf("#111111", "#FFFFFF", "#FF168D", "#C5CDD5", "#FF7417"); tajVisualTextOutline = options[(options.indexOf(tajVisualTextOutline) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ دورخط حروف") }
                     Text("فونت: $tajVisualFont • ضخامت دورخط: $tajVisualOutline")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualFont = if (tajVisualFont == "condensed") "heavy" else if (tajVisualFont == "heavy") "modern" else if (tajVisualFont == "modern") "classic" else "condensed"; persistTajVisualSettings() }) { Text("تغییر حالت فونت") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualOutline = if (tajVisualOutline == "thin") "medium" else if (tajVisualOutline == "medium") "thick" else "thin"; persistTajVisualSettings() }) { Text("تغییر ضخامت دورخط") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualFont = if (tajVisualFont == "condensed") "heavy" else if (tajVisualFont == "heavy") "modern" else if (tajVisualFont == "modern") "classic" else "condensed"; persistTajVisualSettings() }) { Text("تغییر حالت فونت") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualOutline = if (tajVisualOutline == "thin") "medium" else if (tajVisualOutline == "medium") "thick" else "thin"; persistTajVisualSettings() }) { Text("تغییر ضخامت دورخط") }
                     Text("شدت نئون: $tajVisualGlow • نشان: $tajVisualMark")
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualGlow = if (tajVisualGlow == "low") "medium" else if (tajVisualGlow == "medium") "high" else "low"; persistTajVisualSettings() }) { Text("تغییر شدت نئون") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualMark = if (tajVisualMark == "dragon") "monogram" else if (tajVisualMark == "monogram") "geometric" else "dragon"; persistTajVisualSettings() }) { Text("تغییر نشان") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualGlow = if (tajVisualGlow == "low") "medium" else if (tajVisualGlow == "medium") "high" else "low"; persistTajVisualSettings() }) { Text("تغییر شدت نئون") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { tajVisualMark = if (tajVisualMark == "dragon") "monogram" else if (tajVisualMark == "monogram") "geometric" else "dragon"; persistTajVisualSettings() }) { Text("تغییر نشان") }
                 }
             },
-            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { persistTajVisualSettings(); showTajVisualSettings = false }) { Text("ذخیره و بستن") } },
-            dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { persistTajVisualSettings(); showTajVisualSettings = false }) { Text("ذخیره و بستن") } },
+            dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                 tajVisualBackground = "#FF7417"; tajVisualSilver = "#777F89"; tajVisualFrame = "#C5CDD5"; tajVisualPink = "#FF168D"
                 tajVisualTextColor = "#FFFFFF"; tajVisualTextOutline = "#111111"
                 tajVisualFont = "condensed"; tajVisualOutline = "thick"; tajVisualGlow = "high"; tajVisualMark = "dragon"
@@ -1563,11 +1563,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         val userId = session?.userId ?: return@Button
                         persistDeviceSetup(userId, true)
                     }) { Text(if (busy) "در حال ثبت..." else "تأیید رضایت و فعال‌سازی همین دستگاه") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy && Build.VERSION.SDK_INT >= 33 && !notificationGranted, onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy && Build.VERSION.SDK_INT >= 33 && !notificationGranted, onClick = {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }) { Text("فعال‌کردن اعلان‌ها (اختیاری)") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy && backgroundRestricted, onClick = { openSettings("background") }) { Text("رفع محدودیت در تنظیمات اندروید") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy && backgroundRestricted, onClick = { openSettings("background") }) { Text("رفع محدودیت در تنظیمات اندروید") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = {
                         backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
                         batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
                         notificationGranted = notificationPermissionGranted(context)
@@ -1591,11 +1591,11 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                             finally { busy = false }
                         }
                     }) { Text("بررسی دوباره وضعیت دستگاه") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = {
                         val userId = session?.userId ?: return@TextButton
                         persistDeviceSetup(userId, false)
                     }) { Text("غیرفعال‌کردن همگام‌سازی این دستگاه") }
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { if (!busy) setupDialog = false }) { Text("بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { if (!busy) setupDialog = false }) { Text("بستن") }
                 }
             },
             dismissButton = {}
@@ -2199,7 +2199,7 @@ private fun CrmNativeScreen(
                     if (filteredCafes.isEmpty()) Text("مشتری‌ای با این جست‌وجو پیدا نشد.")
                 }
             },
-            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-36", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showCustomerListDialog = false }) { Text("بستن") } }
+            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showCustomerListDialog = false }) { Text("بستن") } }
         )
     }
     if (showCustomerCreateDialog) {
@@ -2312,7 +2312,7 @@ private fun CrmNativeScreen(
                 ) { Text(if (customerCreateBusy) "در حال ثبت…" else "ثبت نهایی پروفایل") }
             },
             dismissButton = {
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-38", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !customerCreateBusy, onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !customerCreateBusy, onClick = {
                     showCustomerCreateDialog = false
                     store.setLastNativeDialog(userId, "taj.crm", null)
                 }) { Text("بستن") }
@@ -2336,7 +2336,7 @@ private fun CrmNativeScreen(
                     if (manualIdentityCandidates.size > 1) {
                         Text("چند کافه با نام مشابه پیدا شد؛ شناسه درست را انتخاب کن.")
                         manualIdentityCandidates.forEachIndexed { index, cafe ->
-                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-39", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedManualIdentityIndex = index }) {
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedManualIdentityIndex = index }) {
                                 Text((if (index == selectedManualIdentityIndex) "● " else "○ ") + cafe.optString("name") + " • " + cafe.optString("cafe_code", cafe.optString("id")))
                             }
                         }
@@ -2365,7 +2365,7 @@ private fun CrmNativeScreen(
                 }) { Text("تأیید؛ همین کافه است") }
             },
             dismissButton = {
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-41", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-28", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-28", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     rejectedManualIdentityQuery = normalizeManualCafeIdentity(newCafeName)
                     showManualIdentityDialog = false
                     customerCreateError = "کافه مشابه پیدا شد؛ اگر مطمئنی کافه جدیدی است، دوباره «ثبت نهایی پروفایل» را بزن."
@@ -2647,7 +2647,7 @@ private fun CustomerEditDialog(
                 }
             }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-49", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-29", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss, enabled = !busy) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-29", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss, enabled = !busy) { Text("بستن") } }
     )
 }
 
@@ -2816,7 +2816,7 @@ private fun CustomerProfileDialog(
                 if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
             }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-54", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
     )
 }
 
@@ -2856,7 +2856,7 @@ private fun ProductsNativeScreen(
         OutlinedTextField(productSearch, { productSearch = it }, label = { Text("جست‌وجوی نام، کد، دسته یا خاستگاه محصول") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         if (canManage) Button(onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }, modifier = Modifier.fillMaxWidth()) { Text("افزودن محصول جدید") }
         if (canManage && store.hasNativeDraft(userId, "product:new:")) {
-            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-56", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }) {
+            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { createProduct = true; store.setLastNativeDialog(userId, "taj.products", "new_product") }) {
                 Text("پیش‌نویس محصول • " + (store.nativeDraft(userId, "product:new:name")?.ifBlank { "محصول جدید" } ?: "محصول جدید"))
             }
         }
@@ -2904,14 +2904,14 @@ private fun ProductsNativeScreen(
                                 OutlinedButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { deactivateProduct = product }, enabled = product.optBoolean("is_active", true)) { Text("غیرفعال‌سازی") }
                             }
                             if (canManage && store.hasNativeDraft(userId, "price:$id:")) {
-                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-61", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-32", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-32", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                     priceProduct = product
                                     store.setLastNativeDialog(userId, "taj.products", "price")
                                     store.setLastNativeDialogPayload(userId, "taj.products", id)
                                 }) { Text("ادامه پیش‌نویس قیمت") }
                             }
                             if (canManage && store.hasNativeDraft(userId, "product:$id:")) {
-                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-62", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-33", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-33", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                     editProduct = product
                                     store.setLastNativeDialog(userId, "taj.products", "edit_product")
                                     store.setLastNativeDialogPayload(userId, "taj.products", id)
@@ -2982,7 +2982,7 @@ private fun ProductsNativeScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-63", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { historyProduct = null }) { Text("بستن") } }
+            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { historyProduct = null }) { Text("بستن") } }
         )
     }
     deactivateProduct?.let { product ->
@@ -3006,7 +3006,7 @@ private fun ProductsNativeScreen(
                     }
                 }) { Text(if (busy) "در حال انجام…" else "تأیید غیرفعال‌سازی") }
             },
-            dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-65", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-35", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { deactivateProduct = null }) { Text("انصراف") } }
+            dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-35", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { deactivateProduct = null }) { Text("انصراف") } }
         )
     }
 }
@@ -3103,7 +3103,7 @@ private fun ProductPriceDialog(
                 }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
             }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-68", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-36", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-36", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
     )
 }
 
@@ -3354,7 +3354,7 @@ private fun ProductEditorDialog(
                 }) { Text(if (busy) "در حال ذخیره…" else "تأیید نهایی و ذخیره") }
             }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-75", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-37", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-37", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
     )
 }
 
@@ -3558,7 +3558,7 @@ private fun SalesNativeScreen(
             val draftCustomerName = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
                 .firstOrNull { it.optString("id") == draftCustomerId }?.optString("name").orEmpty()
             val draftDate = store.nativeDraft(userId, "invoice:issue_date").orEmpty()
-            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-80", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-39", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") }) {
+            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-39", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { createInvoice = true; store.setLastNativeDialog(userId, "taj.sales", "invoice") }) {
                 Text("پیش‌نویس فاکتور • " + (draftCustomerName.ifBlank { "مشتری انتخاب‌نشده" }) + (draftDate.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""))
             }
         }
@@ -3636,7 +3636,7 @@ private fun SalesNativeScreen(
                 )
             },
             confirmButton = {
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-81", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-40", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !pdfSaving, onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-40", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !pdfSaving, onClick = {
                     showPdfSaveConfirmation = false
                     val folder = pdfDirectoryUri
                     if (folder.isNullOrBlank()) {
@@ -3662,7 +3662,7 @@ private fun SalesNativeScreen(
                 }) { Text(if (pdfSaving) "در حال ذخیره…" else "تأیید و ذخیره") }
             },
             dismissButton = {
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-82", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-41", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !pdfSaving, onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-41", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !pdfSaving, onClick = {
                     showPdfSaveConfirmation = false
                     pendingPdfDownload = null
                     pdfSaveStatus = "ذخیره PDF لغو شد."
@@ -3865,7 +3865,7 @@ private fun SalesInvoiceDialog(
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("قلم " + (index + 1), fontWeight = FontWeight.SemiBold)
-                                if (invoiceLines.size > 1) TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-84", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { removeLine(index) }, enabled = !busy) { Text("حذف قلم") }
+                                if (invoiceLines.size > 1) TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { removeLine(index) }, enabled = !busy) { Text("حذف قلم") }
                             }
                             Box {
                                 OutlinedButton(onClick = { openProductIndex = index }, modifier = Modifier.fillMaxWidth()) {
@@ -4026,7 +4026,7 @@ private fun SalesInvoiceDialog(
                 }
             }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت فاکتور") }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-90", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-43", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-43", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
     )
 }
 
@@ -4090,7 +4090,7 @@ private fun SalesTargetDialog(
                 }
             }) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت تارگت") }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-93", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-44", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-44", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
     )
 }
 
@@ -4132,7 +4132,7 @@ private fun InvoiceVoidDialog(
                 }
             }) { Text(if (busy) "در حال ابطال…" else "تأیید نهایی ابطال") }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-95", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-45", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-45", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
     )
 }
 
@@ -4208,7 +4208,7 @@ private fun MissionsNativeScreen(
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 tableErrors.forEach { (table, message) -> Text("$table: $message", style = MaterialTheme.typography.bodySmall) }
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-98", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-46", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-46", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
             }
         }
         if (clockTick > 0L) Text("بررسی موعدها به‌صورت لحظه‌ای فعال است", style = MaterialTheme.typography.labelSmall)
@@ -4217,7 +4217,7 @@ private fun MissionsNativeScreen(
                 Text("در حال حاضر مأموریت عملیاتی قابل نمایش وجود ندارد.", fontWeight = FontWeight.SemiBold)
                 Text("مأموریت روزانه: ${dailyMissionRows.size} • نیازمندی‌ها: ${requirementRows.size} • رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
                 Text(if (tableErrors.isEmpty()) "اگر انتظار داری مأموریت‌های قبلی دیده شوند، داده‌ها را دوباره بارگذاری کن." else "برخی منابع با خطا روبه‌رو شده‌اند؛ جزئیات خطا در بالا آمده است.", style = MaterialTheme.typography.bodySmall)
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-99", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-47", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-47", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -4299,7 +4299,7 @@ private fun MissionsNativeScreen(
                             ) { Text("مشاهده گزارش دقیق مأموریت") }
                         }
                         if (canManage && store.hasNativeDraft(userId, "mission-completion:$missionId:") && !isFinal) {
-                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-101", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-49", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-49", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                 selectedMission = mission
                                 selectedOutcome = store.nativeDraft(userId, "mission-completion:$missionId:outcome") ?: "success"
                                 store.setLastNativeDialog(userId, "taj.missions", "complete_${selectedOutcome}")
@@ -4483,7 +4483,7 @@ private fun MissionsNativeScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-105", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-50", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+            confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-50", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                 detailMission = null
                 store.setLastNativeDialog(userId, "taj.missions", null)
                 store.setLastNativeDialogPayload(userId, "taj.missions", null)
@@ -4577,7 +4577,7 @@ private fun MissionCompletionDialog(
                 }
             ) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی گزارش") }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-108", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-51", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-51", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
     )
 }
 
@@ -4738,7 +4738,7 @@ private fun ReportsNativeScreen(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-110", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-52", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { fromDateText = ""; toDateText = ""; territoryFilter = "all"; filterError = "" }) { Text("پاک‌کردن فیلتر") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-52", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { fromDateText = ""; toDateText = ""; territoryFilter = "all"; filterError = "" }) { Text("پاک‌کردن فیلتر") }
                     Text("تغییر فیلترها بلافاصله اعمال می‌شود.", style = MaterialTheme.typography.labelSmall)
                 }
                 if (!rangeValid) Text("تاریخ شمسی را بررسی کن؛ تاریخ شروع نباید بعد از تاریخ پایان باشد.", color = MaterialTheme.colorScheme.error)
@@ -4749,12 +4749,12 @@ private fun ReportsNativeScreen(
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 tableErrors.forEach { (table, message) -> Text(table + ": " + message, style = MaterialTheme.typography.bodySmall) }
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-111", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-53", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-53", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onRefresh) { Text("بارگذاری دوباره اطلاعات") }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("خروجی PDF بر اساس فیلتر فعلی", style = MaterialTheme.typography.bodySmall)
-            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-112", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-54", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-54", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                 pendingPdfText = reportText
                 exportMessage = ""
                 val fileDate = JalaliCalendar.fromGregorian(todayTehran).replace('/', '-')
@@ -5242,7 +5242,7 @@ private fun FollowupOutcomeDialog(
                 }
             ) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی گزارش") }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-122", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-58", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-58", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("انصراف") } }
     )
 }
 
@@ -5575,7 +5575,7 @@ internal fun VisitReportDialog(
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-126", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-59", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-59", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                         try {
                             require(followupDate.isNotBlank()) { "ابتدا تاریخ شمسی مراجعه بعدی را وارد کن." }
                             val selected = JalaliCalendar.toGregorian(followupDate)
@@ -5745,7 +5745,7 @@ internal fun VisitReportDialog(
                 }, enabled = !busy) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت") }
             }
         },
-        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-130", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss) { Text("بستن") } }
     )
 
     if (showIdentityConfirmation) {
@@ -5765,7 +5765,7 @@ internal fun VisitReportDialog(
                     if (identityCandidates.size > 1) {
                         Text("چند کافه با نام مشابه پیدا شد؛ شناسه درست را انتخاب کن.")
                         identityCandidates.forEachIndexed { index, cafe ->
-                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-131", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-61", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedIdentityIndex = index }) {
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-61", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedIdentityIndex = index }) {
                                 Text((if (index == selectedIdentityIndex) "● " else "○ ") + cafe.optString("name") + " • " + cafe.optString("cafe_code", cafe.optString("id")))
                             }
                         }
@@ -5819,7 +5819,7 @@ internal fun VisitReportDialog(
                 }, enabled = candidate != null) { Text("تأیید؛ همین کافه است") }
             },
             dismissButton = {
-                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-activity-133", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-62", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-activity-62", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     rejectedIdentityQuery = normalizeCafeIdentity(name)
                     matchedCafe = null
                     selectedContactId = null
