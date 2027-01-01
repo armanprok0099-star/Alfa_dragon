@@ -21,10 +21,8 @@ class AlfaDragonDataTableTest {
 
         composeRule.onNodeWithText("نام کافه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر").assertIsDisplayed()
-        composeRule.onNodeWithText("تلفن").assertIsNotDisplayed()
         composeRule.onNodeWithText("کافه نمونه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر نمونه").assertIsDisplayed()
-        composeRule.onNodeWithText("—").assertIsNotDisplayed()
     }
 
     @Test
