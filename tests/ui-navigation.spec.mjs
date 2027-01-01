@@ -2677,5 +2677,5 @@ test("TAJ submodule workflow is compact and its quick links are real keys", asyn
   await expect(quickLinks).toHaveCount(4);
   await expect(quickLinks.first()).toHaveCSS("border-top-style","solid");
   await expect(quickLinks.first()).toHaveCSS("border-top-width","2px");
-  await expect(panel.locator('.orbit-back,.dashboard-level-back,#back-home')).toBeVisible();
+  await expect(panel.locator('#back-home')).toBeVisible();
 });
