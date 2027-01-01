@@ -229,8 +229,8 @@ assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
 assert 'bootstrap.optJSONArray("workflows")' in activity
 assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
-assert 'NativeRootWorkflowNavigator(rootKey, children, onOpenModule)' in workflow_workspace
-assert 'مسیر اجرای ماژول' in workflow_workspace
+assert 'NativeRootWorkflowNavigator(' not in workflow_workspace
+assert 'مسیر اجرای ماژول' not in workflow_workspace
 # Dedicated TAJ native screens must all consume the same server workflow registry.
 for key in ["taj.crm","taj.products","taj.sales","taj.missions","taj.reports","taj.actions"]:
     assert f'NativeSpecializedWorkflowNavigator("{key}", workflow, store, userId, onOpenRelated)' in activity, f"Native workflow navigator missing for {key}"
