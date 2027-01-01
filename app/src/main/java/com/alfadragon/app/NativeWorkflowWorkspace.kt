@@ -352,7 +352,7 @@ internal fun NativeHomePortalScreen(
                         Column(
                             Modifier.fillMaxSize()
                                 .background(interactionOverlay)
-                                .border(1.dp, Color(0xFF111111))
+                                .border(1.dp, LocalNativeFrameColor.current)
                                 .then(if (item.first == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
@@ -430,7 +430,7 @@ internal fun NativeRootPanelScreen(
                 Row(
                     Modifier.fillMaxSize()
                         .background(bannerGradient)
-                        .border(1.dp, Color(0xFF111111))
+                        .border(1.dp, LocalNativeFrameColor.current)
                         .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                         .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -467,7 +467,7 @@ internal fun NativeRootPanelScreen(
                                     if (rootKey == "taj") Brush.verticalGradient(listOf(Color(0xFFE4E7EB).copy(alpha = 0.54f), Color(0xFFFFE6B8).copy(alpha = 0.56f), Color(0xFFB8C0C9).copy(alpha = 0.54f)))
                                     else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.56f)))
                                 )
-                                .border(1.5.dp, Color(0xFF111111))
+                                .border(1.5.dp, LocalNativeFrameColor.current)
                                 .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.medium) else Modifier)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
