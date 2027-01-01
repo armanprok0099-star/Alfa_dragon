@@ -65,8 +65,28 @@ class ApiClient(private val store: SecureSessionStore) {
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                val detail = runCatching { JSONObject(text).optString("message").ifBlank { JSONObject(text).optString("error") } }.getOrNull()
-                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "ثبت رمز اختصاصی ناموفق بود (${response.code}).")
+                val detail = runCatching {
+                    val body = JSONObject(text)
+                    val weakReasons = body.optJSONObject("weak_password")?.optJSONArray("reasons")
+                    val reasonText = weakReasons?.let { reasons ->
+                        (0 until reasons.length()).map { reasons.optString(it) }.filter { it.isNotBlank() }.joinToString("، ")
+                    }.orEmpty()
+                    listOf(
+                        body.optString("message"),
+                        body.optString("msg"),
+                        body.optString("error_description"),
+                        body.optString("error"),
+                        body.optString("code"),
+                        reasonText
+                    ).filter { it.isNotBlank() && it != "null" }.distinct().joinToString(" • ")
+                }.getOrNull()
+                val message = detail?.takeIf { it.isNotBlank() }
+                    ?: text.take(500).takeIf { it.isNotBlank() }
+                    ?: "جزئیات رد درخواست از سرور دریافت نشد."
+                if (response.code == 422) {
+                    throw IOException("سرور تغییر رمز را نپذیرفت (422): $message")
+                }
+                throw IOException("ثبت رمز اختصاصی ناموفق بود (${response.code}): $message")
             }
         }
     }
