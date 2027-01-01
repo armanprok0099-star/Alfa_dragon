@@ -216,6 +216,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
                         Text(cafe?.optString("name").orEmpty().ifBlank { row.optString("title") }, color = Color.White, fontWeight = FontWeight.Bold)
                         Text(row.optString("title"), color = Color(0xFFFFC08F), fontSize = 11.sp)
                         Text("موعد: " + formatJalaliDate(row.optString("due_at")) + " • " + if (late) "عقب‌افتاده" else "در برنامه", color = if (late) Color(0xFFFF7777) else Color(0xFFE0E4E8), fontSize = 10.sp)
+                        Text("تماس: " + cafe?.optString("phone").orEmpty().ifBlank { "ثبت نشده" } + " • محدوده: " + cafe?.optString("area").orEmpty().ifBlank { cafe?.optString("neighborhood").orEmpty().ifBlank { "ثبت نشده" } }, color = Color(0xFFE0E4E8), fontSize = 10.sp)
                         Text(row.optString("details").ifBlank { row.optString("notes") }, color = Color(0xFFE0E4E8), fontSize = 10.sp, maxLines = 2)
                     }
                     TextButton(onClick = { onOpen(row) }) { Text("اقدام") }
