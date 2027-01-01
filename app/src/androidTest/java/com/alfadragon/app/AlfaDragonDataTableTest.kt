@@ -25,8 +25,8 @@ class AlfaDragonDataTableTest {
         composeRule.onNodeWithText("مدیر").assertIsDisplayed()
         composeRule.onNodeWithText("کافه نمونه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر نمونه").assertIsDisplayed()
-        composeRule.runOnIdle { assertTrue(composeRule.onAllNodesWithText("تلفن").fetchSemanticsNodes().isNotEmpty()) }
-        composeRule.runOnIdle { assertTrue(composeRule.onAllNodesWithText("—").fetchSemanticsNodes().isNotEmpty()) }
+        assertTrue(composeRule.onAllNodesWithText("تلفن").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithText("—").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
