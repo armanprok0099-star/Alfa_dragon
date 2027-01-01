@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.MaterialTheme
@@ -370,10 +372,10 @@ internal fun NativeDailyCrmReportDialog(
                         NativeTajGlassPanel("فهرست کافه‌ها و گزارش‌های ویزیت", "هر ردیف یک بازدید مستقل در همین گزارش روزانه است") {
                         LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(rows) { index, row ->
-                                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
+                                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), colors = CardDefaults.cardColors(containerColor = Color(0xDD29292F)), border = BorderStroke(1.dp, Color(0xFFFF168D))) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("${index + 1}. ${row.optJSONObject("cafe")?.optString("name").orEmpty().ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall)
-                                        Text(row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                        Text("${index + 1}. ${row.optJSONObject("cafe")?.optString("name").orEmpty().ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                        Text(row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, color = Color(0xFFE0E4E8))
                                         TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                             rows.removeAt(index)
                                             persistDraft()
