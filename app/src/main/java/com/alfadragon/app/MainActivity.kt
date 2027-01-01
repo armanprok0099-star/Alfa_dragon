@@ -1754,7 +1754,17 @@ internal fun NativeBlackSilverAction(
             containerColor = Color(0xFF050505), contentColor = Color.White,
             disabledContainerColor = Color(0xFF303030), disabledContentColor = Color.White.copy(alpha = 0.65f)
         )
-    ) { Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                color = LocalNativeTextOutlineColor.current,
+                style = MaterialTheme.typography.labelMedium.copy(drawStyle = Stroke(width = 2.4f), fontWeight = FontWeight.Black),
+                maxLines = 1
+            )
+            Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
 }
 
 @Composable
