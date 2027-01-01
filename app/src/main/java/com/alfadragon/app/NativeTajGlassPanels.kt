@@ -165,7 +165,17 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
 }
 
 @Composable
-private fun formatTajGlassDate(value: String): String {\n    if (value.isBlank()) return "—"\n    val zone = ZoneId.of("Asia/Tehran")\n    val day = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDate() }\n        .recoverCatching { Instant.parse(value).atZone(zone).toLocalDate() }\n        .recoverCatching { LocalDate.parse(value.take(10)) }.getOrNull() ?: return value\n    return JalaliCalendar.fromGregorian(day)\n}\n\n@Composable\ninternal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
+private fun formatTajGlassDate(value: String): String {
+    if (value.isBlank()) return "—"
+    val zone = ZoneId.of("Asia/Tehran")
+    val day = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDate() }
+        .recoverCatching { Instant.parse(value).atZone(zone).toLocalDate() }
+        .recoverCatching { LocalDate.parse(value.take(10)) }.getOrNull() ?: return value
+    return JalaliCalendar.fromGregorian(day)
+}
+
+@Composable
+internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
     var search by remember { mutableStateOf("") }
     var lane by remember { mutableStateOf("همه") }
     var area by remember { mutableStateOf("همه محدوده‌ها") }
