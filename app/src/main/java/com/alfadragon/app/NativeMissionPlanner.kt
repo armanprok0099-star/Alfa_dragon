@@ -204,6 +204,7 @@ internal fun NativeMissionPlanDialog(
             ?: return "تاریخ مأموریت را به شکل سال/ماه/روز شمسی وارد کن."
         if (date.toString() < serverTodayIso) return "تاریخ مأموریت نمی‌تواند قبل از امروز رسمی تهران باشد."
         if (territoryName.isBlank()) return "محدوده مأموریت را انتخاب یا وارد کن."
+        if (listOf(north, south, east, west).any { it.isBlank() }) return "هر چهار مرز شمال، جنوب، شرق و غرب محدوده باید مشخص باشند."
         if (stops.isEmpty() || stops.size > 20) return "مأموریت باید بین ۱ تا ۲۰ توقف داشته باشد."
         if (stops.any { it.cafeId.isBlank() || cafeName(it.cafeId).isBlank() }) return "برای تمام توقف‌ها باید یک مشتری واقعی از فهرست مشتریان انتخاب شود."
         if (stops.map { it.cafeId }.distinct().size != stops.size) return "یک مشتری بیش از یک بار در مسیر انتخاب شده است؛ توقف تکراری را اصلاح کن."
@@ -221,66 +222,69 @@ internal fun NativeMissionPlanDialog(
                 missionId = UUID.randomUUID().toString()
                 persistDraft()
             }
-            val missionRecord = JSONObject()
-                .put("id", missionId)
-                .put("organization_id", organizationId)
-                .put("mission_date", dateIso)
-                .put("territory_id", if (territoryId.isBlank()) JSONObject.NULL else territoryId)
-                .put("territory_name_snapshot", territoryName.trim())
-                .put("north_boundary", north.trim())
-                .put("south_boundary", south.trim())
-                .put("east_boundary", east.trim())
-                .put("west_boundary", west.trim())
-                .put("route_notes", routeNotes.trim())
-                .put("status", "planned")
-            var missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
-            if (missionRows.length() == 0) {
-                api.write("taj.missions", "daily_missions", "insert", missionRecord)
-                missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
+            val stopPayload = JSONArray().apply {
+                stops.forEachIndexed { index, stop ->
+                    put(JSONObject()
+                        .put("id", stop.id)
+                        .put("stop_number", index + 1)
+                        .put("cafe_id", stop.cafeId)
+                        .put("stop_type", stop.stopType)
+                        .put("notes", stop.notes.trim()))
+                }
             }
+            val result = api.rpc(
+                "taj_mission_plan_commit",
+                JSONObject()
+                    .put("p_organization_id", organizationId)
+                    .put("p_mission_id", missionId)
+                    .put("p_mission_date", dateIso)
+                    .put("p_territory_id", territoryId.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+                    .put("p_territory", JSONObject()
+                        .put("name", territoryName.trim())
+                        .put("north_boundary", north.trim())
+                        .put("south_boundary", south.trim())
+                        .put("east_boundary", east.trim())
+                        .put("west_boundary", west.trim()))
+                    .put("p_route_notes", routeNotes.trim())
+                    .put("p_stops", stopPayload)
+                    .put("p_confirm", true)
+            )
+            if (!result.optBoolean("saved") ||
+                result.optString("mission_id") != missionId ||
+                result.optInt("stop_count") != stops.size
+            ) throw IllegalStateException("پاسخ RPC ثبت مأموریت با پیش‌نمایش مطابقت ندارد؛ پیش‌نویس حفظ شد.")
+            message = if (result.optBoolean("idempotent_replay")) {
+                "ثبت قبلی مأموریت شناسایی و بدون ایجاد رکورد تکراری بازخوانی شد."
+            } else {
+                "مأموریت و تمام توقف‌ها در یک تراکنش ثبت شدند؛ در حال بازخوانی…"
+            }
+            persistDraft()
+
+            val missionRows = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId))
             val savedMission = missionRows.optJSONObject(0)
                 ?: throw IllegalStateException("مأموریت روزانه پس از ثبت از سرور بازخوانی نشد؛ شناسه برای جلوگیری از ثبت تکراری حفظ شد.")
             if (savedMission.optString("organization_id") != organizationId ||
                 savedMission.optString("mission_date").take(10) != dateIso ||
                 savedMission.optString("territory_name_snapshot") != territoryName.trim()
             ) throw IllegalStateException("رکورد مأموریت بازخوانی‌شده با پیش‌نمایش مطابقت ندارد.")
-            message = "مأموریت اصلی تأیید و بازخوانی شد؛ در حال ثبت توقف‌ها…"
-            persistDraft()
 
-            stops.forEachIndexed { index, stop ->
-                if (!stop.saved) {
-                    val stopRecord = JSONObject()
-                        .put("id", stop.id)
-                        .put("organization_id", organizationId)
-                        .put("mission_id", missionId)
-                        .put("stop_number", index + 1)
-                        .put("cafe_id", stop.cafeId)
-                        .put("stop_type", stop.stopType)
-                        .put("status", "pending")
-                        .put("notes", stop.notes.trim())
-                    var existingStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", stop.id))
-                    if (existingStop.length() == 0) {
-                        api.write("taj.missions", "mission_stops", "insert", stopRecord)
-                        existingStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", stop.id))
-                    }
-                    val verifiedStop = existingStop.optJSONObject(0)
-                        ?: throw IllegalStateException("توقف شماره ${index + 1} بازخوانی نشد؛ مأموریت و توقف‌های قبلی حفظ شده‌اند.")
-                    if (verifiedStop.optString("mission_id") != missionId ||
-                        verifiedStop.optString("cafe_id") != stop.cafeId ||
-                        verifiedStop.optInt("stop_number") != index + 1
-                    ) throw IllegalStateException("توقف شماره ${index + 1} با پیش‌نمایش مطابقت ندارد.")
-                    stops[index] = stop.copy(saved = true)
-                    persistDraft()
-                }
-            }
             val verifiedStops = api.readAll("taj.missions", "mission_stops", 100, JSONObject().put("mission_id", missionId))
             if (verifiedStops.length() != stops.size) {
                 throw IllegalStateException("تعداد توقف‌های بازخوانی‌شده با مسیر تأییدشده برابر نیست؛ پیش‌نویس برای ادامه حفظ شد.")
             }
+            stops.forEachIndexed { index, stop ->
+                val verified = (0 until verifiedStops.length()).mapNotNull { verifiedStops.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == stop.id }
+                    ?: throw IllegalStateException("توقف شماره ${index + 1} از سرور بازخوانی نشد.")
+                if (verified.optString("mission_id") != missionId ||
+                    verified.optString("cafe_id") != stop.cafeId ||
+                    verified.optInt("stop_number") != index + 1
+                ) throw IllegalStateException("توقف شماره ${index + 1} با پیش‌نمایش مطابقت ندارد.")
+            }
             val linkedMission = api.read("taj.missions", "operational_missions", 1,
                 JSONObject().put("source_record_type", "daily_missions").put("source_record_id", missionId))
             if (linkedMission.length() == 0) {
-                throw IllegalStateException("مأموریت و توقف‌ها ثبت شدند، اما همگام‌سازی خودکار با مرکز مأموریت تأیید نشد. پیش‌نویس حفظ شد و از ثبت مجدد خودداری کن.")
+                throw IllegalStateException("مأموریت و توقف‌ها ثبت شدند، اما همگام‌سازی خودکار با مرکز مأموریت تأیید نشد. پیش‌نویس حفظ شد.")
             }
             completed = true
             store.clearNativeDrafts(userId, "$formKey:")
@@ -304,7 +308,7 @@ internal fun NativeMissionPlanDialog(
                     TextButton(enabled = !busy, onClick = { persistDraft(); onDismiss() }) { Text("× بستن") }
                 }
                 Text("تاریخ رسمی از سرور تهران دریافت می‌شود. ثبت مسیر فقط پس از پیش‌نمایش و تأیید نهایی انجام می‌شود.", style = MaterialTheme.typography.bodySmall)
-                if (missionId.isNotBlank()) Text("سرآیند مأموریت قبلاً ثبت شده و برای جلوگیری از ناسازگاری قفل است؛ فقط توقف‌های ثبت‌نشده قابل ادامه‌اند.", style = MaterialTheme.typography.labelSmall)
+                if (missionId.isNotBlank()) Text("شناسه ثبت برای جلوگیری از مأموریت تکراری حفظ شده است؛ تاریخ، محدوده و توقف‌ها قفل‌اند و فقط همان درخواست قبلی دوباره ارسال و بازخوانی می‌شود.", style = MaterialTheme.typography.labelSmall)
                 OutlinedTextField(missionDate, { missionDate = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("تاریخ مأموریت شمسی (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -316,10 +320,10 @@ internal fun NativeMissionPlanDialog(
                                 DropdownMenuItem(text = { Text(area.optString("name", "محدوده")) }, onClick = {
                                     territoryId = area.optString("id")
                                     territoryName = area.optString("name")
-                                    if (north.isBlank()) north = area.optString("north_boundary")
-                                    if (south.isBlank()) south = area.optString("south_boundary")
-                                    if (east.isBlank()) east = area.optString("east_boundary")
-                                    if (west.isBlank()) west = area.optString("west_boundary")
+                                    north = area.optString("north_boundary")
+                                    south = area.optString("south_boundary")
+                                    east = area.optString("east_boundary")
+                                    west = area.optString("west_boundary")
                                     territoryMenu = false
                                     preview = false
                                 })
@@ -338,16 +342,16 @@ internal fun NativeMissionPlanDialog(
                 OutlinedTextField(routeNotes, { routeNotes = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("یادداشت مسیر و هدف روز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("توقف‌های مسیر: ${stops.size}/20", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    TextButton(enabled = stops.size < 20 && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
+                    TextButton(enabled = stops.size < 20 && missionId.isBlank() && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
                 }
                 stops.forEachIndexed { index, stop ->
                     NativeMissionStopEditor(
                         index = index,
                         stop = stop,
                         cafes = cafeRows,
-                        enabled = !busy,
+                        enabled = missionId.isBlank() && !busy,
                         onChange = { next -> stops[index] = next; preview = false },
-                        onRemove = { if (!stop.saved && !busy) { stops.removeAt(index); preview = false } }
+                        onRemove = { if (!stop.saved && missionId.isBlank() && !busy) { stops.removeAt(index); preview = false } }
                     )
                 }
                 if (preview) {

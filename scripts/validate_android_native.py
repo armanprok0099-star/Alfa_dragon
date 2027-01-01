@@ -17,6 +17,7 @@ smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTe
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
+mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 sales_archive = (ROOT / "app/src/main/java/com/alfadragon/app/NativeSalesArchive.kt").read_text(encoding="utf-8")
 crm_calendar = (ROOT / "app/src/main/java/com/alfadragon/app/NativeCrmCalendar.kt").read_text(encoding="utf-8")
 historical_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeHistoricalDailyFormDialog.kt").read_text(encoding="utf-8")
@@ -72,7 +73,10 @@ assert 'api.write("taj.crm", "cafes", "update", payload, filters)' in activity
 assert 'api.read("taj.crm", "cafes", 2, filters)' in activity
 assert 'customer-profile:' in activity
 assert 'monthly_consumption_kg' in activity and 'بازخوانی مشتری پس از ذخیره انجام نشد' in activity
-assert '(monthlyValue == null && monthly.isBlank() && !updated.isNull("monthly_consumption_kg"))' in activity
+assert 'private fun parseNativeDecimal(value: String)' in activity
+assert '.replace("٫", ".")' in activity
+assert 'savedMonthly.compareTo(monthlyValue) != 0' in activity
+assert '(monthlyValue == null && monthly.isBlank() && savedMonthly != null)' in activity
 assert 'var cooperationStatus by rememberNativeDraftText' in activity
 assert '.put("cooperation_status", cooperationStatus)' in activity
 assert 'updated.optString("cooperation_status") != cooperationStatus' in activity
@@ -88,9 +92,17 @@ assert 'OutlinedButton(' in daily_crm and 'showRowEditor = true' in daily_crm
 assert 'rows.isNotEmpty()' in daily_crm and 'پیش‌نمایش نهایی' in daily_crm
 assert 'sharedTerritory: JSONObject? = null' in activity
 assert 'sharedTerritoryId: String? = null' in activity
-assert 'source_record_type' in daily_crm and 'customer_followups' in daily_crm
-assert 'source_record_id' in daily_crm and 'operational_missions' in daily_crm
-assert 'deadline_at' in daily_crm and 'بازخوانی نشد' in daily_crm
+# A next-visit date must resolve to a real daily mission and stop, not a legacy customer_followups surrogate.
+assert 'follow_up_at' in daily_crm
+assert '.put("followup", payload.optJSONObject("followup") ?: JSONObject.NULL)' in daily_crm
+assert 'expectedFollowupDetails' in daily_crm and 'missionStop.optString("notes") != expectedFollowupDetails' in daily_crm
+assert 'OutlinedTextField(\n                    followupDetails' in activity
+assert 'mission_id' in daily_crm and 'mission_stop_id' in daily_crm
+assert '"daily_missions"' in daily_crm and '"mission_stops"' in daily_crm
+assert 'taj_mission_plan_commit' in mission_planner
+assert 'operational_missions' in mission_planner and 'source_record_type' in mission_planner
+assert '.put("p_confirm", true)' in mission_planner
+assert 'بازخوانی توقف مأموریت' in daily_crm and 'بازخوانی مأموریت' in daily_crm
 
 assert 'android.permission.INTERNET' in manifest
 assert 'android.permission.POST_NOTIFICATIONS' in manifest
@@ -123,8 +135,19 @@ assert 'rememberLazyListState' in workflow_workspace
 assert 'execution.optString(index)' in workflow_workspace
 assert 'nativeWorkflowStepHint' in workflow_workspace
 assert 'راهنمای اجرای گام' in workflow_workspace
-assert 'nativeWorkflowStepHint' in activity
-assert 'راهنمای اجرای گام' in activity
+# TAJ's six Native submodules use the compact approved visual workflow:
+# no explanatory subcolumns, with gold framed quick connections and stage controls.
+assert 'internal fun NativeTajGoldAction(' in activity
+assert 'NativeTajGoldAction(' in activity
+assert 'NativeTajGoldAction("تنظیم رمز"' in activity
+assert 'NativeTajGoldAction("خروج"' in activity
+assert 'NativeTajGoldAction("＋ تصویر"' in activity
+assert 'NativeTajGoldAction("← بازگشت"' in workflow_workspace
+assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
+assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
+assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
+assert 'راهنمای اجرای گام' not in activity
+assert 'عملیات:' not in activity and 'منبع داده:' not in activity
 
 # Canonical live registry coverage: four roots plus twenty-five submodules.
 CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
@@ -198,7 +221,7 @@ assert 'مسیر اجرای ماژول' in workflow_workspace
 # Dedicated TAJ native screens must all consume the same server workflow registry.
 for key in ["taj.crm","taj.products","taj.sales","taj.missions","taj.reports","taj.actions"]:
     assert f'NativeSpecializedWorkflowNavigator("{key}", workflow, store, userId, onOpenRelated)' in activity, f"Native workflow navigator missing for {key}"
-assert 'handoff_rules' in activity and 'required_source_tables' in activity
+assert 'handoff_rules' in workflow_workspace and 'required_source_tables' in workflow_workspace
 assert 'related_modules' in activity and 'onOpenRelated(target)' in activity
 assert 'workflow-stage:' in activity and 'مرحله' in activity
 assert 'NativeDomainRecordCard(' in workflow_workspace
@@ -379,6 +402,14 @@ assert 'confirm_final_write", true' in daily_crm
 assert 'data.optInt("row_count") != rows.size' in daily_crm
 assert 'api.read("taj.crm", "visit_reports"' in daily_crm
 assert 'store.clearNativeDraft(userId, formKey)' in daily_crm
+assert 'if (finalized || formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return' in daily_crm
+assert 'Lifecycle.Event.ON_STOP' in daily_crm
+assert 'LocalLifecycleOwner.current' in daily_crm
+assert 'north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary' not in daily_crm
+assert '.put("north_boundary", "")' in daily_crm and '.put("west_boundary", "")' in daily_crm
+assert 'else if (territoryId == null)' in daily_crm
+assert 'territoryId = payload.opt("territory_id")?.toString()?.takeIf' in daily_crm
+assert 'شناسه فرم:' not in daily_crm
 assert 'NativeSalesArchive(' in activity
 assert 'relatedReportRows' not in activity
 assert 'گزارش‌های ویزیت مرتبط' not in activity
@@ -426,8 +457,11 @@ assert 'deviceIdentity()' in device_test
 mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 assert "NativeMissionPlanDialog(" in activity
 assert 'api.function(JSONObject().put("action", "server_time")' in mission_planner
-assert 'api.write("taj.missions", "daily_missions", "insert", missionRecord)' in mission_planner
-assert 'api.write("taj.missions", "mission_stops", "insert", stopRecord)' in mission_planner
+assert 'api.rpc(' in mission_planner
+assert '"taj_mission_plan_commit"' in mission_planner
+assert '.put("p_confirm", true)' in mission_planner
+assert 'api.write("taj.missions", "daily_missions", "insert"' not in mission_planner
+assert 'api.write("taj.missions", "mission_stops", "insert"' not in mission_planner
 assert 'api.readAll("taj.missions", "mission_stops"' in mission_planner
 assert 'api.read("taj.missions", "operational_missions"' in mission_planner
 assert 'store.setNativeDraft(userId, formKey, draftJson())' in mission_planner
@@ -443,3 +477,19 @@ assert "Lifecycle.Event.ON_STOP" in mission_planner
 assert "LocalLifecycleOwner.current" in mission_planner
 
 print("Native Android validation passed: permissions, per-device consent, WorkManager, deep links, signing, TAJ mission planning and emulator smoke test.")
+
+
+# Native TAJ visual identity must be independent from the web shell and persist on-device.
+assert 'alfa_dragon_taj_visual_v1' in activity
+assert 'tajVisualPrefs.getString("background", "#FF7417")' in activity
+assert 'tajVisualPrefs.getString("silver", "#777F89")' in activity
+assert 'tajVisualPrefs.getString("pink", "#FF168D")' in activity
+assert 'tajVisualPrefs.getString("font", "condensed")' in activity
+assert 'tajVisualPrefs.getString("outline", "thick")' in activity
+assert 'tajVisualPrefs.getString("glow", "high")' in activity
+assert 'tajVisualPrefs.getString("mark", "dragon")' in activity
+assert 'persistTajVisualSettings()' in activity
+assert 'showTajVisualSettings' in activity
+assert 'tajVisualScheme' in activity
+assert 'Brush.verticalGradient(listOf(Color.White' in activity
+assert 'tajVisualPink' in activity and 'tajVisualSilver' in activity

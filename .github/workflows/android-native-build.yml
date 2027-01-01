@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/native-four-panel-parity-20261229
+      - integration/pr44-onward-final-settings-20261231
     paths:
       - "android/**"
       - "app/**"

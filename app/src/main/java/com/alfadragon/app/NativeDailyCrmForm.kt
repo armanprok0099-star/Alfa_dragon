@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -35,7 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.OffsetDateTime
@@ -81,7 +86,7 @@ internal fun NativeDailyCrmReportDialog(
     var finalizedHeader by remember { mutableStateOf<JSONObject?>(null) }
 
     fun persistDraft() {
-        if (formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return
+        if (finalized || formKey.isBlank() || userId.isBlank() || todayIso.isBlank()) return
         val rowArray = JSONArray()
         rows.forEach { rowArray.put(it) }
         val payload = JSONObject()
@@ -100,12 +105,9 @@ internal fun NativeDailyCrmReportDialog(
             val matched = (0 until territories.length()).mapNotNull { territories.optJSONObject(it) }
                 .firstOrNull { it.optString("name").trim().equals(value.trim(), ignoreCase = true) }
             territoryId = matched?.optString("id")?.takeIf { it.isNotBlank() }
-            if (matched != null) {
-                listOf("north_boundary", "south_boundary", "east_boundary", "west_boundary").forEach { boundary ->
-                    updated.put(boundary, matched.optString(boundary))
-                }
-                territory = updated
-            }
+            // The selected area may identify an existing territory, but boundaries
+            // are always entered manually on a new daily form.
+            if (matched != null) territory = updated
         }
         persistDraft()
     }
@@ -189,10 +191,10 @@ internal fun NativeDailyCrmReportDialog(
                 if (territory == null && cafeTerritory != null) {
                     territory = JSONObject()
                         .put("name", cafeTerritory.optString("name"))
-                        .put("north_boundary", cafeTerritory.optString("north_boundary"))
-                        .put("south_boundary", cafeTerritory.optString("south_boundary"))
-                        .put("east_boundary", cafeTerritory.optString("east_boundary"))
-                        .put("west_boundary", cafeTerritory.optString("west_boundary"))
+                        .put("north_boundary", "")
+                        .put("south_boundary", "")
+                        .put("east_boundary", "")
+                        .put("west_boundary", "")
                     territoryId = cafeTerritory.optString("id")
                 }
                 showRowEditor = true
@@ -223,6 +225,25 @@ internal fun NativeDailyCrmReportDialog(
         }
         if (i < a.length || j < b.length) edits++
         return edits <= 1
+    }
+
+    val draftRowsSignature = rows.joinToString("\n") { it.toString() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(userId, formKey, todayIso, territoryId, territory?.toString(), draftRowsSignature, statusChecked, finalized) {
+        if (statusChecked && !finalized && formKey.isNotBlank()) {
+            delay(180)
+            persistDraft()
+        }
+    }
+    DisposableEffect(lifecycleOwner, userId, formKey) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) persistDraft()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            persistDraft()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     val cafeMatches = (0 until cafes.length()).mapNotNull { cafes.optJSONObject(it) }
@@ -262,7 +283,6 @@ internal fun NativeDailyCrmReportDialog(
                     !statusChecked -> Text(error.ifBlank { "وضعیت فرم روزانه تأیید نشد؛ ثبت غیرفعال است." }, color = MaterialTheme.colorScheme.error)
                     finalized -> {
                         Text("فرم امروز نهایی شده است؛ فرم جدید برای همین روز مجاز نیست.", color = MaterialTheme.colorScheme.primary)
-                        Text("شناسه فرم: ${finalizedHeader?.optString("id").orEmpty()}", style = MaterialTheme.typography.labelSmall)
                         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(finalRows) { index, report ->
                                 Card(Modifier.fillMaxWidth()) {
@@ -277,6 +297,7 @@ internal fun NativeDailyCrmReportDialog(
                     else -> {
                         Text("حداکثر ۲۰ ردیف؛ تمام ردیف‌ها با یک تأیید و در یک تراکنش ثبت می‌شوند.")
                         Text("مشخصات محدودهٔ مشترک فرم", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text("نام محدوده و هر چهار مرز باید در همین فرم دستی تکمیل شوند؛ انتخاب محدوده مرزها را پر نمی‌کند.", style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
                             value = territory?.optString("name").orEmpty(),
                             onValueChange = { updateTerritoryField("name", it); error = "" },
@@ -292,7 +313,7 @@ internal fun NativeDailyCrmReportDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(label) },
                                 singleLine = true,
-                                enabled = rows.isEmpty() && !busy && territoryId == null
+                                enabled = rows.isEmpty() && !busy
                             )
                         }
                         if (rows.isEmpty()) {
@@ -430,6 +451,7 @@ internal fun NativeDailyCrmReportDialog(
             territoryNeighborhoods = territoryNeighborhoods,
             contacts = contacts,
             reports = reports,
+            cafes = cafes,
             api = api,
             onDismiss = { showRowEditor = false },
             onSaved = {},
@@ -452,7 +474,7 @@ internal fun NativeDailyCrmReportDialog(
                     .put("contact_id", payload.opt("contact_id") ?: JSONObject.NULL)
                     .put("contact", payload.opt("contact") ?: JSONObject.NULL)
                     .put("visit", payload.optJSONObject("visit") ?: JSONObject())
-                    .put("followup", payload.opt("followup") ?: JSONObject.NULL)
+                    .put("followup", payload.optJSONObject("followup") ?: JSONObject.NULL)
                     .put("events", payload.optJSONArray("events") ?: JSONArray())
                 rows.add(row)
                 persistDraft()
@@ -481,12 +503,6 @@ internal fun NativeDailyCrmReportDialog(
                             error = ""
                             try {
                                 persistDraft()
-                                val schemaProbe = api.read("taj.crm", "visit_reports", 1, JSONObject())
-                                val schemaRow = schemaProbe.optJSONObject(0)
-                                if (schemaRow == null || !schemaRow.has("conversion_probability") ||
-                                    !schemaRow.has("mobile_phone_snapshot") || !schemaRow.has("landline_phone_snapshot")) {
-                                    throw IllegalStateException("ساختار جدید احتمال تبدیل هنوز در پایگاه داده فعال نیست؛ برای جلوگیری از ثبت ناقص، ثبت نهایی قفل شد.")
-                                }
                                 val rowArray = JSONArray()
                                 rows.forEach { rowArray.put(it) }
                                 val result = api.function(
@@ -517,38 +533,27 @@ internal fun NativeDailyCrmReportDialog(
                                     if (cafeId != null && api.read("taj.crm", "cafes", 1, JSONObject().put("id", cafeId)).length() == 0) {
                                         throw IllegalStateException("بازخوانی پرونده مشتری ردیف ${index + 1} تأیید نشد.")
                                     }
-                                    if (rows[index].optJSONObject("followup") != null) {
-                                        val followupId = savedRow.optString("followup_id").takeIf { it.isNotBlank() && it != "null" }
-                                            ?: throw IllegalStateException("شناسه پیگیری ردیف ${index + 1} از سرور برنگشت.")
-                                        val followupRows = api.read("taj.crm", "customer_followups", 1, JSONObject().put("id", followupId))
-                                        val followup = followupRows.optJSONObject(0)
-                                            ?: throw IllegalStateException("بازخوانی پیگیری ردیف ${index + 1} تأیید نشد.")
-                                        if (followup.optString("visit_report_id") != reportId ||
-                                            followup.optString("organization_id") != organizationId ||
-                                            followup.optString("cafe_id") != cafeId
-                                        ) throw IllegalStateException("اتصال پیگیری به گزارش و مشتری ردیف ${index + 1} معتبر نیست.")
-                                        val dueAt = followup.optString("due_at")
-                                        if (dueAt.isBlank()) throw IllegalStateException("تاریخ مأموریت ردیف ${index + 1} در سرور ثبت نشده است.")
-                                        val missions = api.read(
-                                            "taj.missions",
-                                            "operational_missions",
-                                            5,
-                                            JSONObject()
-                                                .put("source_record_type", "customer_followups")
-                                                .put("source_record_id", followupId)
-                                        )
-                                        if (missions.length() != 1) {
-                                            throw IllegalStateException("مأموریت واقعی پیگیری ردیف ${index + 1} ساخته یا بازخوانی نشد.")
-                                        }
-                                        val mission = missions.optJSONObject(0) ?: throw IllegalStateException("رکورد مأموریت معتبر نیست.")
-                                        val followupInstant = OffsetDateTime.parse(dueAt).toInstant()
-                                        val missionInstant = OffsetDateTime.parse(mission.optString("deadline_at")).toInstant()
+                                    val nextVisitAt = rows[index].optJSONObject("visit")?.optString("follow_up_at").orEmpty()
+                                    if (nextVisitAt.isNotBlank() && nextVisitAt != "null") {
+                                        val missionId = savedRow.optString("mission_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: throw IllegalStateException("شناسه مأموریت مراجعه بعدی ردیف ${index + 1} برنگشت.")
+                                        val missionStopId = savedRow.optString("mission_stop_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: throw IllegalStateException("شناسه توقف مأموریت ردیف ${index + 1} برنگشت.")
+                                        val mission = api.read("taj.missions", "daily_missions", 1, JSONObject().put("id", missionId)).optJSONObject(0)
+                                            ?: throw IllegalStateException("بازخوانی مأموریت ردیف ${index + 1} تأیید نشد.")
+                                        val missionStop = api.read("taj.missions", "mission_stops", 1, JSONObject().put("id", missionStopId)).optJSONObject(0)
+                                            ?: throw IllegalStateException("بازخوانی توقف مأموریت ردیف ${index + 1} تأیید نشد.")
+                                        val expectedFollowupDetails = rows[index].optJSONObject("followup")?.optString("details").orEmpty()
                                         if (mission.optString("organization_id") != organizationId ||
-                                            mission.optString("source_submodule") != "taj.crm" ||
-                                            missionInstant != followupInstant
-                                        ) throw IllegalStateException("تاریخ یا محدوده مأموریت ردیف ${index + 1} با پیگیری ثبت‌شده تطبیق ندارد.")
+                                            mission.optString("mission_date").take(10) != savedRow.optString("mission_date").take(10) ||
+                                            missionStop.optString("mission_id") != missionId ||
+                                            (if (cafeId == null) !missionStop.isNull("cafe_id") else missionStop.optString("cafe_id") != cafeId) ||
+                                            missionStop.optString("status") != "pending" ||
+                                            (expectedFollowupDetails.isNotBlank() && missionStop.optString("notes") != expectedFollowupDetails)
+                                        ) throw IllegalStateException("اتصال مأموریت، توقف، مشتری و جزئیات پیگیری ردیف ${index + 1} با دادهٔ مورد انتظار تطبیق ندارد.")
                                     }
                                 }
+                                finalized = true
                                 store.clearNativeDraft(userId, formKey)
                                 showPreview = false
                                 onSaved()

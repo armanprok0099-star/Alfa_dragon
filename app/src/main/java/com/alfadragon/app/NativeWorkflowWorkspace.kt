@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
@@ -334,7 +335,9 @@ internal fun NativeHomePortalScreen(
                     else -> Brush.horizontalGradient(listOf(Color(0xFFE5E9EF).copy(alpha = 0.82f), Color(0xFFD4E5F8).copy(alpha = 0.84f), Color(0xFFD9DEE5).copy(alpha = 0.82f)))
                 }
                 Card(
-                    Modifier.fillMaxWidth().height(154.dp).nativePressFeedback().clickable { onSelectRoot(item.first) }
+                    Modifier.fillMaxWidth().height(154.dp)
+                        .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+                        .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
@@ -342,6 +345,7 @@ internal fun NativeHomePortalScreen(
                             Modifier.fillMaxSize()
                                 .background(interactionOverlay)
                                 .border(1.dp, Color(0xFF111111))
+                                .then(if (item.first == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -365,7 +369,7 @@ private fun NativeRootWorkflowNavigator(
     if (children.isEmpty()) return
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
-            .border(1.dp, Color(0xFFB7C7C4), MaterialTheme.shapes.large)
+            .border(1.dp, Color(0xFF8CCFE0), MaterialTheme.shapes.large)
             .background(Brush.linearGradient(listOf(Color(0xFFF7FAF9), Color(0xFFE7EFED), Color(0xFFF5F0E4))), MaterialTheme.shapes.large)
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -431,17 +435,23 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
+            if (rootKey == "taj") NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("module", rootKey) })
+            else TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            TextButton(onClick = onBack) { Text("← بازگشت") }
+            if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
+            else TextButton(onClick = onBack) { Text("← بازگشت") }
         }
-        Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Card(
+            Modifier.fillMaxWidth().padding(top = 6.dp)
+                .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+        ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
                 Row(
                     Modifier.fillMaxSize()
                         .background(bannerGradient)
                         .border(1.dp, Color(0xFF111111))
+                        .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.large) else Modifier)
                         .padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -464,13 +474,21 @@ internal fun NativeRootPanelScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(children, key = { it.key }) { child ->
-                Card(Modifier.fillMaxWidth().height(126.dp).nativePressFeedback().clickable { onOpenModule(child) }) {
+                Card(
+                    Modifier.fillMaxWidth().height(126.dp)
+                        .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+                        .nativePressFeedback().clickable { onOpenModule(child) }
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f))))
-                                .border(1.dp, Color(0xFF111111))
+                                .background(
+                                    if (rootKey == "taj") Brush.verticalGradient(listOf(Color(0xFFE4E7EB), Color(0xFFFFE6B8), Color(0xFFB8C0C9)))
+                                    else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color(0xFFE7EDF1).copy(alpha = 0.90f)))
+                                )
+                                .border(1.5.dp, Color(0xFF111111))
+                                .then(if (rootKey == "taj") Modifier.border(2.dp, Color(0xFFFF168D), MaterialTheme.shapes.medium) else Modifier)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -478,7 +496,7 @@ internal fun NativeRootPanelScreen(
                             Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
+                                NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) })
                             }
                         }
                     }
@@ -607,16 +625,16 @@ internal fun NativeWorkflowWorkspaceScreen(
                 }
                 Column(
                     Modifier.fillMaxWidth()
-                        .border(1.dp, Color(0xFFB7C7C4), MaterialTheme.shapes.large)
-                        .background(Color(0xFF152526), MaterialTheme.shapes.large)
+                        .border(1.dp, Color(0xFF8CCFE0), MaterialTheme.shapes.large)
+                        .background(Color(0xFFF8FCFD), MaterialTheme.shapes.large)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("▤ گردش‌کار اجرایی اختصاصی", color = Color(0xFFE7D2A2), fontWeight = FontWeight.Bold)
-                        Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFFBBD0C7), style = MaterialTheme.typography.labelSmall)
+                        Text("▤ گردش‌کار اجرایی اختصاصی", color = Color(0xFF18252B), fontWeight = FontWeight.Bold)
+                        Text("مرحله ${safeStageIndex + 1} از ${stages.length()}", color = Color(0xFF52636A), style = MaterialTheme.typography.labelSmall)
                     }
-                    Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF344544), MaterialTheme.shapes.small)) {
+                    Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFFDCE8EC), MaterialTheme.shapes.small)) {
                         Box(Modifier.fillMaxWidth((safeStageIndex + 1).toFloat() / stages.length().toFloat())
                             .height(5.dp).background(Color(0xFF9DFFCF), MaterialTheme.shapes.small))
                     }
@@ -630,40 +648,40 @@ internal fun NativeWorkflowWorkspaceScreen(
                                     .border(1.dp, if (selected) Color(0xFF9DFFCF) else Color(0xFF657D78), MaterialTheme.shapes.medium)
                             ) {
                                 Row(
-                                    Modifier.background(if (selected) Color(0xFF29483E) else Color(0xFF202F30))
+                                    Modifier.background(if (selected) Color(0xFFDDF7EF) else Color(0xFFFFFFFF))
                                         .padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(iconFor(label), color = Color(0xFFE4C98F), fontWeight = FontWeight.Bold)
                                     Column {
-                                        Text("مرحله ${index + 1}", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
-                                        Text(label, color = Color(0xFFF2F5F1), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                        Text("مرحله ${index + 1}", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
+                                        Text(label, color = Color(0xFF18252B), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
                         }
                     }
-                    Text(currentLabel, color = Color(0xFFF3E4C1), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(currentLabel, color = Color(0xFF18252B), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (!current.optString("description").isNullOrBlank()) {
-                        Text("هدف: ${current.optString("description")}", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                        Text("هدف: ${current.optString("description")}", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     }
                     val inputText = valuesOf(stageInputs)
-                    if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (inputText.isNotBlank()) Text("ورودی‌های لازم: $inputText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val operationText = valuesOf(stageOperations).ifBlank { currentLabel + "؛ انجام عملیات در فرم تخصصی همین صفحه." }
-                    Text("عملیات: $operationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
-                    Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    Text("عملیات: $operationText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
+                    Text("راهنمای اجرای گام: " + stepHints.joinToString(" "), color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val validationText = valuesOf(stageValidation)
-                    if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (validationText.isNotBlank()) Text("اعتبارسنجی: $validationText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val outputText = valuesOf(stageOutputs)
-                    if (outputText.isNotBlank()) Text("خروجی مورد انتظار: $outputText", color = Color(0xFFD8E2DC), style = MaterialTheme.typography.bodySmall)
+                    if (outputText.isNotBlank()) Text("خروجی مورد انتظار: $outputText", color = Color(0xFF33454D), style = MaterialTheme.typography.bodySmall)
                     val sourceText = valuesOf(stageSources)
-                    if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    if (sourceText.isNotBlank()) Text("منبع داده: $sourceText", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     val security = interaction.optString("security").ifBlank { "caller JWT + RLS" }
                     val verify = interaction.optString("verify_after_write").ifBlank { "بازخوانی رکورد پس از ثبت" }
-                    Text("امنیت: $security • کنترل پس از ثبت: $verify", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    Text("امنیت: $security • کنترل پس از ثبت: $verify", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     val handoffText = valuesOf(handoffs)
-                    if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFFB9C9C1), style = MaterialTheme.typography.labelSmall)
+                    if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { selectedStage = (safeStageIndex - 1).coerceAtLeast(0) }, enabled = safeStageIndex > 0) {
                             Text("→ مرحله قبل")

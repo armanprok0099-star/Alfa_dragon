@@ -82,6 +82,72 @@ assert "DAILY_FORM_ALREADY_FINAL" in daily_form_migration
 assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
 assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
 
+# A next-visit date entered in the TAJ daily CRM form must create a real daily mission stop.
+daily_mission_handoff_path = ROOT / "supabase/migrations/20261231121000_taj_crm_daily_form_mission_handoff.sql"
+assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migration is missing"
+daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
+for required in (
+    "private.taj_crm_create_daily_mission_for_visit",
+    "security invoker",
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "daily_missions_org_insert",
+    "mission_stops_org_insert",
+    "taj_crm_followup_mission_created",
+    "mission_stop_id",
+    "MISSION_DATE_CANNOT_BE_IN_PAST",
+    "nullif(btrim(p_territory->>'north_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'south_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'east_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'west_boundary'),'') is null",
+):
+    assert required in daily_mission_handoff, f"TAJ CRM mission handoff is missing: {required}"
+helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_create_daily_mission_for_visit")
+helper_body = daily_mission_handoff.index("as $function$", helper_start)
+assert "security invoker" in daily_mission_handoff[helper_start:helper_body].lower()
+assert "security definer" not in daily_mission_handoff[helper_start:helper_body].lower()
+link_helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_link_visit_report_mission")
+link_helper_body = daily_mission_handoff.index("as $function$", link_helper_start)
+link_helper_signature = daily_mission_handoff[link_helper_start:link_helper_body].lower()
+assert "security definer" in link_helper_signature
+for required in (
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "status='final'",
+    "updated_by=v_actor",
+    "mission_id is null",
+    "mission_stop_id is null",
+):
+    assert required in daily_mission_handoff[link_helper_start:], f"Narrow CRM mission-link helper is missing: {required}"
+assert "revoke all on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "grant execute on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "drop table" not in daily_mission_handoff.lower() and "delete from" not in daily_mission_handoff.lower()
+daily_form_smoke = (ROOT / "tests/sql/taj-daily-form-smoke.sql").read_text(encoding="utf-8")
+assert "TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION" in daily_form_smoke
+assert "TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED" in daily_form_smoke
+assert "TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED" in daily_form_smoke
+
+# Native mission planning must use one caller-scoped, confirmation-gated transaction.
+mission_plan_path = ROOT / "supabase/migrations/20261231123000_taj_mission_plan_atomic_commit.sql"
+assert mission_plan_path.is_file(), "Atomic TAJ mission planning migration is missing"
+mission_plan_migration = mission_plan_path.read_text(encoding="utf-8")
+plan_start = mission_plan_migration.index("create or replace function public.taj_mission_plan_commit")
+plan_body = mission_plan_migration.index("as $function$", plan_start)
+plan_signature = mission_plan_migration[plan_start:plan_body].lower()
+assert "security invoker" in plan_signature
+assert "security definer" not in plan_signature
+for required in (
+    "p_confirm is distinct from true",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "MISSION_STOP_COUNT_INVALID",
+    "MISSION_STOP_IDS_AND_CUSTOMERS_MUST_BE_UNIQUE",
+):
+    assert required in mission_plan_migration, f"Atomic TAJ mission planning is missing: {required}"
+assert "drop table" not in mission_plan_migration.lower() and "delete from" not in mission_plan_migration.lower()
+
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
