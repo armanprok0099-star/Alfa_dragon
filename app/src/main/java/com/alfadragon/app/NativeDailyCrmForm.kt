@@ -372,10 +372,22 @@ internal fun NativeDailyCrmReportDialog(
                         NativeTajGlassPanel("فهرست کافه‌ها و گزارش‌های ویزیت", "هر ردیف یک بازدید مستقل در همین گزارش روزانه است") {
                         LazyColumn(Modifier.weight(1f, fill = true), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(rows) { index, row ->
+                                val cafe = row.optJSONObject("cafe") ?: JSONObject()
+                                val contact = row.optJSONObject("contact") ?: JSONObject()
                                 Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "daily-crm-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), colors = CardDefaults.cardColors(containerColor = Color(0xDD29292F)), border = BorderStroke(1.dp, Color(0xFFFF168D))) {
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("${index + 1}. ${row.optJSONObject("cafe")?.optString("name").orEmpty().ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall, color = Color.White)
-                                        Text(row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, color = Color(0xFFE0E4E8))
+                                        Text("${index + 1}. ${cafe.optString("name").ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text("نام مدیر", color = Color(0xFFFFC08F), style = MaterialTheme.typography.labelSmall)
+                                                Text(contact.optString("full_name").ifBlank { "ثبت نشده" }, color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text("شماره تماس", color = Color(0xFFFFC08F), style = MaterialTheme.typography.labelSmall)
+                                                Text(contact.optString("phone").ifBlank { cafe.optString("phone").ifBlank { "ثبت نشده" } }, color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                        Text("شرح: " + row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2, color = Color(0xFFE0E4E8))
                                         TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                             rows.removeAt(index)
                                             persistDraft()
