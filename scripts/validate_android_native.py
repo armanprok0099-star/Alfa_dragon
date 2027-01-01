@@ -135,8 +135,15 @@ assert 'rememberLazyListState' in workflow_workspace
 assert 'execution.optString(index)' in workflow_workspace
 assert 'nativeWorkflowStepHint' in workflow_workspace
 assert 'راهنمای اجرای گام' in workflow_workspace
-assert 'nativeWorkflowStepHint' in activity
-assert 'راهنمای اجرای گام' in activity
+# TAJ's six Native submodules use the compact approved visual workflow:
+# no explanatory subcolumns, with gold framed quick connections and stage controls.
+assert 'private fun NativeTajGoldAction(' in activity
+assert 'NativeTajGoldAction(' in activity
+assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
+assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
+assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
+assert 'راهنمای اجرای گام' not in activity
+assert 'عملیات:' not in activity and 'منبع داده:' not in activity
 
 # Canonical live registry coverage: four roots plus twenty-five submodules.
 CANONICAL_MODULE_KEYS = ["taj","taj.products","taj.crm","taj.sales","taj.missions","taj.reports","taj.actions","alfa","alfa.accounts","alfa.opportunities","alfa.requirements","alfa.evidence","alfa.suppliers","alfa.quotes","alfa.proposals","alfa.followups","alfa.analytics","growth","growth.health","growth.fitness","growth.routine","growth.finance","growth.learning","growth.habits","smart","smart.overview","smart.cross_analysis","smart.risks","smart.priorities"]
