@@ -155,6 +155,8 @@ assert 'nativeLayoutModifier' in activity and 'nativeLayoutModifier' in workflow
 assert 'set_owner_password' in api and 'password_updated' in api
 assert 'text_outline' in activity and 'tajVisualTextColor' in activity
 assert 'defaultHeightDp' in layout_customization and 'detectDragGestures' in layout_customization
+assert 'drawWithContent' in layout_customization and 'dragMode == "resize"' in layout_customization
+assert 'LocalNativeLayoutEditMode.current' in activity and 'gold-button-' in activity
 assert 'nativeProfileImageFile(context, userA, "customer", recordId, "background")' in device_test
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
 assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
