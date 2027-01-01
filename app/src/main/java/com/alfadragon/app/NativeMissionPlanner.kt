@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -355,7 +357,7 @@ internal fun NativeMissionPlanDialog(
                     )
                 }
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "mission-planner-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("پیش‌نمایش نهایی مأموریت", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                             Text("تاریخ: $missionDate • محدوده: $territoryName")
@@ -406,7 +408,7 @@ private fun NativeMissionStopEditor(
                 .any { it.contains(term, ignoreCase = true) }
         }.take(100)
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "mission-planner-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("توقف ${index + 1}" + if (stop.saved) " • ثبت‌شده" else "", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
