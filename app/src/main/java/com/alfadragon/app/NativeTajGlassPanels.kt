@@ -1,0 +1,178 @@
+package com.alfadragon.app
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.Instant
+
+private val GlassWhite = Color(0xFFF7F8FA)
+private val GlassPink = Color(0xFFFF168D)
+private val GlassOrange = Color(0xFFFF7417)
+
+@Composable
+internal fun NativeTajGlassPanel(title: String, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().shadow(12.dp, shape).clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF858D97), Color(0xE8171717), Color(0xFF25252B))))
+            .border(BorderStroke(1.dp, Brush.linearGradient(listOf(GlassPink, Color(0xFFCAD0D7), GlassPink))), shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(title, color = GlassWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        if (!subtitle.isNullOrBlank()) Text(subtitle, color = Color(0xFFE0E4E8), fontSize = 11.sp)
+        content()
+    }
+}
+
+@Composable
+private fun GlassMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xAA171717))
+        .border(1.dp, Color(0x88FF168D), RoundedCornerShape(14.dp)).padding(10.dp)) {
+        Text(label, color = Color(0xFFE0E4E8), fontSize = 10.sp)
+        Text(value, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
+    var search by remember { mutableStateOf("") }
+    var month by remember { mutableStateOf("همه") }
+    var region by remember { mutableStateOf("همه") }
+    var expanded by remember { mutableStateOf("") }
+    val today = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
+    fun date(row: JSONObject) = runCatching { LocalDate.parse(row.optString("visit_date").take(10)) }.getOrNull()
+    fun jalaliMonth(row: JSONObject) = date(row)?.let { JalaliCalendar.fromGregorian(it).take(7) } ?: "بدون تاریخ"
+    val months = reports.map { jalaliMonth(it) }.distinct().sortedDescending().take(6)
+    val regions = reports.map { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.distinct().sorted()
+    val filtered = reports.filter { row ->
+        val term = search.trim()
+        val matches = term.isBlank() || listOf("cafe_name_snapshot","manager_name_snapshot","phone_snapshot","report_text","territory_name_snapshot","address_snapshot").any { row.optString(it).contains(term, true) }
+        matches && (month == "همه" || jalaliMonth(row) == month) &&
+            (region == "همه" || row.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } == region)
+    }
+    val daily = reports.count { date(it) == today }
+    val weekly = reports.count { date(it)?.let { d -> !d.isAfter(today) && !d.isBefore(today.minusDays(6)) } == true }
+    val monthly = reports.count { date(it)?.let { d -> d.year == today.year && d.month == today.month } == true }
+    NativeTajGlassPanel("تاریخچه و تحلیل عملکرد TAJ", "آمار، نمودار، مقایسه محدوده‌ها و فهرست گزارش‌ها با فیلترهای هماهنگ") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GlassMetric("امروز", daily.toString(), Modifier.weight(1f))
+            GlassMetric("۷ روز اخیر", weekly.toString(), Modifier.weight(1f))
+            GlassMetric("ماه جاری", monthly.toString(), Modifier.weight(1f))
+        }
+        GlassMetric("محدوده‌های پوشش‌داده‌شده", regions.count { it != "بدون محدوده" }.toString(), Modifier.fillMaxWidth())
+        Text("مقایسه محدوده‌ها", color = Color.White, fontWeight = FontWeight.SemiBold)
+        val counts = filtered.groupingBy { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.eachCount().entries.sortedByDescending { it.value }.take(5)
+        counts.forEach { entry ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(entry.key, color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                Text(entry.value.toString(), color = Color(0xFFFFC08F), fontWeight = FontWeight.Bold)
+            }
+        }
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی کافه، مدیر، تلفن یا گزارش") }, singleLine = true)
+        Text("فیلتر ماه شمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            (listOf("همه") + months).forEach { value -> FilterChip(selected = month == value, onClick = { month = value }, label = { Text(value) }) }
+        }
+        Text("فیلتر محدوده", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            (listOf("همه") + regions.take(8)).forEach { value -> FilterChip(selected = region == value, onClick = { region = value }, label = { Text(value) }) }
+        }
+        Text("گزارش‌ها (" + filtered.size + ")", color = Color.White, fontWeight = FontWeight.SemiBold)
+        filtered.sortedByDescending { it.optString("visit_date") }.take(25).forEach { row ->
+            val id = row.optString("id")
+            val isExpanded = expanded == id
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xAA171717)),
+                border = BorderStroke(1.dp, Color(0x88BFC6CE))) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(row.optString("cafe_name_snapshot").ifBlank { "گزارش مستقل" }, color = Color.White, fontWeight = FontWeight.Bold)
+                    val rawDate = row.optString("visit_date").take(10)
+                    val shownDate = runCatching { JalaliCalendar.fromGregorian(LocalDate.parse(rawDate)) }.getOrDefault(rawDate)
+                    Text(shownDate + " • " + row.optString("territory_name_snapshot"), color = Color(0xFFFFC08F), fontSize = 10.sp)
+                    Text("مدیر: " + row.optString("manager_name_snapshot").ifBlank { "ثبت نشده" } + " • تلفن: " + row.optString("phone_snapshot").ifBlank { "ثبت نشده" }, color = Color(0xFFE0E4E8), fontSize = 10.sp)
+                    if (isExpanded) {
+                        Text("شرح: " + row.optString("report_text").ifBlank { "ثبت نشده" }, color = Color.White, fontSize = 11.sp)
+                        Text("آدرس: " + row.optString("address_snapshot").ifBlank { "ثبت نشده" }, color = Color.White, fontSize = 11.sp)
+                        Text("نیازها: " + row.optString("needs_snapshot").ifBlank { "ثبت نشده" }, color = Color.White, fontSize = 11.sp)
+                        Text("وضعیت: " + row.optString("status") + " • همکاری: " + row.optString("cooperation_status"), color = Color.White, fontSize = 10.sp)
+                    }
+                    TextButton(onClick = { expanded = if (isExpanded) "" else id }) { Text(if (isExpanded) "بستن جزئیات" else "مشاهده جزئیات کامل") }
+                }
+            }
+        }
+        if (filtered.isEmpty()) Text("با فیلترهای فعلی گزارشی پیدا نشد.", color = Color.White)
+    }
+}
+
+@Composable
+internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
+    var search by remember { mutableStateOf("") }
+    var lane by remember { mutableStateOf("همه") }
+    val now = remember { System.currentTimeMillis() }
+    fun due(row: JSONObject) = runCatching { Instant.parse(row.optString("due_at")).toEpochMilli() }.getOrNull()
+    fun isFinal(row: JSONObject) = row.optString("status") in setOf("completed","cancelled","closed","failed")
+    val open = followups.filterNot { isFinal(it) }
+    val overdue = open.count { due(it)?.let { t -> t < now } == true }
+    val upcoming = open.count { due(it)?.let { t -> t in now..(now + 3L * 86400000) } == true }
+    val filtered = open.filter { row ->
+        val cafe = cafes.firstOrNull { it.optString("id") == row.optString("cafe_id") }
+        val term = search.trim()
+        val textMatch = term.isBlank() || row.optString("title").contains(term, true) ||
+            row.optString("details").contains(term, true) || cafe?.optString("name").orEmpty().contains(term, true)
+        val time = due(row)
+        textMatch && when (lane) {
+            "عقب‌افتاده" -> time != null && time < now
+            "سه روز آینده" -> time != null && time in now..(now + 3L * 86400000)
+            else -> true
+        }
+    }.sortedBy { due(it) ?: Long.MAX_VALUE }
+    NativeTajGlassPanel("مرکز فرماندهی پیگیری‌ها", "خط زمانی هوشمند • فرصت مشتری • اولویت‌بندی • برنامه‌ریز فروش میدانی") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GlassMetric("باز", open.size.toString(), Modifier.weight(1f))
+            GlassMetric("عقب‌افتاده", overdue.toString(), Modifier.weight(1f))
+            GlassMetric("۳ روز آینده", upcoming.toString(), Modifier.weight(1f))
+        }
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی مشتری یا موضوع") }, singleLine = true)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("همه","عقب‌افتاده","سه روز آینده").forEach { value -> FilterChip(selected = lane == value, onClick = { lane = value }, label = { Text(value) }) }
+        }
+        Text("خط زمانی و کارت فرصت مشتری", color = Color.White, fontWeight = FontWeight.SemiBold)
+        filtered.take(20).forEach { row ->
+            val cafe = cafes.firstOrNull { it.optString("id") == row.optString("cafe_id") }
+            val late = due(row)?.let { it < now } == true
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xAA171717)),
+                border = BorderStroke(1.dp, if (late) Color(0xFFFF5B5B) else Color(0x88BFC6CE))) {
+                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(cafe?.optString("name").orEmpty().ifBlank { row.optString("title") }, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(row.optString("title"), color = Color(0xFFFFC08F), fontSize = 11.sp)
+                        Text("موعد: " + formatJalaliDate(row.optString("due_at")) + " • " + if (late) "عقب‌افتاده" else "در برنامه", color = if (late) Color(0xFFFF7777) else Color(0xFFE0E4E8), fontSize = 10.sp)
+                        Text(row.optString("details").ifBlank { row.optString("notes") }, color = Color(0xFFE0E4E8), fontSize = 10.sp, maxLines = 2)
+                    }
+                    TextButton(onClick = { onOpen(row) }) { Text("اقدام") }
+                }
+            }
+        }
+        if (filtered.isEmpty()) Text("پیگیری بازی با این فیلتر وجود ندارد.", color = Color.White)
+        Text("تخته اولویت‌بندی: " + overdue + " عقب‌افتاده • " + upcoming + " نزدیک موعد • " + (open.size - overdue - upcoming).coerceAtLeast(0) + " سایر موارد", color = Color(0xFFE0E4E8), fontSize = 10.sp)
+    }
+}
