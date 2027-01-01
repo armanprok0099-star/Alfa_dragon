@@ -408,6 +408,8 @@ internal fun NativeRootPanelScreen(
     onBack: () -> Unit,
     onOpenModule: (ModuleItem) -> Unit
 ) {
+    var imageChoiceTarget by remember(rootKey) { mutableStateOf("") }
+    var showImageChoice by remember(rootKey) { mutableStateOf(false) }
     val rootTitle = when (rootKey) {
         "taj" -> "TAJ"
         "alfa" -> "ALFA"
@@ -435,8 +437,10 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (rootKey == "taj") NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("module", rootKey) })
-            else TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
+            NativeUtilityAction("افزودن تصویر", onClick = {
+                imageChoiceTarget = rootKey
+                showImageChoice = true
+            })
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
             else TextButton(onClick = onBack) { Text("← بازگشت") }
@@ -446,6 +450,7 @@ internal fun NativeRootPanelScreen(
                 .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
         ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
+                NativeDeviceBackgroundImage(userId, "module-background", rootKey, visualPhotoRefresh, Modifier.fillMaxSize())
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
                 Row(
                     Modifier.fillMaxSize()
@@ -460,12 +465,11 @@ internal fun NativeRootPanelScreen(
                         Text(description, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
                         Text("${children.size} زیرماژول فعال", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                     }
-                    NativeDeviceProfileImage(userId, "module", rootKey, visualPhotoRefresh)
+                    NativeDeviceProfileImage(userId, "module-profile", rootKey, visualPhotoRefresh)
                 }
             }
         }
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
-        NativeRootWorkflowNavigator(rootKey, children, onOpenModule)
         Text("زیرماژول‌ها", modifier = Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -480,6 +484,7 @@ internal fun NativeRootPanelScreen(
                         .nativePressFeedback().clickable { onOpenModule(child) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
+                        NativeDeviceBackgroundImage(userId, "submodule-background", child.key, visualPhotoRefresh, Modifier.fillMaxSize())
                         NativeArtwork("${child.key.substringAfter(".")}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
@@ -492,17 +497,60 @@ internal fun NativeRootPanelScreen(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                            Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(child.title, color = Color(0xFF111111), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                    Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
+                                }
+                                NativeDeviceProfileImage(userId, "submodule-profile", child.key, visualPhotoRefresh)
+                            }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) })
+                                NativeUtilityAction("افزودن تصویر", onClick = {
+                                    imageChoiceTarget = child.key
+                                    showImageChoice = true
+                                })
                             }
                         }
                     }
                 }
             }
         }
+    }
+    if (showImageChoice) {
+        AlertDialog(
+            onDismissRequest = { showImageChoice = false },
+            title = { Text("انتخاب نوع تصویر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            onPickImage(if (imageChoiceTarget == rootKey) "module-profile" else "submodule-profile", imageChoiceTarget)
+                            showImageChoice = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                            Text("اعمال تصویر پروفایل")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onPickImage(if (imageChoiceTarget == rootKey) "module-background" else "submodule-background", imageChoiceTarget)
+                            showImageChoice = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                            Text("اعمال تصویر پس‌زمینه")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showImageChoice = false }) { Text("بستن") } }
+        )
     }
 }
 
