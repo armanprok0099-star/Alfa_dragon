@@ -333,7 +333,13 @@ internal fun nativeProfileImageFile(context: Context, userId: String, kind: Stri
 
 internal fun saveNativeProfileImage(context: Context, userId: String, kind: String, recordId: String, uri: Uri, slot: String = "profile") {
     require(userId.isNotBlank() && recordId.isNotBlank()) { "شناسه حساب یا پرونده معتبر نیست." }
-    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("فایل انتخاب‌شده تصویر معتبر نیست.")
+    var sampleSize = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > 1800) sampleSize *= 2
+    val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    val decoded = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOptions) }
         ?: throw IllegalStateException("خواندن تصویر انتخاب‌شده ممکن نشد.")
     val scale = minOf(1f, 1200f / maxOf(decoded.width, decoded.height).toFloat())
     val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
