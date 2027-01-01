@@ -1072,21 +1072,21 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-add-image", layoutRevision, layoutEditMode)).weight(1f))
+                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.weight(1f), layoutKey = "action-add-image")
                 NativeBlackSilverAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
                     modules = emptyList()
                     data = emptyMap()
-                }, modifier = Modifier.then(nativeLayoutModifier(context, "action-exit", layoutRevision, layoutEditMode)).weight(1f))
+                }, modifier = Modifier.weight(1f), layoutKey = "action-exit")
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { loadLayoutTarget(layoutTarget); showLayoutEditor = true }, modifier = Modifier.then(nativeLayoutModifier(context, "action-appearance", layoutRevision, layoutEditMode)).weight(1f))
+                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { loadLayoutTarget(layoutTarget); showLayoutEditor = true }, modifier = Modifier.weight(1f), layoutKey = "action-appearance")
                 NativeBlackSilverAction("تنظیم رمز", onClick = {
                     passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
                     showPasswordSetup = true
-                }, modifier = Modifier.then(nativeLayoutModifier(context, "action-password", layoutRevision, layoutEditMode)).weight(1f))
+                }, modifier = Modifier.weight(1f), layoutKey = "action-password")
             }
             if (layoutEditMode) NativeBlackSilverAction("پایان جابه‌جایی", onClick = { layoutEditMode = false }, modifier = Modifier.fillMaxWidth())
         }
@@ -1413,6 +1413,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             add("action-appearance" to "دکمه شخصی‌سازی ظاهری")
             add("action-password" to "دکمه تنظیم رمز")
             add("action-root-image" to "دکمه افزودن تصویر پنل")
+            listOf("taj", "alfa", "growth", "smart").forEach { add("action-home-$it" to "دکمه تصویر کارت $it صفحه اصلی") }
             modules.filter { it.parent != null }.forEach { add("action-submodule-${it.key}" to "دکمه تصویر ${it.title}") }
             add("screen-home" to "صفحه اصلی")
             listOf("taj" to "TAJ", "alfa" to "ALFA", "growth" to "GROWTH", "smart" to "SMART").forEach { (key, title) ->
@@ -2124,7 +2125,7 @@ private fun CrmNativeScreen(
                                     store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
                                     store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                                 }
-                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("customer", cafe.optString("id")) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(context, "action-customer-${cafe.optString("id")}", layoutRevision, layoutEditMode)))
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("customer", cafe.optString("id")) }, modifier = Modifier.fillMaxWidth(), layoutKey = "action-customer-${cafe.optString("id")}")
                                 }
                             }
                         }
@@ -2874,7 +2875,7 @@ private fun ProductsNativeScreen(
                                 Text(product.optString("sku", "بدون کد") + " • " + product.optString("category", "بدون دسته‌بندی"), style = MaterialTheme.typography.bodySmall)
                                 Text(if (product.optBoolean("is_active", true)) "فعال" else "غیرفعال", style = MaterialTheme.typography.labelSmall)
                             }
-                            NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("product", id) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-product-$id", layoutRevision, layoutEditMode)))
+                            NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("product", id) }, modifier = Modifier, layoutKey = "action-product-$id")
                         }
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
