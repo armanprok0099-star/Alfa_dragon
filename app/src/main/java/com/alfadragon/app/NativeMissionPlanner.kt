@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -305,14 +307,14 @@ internal fun NativeMissionPlanDialog(
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("برنامه‌ریزی مأموریت TAJ", style = MaterialTheme.typography.titleLarge)
-                    TextButton(enabled = !busy, onClick = { persistDraft(); onDismiss() }) { Text("× بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-mission-planner-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = { persistDraft(); onDismiss() }) { Text("× بستن") }
                 }
                 Text("تاریخ رسمی از سرور تهران دریافت می‌شود. ثبت مسیر فقط پس از پیش‌نمایش و تأیید نهایی انجام می‌شود.", style = MaterialTheme.typography.bodySmall)
                 if (missionId.isNotBlank()) Text("شناسه ثبت برای جلوگیری از مأموریت تکراری حفظ شده است؛ تاریخ، محدوده و توقف‌ها قفل‌اند و فقط همان درخواست قبلی دوباره ارسال و بازخوانی می‌شود.", style = MaterialTheme.typography.labelSmall)
                 OutlinedTextField(missionDate, { missionDate = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("تاریخ مأموریت شمسی (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        OutlinedButton(enabled = missionId.isBlank() && !busy, onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(enabled = missionId.isBlank() && !busy, onClick = { territoryMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-outlinedbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Text(territoryName.ifBlank { "انتخاب محدوده" })
                         }
                         DropdownMenu(expanded = territoryMenu, onDismissRequest = { territoryMenu = false }) {
@@ -330,7 +332,7 @@ internal fun NativeMissionPlanDialog(
                             }
                         }
                     }
-                    OutlinedButton(enabled = missionId.isBlank() && !busy, onClick = { territoryId = ""; territoryName = ""; preview = false }) { Text("پاک‌کردن") }
+                    OutlinedButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-mission-planner-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = missionId.isBlank() && !busy, onClick = { territoryId = ""; territoryName = ""; preview = false }) { Text("پاک‌کردن") }
                 }
                 if (territoryRows.isEmpty()) {
                     OutlinedTextField(territoryName, { territoryName = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("نام محدوده") }, modifier = Modifier.fillMaxWidth())
@@ -342,7 +344,7 @@ internal fun NativeMissionPlanDialog(
                 OutlinedTextField(routeNotes, { routeNotes = it; preview = false }, enabled = missionId.isBlank() && !busy, label = { Text("یادداشت مسیر و هدف روز") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("توقف‌های مسیر: ${stops.size}/20", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    TextButton(enabled = stops.size < 20 && missionId.isBlank() && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-mission-planner-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = stops.size < 20 && missionId.isBlank() && !busy, onClick = { stops.add(NativeMissionStopDraft()); preview = false }) { Text("＋ افزودن توقف") }
                 }
                 stops.forEachIndexed { index, stop ->
                     NativeMissionStopEditor(
@@ -355,7 +357,7 @@ internal fun NativeMissionPlanDialog(
                     )
                 }
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "mission-planner-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("پیش‌نمایش نهایی مأموریت", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                             Text("تاریخ: $missionDate • محدوده: $territoryName")
@@ -374,12 +376,12 @@ internal fun NativeMissionPlanDialog(
                     Button(enabled = !busy, onClick = {
                         error = validate().orEmpty()
                         if (error.isBlank()) preview = true
-                    }, modifier = Modifier.fillMaxWidth()) { Text("پیش‌نمایش مسیر و توقف‌ها") }
+                    }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("پیش‌نمایش مسیر و توقف‌ها") }
                 } else {
-                    Button(enabled = !busy, onClick = { scope.launch { commitMission() } }, modifier = Modifier.fillMaxWidth()) {
+                    Button(enabled = !busy, onClick = { scope.launch { commitMission() } }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Text(if (busy) "در حال ثبت و بازخوانی…" else "تأیید نهایی و ثبت مأموریت")
                     }
-                    OutlinedButton(enabled = !busy, onClick = { preview = false }, modifier = Modifier.fillMaxWidth()) { Text("بازگشت و اصلاح") }
+                    OutlinedButton(enabled = !busy, onClick = { preview = false }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-outlinedbutton-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("بازگشت و اصلاح") }
                 }
             }
         }
@@ -406,16 +408,16 @@ private fun NativeMissionStopEditor(
                 .any { it.contains(term, ignoreCase = true) }
         }.take(100)
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "mission-planner-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("توقف ${index + 1}" + if (stop.saved) " • ثبت‌شده" else "", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                TextButton(enabled = enabled && !stop.saved, onClick = onRemove) { Text("حذف از پیش‌نویس") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-mission-planner-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = enabled && !stop.saved, onClick = onRemove) { Text("حذف از پیش‌نویس") }
             }
-            OutlinedButton(enabled = enabled, onClick = { pickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(enabled = enabled, onClick = { pickerOpen = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-outlinedbutton-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Text(selected?.optString("name")?.ifBlank { "انتخاب مشتری واقعی" } ?: "انتخاب مشتری واقعی")
             }
-            OutlinedButton(enabled = enabled, onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(enabled = enabled, onClick = { typeMenu = true }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-outlinedbutton-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Text(if (stop.stopType == "new") "نوع: مشتری جدید" else "نوع: مشتری قبلی")
             }
             DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
@@ -435,7 +437,7 @@ private fun NativeMissionStopEditor(
                                     TextButton(onClick = {
                                         onChange(stop.copy(cafeId = cafe.optString("id")))
                                         pickerOpen = false
-                                    }, modifier = Modifier.fillMaxWidth()) {
+                                    }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-mission-planner-textbutton-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Column(Modifier.fillMaxWidth()) {
                                             Text(cafe.optString("name", "مشتری بدون نام"))
                                             Text(cafe.optString("phone").ifBlank { cafe.optString("neighborhood") }, style = MaterialTheme.typography.labelSmall)
@@ -446,7 +448,7 @@ private fun NativeMissionStopEditor(
                             if (filtered.isEmpty()) Text("مشتری واقعی مطابق جست‌وجو پیدا نشد.")
                         }
                     },
-                    confirmButton = { TextButton(onClick = { pickerOpen = false }) { Text("بستن") } }
+                    confirmButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-mission-planner-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { pickerOpen = false }) { Text("بستن") } }
                 )
             }
         }

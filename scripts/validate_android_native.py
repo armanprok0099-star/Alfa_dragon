@@ -16,6 +16,7 @@ workflow = (ROOT / ".github/workflows/android-native-build.yml").read_text(encod
 smoke = (ROOT / "app/src/androidTest/java/com/alfadragon/app/MainActivitySmokeTest.kt").read_text(encoding="utf-8")
 device_test = (ROOT / "app/src/androidTest/java/com/alfadragon/app/NativeDeviceStateTest.kt").read_text(encoding="utf-8")
 workflow_workspace = (ROOT / "app/src/main/java/com/alfadragon/app/NativeWorkflowWorkspace.kt").read_text(encoding="utf-8")
+layout_customization = (ROOT / "app/src/main/java/com/alfadragon/app/NativeLayoutCustomization.kt").read_text(encoding="utf-8")
 daily_crm = (ROOT / "app/src/main/java/com/alfadragon/app/NativeDailyCrmForm.kt").read_text(encoding="utf-8")
 mission_planner = (ROOT / "app/src/main/java/com/alfadragon/app/NativeMissionPlanner.kt").read_text(encoding="utf-8")
 sales_archive = (ROOT / "app/src/main/java/com/alfadragon/app/NativeSalesArchive.kt").read_text(encoding="utf-8")
@@ -33,7 +34,7 @@ assert 'val filteredReports = reportList.filter' in activity
 assert 'NativeCrmCalendar(' in activity
 assert 'mutableStateOf("")' in sales_archive[sales_archive.index("var fromJalali"):sales_archive.index("var rangeResults")]
 assert 'Dialog(onDismissRequest = { selectedCafeId = null })' not in sales_archive
-assert 'Card(Modifier.fillMaxWidth())' in sales_archive
+assert 'nativeLayoutModifier' in sales_archive and 'sales-archive-card-' in sales_archive
 assert 'فاکتور مشتری • ${jalaliFor(iso)}' in sales_archive
 assert 'خروجی PDF فاکتورهای همین مشتری در این روز' in sales_archive
 assert 'onRequestPdf: (fromDate: String, toDate: String) -> Unit' in crm_calendar
@@ -139,13 +140,30 @@ assert 'راهنمای اجرای گام' in workflow_workspace
 # no explanatory subcolumns, with gold framed quick connections and stage controls.
 assert 'internal fun NativeTajGoldAction(' in activity
 assert 'NativeTajGoldAction(' in activity
-assert 'NativeTajGoldAction("تنظیم رمز"' in activity
-assert 'NativeTajGoldAction("خروج"' in activity
-assert 'NativeTajGoldAction("＋ تصویر"' in activity
+assert 'NativeBlackSilverAction("تنظیم رمز"' in activity
+assert 'NativeBlackSilverAction("خروج"' in activity
+assert 'NativeBlackSilverAction("افزودن تصویر"' in activity
+assert 'NativeBlackSilverAction("＋ تصویر"' in activity
+assert 'NativeBlackSilverAction("＋ تصویر"' in workflow_workspace
+assert 'NativeBlackSilverAction("＋ افزودن تصویر"' in workflow_workspace
 assert 'NativeTajGoldAction("← بازگشت"' in workflow_workspace
+assert 'NativeRootWorkflowNavigator(rootKey, children, onOpenModule)' not in workflow_workspace
+assert 'NativeImageChoiceRow("اعمال تصویر پروفایل")' in activity
+assert 'NativeImageChoiceRow("اعمال تصویر پس‌زمینه")' in activity
+assert 'NativeDeviceBackgroundImage' in activity and 'NativeDeviceBackgroundImage' in workflow_workspace
+assert 'nativeLayoutModifier' in activity and 'nativeLayoutModifier' in workflow_workspace
+assert all('nativeLayoutModifier' in source for source in [daily_crm, mission_planner, sales_archive, crm_calendar, historical_crm])
+assert 'set_owner_password' in api and 'password_updated' in api
+assert 'text_outline' in activity and 'tajVisualTextColor' in activity
+assert 'tajVisualFrame' in activity and 'tajVisualPink' in activity and 'tajVisualBackground' in activity
+assert 'LocalNativeGlowColor provides' in activity and 'colorScheme = tajVisualScheme' in activity
+assert 'defaultHeightDp' in layout_customization and 'detectDragGestures' in layout_customization
+assert 'drawWithContent' in layout_customization and 'dragMode == "resize"' in layout_customization
+assert 'LocalNativeLayoutEditMode.current' in activity and 'gold-button-' in activity
+assert 'nativeProfileImageFile(context, userA, "customer", recordId, "background")' in device_test
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
-assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
-assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
+assert 'LocalNativeGlowColor' in activity and '#FF168D' in activity and '#FF7417' in activity
+assert 'MaterialTheme.colorScheme.surface' in activity and 'MaterialTheme.colorScheme.surfaceVariant' in activity
 assert 'راهنمای اجرای گام' not in activity
 assert 'عملیات:' not in activity and 'منبع داده:' not in activity
 
@@ -216,8 +234,8 @@ assert 'BackgroundSyncWorker.cancel(context)' in resume_flow
 assert 'bootstrap.optJSONArray("workflows")' in activity
 assert 'NativeRootPanelScreen(' in activity
 assert 'NativeWorkflowWorkspaceScreen(' in activity
-assert 'NativeRootWorkflowNavigator(rootKey, children, onOpenModule)' in workflow_workspace
-assert 'مسیر اجرای ماژول' in workflow_workspace
+assert 'NativeRootWorkflowNavigator(' not in workflow_workspace
+assert 'مسیر اجرای ماژول' not in workflow_workspace
 # Dedicated TAJ native screens must all consume the same server workflow registry.
 for key in ["taj.crm","taj.products","taj.sales","taj.missions","taj.reports","taj.actions"]:
     assert f'NativeSpecializedWorkflowNavigator("{key}", workflow, store, userId, onOpenRelated)' in activity, f"Native workflow navigator missing for {key}"

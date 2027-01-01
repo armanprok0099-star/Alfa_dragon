@@ -241,7 +241,15 @@ class NativeDeviceStateTest {
         assertTrue(restored != null && restored.width > 0 && restored.height > 0)
         restored?.recycle()
 
+        saveNativeProfileImage(context, userA, "customer", recordId, Uri.fromFile(source), "background")
+        val backgroundFile = nativeProfileImageFile(context, userA, "customer", recordId, "background")
+        val backgroundImage = loadNativeProfileImage(context, userA, "customer", recordId, "background")
+        assertTrue(backgroundFile.isFile && backgroundFile.absolutePath != saved.absolutePath)
+        assertNotNull(backgroundImage)
+        backgroundImage?.recycle()
+
         assertNull(loadNativeProfileImage(context, userB, "customer", recordId))
+        assertNull(loadNativeProfileImage(context, userB, "customer", recordId, "background"))
         assertNull(loadNativeProfileImage(context, userA, "product", recordId))
         saveNativeProfileImage(context, userA, "product", recordId, Uri.fromFile(source))
         val productImage = loadNativeProfileImage(context, userA, "product", recordId)
@@ -252,6 +260,7 @@ class NativeDeviceStateTest {
         assertNotNull(loadNativeProfileImage(context, userA, "module", "taj"))
         assertNotNull(loadNativeProfileImage(context, userA, "submodule", "taj.crm"))
         nativeProfileImageFile(context, userA, "product", recordId).delete()
+        nativeProfileImageFile(context, userA, "customer", recordId, "background").delete()
         nativeProfileImageFile(context, userA, "module", "taj").delete()
         nativeProfileImageFile(context, userA, "submodule", "taj.crm").delete()
         saved.delete()

@@ -120,14 +120,14 @@ internal fun NativeHistoricalDailyFormDialog(
     var error by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "historical-form-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 720.dp).verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("فرم روزانه ویزیت • ${JalaliCalendar.fromGregorian(java.time.LocalDate.parse(dateIso))}", fontWeight = FontWeight.Bold)
-                    TextButton(enabled = !busy, onClick = onDismiss) { Text("× بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-historical-form-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = onDismiss) { Text("× بستن") }
                 }
                 Text("بخش ثابت محدوده و مرزها", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(territoryName, { territoryName = it; previewReady = false }, label = { Text("نام محدوده / محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -137,7 +137,7 @@ internal fun NativeHistoricalDailyFormDialog(
                 OutlinedTextField(west, { west = it; previewReady = false }, label = { Text("مرز غربی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("بخش متغیر • ۲۰ ردیف", fontWeight = FontWeight.SemiBold)
                 rows.forEachIndexed { index, row ->
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "historical-form-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
                             OutlinedTextField(row.cafeName, { row.cafeName = it; previewReady = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -169,7 +169,7 @@ internal fun NativeHistoricalDailyFormDialog(
                         error = "پیش‌نمایش ${payloadRows.length()} ردیف آماده است. برای ذخیره دوباره تأیید کن."
                         previewReady = true
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("پیش‌نمایش فرم روزانه") }
+                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-historical-form-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("پیش‌نمایش فرم روزانه") }
                 Button(enabled = previewReady && !busy, onClick = {
                     busy = true
                     error = ""
@@ -203,7 +203,7 @@ internal fun NativeHistoricalDailyFormDialog(
                             error = e.message ?: "ذخیره فرم روزانه ناموفق بود."
                         } finally { busy = false }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "در حال ذخیره…" else "تأیید نهایی و ذخیره فرم روزانه") }
+                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-historical-form-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text(if (busy) "در حال ذخیره…" else "تأیید نهایی و ذخیره فرم روزانه") }
             }
         }
     }

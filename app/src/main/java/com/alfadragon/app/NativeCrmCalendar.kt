@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -197,11 +199,11 @@ internal fun NativeCrmCalendar(
                     selectedMessage = e.message ?: "خواندن آرشیو گزارش ویزیت ناموفق بود."
                 } finally { archiveLoading = false }
             }
-        }, modifier = Modifier.fillMaxWidth()) {
+        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-crm-calendar-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Text("مشاهده سوابق گزارشات")
         }
         if (archiveOpen) Dialog(onDismissRequest = { archiveOpen = false }) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "crm-calendar-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
@@ -212,7 +214,7 @@ internal fun NativeCrmCalendar(
                 Text("سوابق گزارش ویزیت • انتخاب سال", fontWeight = FontWeight.SemiBold)
                 archiveYears.forEach { year ->
                     val yearLabel = year.toString().map { digit -> if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit }.joinToString("")
-                    TextButton(onClick = { selectedYear = year; selectedMonth = null; selectedDate = null }) {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedYear = year; selectedMonth = null; selectedDate = null }) {
                         Text(if (year == selectedYear) "✓ سال $yearLabel" else "سال $yearLabel")
                     }
                 }
@@ -239,7 +241,7 @@ internal fun NativeCrmCalendar(
                 }
             } else {
                 val month = selectedMonth!!
-                TextButton(onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedMonth = null; selectedDate = null }) { Text("‹ بازگشت به ماه‌ها") }
                 Text("${months[month - 1]} $archiveYearLabel • انتخاب یک روز", fontWeight = FontWeight.SemiBold)
                 if (selectedDate == null) {
                     (1..dayCount(month)).forEach { day ->
@@ -266,7 +268,7 @@ internal fun NativeCrmCalendar(
                                 Text(area.ifBlank { if (isFinal) "گزارش نهایی" else if (isDraft) "پیش‌نویس" else "" }, modifier = Modifier.fillMaxWidth(), color = dayTextColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start)
                             }
                             if (canManage) {
-                                TextButton(onClick = { openManagerEditor(iso) }) {
+                                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { openManagerEditor(iso) }) {
                                     Text(if (isFinal || isDraft) "✎" else "＋", color = Color(0xFF172D32), fontWeight = FontWeight.Bold)
                                 }
                             } else {
@@ -282,14 +284,14 @@ internal fun NativeCrmCalendar(
                     if (monthHasFinalReports) {
                         Button(
                             onClick = { onRequestPdf(monthStart, monthEnd) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-crm-calendar-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)),
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E4E8), contentColor = Color(0xFFD63384))
                         ) { Text("PDF", fontWeight = FontWeight.Black) }
                     }
                 } else {
                     val iso = selectedDate!!
-                    TextButton(onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-crm-calendar-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDate = null; selectedReports = emptyList(); selectedMessage = "" }) { Text("‹ بازگشت به روزهای ماه") }
                     Text("گزارش روز ${JalaliCalendar.fromGregorian(LocalDate.parse(iso))}", fontWeight = FontWeight.Bold)
                     when {
                         loading -> Text("در حال دریافت گزارش‌های این روز…")
@@ -305,7 +307,7 @@ internal fun NativeCrmCalendar(
                                 Text("مرز غرب: ${first.optString("west_boundary_snapshot").ifBlank { "ثبت نشده" }}")
                                 (0 until 20).forEach { index ->
                                     val report = selectedReports.getOrNull(index)
-                                    Card(Modifier.fillMaxWidth()) {
+                                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "crm-calendar-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
                                             Text(report?.optString("cafe_name_snapshot").orEmpty(), fontWeight = FontWeight.SemiBold)
@@ -319,7 +321,7 @@ internal fun NativeCrmCalendar(
                                 }
                                 Button(
                                     onClick = { onRequestPdf(iso, iso) },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-crm-calendar-button-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)),
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E4E8), contentColor = Color(0xFFD63384))
                                 ) { Text("PDF", fontWeight = FontWeight.Black) }
@@ -327,11 +329,11 @@ internal fun NativeCrmCalendar(
                         }
                         selectedStatus == "draft" -> {
                             Text("پیش‌نویس این روز: $selectedDraftCount ردیف", style = MaterialTheme.typography.bodySmall)
-                            if (iso == todayIso) Button(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) { Text("ادامه پیش‌نویس امروز") }
+                            if (iso == todayIso) Button(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-crm-calendar-button-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("ادامه پیش‌نویس امروز") }
                             Button(
                                 onClick = {},
                                 enabled = false,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-crm-calendar-button-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)),
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(disabledContainerColor = Color(0xFFE0E4E8), disabledContentColor = Color(0xFFD63384))
                             ) { Text("PDF", fontWeight = FontWeight.Black) }

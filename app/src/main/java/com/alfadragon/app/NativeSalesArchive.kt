@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,22 +119,22 @@ internal fun NativeSalesArchive(
             rangeCalculated = false
             rangeResults = emptyList()
             if (!archiveLoaded) loadArchive()
-        }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده گزارش فروش • انتخاب بازه") }
+        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("مشاهده گزارش فروش • انتخاب بازه") }
         OutlinedButton(onClick = {
             showArchive = true
             selectedMonth = null
             selectedDate = null
             selectedCafeId = null
             if (!archiveLoaded) loadArchive()
-        }, modifier = Modifier.fillMaxWidth()) { Text("مشاهده سوابق فاکتورها • سال $archiveYear") }
+        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-outlinedbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("مشاهده سوابق فاکتورها • سال $archiveYear") }
     }
 
     if (showReport) Dialog(onDismissRequest = { showReport = false }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("گزارش فروش TAJ", fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { showReport = false }) { Text("× بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-sales-archive-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showReport = false }) { Text("× بستن") }
                 }
                 Text("بازه را با تاریخ شمسی تهران مشخص کن.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(fromJalali, { fromJalali = it; rangeCalculated = false }, label = { Text("از تاریخ (سال/ماه/روز)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -146,7 +148,7 @@ internal fun NativeSalesArchive(
                         rangeCalculated = true
                         error = ""
                     } catch (e: Exception) { error = e.message ?: "بازه تاریخ معتبر نیست." }
-                }, modifier = Modifier.fillMaxWidth()) { Text("محاسبه گزارش فروش") }
+                }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("محاسبه گزارش فروش") }
                 if (loading) Text("در حال دریافت فاکتورهای نهایی…")
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 if (rangeCalculated) {
@@ -172,7 +174,7 @@ internal fun NativeSalesArchive(
                             }
                         }
                         rangeResults.sortedBy { it.optString("issue_date") }.forEach { invoice ->
-                            Card(Modifier.fillMaxWidth()) {
+                            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                 Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(cafeName(invoice), fontWeight = FontWeight.SemiBold)
                                     Text("تاریخ: ${jalaliFor(invoice.optString("issue_date").take(10))}")
@@ -187,7 +189,7 @@ internal fun NativeSalesArchive(
                             val from = JalaliCalendar.toGregorian(fromJalali).toString()
                             val to = JalaliCalendar.toGregorian(toJalali).toString()
                             onRequestPdf(from, to, null)
-                        }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF همین بازه") }
+                        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("خروجی PDF همین بازه") }
                     }
                 }
             }
@@ -195,11 +197,11 @@ internal fun NativeSalesArchive(
     }
 
     if (showArchive) Dialog(onDismissRequest = { showArchive = false }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("سوابق فاکتورها • $archiveYear", fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { showArchive = false }) { Text("× بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-sales-archive-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showArchive = false }) { Text("× بستن") }
                 }
                 if (loading) Text("در حال دریافت سوابق واقعی فروش…")
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -217,7 +219,7 @@ internal fun NativeSalesArchive(
                     }
                 } else if (selectedDate == null) {
                     val month = selectedMonth!!
-                    TextButton(onClick = { selectedMonth = null }) { Text("‹ بازگشت به ماه‌ها") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-sales-archive-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedMonth = null }) { Text("‹ بازگشت به ماه‌ها") }
                     Text("${months[month - 1]} $archiveYear", fontWeight = FontWeight.SemiBold)
                     for (day in 1..dayCount(month)) {
                         val iso = isoFor(month, day)
@@ -238,38 +240,38 @@ internal fun NativeSalesArchive(
                     val monthEnd = isoFor(month, dayCount(month))
                     val monthRows = invoices.filter { it.optString("issue_date").take(10) in monthStart..monthEnd }
                     if (monthRows.isNotEmpty()) {
-                        Button(onClick = { onRequestPdf(monthStart, monthEnd, null) }, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { onRequestPdf(monthStart, monthEnd, null) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Text("خروجی PDF فروش ماه ${months[month - 1]}")
                         }
                     }
                 } else if (selectedCafeId == null) {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso)
-                    TextButton(onClick = { selectedDate = null }) { Text("‹ بازگشت به روزهای ماه") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-sales-archive-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDate = null }) { Text("‹ بازگشت به روزهای ماه") }
                     Text("فاکتورهای ${jalaliFor(iso)}", fontWeight = FontWeight.Bold)
                     if (rows.isEmpty()) Text("هیچ سفارشی ثبت نشده است.")
                     rows.groupBy { it.optString("cafe_id").ifBlank { it.optString("customer_name_snapshot") } }.forEach { (customerId, customerRows) ->
                         val first = customerRows.first()
-                        Button(onClick = { selectedCafeId = customerId }, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { selectedCafeId = customerId }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Text("${cafeName(first)} • ${customerRows.size} فاکتور")
                         }
                     }
                     if (rows.isNotEmpty()) {
                         val totals = rows.groupBy { it.optString("currency", "TOMAN") }
                         totals.forEach { (currency, group) -> Text("جمع فروش روز: ${group.sumOf { it.optDouble("total", 0.0) }.toLong()} ${if (currency == "IRR") "ریال" else "تومان"}", fontWeight = FontWeight.Bold) }
-                        Button(onClick = { onRequestPdf(iso, iso, null) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فروش همین روز") }
+                        Button(onClick = { onRequestPdf(iso, iso, null) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("خروجی PDF فروش همین روز") }
                     }
                 } else {
                     val iso = selectedDate!!
                     val rows = dayInvoices(iso).filter { it.optString("cafe_id").ifBlank { it.optString("customer_name_snapshot") } == selectedCafeId }
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("فاکتور مشتری • ${jalaliFor(iso)}", fontWeight = FontWeight.Bold)
-                                    TextButton(onClick = { selectedCafeId = null }) { Text("× بستن") }
+                                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-sales-archive-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedCafeId = null }) { Text("× بستن") }
                                 }
                                 rows.forEach { invoice ->
-                                    Card(Modifier.fillMaxWidth()) {
+                                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "sales-archive-card-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(cafeName(invoice), fontWeight = FontWeight.Bold)
                                             Text("تاریخ سفارش: ${jalaliFor(iso)}")
@@ -283,7 +285,7 @@ internal fun NativeSalesArchive(
                                     }
                                 }
                                 val cafeUuid = rows.firstOrNull { it.optString("cafe_id").isNotBlank() }?.optString("cafe_id")
-                                Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth()) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
+                                Button(enabled = !cafeUuid.isNullOrBlank(), onClick = { onRequestPdf(iso, iso, cafeUuid) }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-sales-archive-button-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) { Text("خروجی PDF فاکتورهای همین مشتری در این روز") }
                             }
                         }
                 }
