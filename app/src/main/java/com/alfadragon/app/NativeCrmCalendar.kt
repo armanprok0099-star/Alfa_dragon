@@ -1,5 +1,7 @@
 package com.alfadragon.app
 
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -201,7 +203,7 @@ internal fun NativeCrmCalendar(
             Text("مشاهده سوابق گزارشات")
         }
         if (archiveOpen) Dialog(onDismissRequest = { archiveOpen = false }) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "crm-calendar-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState()).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
@@ -305,7 +307,7 @@ internal fun NativeCrmCalendar(
                                 Text("مرز غرب: ${first.optString("west_boundary_snapshot").ifBlank { "ثبت نشده" }}")
                                 (0 until 20).forEach { index ->
                                     val report = selectedReports.getOrNull(index)
-                                    Card(Modifier.fillMaxWidth()) {
+                                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "crm-calendar-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
                                             Text(report?.optString("cafe_name_snapshot").orEmpty(), fontWeight = FontWeight.SemiBold)
