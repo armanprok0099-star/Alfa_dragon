@@ -534,7 +534,7 @@ private fun DevicePermissionRow(
     description: String,
     onSettings: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.SemiBold)
@@ -1029,7 +1029,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         .border(if (currentModule.startsWith("taj")) if (tajVisualOutline == "thick") 3.dp else if (tajVisualOutline == "medium") 2.dp else 1.dp else 0.dp, if (currentModule.startsWith("taj")) LocalNativeFrameColor.current else MaterialTheme.colorScheme.background, RoundedCornerShape(18.dp))
         .padding(16.dp)) {
         if (showPasswordSetup) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text("ساخت رمز اختصاصی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("ورود ایمیلی تأیید شده است. رمز دلخواهت را بساز تا دفعات بعد فقط با رمز وارد شوی.", style = MaterialTheme.typography.bodySmall)
@@ -1133,7 +1133,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Spacer(Modifier.height(10.dp))
         if (store.backgroundConsent(session?.userId.orEmpty()) && backgroundRestricted) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Column(Modifier.padding(12.dp)) {
                     Text("اجرای پس‌زمینه این دستگاه محدود است.", fontWeight = FontWeight.SemiBold)
                     Text("وضعیت محدودیت پس‌زمینه در اندروید باید از تنظیمات خود برنامه اصلاح شود. اعلان‌ها مجوزی جداگانه و اختیاری دارند.")
@@ -2565,7 +2565,7 @@ private fun CustomerEditDialog(
                     }
                 }
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش تغییرات", fontWeight = FontWeight.Bold)
                             Text("مشتری: " + name)
@@ -2712,7 +2712,7 @@ private fun CustomerProfileDialog(
                     Text("این گزارش‌ها فقط به‌دلیل نام دقیقاً مشابه پیشنهاد شده‌اند. پیش از اتصال، تاریخ، مدیر، تلفن و آدرس هر مورد را بررسی کن.", style = MaterialTheme.typography.bodySmall)
                     legacyReports.forEach { report ->
                         val reportId = report.optString("id")
-                        Card(Modifier.fillMaxWidth()) {
+                        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Top) {
                                 Checkbox(
                                     checked = reportId in selectedLegacyReportIds,
@@ -2961,7 +2961,7 @@ private fun ProductsNativeScreen(
                 Column(Modifier.height(420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (historyRows.isEmpty()) Text("نسخه قیمتی ثبت نشده است.")
                     historyRows.forEach { version ->
-                        Card(Modifier.fillMaxWidth()) {
+                        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                             Column(Modifier.padding(10.dp)) {
                                 Text(version.optString("price_label").ifBlank { "قیمت بدون عنوان" }, fontWeight = FontWeight.SemiBold)
                                 Text(version.optString("price") + " " + version.optString("currency") + " / kg")
@@ -3039,7 +3039,7 @@ private fun ProductPriceDialog(
                 OutlinedTextField(effectiveDate, { effectiveDate = it; preview = false }, label = { Text("تاریخ شروع — شمسی") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش ثبت", fontWeight = FontWeight.Bold)
                             Text("محصول: ${product.optString("name")}")
@@ -3243,7 +3243,7 @@ private fun ProductEditorDialog(
                     Text("محصول فعال باشد")
                 }
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش مشخصات", fontWeight = FontWeight.Bold)
                             Text(name)
@@ -3493,7 +3493,7 @@ private fun SalesNativeScreen(
         Text("فروش و فاکتورهای TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("فاکتورهای ثبت‌شده: ${invoices.length()}", style = MaterialTheme.typography.bodySmall)
         if (featuresReady) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                 Column(Modifier.padding(12.dp)) {
                     Text("تارگت فروش ماهانه • $jalaliYear/$jalaliMonth", fontWeight = FontWeight.SemiBold)
                     Text("فروش قطعی: ${monthlyActual?.let { moneyToman(it) } ?: "محاسبه نشده"}")
@@ -3854,7 +3854,7 @@ private fun SalesInvoiceDialog(
                     val productId = line.optString("product_id")
                     val selectedProduct = productList.firstOrNull { it.optString("id") == productId }
                     val selectedPrice = priceList.firstOrNull { it.optString("id") == line.optString("price_id") && it.optString("product_id") == productId }
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("قلم " + (index + 1), fontWeight = FontWeight.SemiBold)
@@ -3913,7 +3913,7 @@ private fun SalesInvoiceDialog(
                 OutlinedTextField(discount, { discount = it; preview = false }, label = { Text("تخفیف (" + currency + ")") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(tax, { tax = it; preview = false }, label = { Text("مالیات (" + currency + ")") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it; preview = false }, label = { Text("توضیحات فاکتور") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                if (preview) Card(Modifier.fillMaxWidth()) {
+                if (preview) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("پیش‌نمایش فاکتور", fontWeight = FontWeight.Bold)
                         Text("مشتری: " + (selectedCafe?.optString("name") ?: ""))
@@ -4197,7 +4197,7 @@ private fun MissionsNativeScreen(
                 }
             }
         }
-        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
+        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 tableErrors.forEach { (table, message) -> Text("$table: $message", style = MaterialTheme.typography.bodySmall) }
@@ -4205,7 +4205,7 @@ private fun MissionsNativeScreen(
             }
         }
         if (clockTick > 0L) Text("بررسی موعدها به‌صورت لحظه‌ای فعال است", style = MaterialTheme.typography.labelSmall)
-        if (missionRows.isEmpty()) Card(Modifier.fillMaxWidth()) {
+        if (missionRows.isEmpty()) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("در حال حاضر مأموریت عملیاتی قابل نمایش وجود ندارد.", fontWeight = FontWeight.SemiBold)
                 Text("مأموریت روزانه: ${dailyMissionRows.size} • نیازمندی‌ها: ${requirementRows.size} • رویدادها: ${events.length()}", style = MaterialTheme.typography.bodySmall)
@@ -4340,7 +4340,7 @@ private fun MissionsNativeScreen(
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
                 val reportText = event.optJSONObject("payload")?.optString("report_text").orEmpty()
                     .ifBlank { followup?.optString("details").orEmpty() }
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(mission?.optString("title").orEmpty().ifBlank { followup?.optString("title").orEmpty().ifBlank { "گزارش مأموریت" } }, fontWeight = FontWeight.SemiBold)
                         if (cafe != null) Text("مشتری: ${cafe.optString("name")}", style = MaterialTheme.typography.bodySmall)
@@ -4532,7 +4532,7 @@ private fun MissionCompletionDialog(
                     label = { Text(if (success) "گزارش نتیجه اجرا" else "علت عدم اجرا و گزارش ارجاع") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3
                 )
-                if (preview) Card(Modifier.fillMaxWidth()) {
+                if (preview) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(10.dp)) {
                         Text("پیش‌نمایش گزارش", fontWeight = FontWeight.Bold)
                         Text(mission.optString("title"))
@@ -4714,7 +4714,7 @@ private fun ReportsNativeScreen(
     Column(Modifier.fillMaxSize()) {
         NativeSpecializedWorkflowNavigator("taj.reports", workflow, store, userId, onOpenRelated)
         Text("گزارش‌های مدیریتی TAJ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("فیلتر تاریخ شمسی و محدوده", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(fromDateText, { fromDateText = it; filterError = "" }, label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -4738,7 +4738,7 @@ private fun ReportsNativeScreen(
                 if (filterError.isNotBlank()) Text(filterError, color = MaterialTheme.colorScheme.error)
             }
         }
-        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
+        if (tableErrors.isNotEmpty()) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("بارگذاری بخشی از اطلاعات ناموفق بود", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 tableErrors.forEach { (table, message) -> Text(table + ": " + message, style = MaterialTheme.typography.bodySmall) }
@@ -4770,7 +4770,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("وضعیت پیگیری‌ها", fontWeight = FontWeight.SemiBold)
                         Text("باز: " + openFollowups)
@@ -4780,7 +4780,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("روند ۷ روزه ویزیت", fontWeight = FontWeight.SemiBold)
                         weeklyTrend.forEach { (day, count) ->
@@ -4790,7 +4790,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("وضعیت همکاری مشتریان", fontWeight = FontWeight.SemiBold)
                         Text("فعال: " + (cooperationCounts["active"] ?: 0))
@@ -4802,7 +4802,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("فروش به تفکیک ارز", fontWeight = FontWeight.SemiBold)
                         if (revenueByCurrency.isEmpty()) Text("فاکتور قطعی در این فیلتر وجود ندارد.")
@@ -4811,7 +4811,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("عملکرد محدوده‌ها", fontWeight = FontWeight.SemiBold)
                         if (regionCounts.isEmpty()) Text("گزارش ویزیتی در این محدوده/بازه وجود ندارد.")
@@ -4820,7 +4820,7 @@ private fun ReportsNativeScreen(
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("فعالیت‌های اخیر", fontWeight = FontWeight.SemiBold)
                         if (recentActivity.isEmpty()) Text("فعالیتی در این فیلتر وجود ندارد.")
@@ -5031,7 +5031,7 @@ private fun ActionsNativeScreen(
                 val cafe = cafeRows.firstOrNull { it.optString("id") == followup?.optString("cafe_id") }
                 val manager = contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") && it.optBoolean("is_primary") }
                     ?: contactRows.firstOrNull { it.optString("cafe_id") == cafe?.optString("id") }
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(reminder.optJSONObject("payload")?.optString("title").orEmpty().ifBlank { followup?.optString("title").orEmpty().ifBlank { "یادآوری پیگیری مشتری" } }, fontWeight = FontWeight.SemiBold)
                         if (cafe != null) {
@@ -5062,7 +5062,7 @@ private fun ActionsNativeScreen(
                     else -> "باز"
                 }
                 val isFinal = followup.optString("status") in setOf("done", "completed", "cancelled", "closed")
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -5188,7 +5188,7 @@ private fun FollowupOutcomeDialog(
                     label = { Text(if (success) "گزارش انجام پیگیری" else "علت عدم اجرا و گزارش ارجاع") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3
                 )
-                if (preview) Card(Modifier.fillMaxWidth()) {
+                if (preview) Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(10.dp)) {
                         Text("پیش‌نمایش گزارش", fontWeight = FontWeight.Bold)
                         Text(if (success) "نتیجه: انجام شد" else "نتیجه: انجام نشد / پیگیری باز می‌ماند")
@@ -5246,7 +5246,7 @@ private fun NativeDataScreen(moduleKey: String, tables: Map<String, JSONArray>) 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(tables.keys.toList()) { table ->
                 val rows = tables[table] ?: JSONArray()
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                     Column(Modifier.padding(12.dp)) {
                         Text(table, fontWeight = FontWeight.SemiBold)
                         Text("${rows.length()} رکورد قابل مشاهده", style = MaterialTheme.typography.bodySmall)
@@ -5619,7 +5619,7 @@ internal fun VisitReportDialog(
                     }
                 }
                 if (preview) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "activity-card-28", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(10.dp)) {
                             Text("پیش‌نمایش نهایی", fontWeight = FontWeight.Bold)
                             Text("تاریخ ثبت: $previewVisitDate")
