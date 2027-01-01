@@ -162,7 +162,7 @@ assert 'drawWithContent' in layout_customization and 'dragMode == "resize"' in l
 assert 'LocalNativeLayoutEditMode.current' in activity and 'gold-button-' in activity
 assert 'nativeProfileImageFile(context, userA, "customer", recordId, "background")' in device_test
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
-assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
+assert 'LocalNativeGlowColor' in activity and '#FF168D' in activity and '#FF7417' in activity
 assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
 assert 'راهنمای اجرای گام' not in activity
 assert 'عملیات:' not in activity and 'منبع داده:' not in activity
