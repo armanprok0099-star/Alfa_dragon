@@ -2108,6 +2108,7 @@ private fun CrmNativeScreen(
         }
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { NativeTajHistoryAnalytics(reportList) }
             item { Text("پرونده مشتریان", fontWeight = FontWeight.SemiBold) }
             items(filteredCafes.chunked(2)) { cafePair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -4968,6 +4969,14 @@ private fun ActionsNativeScreen(
         Text("پیگیری‌ها: ${followups.length()} • مأموریت‌ها: ${missions.length()} • اعلان‌ها: ${notifications.length()}", style = MaterialTheme.typography.bodySmall)
         if (clockTick > 0L) Text("موعد پیگیری‌ها به‌صورت لحظه‌ای بررسی می‌شود", style = MaterialTheme.typography.labelSmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                NativeTajFollowupCommandCenter(followupRows, cafeRows) { followup ->
+                    selectedFollowup = followup
+                    selectedFollowupOutcome = "success"
+                    store.setLastNativeDialog(userId, "taj.actions", "followup_success")
+                    store.setLastNativeDialogPayload(userId, "taj.actions", followup.optString("id"))
+                }
+            }
             item { Text("اعلان‌ها و یادآوری‌های مأموریت", fontWeight = FontWeight.SemiBold) }
             items((0 until notifications.length()).mapNotNull { notifications.optJSONObject(it) }.sortedByDescending { it.optString("scheduled_at") }) { notification ->
                 val missionId = notification.optString("record_id")
