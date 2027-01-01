@@ -164,7 +164,6 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     }
 }
 
-@Composable
 private fun formatTajGlassDate(value: String): String {
     if (value.isBlank()) return "—"
     val zone = ZoneId.of("Asia/Tehran")
