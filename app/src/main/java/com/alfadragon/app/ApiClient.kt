@@ -56,7 +56,10 @@ class ApiClient(private val store: SecureSessionStore) {
         val ownerResult = try {
             function(JSONObject().put("action", "set_owner_password").put("new_password", password))
         } catch (e: Exception) {
-            if (e.message?.contains("OWNER_ONLY", ignoreCase = true) == true) null else throw e
+            val ownerActionError = e.message.orEmpty()
+            val unsupportedOwnerAction = listOf("OWNER_ONLY", "UNKNOWN_ACTION", "FUNCTION_NOT_FOUND", "404", "not found")
+                .any { ownerActionError.contains(it, ignoreCase = true) }
+            if (unsupportedOwnerAction) null else throw e
         }
         if (ownerResult != null) {
             if (!ownerResult.optBoolean("password_updated", false)) {
