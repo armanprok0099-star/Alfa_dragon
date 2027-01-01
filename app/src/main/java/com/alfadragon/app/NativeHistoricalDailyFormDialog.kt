@@ -127,7 +127,7 @@ internal fun NativeHistoricalDailyFormDialog(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("فرم روزانه ویزیت • ${JalaliCalendar.fromGregorian(java.time.LocalDate.parse(dateIso))}", fontWeight = FontWeight.Bold)
-                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-historical-form-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-historical-form-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = onDismiss) { Text("× بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-historical-form-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), enabled = !busy, onClick = onDismiss) { Text("× بستن") }
                 }
                 Text("بخش ثابت محدوده و مرزها", fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(territoryName, { territoryName = it; previewReady = false }, label = { Text("نام محدوده / محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
