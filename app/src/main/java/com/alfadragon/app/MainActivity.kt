@@ -1093,6 +1093,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             NativeHomePortalScreen(
                 modules = modules,
                 accessProfile = accessProfile,
+                userId = session?.userId.orEmpty(),
+                visualPhotoRefresh = visualPhotoRefresh,
+                onPickImage = { kind, targetId ->
+                    visualPhotoKind = kind
+                    visualPhotoTargetId = targetId
+                    visualPhotoPicker.launch("image/*")
+                },
                 onSelectRoot = { key ->
                 currentModule = key
                 store.setLastModule(session?.userId.orEmpty(), key)
