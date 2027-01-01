@@ -163,7 +163,7 @@ assert 'LocalNativeLayoutEditMode.current' in activity and 'gold-button-' in act
 assert 'nativeProfileImageFile(context, userA, "customer", recordId, "background")' in device_test
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
 assert 'LocalNativeGlowColor' in activity and '#FF168D' in activity and '#FF7417' in activity
-assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
+assert 'MaterialTheme.colorScheme.surface' in activity and 'MaterialTheme.colorScheme.surfaceVariant' in activity
 assert 'راهنمای اجرای گام' not in activity
 assert 'عملیات:' not in activity and 'منبع داده:' not in activity
 
