@@ -140,3 +140,28 @@ Do not rewrite the 411 KB main activity as one operation. Extract small, testabl
 ## 10. CI
 
 The Native build workflow is configured to run on this experiment branch when Android source/config paths change. CI success is evidence for that commit only; it is not proof of real-account RLS, device behavior or release acceptance.
+
+## 12. Second implementation pass — mobile data table and library audit
+
+### Native components added
+- `AlfaDragonDataTable.kt`: native Compose data table with intentional horizontal scrolling, fixed readable column widths, alternating rows, safe missing-cell fallback, and configurable empty state.
+- `AlfaDragonEmptyState`: reusable empty state for tables, search results and specialist panels.
+- `AlfaDragonDataTableTest.kt`: three UI tests covering populated tables, missing cells, empty data and empty headers.
+
+### Third-party library audit
+The app currently uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Compose BOM 2024.12.01, compileSdk 35 and minSdk 26. Candidate selection must respect this baseline unless an explicit platform-upgrade stage is approved.
+
+| Candidate | License / evidence | Decision |
+|---|---|---|
+| Vico charts | Apache-2.0; active upstream, 3.2k+ stars at review | Shortlist for analytics after checking the exact release's Kotlin/Compose compatibility and chart accessibility. Do not add a dependency yet. |
+| Coil 3 | Apache-2.0; active upstream; current README shows 3.7.0 | Defer until a concrete native remote-image workflow needs it. Existing assets and Android SVG support are already present. |
+| Compose Rich Editor | Apache-2.0; current README requires Kotlin 2.4.20 / Compose 1.12.1 | Reject for the current baseline. A platform upgrade solely for rich text is not justified for CRM notes/forms. |
+| Compose Table (ryinex) | Apache-2.0; upstream last pushed 2025-05-18 in repository metadata | Do not adopt yet; current native table covers the immediate need with no added dependency. Reassess only if advanced resizing/editing becomes a proven requirement. |
+| ComposeDataGrid (MelihcanSrky) | No repository license declared; last pushed 2023-12-05 | Reject: license and maintenance risk. |
+| Gregorian calendar libraries | Not a fit for Persian/Jalali CRM dates | Keep the existing JalaliCalendar implementation as the date authority; do not replace it with a Gregorian-first calendar widget. |
+
+No new external runtime dependency was introduced in this pass. This reduces compatibility, APK-size, supply-chain and maintenance risk.
+
+### Validation gate
+- Run the Android CI again after the data-table component and tests.
+- Require compile, emulator install, instrumentation tests, APK signing and signature verification to pass before integrating the table into any live CRM screen.
