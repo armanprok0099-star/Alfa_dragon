@@ -150,7 +150,7 @@ private fun NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayou
         TextButton(onClick = {
             val savedStage = store.nativeDraft(userId, "$formKey:stage")?.toIntOrNull()?.coerceIn(1, 2) ?: 1
             onResume(savedStage)
-        }, modifier = Modifier.fillMaxWidth()) {
+        }, modifier = Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "existing-workspace-textbutton-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Text("ادامه پیش‌نویس ذخیره‌شده")
         }
     }
