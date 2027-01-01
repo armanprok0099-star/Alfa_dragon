@@ -1416,6 +1416,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             listOf("taj", "alfa", "growth", "smart").forEach { add("action-home-$it" to "دکمه تصویر کارت $it صفحه اصلی") }
             modules.filter { it.parent != null }.forEach { add("action-submodule-${it.key}" to "دکمه تصویر ${it.title}") }
             add("screen-home" to "صفحه اصلی")
+            for (index in 1..28) add("activity-card-$index" to "کادر فرم و پنل $index")
+            for (index in 1..27) add("workspace-card-$index" to "کادر داخلی زیرماژول $index")
+            for (index in 1..2) add("daily-crm-card-$index" to "کادر فرم گزارش روزانه $index")
+            for (index in 1..2) add("mission-planner-card-$index" to "کادر برنامه‌ریز مأموریت $index")
+            for (index in 1..5) add("sales-archive-card-$index" to "کادر بایگانی فروش $index")
+            for (index in 1..2) add("crm-calendar-card-$index" to "کادر تقویم CRM $index")
+            for (index in 1..2) add("historical-form-card-$index" to "کادر فرم تاریخی $index")
             listOf("taj" to "TAJ", "alfa" to "ALFA", "growth" to "GROWTH", "smart" to "SMART").forEach { (key, title) ->
                 add("home-$key" to "کارت $title در صفحه اصلی")
                 add("root-$key" to "کارت $title در پنل داخلی")
