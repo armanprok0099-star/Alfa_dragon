@@ -59,6 +59,8 @@ private fun GlassMetric(label: String, value: String, modifier: Modifier = Modif
 internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     var search by remember { mutableStateOf("") }
     var month by remember { mutableStateOf("همه") }
+    var fromDate by remember { mutableStateOf("") }
+    var toDate by remember { mutableStateOf("") }
     var region by remember { mutableStateOf("همه") }
     var expanded by remember { mutableStateOf("") }
     var trendMode by remember { mutableStateOf("روزانه") }
@@ -67,10 +69,15 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     fun jalaliMonth(row: JSONObject) = date(row)?.let { JalaliCalendar.fromGregorian(it).take(7) } ?: "بدون تاریخ"
     val months = reports.map { jalaliMonth(it) }.distinct().sortedDescending().take(6)
     val regions = reports.map { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.distinct().sorted()
+    val fromGregorian = fromDate.takeIf { it.isNotBlank() }?.let { runCatching { JalaliCalendar.toGregorian(it) }.getOrNull() }
+    val toGregorian = toDate.takeIf { it.isNotBlank() }?.let { runCatching { JalaliCalendar.toGregorian(it) }.getOrNull() }
     val filtered = reports.filter { row ->
         val term = search.trim()
         val matches = term.isBlank() || listOf("cafe_name_snapshot","manager_name_snapshot","phone_snapshot","report_text","territory_name_snapshot","address_snapshot").any { row.optString(it).contains(term, true) }
-        matches && (month == "همه" || jalaliMonth(row) == month) &&
+        val visitDay = date(row)
+        val dateMatches = (fromGregorian == null || visitDay?.isBefore(fromGregorian) == false) &&
+            (toGregorian == null || visitDay?.isAfter(toGregorian) == false)
+        matches && dateMatches && (month == "همه" || jalaliMonth(row) == month) &&
             (region == "همه" || row.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } == region)
     }
     val daily = filtered.count { date(it) == today }
@@ -129,13 +136,17 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
             }
         }
         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی کافه، مدیر، تلفن یا گزارش") }, singleLine = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            OutlinedTextField(fromDate, { fromDate = it }, Modifier.weight(1f), label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, singleLine = true)
+            OutlinedTextField(toDate, { toDate = it }, Modifier.weight(1f), label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, singleLine = true)
+        }
         Text("فیلتر ماه شمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             (listOf("همه") + months).forEach { value -> FilterChip(selected = month == value, onClick = { month = value }, label = { Text(value) }) }
         }
         Text("فیلتر محدوده", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            (listOf("همه") + regions.take(8)).forEach { value -> FilterChip(selected = region == value, onClick = { region = value }, label = { Text(value) }) }
+            (listOf("همه") + regions).forEach { value -> FilterChip(selected = region == value, onClick = { region = value }, label = { Text(value) }) }
         }
         Text("گزارش‌ها (" + filtered.size + ")", color = Color.White, fontWeight = FontWeight.SemiBold)
         filtered.sortedByDescending { it.optString("visit_date") }.take(25).forEach { row ->
@@ -216,7 +227,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         }
         Text("برنامه‌ریز فروش میدانی • فیلتر محدوده", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            (listOf("همه محدوده‌ها") + areas.take(10)).forEach { value -> FilterChip(selected = area == value, onClick = { area = value }, label = { Text(value) }) }
+            (listOf("همه محدوده‌ها") + areas).forEach { value -> FilterChip(selected = area == value, onClick = { area = value }, label = { Text(value) }) }
         }
         Text("خط زمانی و کارت فرصت مشتری", color = Color.White, fontWeight = FontWeight.SemiBold)
         filtered.take(20).forEach { row ->
