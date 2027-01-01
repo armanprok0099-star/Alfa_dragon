@@ -1480,7 +1480,12 @@ internal fun NativeTajGoldAction(
         enabled = enabled,
         modifier = modifier
             .nativePressFeedback()
-            .shadow(7.dp, RoundedCornerShape(10.dp))
+            .shadow(
+                9.dp,
+                RoundedCornerShape(10.dp),
+                ambientColor = Color(0xFFFF168D),
+                spotColor = Color(0xFFFF7417)
+            )
             .border(2.dp, Color(0xFF111111), RoundedCornerShape(10.dp)),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
@@ -1490,14 +1495,21 @@ internal fun NativeTajGoldAction(
             disabledContentColor = Color.White.copy(alpha = 0.72f)
         )
     ) {
-        Text(
-            label,
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium.copy(
-                drawStyle = Stroke(width = 1.15f),
-                fontWeight = FontWeight.Bold
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                color = Color(0xFF111111),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    drawStyle = Stroke(width = 2.8f),
+                    fontWeight = FontWeight.Black
+                )
             )
-        )
+            Text(
+                label,
+                color = Color.White,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
     }
 }
 
@@ -1534,7 +1546,12 @@ private fun NativeSpecializedWorkflowNavigator(
 
     Column(
         Modifier.fillMaxWidth().padding(bottom = 5.dp)
-            .shadow(13.dp, RoundedCornerShape(14.dp))
+            .shadow(
+                13.dp,
+                RoundedCornerShape(14.dp),
+                ambientColor = Color(0xFFFF168D),
+                spotColor = Color(0xFFFF7417)
+            )
             .border(3.dp, Brush.linearGradient(listOf(Color(0xFFFF168D), Color(0xFFFF7417))), RoundedCornerShape(14.dp))
             .border(1.5.dp, Color(0xFF111111), RoundedCornerShape(14.dp))
             .background(
