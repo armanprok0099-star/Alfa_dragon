@@ -120,7 +120,7 @@ internal fun NativeHistoricalDailyFormDialog(
     var error by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "historical-form-card-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 720.dp).verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -137,7 +137,7 @@ internal fun NativeHistoricalDailyFormDialog(
                 OutlinedTextField(west, { west = it; previewReady = false }, label = { Text("مرز غربی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("بخش متغیر • ۲۰ ردیف", fontWeight = FontWeight.SemiBold)
                 rows.forEachIndexed { index, row ->
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(LocalContext.current, "historical-form-card-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current))) {
                         Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("ردیف ${index + 1}", fontWeight = FontWeight.Bold)
                             OutlinedTextField(row.cafeName, { row.cafeName = it; previewReady = false }, label = { Text("نام کافه") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
