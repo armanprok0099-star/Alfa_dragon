@@ -34,7 +34,7 @@ assert 'val filteredReports = reportList.filter' in activity
 assert 'NativeCrmCalendar(' in activity
 assert 'mutableStateOf("")' in sales_archive[sales_archive.index("var fromJalali"):sales_archive.index("var rangeResults")]
 assert 'Dialog(onDismissRequest = { selectedCafeId = null })' not in sales_archive
-assert 'Card(Modifier.fillMaxWidth())' in sales_archive
+assert 'nativeLayoutModifier' in sales_archive and 'sales-archive-card-' in sales_archive
 assert 'فاکتور مشتری • ${jalaliFor(iso)}' in sales_archive
 assert 'خروجی PDF فاکتورهای همین مشتری در این روز' in sales_archive
 assert 'onRequestPdf: (fromDate: String, toDate: String) -> Unit' in crm_calendar
