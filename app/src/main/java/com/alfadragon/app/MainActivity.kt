@@ -1010,9 +1010,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
             Spacer(Modifier.height(10.dp))
         }
-        if (currentModule.startsWith("taj")) {
-            NativeUtilityAction("شخصی‌سازی ظاهری", onClick = { showTajVisualSettings = true })
-        }
+        NativeUtilityAction("شخصی‌سازی ظاهری", onClick = { showTajVisualSettings = true })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Text("ALFA DRAGON", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1568,6 +1566,44 @@ internal fun NativeUtilityAction(
     }
 }
 
+@Composable
+internal fun NativeActionButton(
+    kind: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val palette = when (kind) {
+        "register" -> listOf("#0F52BA", "#FFFFFF", "#DFF6FF", "#FFD166")
+        "view" -> listOf("#30343B", "#9BE7FF", "#9BE7FF", "#168BFF")
+        "draft" -> listOf("#DFF6FF", "#1D4ED8", "#1D4ED8", "#9BE7FF")
+        "manage" -> listOf("#DFF6FF", "#A855F7", "#A855F7", "#F7E7CE")
+        "danger" -> listOf("#7A1F3D", "#FFFFFF", "#FFFFFF", "#FF4D4D")
+        else -> listOf("#30343B", "#FFFFFF", "#C0C7CE", "#30343B")
+    }
+    fun colorAt(index: Int) = Color(android.graphics.Color.parseColor(palette[index]))
+    val glowEnabled = kind == "register" || kind == "danger"
+    val shape = RoundedCornerShape(12.dp)
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .nativePressFeedback()
+            .then(if (glowEnabled) Modifier.shadow(8.dp, shape, ambientColor = colorAt(3), spotColor = colorAt(3)) else Modifier)
+            .border(1.5.dp, colorAt(2), shape),
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colorAt(0),
+            contentColor = colorAt(1),
+            disabledContainerColor = Color(0xFF777F89),
+            disabledContentColor = Color(0xFFE5E8ED)
+        )
+    ) {
+        Text(label, color = colorAt(1), fontWeight = FontWeight.Bold)
+    }
+}
+
 private fun NativeSpecializedWorkflowNavigator(
     moduleKey: String,
     workflow: JSONObject?,
@@ -1914,16 +1950,14 @@ private fun CrmNativeScreen(
             }, modifier = Modifier.weight(1f)) { Text("ثبت پروفایل مشتری جدید") }
             OutlinedButton(onClick = { showCustomerListDialog = true }, modifier = Modifier.weight(1f)) { Text("مشاهده لیست مشتریان") }
         }
-        Button(onClick = onNewStandalone, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت — فرم دو‌بخشی") }
+        NativeActionButton("register", "ثبت گزارش ویزیت — فرم دو‌بخشی", onNewStandalone, modifier = Modifier.fillMaxWidth())
         val todayIso = LocalDate.now(ZoneId.of("Asia/Tehran")).toString()
         val dailyDraft = store.nativeDraft(userId, "taj-daily-form:$todayIso")
         val hasVisitDraft = store.hasNativeDraft(userId, "visit:")
         if (!dailyDraft.isNullOrBlank() || hasVisitDraft) {
             val dailyDraftCount = runCatching { JSONObject(dailyDraft ?: "{}").optJSONArray("rows")?.length() ?: 0 }.getOrDefault(0)
             val draftDate = JalaliCalendar.fromGregorian(LocalDate.now(ZoneId.of("Asia/Tehran")))
-            TextButton(onClick = onResumeDraft, modifier = Modifier.fillMaxWidth()) {
-                Text("پیش‌نویس فرم روزانه • $dailyDraftCount ردیف • $draftDate")
-            }
+            NativeActionButton("draft", "پیش‌نویس فرم روزانه • $dailyDraftCount ردیف • $draftDate", onResumeDraft, modifier = Modifier.fillMaxWidth())
         }
         OutlinedTextField(search, { search = it }, label = { Text("جست‌وجوی مشتری، تلفن یا محله") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2644,7 +2678,7 @@ private fun CustomerProfileDialog(
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (canEditCustomerProfile) OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("ویرایش اطلاعات مشتری") }
-                Button(onClick = onNewVisit, modifier = Modifier.fillMaxWidth()) { Text("ثبت گزارش ویزیت جدید") }
+                NativeActionButton("register", "ثبت گزارش ویزیت جدید", onNewVisit, modifier = Modifier.fillMaxWidth())
                 if (canCreateInvoice) OutlinedButton(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("صدور فاکتور برای همین مشتری") }
             }
         },
@@ -2854,7 +2888,7 @@ private fun ProductsNativeScreen(
             title = { NativeDialogTitle("غیرفعال‌سازی محصول") { deactivateProduct = null } },
             text = { Text("محصول «${product.optString("name")}» از کاتالوگ فعال خارج می‌شود. سابقه و نسخه‌های قیمت حذف نمی‌شوند.") },
             confirmButton = {
-                Button(enabled = !busy, onClick = {
+                NativeActionButton("danger", if (busy) "در حال انجام…" else "تأیید غیرفعال‌سازی", onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2867,7 +2901,7 @@ private fun ProductsNativeScreen(
                         } catch (e: Exception) { error = e.message ?: "غیرفعال‌سازی ناموفق بود." }
                         finally { busy = false }
                     }
-                }) { Text(if (busy) "در حال انجام…" else "تأیید غیرفعال‌سازی") }
+                }, enabled = !busy)
             },
             dismissButton = { TextButton(onClick = { deactivateProduct = null }) { Text("انصراف") } }
         )
