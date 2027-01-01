@@ -1,6 +1,5 @@
 package com.alfadragon.app
 
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -22,10 +21,10 @@ class AlfaDragonDataTableTest {
 
         composeRule.onNodeWithText("نام کافه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر").assertIsDisplayed()
-        composeRule.onNodeWithText("تلفن").assertExists()
+        composeRule.onNodeWithText("تلفن").assertIsNotDisplayed()
         composeRule.onNodeWithText("کافه نمونه").assertIsDisplayed()
         composeRule.onNodeWithText("مدیر نمونه").assertIsDisplayed()
-        composeRule.onNodeWithText("—").assertExists()
+        composeRule.onNodeWithText("—").assertIsNotDisplayed()
     }
 
     @Test
