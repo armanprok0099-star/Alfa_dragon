@@ -139,7 +139,7 @@ private fun rememberNativeWorkflowDraftStage(formKey: String, hasDraft: Boolean)
 }
 
 @Composable
-private fun NativeWorkflowDraftResumeButton(
+private fun NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), 
     formKey: String,
     hasDraft: Boolean,
     onResume: (Int) -> Unit
@@ -418,7 +418,7 @@ internal fun NativeRootPanelScreen(
             NativeBlackSilverAction("＋ افزودن تصویر", onClick = { onPickImage("module", rootKey) }, modifier = Modifier, layoutKey = "action-root-image")
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
             if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
-            else TextButton(onClick = onBack) { Text("← بازگشت") }
+            else TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onBack) { Text("← بازگشت") }
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -666,17 +666,17 @@ internal fun NativeWorkflowWorkspaceScreen(
                     val handoffText = valuesOf(handoffs)
                     if (handoffText.isNotBlank()) Text("اتصال به بخش‌های مرتبط: $handoffText", color = Color(0xFF586970), style = MaterialTheme.typography.labelSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { selectedStage = (safeStageIndex - 1).coerceAtLeast(0) }, enabled = safeStageIndex > 0) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedStage = (safeStageIndex - 1).coerceAtLeast(0) }, enabled = safeStageIndex > 0) {
                             Text("→ مرحله قبل")
                         }
-                        TextButton(onClick = {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                             workflowScope.launch {
                                 val targetIndex = if (policy == "confirm" && readOnly) 3 else 2
                                 val lastIndex = (workflowListState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
                                 workflowListState.animateScrollToItem(targetIndex.coerceAtMost(lastIndex))
                             }
                         }) { Text("↧ رفتن به عملیات") }
-                        TextButton(onClick = { selectedStage = (safeStageIndex + 1).coerceAtMost(stages.length() - 1) }, enabled = safeStageIndex < stages.length() - 1) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedStage = (safeStageIndex + 1).coerceAtMost(stages.length() - 1) }, enabled = safeStageIndex < stages.length() - 1) {
                             Text("مرحله بعد ←")
                         }
                     }
@@ -922,9 +922,9 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد پرونده سازمان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("پرونده‌های موجود: " + records.length())
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
                     values["account_type"] = "organization"
                     values["contact_status"] = "uncontacted"
@@ -935,7 +935,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 Text("نوع حساب", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("organization", "contractor", "distributor", "hotel_group", "catering", "government", "private_company", "other")) { option ->
-                        TextButton(onClick = { values["account_type"] = option }) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["account_type"] = option }) {
                             Text(if (values["account_type"] == option) "✓ " + option else option)
                         }
                     }
@@ -946,7 +946,7 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 Text("وضعیت ارتباط", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("uncontacted", "identified", "contacted", "qualified", "disqualified", "active_customer")) { option ->
-                        TextButton(onClick = { values["contact_status"] = option }) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["contact_status"] = option }) {
                             Text(if (values["contact_status"] == option) "✓ " + option else option)
                         }
                     }
@@ -956,16 +956,16 @@ private fun NativeAlfaAccountsCreateForm(records: JSONArray, api: ApiClient, org
                 if (!nextActionValid) Text("موعد اقدام را به شکل شمسی YYYY/MM/DD HH:mm به وقت تهران وارد کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid && nextActionValid) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = name.length >= 2 && duplicate == null && !organizationId.isNullOrBlank() && numericValid && priorityValid && nextActionValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی")
                 Text("نام سازمان: " + name)
                 keys.forEachIndexed { index, key -> values[key]?.takeIf { it.isNotBlank() }?.let { Text(labels[index] + ": " + it) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                    TextButton(onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                         busy = true
                         val payload = JSONObject().put("organization_id", organizationId).put("account_name", name)
                              .put("account_type", values["account_type"] ?: "organization")
@@ -1047,9 +1047,9 @@ private fun NativeAlfaOpportunitiesCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ایجاد فرصت تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("فرصت‌های ثبت‌شده: " + records.length() + " • سازمان‌های قابل انتخاب: " + accounts.length())
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
                     values["opportunity_type"] = "supply_contract"
                     values["stage"] = "research"
@@ -1066,7 +1066,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (selectedAccount != null) Text("سازمان انتخاب‌شده: " + selectedAccount.optString("account_name"), color = MaterialTheme.colorScheme.primary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(accountOptions, key = { it.optString("id") }) { account ->
-                        TextButton(onClick = { selectedAccountId = account.optString("id"); values["account_id"] = selectedAccountId }) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-14", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedAccountId = account.optString("id"); values["account_id"] = selectedAccountId }) {
                             Text(if (selectedAccountId == account.optString("id")) "✓ " + account.optString("account_name") else account.optString("account_name"))
                         }
                     }
@@ -1076,13 +1076,13 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 Text("نوع فرصت", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("supply_contract", "tender", "framework_agreement", "private_label", "recurring_supply", "other")) { option ->
-                        TextButton(onClick = { values["opportunity_type"] = option }) { Text(if (values["opportunity_type"] == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-15", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["opportunity_type"] = option }) { Text(if (values["opportunity_type"] == option) "✓ " + option else option) }
                     }
                 }
                 Text("مرحله قیف", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("research", "qualified", "discovery", "supplier_check", "costing", "proposal", "negotiation", "won", "lost", "on_hold")) { option ->
-                        TextButton(onClick = { values["stage"] = option }) { Text(if (values["stage"] == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-16", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["stage"] = option }) { Text(if (values["stage"] == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["estimated_invoice_value"].orEmpty(), onValueChange = { values["estimated_invoice_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش تخمینی فاکتور (تومان)") })
@@ -1093,7 +1093,7 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 Text("کیفیت شواهد", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("unverified", "secondary", "documented", "confirmed")) { option ->
-                        TextButton(onClick = { values["evidence_quality"] = option }) { Text(if (values["evidence_quality"] == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-17", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["evidence_quality"] = option }) { Text(if (values["evidence_quality"] == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["competitor_or_incumbent"].orEmpty(), onValueChange = { values["competitor_or_incumbent"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تأمین‌کننده فعلی / رقیب") })
@@ -1110,8 +1110,8 @@ private fun NativeAlfaOpportunitiesCreateForm(
                 if (!nextActionValid) Text("زمان اقدام را به شکل شمسی YYYY/MM/DD HH:mm به وقت تهران وارد کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 3 && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null && valueValid && probability != null && probability in 0..100 && stageProbabilityValid && decisionDateValid && nextActionValid) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-18", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-19", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = title.length >= 3 && selectedAccount != null && !organizationId.isNullOrBlank() && duplicate == null && valueValid && probability != null && probability in 0..100 && stageProbabilityValid && decisionDateValid && nextActionValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1125,8 +1125,8 @@ private fun NativeAlfaOpportunitiesCreateForm(
                     "next_step" to "گام بعدی", "next_action_at" to "زمان اقدام بعدی", "notes" to "یادداشت"
                 ).forEach { (key, label) -> values[key]?.takeIf { it.isNotBlank() }?.let { Text(label + ": " + it, style = MaterialTheme.typography.bodySmall) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                    TextButton(onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-20", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-21", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                         busy = true
                         error = ""
                         val payload = JSONObject()
@@ -1211,9 +1211,9 @@ private fun NativeAlfaRequirementsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("نیازسنجی فرصت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("نیازهای ثبت‌شده: " + records.length())
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-22", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     values.clear(); clearDraft()
                     values["unit"] = "kg"
                     values["certainty"] = "estimated"
@@ -1226,7 +1226,7 @@ private fun NativeAlfaRequirementsCreateForm(
                 OutlinedTextField(value = opportunityQuery, onValueChange = { opportunityQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("جست‌وجوی فرصت") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(filtered, key = { it.optString("id") }) { item ->
-                        TextButton(onClick = { selectedOpportunityId = item.optString("id"); values["opportunity_id"] = selectedOpportunityId }) {
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-23", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedOpportunityId = item.optString("id"); values["opportunity_id"] = selectedOpportunityId }) {
                             Text(if (selectedOpportunityId == item.optString("id")) "✓ " + item.optString("title") else item.optString("title"))
                         }
                     }
@@ -1236,7 +1236,7 @@ private fun NativeAlfaRequirementsCreateForm(
                 OutlinedTextField(value = quantity, onValueChange = { values["estimated_monthly_quantity"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار ماهانه برآوردی") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("kg", "unit", "liter", "ton", "box", "service", "other")) { unit ->
-                        TextButton(onClick = { values["unit"] = unit }) { Text(if ((values["unit"] ?: "kg") == unit) "✓ " + unit else unit) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-28", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-24", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["unit"] = unit }) { Text(if ((values["unit"] ?: "kg") == unit) "✓ " + unit else unit) }
                     }
                 }
                 OutlinedTextField(value = unitPrice, onValueChange = { values["estimated_unit_price"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("قیمت واحد برآوردی (تومان)") })
@@ -1246,7 +1246,7 @@ private fun NativeAlfaRequirementsCreateForm(
                 OutlinedTextField(value = values["quality_or_brand_requirements"].orEmpty(), onValueChange = { values["quality_or_brand_requirements"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کیفیت / برند / استاندارد") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("estimated", "customer_stated", "documented", "confirmed")) { certainty ->
-                        TextButton(onClick = { values["certainty"] = certainty }) { Text(if ((values["certainty"] ?: "estimated") == certainty) "✓ " + certainty else certainty) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-29", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-25", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["certainty"] = certainty }) { Text(if ((values["certainty"] ?: "estimated") == certainty) "✓ " + certainty else certainty) }
                     }
                 }
                 OutlinedTextField(value = source, onValueChange = { values["source_note"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (hasEstimate) "منبع اعداد / مبنای برآورد *" else "منبع یا توضیح") })
@@ -1258,8 +1258,8 @@ private fun NativeAlfaRequirementsCreateForm(
                 if (duplicate) Text("نیاز مشابه برای این فرصت در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = category.length >= 2 && selected != null && !organizationId.isNullOrBlank() && numericValid && (!hasEstimate || source.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-26", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-27", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = category.length >= 2 && selected != null && !organizationId.isNullOrBlank() && numericValid && (!hasEstimate || source.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1268,8 +1268,8 @@ private fun NativeAlfaRequirementsCreateForm(
                 listOf("product_specification", "estimated_monthly_quantity", "unit", "estimated_unit_price", "target_unit_price", "delivery_frequency", "packaging_requirements", "quality_or_brand_requirements", "certainty").forEach { key ->
                     values[key]?.takeIf { it.isNotBlank() }?.let { Text(key + ": " + it, style = MaterialTheme.typography.bodySmall) }
                 }
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-32", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-28", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-33", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-29", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val notes = listOf(source.takeIf { it.isNotBlank() }?.let { "منبع/مبنای اعداد: " + it }, values["notes"]?.takeIf { it.isNotBlank() }).filterNotNull().joinToString("\n")
@@ -1342,14 +1342,14 @@ private fun NativeAlfaSuppliersCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت تأمین‌کننده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("تأمین‌کنندگان ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-35", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-30", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["supplier_type"] = "manufacturer"; values["verification_status"] = "unverified"; error = ""; stage = 1 }) { Text("＋ تأمین‌کننده جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["supplier_name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام تأمین‌کننده *") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("manufacturer", "roaster", "wholesaler", "importer", "distributor", "logistics", "other")) { option ->
-                        TextButton(onClick = { values["supplier_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-36", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-31", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["supplier_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["province"].orEmpty(), onValueChange = { values["province"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("استان") })
@@ -1363,7 +1363,7 @@ private fun NativeAlfaSuppliersCreateForm(
                 OutlinedTextField(value = values["delivery_terms"].orEmpty(), onValueChange = { values["delivery_terms"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شرایط تحویل") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("unverified", "contacted", "verified", "approved", "blocked")) { option ->
-                        TextButton(onClick = { values["verification_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-37", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-32", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["verification_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت و منبع بررسی") })
@@ -1371,15 +1371,15 @@ private fun NativeAlfaSuppliersCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-38", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-33", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-39", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-34", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = name.length >= 2 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("نام: " + name + " • نوع: " + type + " • وضعیت: " + status)
                 values.filterKeys { it != "supplier_name" }.forEach { (key, value) -> if (value.isNotBlank()) Text(key + ": " + value, style = MaterialTheme.typography.bodySmall) }
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-40", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-35", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-41", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-36", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val categories = values["product_categories"].orEmpty().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinct()
@@ -1444,22 +1444,22 @@ private fun NativeAlfaQuotesCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت استعلام و قیمت تأمین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("استعلام‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-43", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-37", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["unit"] = "kg"; values["currency"] = "TOMAN"; values["quote_status"] = "received"; supplierId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت قیمت دریافتی") }
             } else if (stage == 1) {
                 Text("تأمین‌کننده *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(supplierRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { supplierId = id }) { Text(if (supplierId == id) "✓ " + item.optString("supplier_name") else item.optString("supplier_name")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-44", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-38", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { supplierId = id }) { Text(if (supplierId == id) "✓ " + item.optString("supplier_name") else item.optString("supplier_name")) }
                     }
                 }
                 Text("فرصت مرتبط (اختیاری)", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(opportunityRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-45", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-39", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
                     }
                 }
                 OutlinedTextField(value = product, onValueChange = { values["product_or_service"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("محصول یا خدمت *") })
@@ -1473,7 +1473,7 @@ private fun NativeAlfaQuotesCreateForm(
                 OutlinedTextField(value = values["source_reference"].orEmpty(), onValueChange = { values["source_reference"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مرجع واقعی استعلام / سند") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("requested", "received", "under_review", "approved", "rejected", "expired")) { option ->
-                        TextButton(onClick = { values["quote_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-46", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-40", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["quote_status"] = option }) { Text(if (status == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["notes"].orEmpty(), onValueChange = { values["notes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("یادداشت‌ها") })
@@ -1484,8 +1484,8 @@ private fun NativeAlfaQuotesCreateForm(
                 if (values["source_reference"].isNullOrBlank()) Text("مرجع واقعی قیمت دریافتی را ثبت کنید.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = supplier != null && product.length >= 2 && validNumbers && dateValid && !organizationId.isNullOrBlank() && !values["source_reference"].isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-47", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-41", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-48", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-42", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = supplier != null && product.length >= 2 && validNumbers && dateValid && !organizationId.isNullOrBlank() && !values["source_reference"].isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1493,8 +1493,8 @@ private fun NativeAlfaQuotesCreateForm(
                 Text("فرصت: " + opportunity?.optString("title").orEmpty())
                 Text("محصول: " + product + " • قیمت واحد: " + price)
                 Text("وضعیت: " + status + " • اعتبار: " + date)
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-49", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-43", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-50", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-44", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("supplier_id", supplierId)
@@ -1557,21 +1557,21 @@ private fun NativeAlfaProposalsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("تهیه پیشنهاد تجاری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-51", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("پیشنهادهای ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-52", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-45", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["proposal_type"] = "commercial"; values["status"] = "draft"; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ پیش‌نویس پیشنهاد جدید") }
             } else if (stage == 1) {
                 Text("انتخاب فرصت واجد صلاحیت *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(opportunityRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { opportunityId = id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-53", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-46", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { opportunityId = id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
                     }
                 }
                 OutlinedTextField(value = values["proposal_code"].orEmpty(), onValueChange = { values["proposal_code"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("کد نسخه پیشنهاد") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("commercial", "technical", "final_offer", "contract_draft")) { option ->
-                        TextButton(onClick = { values["proposal_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-54", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-47", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["proposal_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = total, onValueChange = { values["total_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ارزش کل پیشنهاد (تومان)") })
@@ -1588,8 +1588,8 @@ private fun NativeAlfaProposalsCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = opportunity != null && !organizationId.isNullOrBlank() && numbersValid && dateValid) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-55", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-48", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-56", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-49", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = opportunity != null && !organizationId.isNullOrBlank() && numbersValid && dateValid) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1598,8 +1598,8 @@ private fun NativeAlfaProposalsCreateForm(
                 listOf("proposal_code", "total_value", "gross_margin_percent", "validity_until", "delivery_terms", "payment_terms", "document_ref", "notes").forEach { key ->
                     values[key]?.takeIf { it.isNotBlank() }?.let { Text(key + ": " + it, style = MaterialTheme.typography.bodySmall) }
                 }
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-57", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-50", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-58", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-51", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("opportunity_id", opportunityId)
@@ -1661,15 +1661,15 @@ private fun NativeAlfaFollowupsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت پیگیری و مذاکره", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-59", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("تعاملات ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["channel"] = "call"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت تعامل جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-52", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["channel"] = "call"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ ثبت تعامل جدید") }
             } else if (stage == 1) {
                 Text("انتخاب سازمان *", fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(accountRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { accountId = id; opportunityId = "" }) { Text(if (accountId == id) "✓ " + item.optString("account_name") else item.optString("account_name")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-61", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-53", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { accountId = id; opportunityId = "" }) { Text(if (accountId == id) "✓ " + item.optString("account_name") else item.optString("account_name")) }
                     }
                 }
                 if (account != null) {
@@ -1677,7 +1677,7 @@ private fun NativeAlfaFollowupsCreateForm(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(opportunityRows.filter { it.optString("account_id") == accountId }, key = { it.optString("id") }) { item ->
                             val id = item.optString("id")
-                            TextButton(onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-62", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-54", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
                         }
                     }
                 }
@@ -1685,7 +1685,7 @@ private fun NativeAlfaFollowupsCreateForm(
                 OutlinedTextField(value = values["contact_role"].orEmpty(), onValueChange = { values["contact_role"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سمت مخاطب") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("call", "email", "meeting", "visit", "messaging", "tender_portal", "other")) { option ->
-                        TextButton(onClick = { values["channel"] = option }) { Text(if (channel == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-63", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-55", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["channel"] = option }) { Text(if (channel == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["outcome"].orEmpty(), onValueChange = { values["outcome"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نتیجه تعامل") })
@@ -1699,8 +1699,8 @@ private fun NativeAlfaFollowupsCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = account != null && nextAction.length >= 3 && nextAtValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-64", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-56", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-65", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-57", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = account != null && nextAction.length >= 3 && nextAtValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
@@ -1710,8 +1710,8 @@ private fun NativeAlfaFollowupsCreateForm(
                 listOf("contact_name", "contact_role", "outcome", "objection", "commitment", "next_action_at").forEach { key ->
                     values[key]?.takeIf { it.isNotBlank() }?.let { Text(key + ": " + it, style = MaterialTheme.typography.bodySmall) }
                 }
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-66", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-58", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-67", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-59", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("channel", channel).put("next_action", nextAction)
@@ -1775,28 +1775,28 @@ private fun NativeAlfaEvidenceCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت سند و شواهد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-68", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("اسناد ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-69", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-60", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["evidence_type"] = "other"; values["verification_status"] = "unverified"; accountId = ""; opportunityId = ""; error = ""; stage = 1 }) { Text("＋ مدرک جدید") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(accountRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { accountId = id; opportunityId = "" }) { Text(if (accountId == id) "✓ " + item.optString("account_name") else item.optString("account_name")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-70", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-61", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { accountId = id; opportunityId = "" }) { Text(if (accountId == id) "✓ " + item.optString("account_name") else item.optString("account_name")) }
                     }
                 }
                 if (account != null) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(opportunityRows.filter { it.optString("account_id") == accountId }, key = { it.optString("id") }) { item ->
                             val id = item.optString("id")
-                            TextButton(onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-71", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-62", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { opportunityId = if (opportunityId == id) "" else id }) { Text(if (opportunityId == id) "✓ " + item.optString("title") else item.optString("title")) }
                         }
                     }
                 }
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان مدرک *") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("purchase_order", "invoice", "tender_notice", "contract_award", "supplier_record", "product_catalog", "website", "public_statement", "other")) { v ->
-                        TextButton(onClick = { values["evidence_type"] = v }) { Text(if (kind == v) "✓ " + v else v) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-72", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-63", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["evidence_type"] = v }) { Text(if (kind == v) "✓ " + v else v) }
                     }
                 }
                 OutlinedTextField(value = url, onValueChange = { values["source_url"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("پیوند منبع") })
@@ -1809,7 +1809,7 @@ private fun NativeAlfaEvidenceCreateForm(
                 OutlinedTextField(value = summary, onValueChange = { values["evidence_summary"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("خلاصه و مبنای بررسی") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("unverified", "partially_verified", "verified", "rejected")) { v ->
-                        TextButton(onClick = { values["verification_status"] = v }) { Text(if (status == v) "✓ " + v else v) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-73", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-64", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["verification_status"] = v }) { Text(if (status == v) "✓ " + v else v) }
                     }
                 }
                 if (account == null) Text("انتخاب سازمان الزامی است.", color = MaterialTheme.colorScheme.error)
@@ -1820,15 +1820,15 @@ private fun NativeAlfaEvidenceCreateForm(
                 if (duplicate) Text("مدرک مشابه در رکوردهای بارگذاری‌شده وجود دارد.", color = MaterialTheme.colorScheme.error)
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && account != null && !organizationId.isNullOrBlank() && (url.isNotBlank() || ref.isNotBlank()) && dateOk && numericValid && (status != "verified" || summary.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-74", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-65", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-75", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-66", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = title.length >= 2 && account != null && !organizationId.isNullOrBlank() && (url.isNotBlank() || ref.isNotBlank()) && dateOk && numericValid && (status != "verified" || summary.isNotBlank()) && !duplicate) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("سازمان: " + account?.optString("account_name").orEmpty() + " • عنوان: " + title)
                 Text("نوع: " + kind + " • وضعیت: " + status)
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-76", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-67", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-77", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-68", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val payload = JSONObject().put("organization_id", organizationId).put("account_id", accountId).put("evidence_type", kind).put("title", title).put("currency", "TOMAN").put("verification_status", status)
@@ -1882,13 +1882,13 @@ private fun NativeGrowthFinanceCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جریان مالی", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-78", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("تراکنش‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-79", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-69", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["entry_type"] = "expense"; values["currency"] = "TOMAN"; values["entry_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت درآمد / هزینه") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("income", "expense", "saving", "debt_payment")) { option ->
-                        TextButton(onClick = { values["entry_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-80", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-70", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["entry_type"] = option }) { Text(if (type == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = category, onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی *") })
@@ -1903,16 +1903,16 @@ private fun NativeGrowthFinanceCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = amount != null && amount > 0 && category.length >= 2 && dateValid && currency.isNotBlank() && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-81", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-71", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-82", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-72", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = amount != null && amount > 0 && category.length >= 2 && dateValid && currency.isNotBlank() && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("نوع: " + type + " • مبلغ: " + amount + " " + currency)
                 Text("دسته: " + category + " • تاریخ: " + date)
                 Text(values["description"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-83", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-73", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-84", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-74", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -1963,16 +1963,16 @@ private fun NativeGrowthFitnessCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه تمرین", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-85", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("جلسه‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-86", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-75", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["workout_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = type, onValueChange = { values["workout_type"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع تمرین *") })
                 OutlinedTextField(value = date, onValueChange = { values["workout_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = duration, onValueChange = { values["duration_minutes"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مدت (دقیقه)") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("light", "moderate", "high")) { option ->
-                        TextButton(onClick = { values["intensity"] = option }) { Text(if (intensity == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-87", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-76", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values["intensity"] = option }) { Text(if (intensity == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = values["exercises"].orEmpty(), onValueChange = { values["exercises"] = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("حرکات انجام‌شده؛ هر حرکت در یک خط") })
@@ -1983,16 +1983,16 @@ private fun NativeGrowthFitnessCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = type.length >= 2 && dateValid && durationValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-88", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-77", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-89", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-78", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = type.length >= 2 && dateValid && durationValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("تمرین: " + type + " • تاریخ: " + date + " • مدت: " + duration)
                 Text("شدت: " + intensity + " • حرکات: " + exercises.size)
                 Text(values["result_text"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-90", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-79", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-91", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-80", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2046,9 +2046,9 @@ private fun NativeGrowthHabitsCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("مدیریت عادت‌ها", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-92", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("عادت‌های ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-93", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-81", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["target_per_week"] = "7"; values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف عادت جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = name, onValueChange = { values["name"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نام عادت *") })
                 OutlinedTextField(value = values["category"].orEmpty(), onValueChange = { values["category"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دسته‌بندی") })
@@ -2063,16 +2063,16 @@ private fun NativeGrowthHabitsCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = name.length >= 2 && target != null && target in 1..7 && datesValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-94", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-82", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-95", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-83", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = name.length >= 2 && target != null && target in 1..7 && datesValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("عادت: " + name + " • هدف هفتگی: " + target)
                 Text("شروع: " + start + " • پایان: " + end)
                 Text(values["notes"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-96", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-84", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-97", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-85", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2130,9 +2130,9 @@ private fun NativeGrowthHealthCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه انرژی و سلامت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-98", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("گزارش‌های روزانه ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-99", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-86", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["log_date"] = nativeTodayJalali(); values["morning_mobility_done"] = ""; values["exercise_done"] = ""; error = ""; stage = 1 }) { Text("＋ گزارش امروز") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["log_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = energy, onValueChange = { values["energy_score"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("امتیاز انرژی (۱ تا ۱۰)") })
@@ -2142,7 +2142,7 @@ private fun NativeGrowthHealthCreateForm(
                     Text(label, fontWeight = FontWeight.SemiBold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(listOf("" to "ثبت نشده", "true" to "انجام شد", "false" to "انجام نشد")) { option ->
-                            TextButton(onClick = { values[key] = option.first }) {
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-100", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-87", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values[key] = option.first }) {
                                 Text((if (values[key] == option.first) "✓ " else "") + option.second)
                             }
                         }
@@ -2156,15 +2156,15 @@ private fun NativeGrowthHealthCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = dateValid && numbersValid && checkinsValid && existing == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-101", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-88", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-102", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-89", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = dateValid && numbersValid && checkinsValid && existing == null && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("تاریخ: " + date + " • انرژی: " + energy + " • خواب: " + sleep + " • آب: " + water)
                 Text("تحرک صبحگاهی: " + (if (values["morning_mobility_done"] == "true") "انجام شد" else "انجام نشد") + " • تمرین: " + (if (values["exercise_done"] == "true") "انجام شد" else "انجام نشد"))
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-103", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-90", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-104", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-91", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2219,9 +2219,9 @@ private fun NativeGrowthRoutineCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه روزانه و وظایف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-105", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("وظایف ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-106", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-92", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["task_date"] = nativeTodayJalali(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن وظیفه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان وظیفه *") })
                 OutlinedTextField(value = date, onValueChange = { values["task_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
@@ -2235,15 +2235,15 @@ private fun NativeGrowthRoutineCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length >= 2 && dateValid && sort != null && sort >= 0 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-107", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-93", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-108", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-94", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = title.length >= 2 && dateValid && sort != null && sort >= 0 && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("وظیفه: " + title + " • تاریخ: " + date + " • ترتیب: " + sort)
                 Text(values["description"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-109", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-95", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-110", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-96", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2297,9 +2297,9 @@ private fun NativeGrowthLearningCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("طراحی مأموریت یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-111", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("مأموریت‌های یادگیری ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-112", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-97", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); values["duration_days"] = "30"; error = ""; stage = 1 }) { Text("＋ مأموریت یادگیری جدید") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت *") })
@@ -2317,8 +2317,8 @@ private fun NativeGrowthLearningCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = title.length in 3..180 && skill.length in 2..120 && expected.length in 5..3000 && startsValid && duration != null && duration in 1..3650 && stepsValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-113", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-98", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-114", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-99", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = title.length in 3..180 && skill.length in 2..120 && expected.length in 5..3000 && startsValid && duration != null && duration in 1..3650 && stepsValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ مأموریت و مراحل هنوز ثبت نشده‌اند.", fontWeight = FontWeight.SemiBold)
@@ -2326,8 +2326,8 @@ private fun NativeGrowthLearningCreateForm(
                 Text("شروع: " + starts + " • مدت: " + duration + " روز • مراحل: " + stepTitles.size)
                 Text("خروجی: " + expected)
                 stepTitles.zip(stepCriteria).forEachIndexed { index, pair -> Text((index + 1).toString() + ". " + pair.first + " — " + pair.second, style = MaterialTheme.typography.bodySmall) }
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-115", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-100", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-116", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-101", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     val steps = JSONArray()
@@ -2392,20 +2392,20 @@ private fun NativeGrowthHabitLogCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت روزانه عادت", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-117", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("سوابق انجام عادت: " + logs.length())
-                TextButton(onClick = { values.clear(); clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-118", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-102", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); habitId = ""; date = nativeTodayJalali(); status = "done"; notes = ""; error = ""; stage = 1 }) { Text("＋ ثبت وضعیت امروز") }
             } else if (stage == 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(habitRows, key = { it.optString("id") }) { item ->
                         val id = item.optString("id")
-                        TextButton(onClick = { habitId = id }) { Text(if (habitId == id) "✓ " + item.optString("name") else item.optString("name")) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-119", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-103", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { habitId = id }) { Text(if (habitId == id) "✓ " + item.optString("name") else item.optString("name")) }
                     }
                 }
                 OutlinedTextField(value = date, onValueChange = { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD") })
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(listOf("done", "partial", "skipped")) { option ->
-                        TextButton(onClick = { status = option }) { Text(if (status == option) "✓ " + option else option) }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-120", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-104", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { status = option }) { Text(if (status == option) "✓ " + option else option) }
                     }
                 }
                 OutlinedTextField(value = notes, onValueChange = { notes = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مانع یا توضیح (اختیاری)") })
@@ -2415,15 +2415,15 @@ private fun NativeGrowthHabitLogCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = selected != null && dateValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-121", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-105", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-122", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-106", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = selected != null && dateValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هنوز چیزی ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("عادت: " + selected?.optString("name").orEmpty() + " • تاریخ: " + date + " • وضعیت: " + status)
                 Text(notes)
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-123", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-107", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-124", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-108", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2481,7 +2481,7 @@ private fun NativeGrowthLearningStepActions(
             Text("مراحل قابل مشاهده: " + stepRows.size)
             stepRows.forEach { step ->
                 val id = step.optString("id")
-                TextButton(onClick = { selectedId = id; selectedAction = ""; rejectionReason = ""; error = "" }) {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-125", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-109", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedId = id; selectedAction = ""; rejectionReason = ""; error = "" }) {
                     Text((if (selectedId == id) "✓ " else "") + step.optString("step_order") + ". " + step.optString("title") + " • " + step.optString("status"))
                 }
             }
@@ -2490,12 +2490,12 @@ private fun NativeGrowthLearningStepActions(
                 if (allowedAction == "review") {
                     Text("این مرحله برای بازبینی ارسال شده است.")
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { selectedAction = "accept"; rejectionReason = "" }) { Text("پذیرش مرحله") }
-                        TextButton(onClick = { selectedAction = "reject"; rejectionReason = "" }) { Text("درخواست اصلاح") }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-126", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-110", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedAction = "accept"; rejectionReason = "" }) { Text("پذیرش مرحله") }
+                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-127", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-111", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedAction = "reject"; rejectionReason = "" }) { Text("درخواست اصلاح") }
                     }
                 } else if (allowedAction.isNotBlank()) {
                     Text("اقدام بعدی: " + if (allowedAction == "start") "شروع مرحله" else "ارسال برای بررسی")
-                    TextButton(onClick = { selectedAction = allowedAction; rejectionReason = "" }) { Text("آماده‌سازی اقدام") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-128", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-112", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedAction = allowedAction; rejectionReason = "" }) { Text("آماده‌سازی اقدام") }
                 } else {
                     Text("این مرحله در وضعیت فعلی اقدام مستقیم ندارد.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -2506,7 +2506,7 @@ private fun NativeGrowthLearningStepActions(
                     OutlinedTextField(value = rejectionReason, onValueChange = { rejectionReason = it }, modifier = Modifier.fillMaxWidth(), label = { Text("دلیل درخواست اصلاح (حداقل ۳ نویسه) *") })
                 }
                 Text("این اقدام فقط وضعیت مرحله را تغییر می‌دهد؛ هیچ محتوای یادگیری یا نتیجه‌ای به‌صورت خودکار تولید نمی‌شود.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-129", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-113", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2595,9 +2595,9 @@ private fun NativeGrowthLearningSessionCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ثبت جلسه یادگیری", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-130", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("جلسه‌های یادگیری ثبت‌شده: " + records.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["session_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه مطالعه") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-131", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-114", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["session_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ثبت جلسه مطالعه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["session_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ جلسه شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = skill, onValueChange = { values["skill"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مهارت مورد مطالعه *") })
@@ -2613,16 +2613,16 @@ private fun NativeGrowthLearningSessionCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = dateValid && skill.length >= 2 && durationValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-132", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-115", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-133", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-116", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = dateValid && skill.length >= 2 && durationValid && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ جلسه هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text("مهارت: " + skill + " • تاریخ: " + date + " • مدت: " + (duration?.toString() ?: "ثبت نشده"))
                 Text(values["topic"].orEmpty())
                 Text(values["outcome"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-134", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-117", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-135", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-118", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2686,9 +2686,9 @@ private fun NativeGrowthGoalCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (area == "finance") "هدف مالی / پس‌انداز" else "هدف تناسب‌اندام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-136", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("هدف‌های ثبت‌شده در این حوزه: " + (0 until records.length()).count { records.optJSONObject(it)?.optString("area") == area })
-                TextButton(onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-137", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-119", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["starts_on"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ تعریف هدف") }
             } else if (stage == 1) {
                 OutlinedTextField(value = title, onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان هدف *") })
                 OutlinedTextField(value = target, onValueChange = { values["target_value"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مقدار هدف (اختیاری)") })
@@ -2702,16 +2702,16 @@ private fun NativeGrowthGoalCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = valid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-138", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-120", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-139", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-121", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = valid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ هدف هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text(title + " • " + area)
                 Text("فعلی: " + current + " • هدف: " + target + " • واحد: " + values["unit"].orEmpty())
                 Text("شروع: " + start + " • موعد: " + targetDate)
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-140", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-122", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-141", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-123", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2764,9 +2764,9 @@ private fun NativeGrowthRoutineDayCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("برنامه‌ریزی روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-142", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("روزهای برنامه‌ریزی‌شده: " + days.length())
-                TextButton(onClick = { values.clear(); clearDraft(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-143", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-124", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { values.clear(); clearDraft(); values["growth_date"] = nativeTodayJalali(); error = ""; stage = 1 }) { Text("＋ ساخت روز برنامه") }
             } else if (stage == 1) {
                 OutlinedTextField(value = date, onValueChange = { values["growth_date"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ شمسی YYYY/MM/DD *") })
                 OutlinedTextField(value = values["title"].orEmpty(), onValueChange = { values["title"] = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان روز") })
@@ -2778,15 +2778,15 @@ private fun NativeGrowthRoutineDayCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = parsedDate != null && !duplicate && (values["challenge_day"].orEmpty().isBlank() || (challengeDay != null && challengeDay > 0)) && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-144", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-125", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-145", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-126", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = parsedDate != null && !duplicate && (values["challenge_day"].orEmpty().isBlank() || (challengeDay != null && challengeDay > 0)) && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ روز برنامه هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text(date + " • " + values["title"].orEmpty())
                 Text(values["reflection"].orEmpty())
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-146", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-127", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-147", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-128", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2841,18 +2841,18 @@ private fun NativeGrowthRoutineActionCompletion(
             Text("اقدام‌های باز: " + pending.size)
             pending.take(30).forEach { action ->
                 val id = action.optString("id")
-                TextButton(onClick = { selectedId = id; preview = false; error = "" }) {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-148", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-129", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedId = id; preview = false; error = "" }) {
                     Text((if (selectedId == id) "✓ " else "") + action.optString("title"))
                 }
             }
             if (selected != null && !preview) {
-                TextButton(onClick = { preview = true }) { Text("آماده‌سازی تکمیل اقدام") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-149", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-130", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { preview = true }) { Text("آماده‌سازی تکمیل اقدام") }
             }
             if (selected != null && preview) {
                 Text("پیش‌نمایش: وضعیت اقدام به انجام‌شده تغییر می‌کند.", fontWeight = FontWeight.SemiBold)
                 Text(selected.optString("title"))
-                TextButton(onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-150", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-131", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-151", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-132", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2908,13 +2908,13 @@ private fun NativeGrowthRoutineActionCreateForm(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("افزودن اقدام به برنامه روز", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (stage == 0) {
-                NativeWorkflowDraftResumeButton(draftFormKey, hasDraft) { stage = it }
+                NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-152", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), draftFormKey, hasDraft) { stage = it }
                 Text("اقدام‌های ثبت‌شده: " + actions.length())
-                TextButton(onClick = { selectedDayId = ""; values.clear(); clearDraft(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-153", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-133", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDayId = ""; values.clear(); clearDraft(); values["sort_order"] = "0"; error = ""; stage = 1 }) { Text("＋ افزودن اقدام") }
             } else if (stage == 1) {
                 dayRows.take(30).forEach { day ->
                     val id = day.optString("id")
-                    TextButton(onClick = { selectedDayId = id; values["growth_day_id"] = id }) {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-154", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-134", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedDayId = id; values["growth_day_id"] = id }) {
                         Text((if (selectedDayId == id) "✓ " else "") +
                             nativeDisplayWorkflowValue("growth_date", day.optString("growth_date")) +
                             " • " + day.optString("title"))
@@ -2932,16 +2932,16 @@ private fun NativeGrowthRoutineActionCreateForm(
                 if (organizationId.isNullOrBlank()) Text("شناسه سازمان در نشست موجود نیست.", color = MaterialTheme.colorScheme.error)
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { stage = 0 }) { Text("انصراف") }
-                    TextButton(onClick = { stage = 2 }, enabled = selectedDay != null && title.length >= 2 && sort != null && sort >= 0 && scheduledValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-155", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-135", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 0 }) { Text("انصراف") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-156", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-136", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 2 }, enabled = selectedDay != null && title.length >= 2 && sort != null && sort >= 0 && scheduledValid && !duplicate && !organizationId.isNullOrBlank()) { Text("پیش‌نمایش") }
                 }
             } else {
                 Text("پیش‌نمایش نهایی؛ اقدام هنوز ثبت نشده است.", fontWeight = FontWeight.SemiBold)
                 Text(title + " • روز: " + selectedDay?.optString("jalali_date").orEmpty())
                 Text(values["details"].orEmpty())
                 Text("زمان‌بندی: " + scheduledAt)
-                TextButton(onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-157", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-137", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { stage = 1 }, enabled = !busy) { Text("اصلاح") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-158", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-138", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -2994,21 +2994,21 @@ private fun NativeGrowthRoutineTaskActions(
             Text("وظایف باز: " + tasks.size)
             tasks.take(30).forEach { task ->
                 val id = task.optString("id")
-                TextButton(onClick = { selectedId = id; preview = false; error = "" }) {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-159", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-139", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { selectedId = id; preview = false; error = "" }) {
                     Text((if (selectedId == id) "✓ " else "") + task.optString("title") +
                         " • " + nativeDisplayWorkflowValue("task_date", task.optString("task_date")))
                 }
             }
             if (selected != null && !preview) {
-                TextButton(onClick = { preview = true }) { Text("آماده‌سازی ثبت انجام وظیفه") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-160", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-140", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { preview = true }) { Text("آماده‌سازی ثبت انجام وظیفه") }
             }
             if (selected != null && preview) {
                 Text("پیش‌نمایش: این وظیفه به‌عنوان انجام‌شده ثبت می‌شود.", fontWeight = FontWeight.SemiBold)
                 Text(selected.optString("title") + " • " +
                     nativeDisplayWorkflowValue("task_date", selected.optString("task_date")))
                 Text("این تغییر فقط وضعیت همین وظیفه را به‌روزرسانی می‌کند؛ حذف یا تغییر سایر سوابق انجام نمی‌شود.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-161", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-141", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { preview = false }, enabled = !busy) { Text("بازگشت") }
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-162", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-142", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     busy = true
                     error = ""
                     scope.launch {
@@ -3136,7 +3136,7 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject, table:
                 }
                 Text("شناسه: ${record.optString("id")}", style = MaterialTheme.typography.labelSmall)
                 if (table.isNotBlank() && record.optString("id").isNotBlank()) {
-                    TextButton(onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-163", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-143", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                         editing = !editing
                         editError = ""
                         if (editing) fields.forEach { key ->
@@ -3160,8 +3160,8 @@ private fun NativeDomainRecordCard(moduleKey: String, record: JSONObject, table:
                         }
                     }
                     if (editError.isNotBlank()) Text(editError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { editing = false }, enabled = !saving) { Text("لغو تغییرات") }
-                    TextButton(onClick = {
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-164", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-144", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { editing = false }, enabled = !saving) { Text("لغو تغییرات") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-165", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-workspace-145", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                         val payload = JSONObject()
                         var invalid = ""
                         fields.forEach { key ->
