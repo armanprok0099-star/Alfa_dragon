@@ -348,7 +348,7 @@ internal fun NativeHomePortalScreen(
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
-                        NativeDeviceBackgroundImage(userId, "module", item.first, visualPhotoRefresh, alpha = 0.48f)
+                        NativeDeviceBackgroundImage(userId, "home-module", item.first, visualPhotoRefresh, alpha = 0.48f)
                         Column(
                             Modifier.fillMaxSize()
                                 .background(interactionOverlay)
@@ -359,12 +359,12 @@ internal fun NativeHomePortalScreen(
                         ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                                NativeDeviceProfileImage(userId, "module", item.first, visualPhotoRefresh)
+                                NativeDeviceProfileImage(userId, "home-module", item.first, visualPhotoRefresh)
                             }
                             Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("module", item.first) }, layoutKey = "action-home-${item.first}")
+                                NativeBlackSilverAction("＋ تصویر", onClick = { onPickImage("home-module", item.first) }, layoutKey = "action-home-${item.first}")
                             }
                         }
                     }
