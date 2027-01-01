@@ -1059,21 +1059,21 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-add-image", layoutRevision, layoutEditMode)))
+                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.then(nativeLayoutModifier(context, "action-add-image", layoutRevision, layoutEditMode)).weight(1f))
                 NativeBlackSilverAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
                     modules = emptyList()
                     data = emptyMap()
-                }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-exit", layoutRevision, layoutEditMode)))
+                }, modifier = Modifier.then(nativeLayoutModifier(context, "action-exit", layoutRevision, layoutEditMode)).weight(1f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { loadLayoutTarget(layoutTarget); showLayoutEditor = true }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-appearance", layoutRevision, layoutEditMode)))
+                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { loadLayoutTarget(layoutTarget); showLayoutEditor = true }, modifier = Modifier.then(nativeLayoutModifier(context, "action-appearance", layoutRevision, layoutEditMode)).weight(1f))
                 NativeBlackSilverAction("تنظیم رمز", onClick = {
                     passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
                     showPasswordSetup = true
-                }, modifier = Modifier.weight(1f).then(nativeLayoutModifier(context, "action-password", layoutRevision, layoutEditMode)))
+                }, modifier = Modifier.then(nativeLayoutModifier(context, "action-password", layoutRevision, layoutEditMode)).weight(1f))
             }
             if (layoutEditMode) NativeBlackSilverAction("پایان جابه‌جایی", onClick = { layoutEditMode = false }, modifier = Modifier.fillMaxWidth())
         }
@@ -1135,7 +1135,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         if (busy) {
             Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().then(nativeLayoutModifier(context, "screen-$currentModule", layoutRevision, layoutEditMode))) {
+        Box(Modifier.then(nativeLayoutModifier(context, "screen-$currentModule", layoutRevision, layoutEditMode)).weight(1f).fillMaxWidth()) {
         NativeDeviceBackgroundImage(session?.userId.orEmpty(), "screen", currentModule, visualPhotoRefresh, alpha = 0.14f)
         if (currentModule == "home") {
             NativeHomePortalScreen(
@@ -2058,11 +2058,11 @@ private fun CrmNativeScreen(
             items(filteredCafes.chunked(2)) { cafePair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     cafePair.forEach { cafe ->
-                        Card(Modifier.weight(1f).clickable {
+                        Card(Modifier.then(nativeLayoutModifier(context, "customer-${cafe.optString("id")}", layoutRevision, layoutEditMode)).weight(1f).clickable {
                             selectedProfile = cafe
                             store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
                             store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
-                        }.then(nativeLayoutModifier(context, "customer-${cafe.optString("id")}", layoutRevision, layoutEditMode))) {
+                        }) {
                             Box(Modifier.fillMaxWidth()) {
                                 NativeDeviceBackgroundImage(userId, "customer", cafe.optString("id"), visualPhotoRefresh, alpha = 0.22f, modifier = Modifier.matchParentSize())
                                 Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2832,7 +2832,7 @@ private fun ProductsNativeScreen(
             items(visibleProducts) { product ->
                 val id = product.optString("id")
                 val productPrices = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optString("product_id") == id }
-                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(context, "product-$id", layoutRevision, layoutEditMode))) {
+                Card(Modifier.then(nativeLayoutModifier(context, "product-$id", layoutRevision, layoutEditMode)).fillMaxWidth()) {
                     Box(Modifier.fillMaxWidth()) {
                     NativeDeviceBackgroundImage(userId, "product", id, visualPhotoRefresh, alpha = 0.22f, modifier = Modifier.matchParentSize())
                     Column(Modifier.padding(14.dp)) {
