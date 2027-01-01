@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -297,9 +298,12 @@ internal fun NativeHomePortalScreen(
     accessProfile: String,
     userId: String,
     visualPhotoRefresh: Int,
+    layoutEditMode: Boolean,
+    layoutRevision: Int,
     onPickImage: (kind: String, targetId: String) -> Unit,
     onSelectRoot: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val roots = listOf(
         Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
         Triple("alfa", "ALFA", "کسب‌وکار، سازمان‌ها و قراردادها"),
@@ -339,6 +343,7 @@ internal fun NativeHomePortalScreen(
                 }
                 Card(
                     Modifier.fillMaxWidth().height(154.dp)
+                        .then(nativeLayoutModifier(context, "home-${item.first}", layoutRevision, layoutEditMode))
                         .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
@@ -414,10 +419,13 @@ internal fun NativeRootPanelScreen(
     userId: String,
     visualPhotoRefresh: Int,
     visualPhotoMessage: String,
+    layoutEditMode: Boolean,
+    layoutRevision: Int,
     onPickImage: (kind: String, targetId: String) -> Unit,
     onBack: () -> Unit,
     onOpenModule: (ModuleItem) -> Unit
 ) {
+    val context = LocalContext.current
     val rootTitle = when (rootKey) {
         "taj" -> "TAJ"
         "alfa" -> "ALFA"
@@ -452,6 +460,7 @@ internal fun NativeRootPanelScreen(
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 6.dp)
+                .then(nativeLayoutModifier(context, "root-$rootKey", layoutRevision, layoutEditMode))
                 .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
         ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
@@ -485,6 +494,7 @@ internal fun NativeRootPanelScreen(
             items(children, key = { it.key }) { child ->
                 Card(
                     Modifier.fillMaxWidth().height(126.dp)
+                        .then(nativeLayoutModifier(context, "submodule-${child.key}", layoutRevision, layoutEditMode))
                         .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onOpenModule(child) }
                 ) {
