@@ -137,7 +137,7 @@ assert 'nativeWorkflowStepHint' in workflow_workspace
 assert 'راهنمای اجرای گام' in workflow_workspace
 # TAJ's six Native submodules use the compact approved visual workflow:
 # no explanatory subcolumns, with gold framed quick connections and stage controls.
-assert 'private fun NativeTajGoldAction(' in activity
+assert 'internal fun NativeTajGoldAction(' in activity
 assert 'NativeTajGoldAction(' in activity
 assert 'NativeTajGoldAction("تنظیم رمز"' in activity
 assert 'NativeTajGoldAction("خروج"' in activity
