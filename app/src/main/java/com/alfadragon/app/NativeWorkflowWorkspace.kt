@@ -343,7 +343,7 @@ internal fun NativeHomePortalScreen(
                 }
                 Card(
                     Modifier.then(nativeLayoutModifier(context, "home-${item.first}", layoutRevision, layoutEditMode, defaultHeightDp = 154f)).fillMaxWidth()
-                        .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+                        .shadow(11.dp, MaterialTheme.shapes.large, ambientColor = LocalNativeGlowColor.current, spotColor = LocalNativeGlowColor.current)
                         .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
@@ -422,7 +422,7 @@ internal fun NativeRootPanelScreen(
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 6.dp)
-                .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+                .shadow(10.dp, MaterialTheme.shapes.large, ambientColor = LocalNativeGlowColor.current, spotColor = LocalNativeGlowColor.current)
         ) {
             Box(Modifier.then(nativeLayoutModifier(context, "root-$rootKey", layoutRevision, layoutEditMode, defaultHeightDp = 132f)).fillMaxWidth()) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
@@ -455,7 +455,7 @@ internal fun NativeRootPanelScreen(
             items(children, key = { it.key }) { child ->
                 Card(
                     Modifier.then(nativeLayoutModifier(context, "submodule-${child.key}", layoutRevision, layoutEditMode, defaultHeightDp = 126f)).fillMaxWidth()
-                        .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
+                        .shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = LocalNativeGlowColor.current, spotColor = LocalNativeGlowColor.current)
                         .nativePressFeedback().clickable { onOpenModule(child) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
