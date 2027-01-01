@@ -319,7 +319,7 @@ internal fun NativeDailyCrmReportDialog(
                             )
                         }
                         if (rows.isEmpty()) {
-                            Button(
+                            Button(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), 
                                 onClick = {
                                     if (!territoryReady()) error = "نام محدوده و هر چهار مرز شمال، جنوب، شرق و غرب را تکمیل کن."
                                     else showProfileChooser = true
@@ -338,7 +338,7 @@ internal fun NativeDailyCrmReportDialog(
                             if (showCafeMatches && (cafeMatches.isNotEmpty() || priorReportMatches.isNotEmpty())) {
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     cafeMatches.forEach { cafe ->
-                                        TextButton(onClick = {
+                                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                             selectedCafeForNext = cafe
                                             cafeSearch = cafe.optString("name")
                                             showCafeMatches = false
@@ -349,7 +349,7 @@ internal fun NativeDailyCrmReportDialog(
                                         }
                                     }
                                     priorReportMatches.forEach { report ->
-                                        TextButton(onClick = {
+                                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-2", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                             error = "سابقه گزارش بدون شناسه پروفایل پیدا شد؛ برای جلوگیری از ساخت مشتری تکراری، ابتدا باید سابقه به یک پروفایل معتبر متصل شود."
                                         }) {
                                             Text("${report.optString("cafe_name_snapshot")}  •  سابقه گزارش قبلی")
@@ -357,7 +357,7 @@ internal fun NativeDailyCrmReportDialog(
                                     }
                                 }
                             }
-                            TextButton(onClick = { showExistingCafePicker = false; showProfileChooser = true }) {
+                            TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-3", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showExistingCafePicker = false; showProfileChooser = true }) {
                                 Text("بازگشت به انتخاب مسیر پروفایل")
                             }
                         }
@@ -367,7 +367,7 @@ internal fun NativeDailyCrmReportDialog(
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("${index + 1}. ${row.optJSONObject("cafe")?.optString("name").orEmpty().ifBlank { "گزارش مستقل" }}", style = MaterialTheme.typography.titleSmall)
                                         Text(row.optJSONObject("visit")?.optString("report_text").orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                                        TextButton(onClick = {
+                                        TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-4", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                                             rows.removeAt(index)
                                             persistDraft()
                                         }, enabled = !busy) { Text("حذف ردیف") }
@@ -399,7 +399,7 @@ internal fun NativeDailyCrmReportDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, enabled = !busy && !showRowEditor && !showProfileChooser && !showExistingCafePicker) { Text("بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-5", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = onDismiss, enabled = !busy && !showRowEditor && !showProfileChooser && !showExistingCafePicker) { Text("بستن") }
                 }
             }
         }
@@ -418,7 +418,7 @@ internal fun NativeDailyCrmReportDialog(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-6", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = {
                     showProfileChooser = false
                     showExistingCafePicker = true
                     cafeSearch = ""
@@ -427,7 +427,7 @@ internal fun NativeDailyCrmReportDialog(
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-7", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), 
                         onClick = {
                             showProfileChooser = false
                             selectedCafeForNext = null
@@ -435,7 +435,7 @@ internal fun NativeDailyCrmReportDialog(
                         },
                         enabled = priorReportMatches.isEmpty()
                     ) { Text("ثبت اطلاعات اولیه مشتری جدید") }
-                    TextButton(onClick = { showProfileChooser = false }) { Text("بستن") }
+                    TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-11", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-8", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showProfileChooser = false }) { Text("بستن") }
                 }
             }
         )
@@ -497,7 +497,7 @@ internal fun NativeDailyCrmReportDialog(
             title = { Text("تأیید نهایی فرم روزانه") },
             text = { Text("تاریخ: $todayJalali\nتعداد ردیف‌ها: ${rows.size}/20\n$rowNames\n\nپس از ثبت، فرم دیگری برای همین روز پذیرفته نمی‌شود.") },
             confirmButton = {
-                TextButton(
+                TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-12", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-9", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), 
                     onClick = {
                         if (busy) return@TextButton
                         scope.launch {
@@ -571,7 +571,7 @@ internal fun NativeDailyCrmReportDialog(
                     enabled = !busy
                 ) { Text(if (busy) "در حال ثبت…" else "تأیید نهایی و ثبت همه") }
             },
-            dismissButton = { TextButton(onClick = { showPreview = false }, enabled = !busy) { Text("بازگشت") } }
+            dismissButton = { TextButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-daily-crm-13", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "text-button-daily-crm-10", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), onClick = { showPreview = false }, enabled = !busy) { Text("بازگشت") } }
         )
     }
 }
