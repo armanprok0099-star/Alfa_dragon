@@ -4970,7 +4970,11 @@ private fun ActionsNativeScreen(
         if (clockTick > 0L) Text("موعد پیگیری‌ها به‌صورت لحظه‌ای بررسی می‌شود", style = MaterialTheme.typography.labelSmall)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                NativeTajFollowupCommandCenter(followupRows, cafeRows) { followup ->
+                NativeTajFollowupCommandCenter(
+                    followups = followupRows,
+                    cafes = cafeRows,
+                    onOpenMissions = { onOpenRelated("taj.missions") }
+                ) { followup ->
                     selectedFollowup = followup
                     selectedFollowupOutcome = "success"
                     store.setLastNativeDialog(userId, "taj.actions", "followup_success")
