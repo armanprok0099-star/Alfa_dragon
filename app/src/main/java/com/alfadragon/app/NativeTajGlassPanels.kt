@@ -195,7 +195,7 @@ private fun formatTajGlassDate(value: String): String {
 }
 
 @Composable
-internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpen: (JSONObject) -> Unit) {
+internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: List<JSONObject>, onOpenMissions: () -> Unit, onOpen: (JSONObject) -> Unit) {
     var search by remember { mutableStateOf("") }
     var lane by remember { mutableStateOf("همه") }
     var area by remember { mutableStateOf("همه محدوده‌ها") }
@@ -209,7 +209,8 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
     val areas = cafes.map { it.optString("area").ifBlank { it.optString("neighborhood") } }.filter { it.isNotBlank() }.distinct().sorted()
     val overdueRows = open.filter { due(it)?.let { t -> t < now } == true }
     val upcomingRows = open.filter { due(it)?.let { t -> t in now..(now + 3L * 86400000) } == true }
-    val otherRows = open.filter { row -> row !in overdueRows && row !in upcomingRows }
+    val scheduledRows = open.filter { due(it)?.let { t -> t > now + 3L * 86400000 } == true }
+    val unscheduledRows = open.filter { due(it) == null }
     val overdue = open.count { due(it)?.let { t -> t < now } == true }
     val upcoming = open.count { due(it)?.let { t -> t in now..(now + 3L * 86400000) } == true }
     val filtered = open.filter { row ->
@@ -222,6 +223,8 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         textMatch && areaMatch && when (lane) {
             "عقب‌افتاده" -> time != null && time < now
             "سه روز آینده" -> time != null && time in now..(now + 3L * 86400000)
+            "برنامه‌ریزی‌شده" -> time != null && time > now + 3L * 86400000
+            "بدون موعد" -> time == null
             else -> true
         }
     }.sortedBy { due(it) ?: Long.MAX_VALUE }
@@ -231,9 +234,12 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
             GlassMetric("عقب‌افتاده", overdue.toString(), Modifier.weight(1f))
             GlassMetric("۳ روز آینده", upcoming.toString(), Modifier.weight(1f))
         }
+        TextButton(onClick = onOpenMissions, modifier = Modifier.fillMaxWidth()) {
+            Text("بازکردن برنامه‌ریز فروش میدانی و زمان‌بندی مأموریت‌ها")
+        }
         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("جست‌وجوی مشتری یا موضوع") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedLabelColor = Color.White, unfocusedLabelColor = Color(0xFFE0E4E8), focusedBorderColor = GlassPink, unfocusedBorderColor = Color(0xFFCAD0D7)))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("همه","عقب‌افتاده","سه روز آینده").forEach { value -> FilterChip(selected = lane == value, onClick = { lane = value }, label = { Text(value) }) }
+            listOf("همه","عقب‌افتاده","سه روز آینده","برنامه‌ریزی‌شده","بدون موعد").forEach { value -> FilterChip(selected = lane == value, onClick = { lane = value }, label = { Text(value) }) }
         }
         Text("برنامه‌ریز فروش میدانی • فیلتر محدوده", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -260,7 +266,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         }
         Text("تخته اولویت‌بندی • Kanban", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("عقب‌افتاده" to overdueRows, "نزدیک موعد" to upcomingRows, "سایر" to otherRows).forEach { (title, items) ->
+            listOf("عقب‌افتاده" to overdueRows, "نزدیک موعد" to upcomingRows, "برنامه‌ریزی‌شده" to scheduledRows, "بدون موعد" to unscheduledRows).forEach { (title, items) ->
                 Column(Modifier.width(176.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xAA171717))
                     .border(1.dp, Color(0x88BFC6CE), RoundedCornerShape(14.dp)).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -274,6 +280,6 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
             }
         }
         if (filtered.isEmpty()) Text("پیگیری بازی با این فیلتر وجود ندارد.", color = Color.White)
-        Text("تخته اولویت‌بندی: " + overdue + " عقب‌افتاده • " + upcoming + " نزدیک موعد • " + (open.size - overdue - upcoming).coerceAtLeast(0) + " سایر موارد", color = Color(0xFFE0E4E8), fontSize = 10.sp)
+        Text("تخته اولویت‌بندی: " + overdueRows.size + " عقب‌افتاده • " + upcomingRows.size + " نزدیک موعد • " + scheduledRows.size + " برنامه‌ریزی‌شده • " + unscheduledRows.size + " بدون موعد", color = Color(0xFFE0E4E8), fontSize = 10.sp)
     }
 }
