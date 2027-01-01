@@ -295,8 +295,13 @@ internal fun nativeWorkflowStepHint(raw: String): String {
 internal fun NativeHomePortalScreen(
     modules: List<ModuleItem>,
     accessProfile: String,
+    userId: String,
+    visualPhotoRefresh: Int,
+    onPickImage: (kind: String, targetId: String) -> Unit,
     onSelectRoot: (String) -> Unit
 ) {
+    var imageChoiceTarget by remember { mutableStateOf("") }
+    var showImageChoice by remember { mutableStateOf(false) }
     val roots = listOf(
         Triple("taj", "TAJ", "فروش، مشتریان و عملیات میدانی"),
         Triple("alfa", "ALFA", "کسب‌وکار، سازمان‌ها و قراردادها"),
@@ -340,6 +345,7 @@ internal fun NativeHomePortalScreen(
                         .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
+                        NativeDeviceBackgroundImage(userId, "module-background", item.first, visualPhotoRefresh, Modifier.fillMaxSize())
                         NativeArtwork("${item.first}.svg", Modifier.fillMaxSize())
                         Column(
                             Modifier.fillMaxSize()
@@ -349,14 +355,48 @@ internal fun NativeHomePortalScreen(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                            Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
-                            Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.second, color = Color(0xFF111111), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                                    Text(item.third, color = Color(0xFF29434D), style = MaterialTheme.typography.bodySmall)
+                                }
+                                NativeDeviceProfileImage(userId, "module-profile", item.first, visualPhotoRefresh)
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("ورود به ماژول  ›", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                NativeUtilityAction("افزودن تصویر", onClick = {
+                                    imageChoiceTarget = item.first
+                                    showImageChoice = true
+                                })
+                            }
                         }
                     }
                 }
             }
         }
+    }
+    if (showImageChoice) {
+        AlertDialog(
+            onDismissRequest = { showImageChoice = false },
+            title = { Text("انتخاب نوع تصویر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        onPickImage("module-profile", imageChoiceTarget)
+                        showImageChoice = false
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پروفایل") }
+                    }
+                    OutlinedButton(onClick = {
+                        onPickImage("module-background", imageChoiceTarget)
+                        showImageChoice = false
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) { Text("اعمال تصویر پس‌زمینه") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showImageChoice = false }) { Text("بستن") } }
+        )
     }
 }
 
@@ -470,6 +510,7 @@ internal fun NativeRootPanelScreen(
             }
         }
         if (visualPhotoMessage.isNotBlank()) Text(visualPhotoMessage, style = MaterialTheme.typography.labelSmall)
+        if (rootKey != "taj") NativeRootWorkflowNavigator(rootKey, children, onOpenModule)
         Text("زیرماژول‌ها", modifier = Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
