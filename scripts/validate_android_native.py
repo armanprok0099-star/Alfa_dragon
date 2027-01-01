@@ -139,6 +139,10 @@ assert 'راهنمای اجرای گام' in workflow_workspace
 # no explanatory subcolumns, with gold framed quick connections and stage controls.
 assert 'private fun NativeTajGoldAction(' in activity
 assert 'NativeTajGoldAction(' in activity
+assert 'NativeTajGoldAction("تنظیم رمز"' in activity
+assert 'NativeTajGoldAction("خروج"' in activity
+assert 'NativeTajGoldAction("＋ تصویر"' in activity
+assert 'NativeTajGoldAction("← بازگشت"' in workflow_workspace
 assert 'relatedTargets' in activity and 'onOpenRelated(target)' in activity
 assert 'Color(0xFFFF168D)' in activity and 'Color(0xFFFF7417)' in activity
 assert 'Color(0xFFFFE6EC)' in activity and 'Color(0xFFFFD7B5)' in activity
