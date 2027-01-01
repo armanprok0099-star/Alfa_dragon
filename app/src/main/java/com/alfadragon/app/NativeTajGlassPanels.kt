@@ -71,13 +71,16 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     val regions = reports.map { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.distinct().sorted()
     val fromGregorian = fromDate.takeIf { it.isNotBlank() }?.let { runCatching { JalaliCalendar.toGregorian(it) }.getOrNull() }
     val toGregorian = toDate.takeIf { it.isNotBlank() }?.let { runCatching { JalaliCalendar.toGregorian(it) }.getOrNull() }
+    val dateRangeInvalid = (fromDate.isNotBlank() && fromGregorian == null) ||
+        (toDate.isNotBlank() && toGregorian == null) ||
+        (fromGregorian != null && toGregorian != null && fromGregorian.isAfter(toGregorian))
     val filtered = reports.filter { row ->
         val term = search.trim()
         val matches = term.isBlank() || listOf("cafe_name_snapshot","manager_name_snapshot","phone_snapshot","report_text","territory_name_snapshot","address_snapshot").any { row.optString(it).contains(term, true) }
         val visitDay = date(row)
         val dateMatches = (fromGregorian == null || visitDay?.isBefore(fromGregorian) == false) &&
             (toGregorian == null || visitDay?.isAfter(toGregorian) == false)
-        matches && dateMatches && (month == "همه" || jalaliMonth(row) == month) &&
+        matches && !dateRangeInvalid && dateMatches && (month == "همه" || jalaliMonth(row) == month) &&
             (region == "همه" || row.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } == region)
     }
     val daily = filtered.count { date(it) == today }
@@ -140,6 +143,7 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
             OutlinedTextField(fromDate, { fromDate = it }, Modifier.weight(1f), label = { Text("از تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۰۱") }, singleLine = true)
             OutlinedTextField(toDate, { toDate = it }, Modifier.weight(1f), label = { Text("تا تاریخ شمسی") }, placeholder = { Text("۱۴۰۵/۱۰/۳۰") }, singleLine = true)
         }
+        if (dateRangeInvalid) Text("بازه تاریخ شمسی معتبر نیست؛ قالب سال/ماه/روز را بررسی کن.", color = Color(0xFFFF7777), fontSize = 10.sp)
         Text("فیلتر ماه شمسی", color = Color.White, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             (listOf("همه") + months).forEach { value -> FilterChip(selected = month == value, onClick = { month = value }, label = { Text(value) }) }
