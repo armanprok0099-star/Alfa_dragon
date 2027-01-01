@@ -204,7 +204,7 @@ internal fun NativeTajFollowupCommandCenter(followups: List<JSONObject>, cafes: 
         .recoverCatching { OffsetDateTime.parse(row.optString("due_at")).toInstant().toEpochMilli() }
         .recoverCatching { LocalDate.parse(row.optString("due_at").take(10)).atStartOfDay(ZoneId.of("Asia/Tehran")).toInstant().toEpochMilli() }
         .getOrNull()
-    fun isFinal(row: JSONObject) = row.optString("status") in setOf("completed","cancelled","closed","failed")
+    fun isFinal(row: JSONObject) = row.optString("status") in setOf("done","completed","cancelled","closed","failed")
     val open = followups.filterNot { isFinal(it) }
     val areas = cafes.map { it.optString("area").ifBlank { it.optString("neighborhood") } }.filter { it.isNotBlank() }.distinct().sorted()
     val overdueRows = open.filter { due(it)?.let { t -> t < now } == true }
