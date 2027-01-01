@@ -336,7 +336,7 @@ internal fun NativeHomePortalScreen(
                 }
                 Card(
                     Modifier.fillMaxWidth().height(154.dp)
-                        .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large) else Modifier)
+                        .then(if (item.first == "taj") Modifier.shadow(11.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onSelectRoot(item.first) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
@@ -443,7 +443,7 @@ internal fun NativeRootPanelScreen(
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 6.dp)
-                .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large) else Modifier)
+                .then(if (rootKey == "taj") Modifier.shadow(10.dp, MaterialTheme.shapes.large, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
         ) {
             Box(Modifier.fillMaxWidth().height(132.dp)) {
                 NativeArtwork("$rootKey.svg", Modifier.fillMaxSize())
@@ -476,7 +476,7 @@ internal fun NativeRootPanelScreen(
             items(children, key = { it.key }) { child ->
                 Card(
                     Modifier.fillMaxWidth().height(126.dp)
-                        .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium) else Modifier)
+                        .then(if (rootKey == "taj") Modifier.shadow(9.dp, MaterialTheme.shapes.medium, ambientColor = Color(0xFFFF168D), spotColor = Color(0xFFFF7417)) else Modifier)
                         .nativePressFeedback().clickable { onOpenModule(child) }
                 ) {
                     Box(Modifier.fillMaxSize()) {
