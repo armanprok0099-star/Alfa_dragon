@@ -435,9 +435,11 @@ internal fun NativeRootPanelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
+            if (rootKey == "taj") NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("module", rootKey) })
+            else TextButton(onClick = { onPickImage("module", rootKey) }) { Text("＋ تصویر") }
             Text(rootTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            TextButton(onClick = onBack) { Text("← بازگشت") }
+            if (rootKey == "taj") NativeTajGoldAction("← بازگشت", onClick = onBack)
+            else TextButton(onClick = onBack) { Text("← بازگشت") }
         }
         Card(
             Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -494,7 +496,7 @@ internal fun NativeRootPanelScreen(
                             Text(child.key.substringAfter("."), color = Color(0xFF38525B), style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("ورود", color = Color(0xFF167C9D), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                TextButton(onClick = { onPickImage("submodule", child.key) }) { Text("＋ تصویر", style = MaterialTheme.typography.labelSmall) }
+                                NativeTajGoldAction("＋ تصویر", onClick = { onPickImage("submodule", child.key) })
                             }
                         }
                     }
