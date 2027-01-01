@@ -139,7 +139,7 @@ private fun rememberNativeWorkflowDraftStage(formKey: String, hasDraft: Boolean)
 }
 
 @Composable
-private fun NativeWorkflowDraftResumeButton(modifier = Modifier.then(nativeLayoutModifier(LocalContext.current, "button-workspace-1", LocalNativeLayoutRevision.current, LocalNativeLayoutEditMode.current)), 
+private fun NativeWorkflowDraftResumeButton(
     formKey: String,
     hasDraft: Boolean,
     onResume: (Int) -> Unit
