@@ -76,6 +76,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -197,6 +198,8 @@ private data class VisitDraft(
     val territory: JSONObject,
     val visit: JSONObject
 )
+
+private val LocalNativeTextOutlineColor = staticCompositionLocalOf { Color(0xFF111111) }
 
 private val AlfaDragonColors = lightColorScheme(
     primary = Color(0xFF65CFF2),
@@ -607,13 +610,16 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var tajVisualBackground by remember { mutableStateOf(tajVisualPrefs.getString("background", "#FF7417") ?: "#FF7417") }
     var tajVisualSilver by remember { mutableStateOf(tajVisualPrefs.getString("silver", "#777F89") ?: "#777F89") }
     var tajVisualPink by remember { mutableStateOf(tajVisualPrefs.getString("pink", "#FF168D") ?: "#FF168D") }
+    var tajVisualTextColor by remember { mutableStateOf(tajVisualPrefs.getString("text", "#FFFFFF") ?: "#FFFFFF") }
+    var tajVisualTextOutline by remember { mutableStateOf(tajVisualPrefs.getString("text_outline", "#111111") ?: "#111111") }
     var tajVisualFont by remember { mutableStateOf(tajVisualPrefs.getString("font", "condensed") ?: "condensed") }
     var tajVisualOutline by remember { mutableStateOf(tajVisualPrefs.getString("outline", "thick") ?: "thick") }
     var tajVisualGlow by remember { mutableStateOf(tajVisualPrefs.getString("glow", "high") ?: "high") }
     var tajVisualMark by remember { mutableStateOf(tajVisualPrefs.getString("mark", "dragon") ?: "dragon") }
     fun persistTajVisualSettings() {
         tajVisualPrefs.edit().putString("background", tajVisualBackground).putString("silver", tajVisualSilver)
-            .putString("pink", tajVisualPink).putString("font", tajVisualFont).putString("outline", tajVisualOutline)
+            .putString("pink", tajVisualPink).putString("text", tajVisualTextColor).putString("text_outline", tajVisualTextOutline)
+            .putString("font", tajVisualFont).putString("outline", tajVisualOutline)
             .putString("glow", tajVisualGlow).putString("mark", tajVisualMark).apply()
     }
     val tajVisualScheme = AlfaDragonColors.copy(
@@ -623,12 +629,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         background = Color(android.graphics.Color.parseColor(tajVisualBackground)),
         surface = Color(android.graphics.Color.parseColor(tajVisualSilver)),
         surfaceVariant = Color(android.graphics.Color.parseColor(tajVisualSilver)),
-        onSurface = Color.White,
-        onSurfaceVariant = Color.White,
-        onPrimary = Color.White,
-        onSecondary = Color.White,
-        onTertiary = Color.White,
-        onBackground = Color.White
+        onSurface = Color(android.graphics.Color.parseColor(tajVisualTextColor)),
+        onSurfaceVariant = Color(android.graphics.Color.parseColor(tajVisualTextColor)),
+        onPrimary = Color(android.graphics.Color.parseColor(tajVisualTextColor)),
+        onSecondary = Color(android.graphics.Color.parseColor(tajVisualTextColor)),
+        onTertiary = Color(android.graphics.Color.parseColor(tajVisualTextColor)),
+        onBackground = Color(android.graphics.Color.parseColor(tajVisualTextColor))
     )
 
     var highlightedRecordId by remember { mutableStateOf<String?>(null) }
@@ -1003,6 +1009,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             titleMedium = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.SansSerif, fontWeight = if (tajVisualFont == "heavy") FontWeight.Black else FontWeight.Bold, letterSpacing = if (tajVisualFont == "condensed") (-0.65).sp else 0.sp)
         ) else MaterialTheme.typography
     ) {
+    CompositionLocalProvider(LocalNativeTextOutlineColor provides Color(android.graphics.Color.parseColor(tajVisualTextOutline))) {
     Column(modifier = Modifier.fillMaxSize()
         .shadow(if (currentModule.startsWith("taj") && tajVisualGlow == "high") 14.dp else if (currentModule.startsWith("taj") && tajVisualGlow == "medium") 8.dp else 3.dp, RoundedCornerShape(18.dp))
         .background(if (currentModule.startsWith("taj")) Brush.verticalGradient(listOf(Color.White, Color(android.graphics.Color.parseColor(tajVisualBackground)))) else Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
@@ -1382,6 +1389,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             setupDialog = true
         })
     }
+    }
 
 
     }
@@ -1443,7 +1451,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             confirmButton = { Button(onClick = { saveLayoutTarget(); showLayoutEditor = false }) { Text("ذخیره اندازه و جایگاه") } },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { layoutEditMode = true; showLayoutEditor = false }) { Text("فعال‌سازی حالت کشیدن") }
+                    TextButton(onClick = { saveLayoutTarget(); layoutEditMode = true; showLayoutEditor = false }) { Text("فعال‌سازی حالت کشیدن") }
                     TextButton(onClick = { layoutWidth = 260f; layoutHeight = 154f; layoutOffsetX = 0f; layoutOffsetY = 0f }) { Text("بازنشانی مقادیر") }
                 }
             }
@@ -1481,9 +1489,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     TextButton(onClick = { val options = listOf("#FFFFFF", "#F5F1EA", "#FFD0A3", "#FF9B35", "#FF7417", "#C94E16"); tajVisualBackground = options[(options.indexOf(tajVisualBackground) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف پس‌زمینه") }
                     Text("کارت نقره‌ای: $tajVisualSilver")
                     TextButton(onClick = { val options = listOf("#E8EDF2", "#DCE8EF", "#C8C9CE", "#AEB7C1", "#777F89"); tajVisualSilver = options[(options.indexOf(tajVisualSilver) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف نقره‌ای") }
-                    Text("حاشیه نئونی: $tajVisualPink")
-                    TextButton(onClick = { val options = listOf("#FF36C7", "#FF168D", "#D85C9B", "#FFA6D8", "#D000A8"); tajVisualPink = options[(options.indexOf(tajVisualPink) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر طیف صورتی") }
-                    Text("فونت: $tajVisualFont • دورخط: $tajVisualOutline")
+                    Text("هاله / درخشش: $tajVisualPink")
+                    TextButton(onClick = { val options = listOf("#FF36C7", "#FF168D", "#D85C9B", "#FFA6D8", "#D000A8"); tajVisualPink = options[(options.indexOf(tajVisualPink) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ هاله") }
+                    Text("رنگ متن: $tajVisualTextColor")
+                    TextButton(onClick = { val options = listOf("#FFFFFF", "#111111", "#222222", "#FFD166", "#FF7417", "#65CFF2"); tajVisualTextColor = options[(options.indexOf(tajVisualTextColor) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ متن") }
+                    Text("رنگ دورخط حروف: $tajVisualTextOutline")
+                    TextButton(onClick = { val options = listOf("#111111", "#FFFFFF", "#FF168D", "#C5CDD5", "#FF7417"); tajVisualTextOutline = options[(options.indexOf(tajVisualTextOutline) + 1) % options.size]; persistTajVisualSettings() }) { Text("تغییر رنگ دورخط حروف") }
+                    Text("فونت: $tajVisualFont • ضخامت دورخط: $tajVisualOutline")
                     TextButton(onClick = { tajVisualFont = if (tajVisualFont == "condensed") "heavy" else if (tajVisualFont == "heavy") "modern" else if (tajVisualFont == "modern") "classic" else "condensed"; persistTajVisualSettings() }) { Text("تغییر حالت فونت") }
                     TextButton(onClick = { tajVisualOutline = if (tajVisualOutline == "thin") "medium" else if (tajVisualOutline == "medium") "thick" else "thin"; persistTajVisualSettings() }) { Text("تغییر ضخامت دورخط") }
                     Text("شدت نئون: $tajVisualGlow • نشان: $tajVisualMark")
@@ -1494,6 +1506,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             confirmButton = { TextButton(onClick = { persistTajVisualSettings(); showTajVisualSettings = false }) { Text("ذخیره و بستن") } },
             dismissButton = { TextButton(onClick = {
                 tajVisualBackground = "#FF7417"; tajVisualSilver = "#777F89"; tajVisualPink = "#FF168D"
+                tajVisualTextColor = "#FFFFFF"; tajVisualTextOutline = "#111111"
                 tajVisualFont = "condensed"; tajVisualOutline = "thick"; tajVisualGlow = "high"; tajVisualMark = "dragon"
                 persistTajVisualSettings()
             }) { Text("بازنشانی") } }
@@ -1665,7 +1678,7 @@ internal fun NativeTajGoldAction(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 label,
-                color = Color(0xFF111111),
+                color = LocalNativeTextOutlineColor.current,
                 style = MaterialTheme.typography.labelMedium.copy(
                     drawStyle = Stroke(width = 2.8f),
                     fontWeight = FontWeight.Black
@@ -1673,7 +1686,7 @@ internal fun NativeTajGoldAction(
             )
             Text(
                 label,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
             )
         }
