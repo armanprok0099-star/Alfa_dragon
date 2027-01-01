@@ -217,7 +217,7 @@ assert 'مسیر اجرای ماژول' in workflow_workspace
 # Dedicated TAJ native screens must all consume the same server workflow registry.
 for key in ["taj.crm","taj.products","taj.sales","taj.missions","taj.reports","taj.actions"]:
     assert f'NativeSpecializedWorkflowNavigator("{key}", workflow, store, userId, onOpenRelated)' in activity, f"Native workflow navigator missing for {key}"
-assert 'handoff_rules' in activity and 'required_source_tables' in activity
+assert 'handoff_rules' in workflow_workspace and 'required_source_tables' in workflow_workspace
 assert 'related_modules' in activity and 'onOpenRelated(target)' in activity
 assert 'workflow-stage:' in activity and 'مرحله' in activity
 assert 'NativeDomainRecordCard(' in workflow_workspace
