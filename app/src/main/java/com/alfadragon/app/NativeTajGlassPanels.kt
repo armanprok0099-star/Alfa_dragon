@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.YearMonth
+import java.time.DayOfWeek
 import java.time.Instant
 
 private val GlassWhite = Color(0xFFF7F8FA)
@@ -57,6 +59,7 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
     var month by remember { mutableStateOf("همه") }
     var region by remember { mutableStateOf("همه") }
     var expanded by remember { mutableStateOf("") }
+    var trendMode by remember { mutableStateOf("روزانه") }
     val today = remember { LocalDate.now(ZoneId.of("Asia/Tehran")) }
     fun date(row: JSONObject) = runCatching { LocalDate.parse(row.optString("visit_date").take(10)) }.getOrNull()
     fun jalaliMonth(row: JSONObject) = date(row)?.let { JalaliCalendar.fromGregorian(it).take(7) } ?: "بدون تاریخ"
@@ -68,28 +71,50 @@ internal fun NativeTajHistoryAnalytics(reports: List<JSONObject>) {
         matches && (month == "همه" || jalaliMonth(row) == month) &&
             (region == "همه" || row.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } == region)
     }
-    val daily = reports.count { date(it) == today }
-    val weekly = reports.count { date(it)?.let { d -> !d.isAfter(today) && !d.isBefore(today.minusDays(6)) } == true }
-    val monthly = reports.count { date(it)?.let { d -> d.year == today.year && d.month == today.month } == true }
-    val trendDays = (6 downTo 0).map { today.minusDays(it.toLong()) }
-    val trendCounts = trendDays.map { day -> reports.count { date(it) == day } }
+    val daily = filtered.count { date(it) == today }
+    val weekly = filtered.count { date(it)?.let { d -> !d.isAfter(today) && !d.isBefore(today.minusDays(6)) } == true }
+    val monthly = filtered.count { date(it)?.let { d -> d.year == today.year && d.month == today.month } == true }
+    val trendLabels: List<String>
+    val trendCounts: List<Int>
+    when (trendMode) {
+        "هفتگی" -> {
+            val starts = (5 downTo 0).map { today.minusWeeks(it.toLong()).with(DayOfWeek.MONDAY) }
+            trendLabels = starts.map { JalaliCalendar.fromGregorian(it).takeLast(5) }
+            trendCounts = starts.map { start -> filtered.count { row -> date(row)?.let { !it.isBefore(start) && it.isBefore(start.plusWeeks(1)) } == true } }
+        }
+        "ماهانه" -> {
+            val monthsRange = (5 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()) }
+            trendLabels = monthsRange.map { JalaliCalendar.fromGregorian(it.atDay(1)).take(7) }
+            trendCounts = monthsRange.map { monthKey -> filtered.count { row -> date(row)?.let { YearMonth.from(it) == monthKey } == true } }
+        }
+        else -> {
+            val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+            trendLabels = days.map { JalaliCalendar.fromGregorian(it).takeLast(5) }
+            trendCounts = days.map { day -> filtered.count { date(it) == day } }
+        }
+    }
     NativeTajGlassPanel("تاریخچه و تحلیل عملکرد TAJ", "آمار، نمودار، مقایسه محدوده‌ها و فهرست گزارش‌ها با فیلترهای هماهنگ") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             GlassMetric("امروز", daily.toString(), Modifier.weight(1f))
             GlassMetric("۷ روز اخیر", weekly.toString(), Modifier.weight(1f))
             GlassMetric("ماه جاری", monthly.toString(), Modifier.weight(1f))
         }
-        GlassMetric("محدوده‌های پوشش‌داده‌شده", regions.count { it != "بدون محدوده" }.toString(), Modifier.fillMaxWidth())
-        Text("نمودار روند فعالیت • ۷ روز اخیر", color = Color.White, fontWeight = FontWeight.SemiBold)
+        GlassMetric("محدوده‌های پوشش‌داده‌شده", filtered.map { it.optString("territory_name_snapshot").ifBlank { "بدون محدوده" } }.distinct().count { it != "بدون محدوده" }.toString(), Modifier.fillMaxWidth())
+        Text("نمودار روند فعالیت", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("روزانه","هفتگی","ماهانه").forEach { mode ->
+                FilterChip(selected = trendMode == mode, onClick = { trendMode = mode }, label = { Text(mode) })
+            }
+        }
         Row(Modifier.fillMaxWidth().height(100.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             val maxCount = (trendCounts.maxOrNull() ?: 0).coerceAtLeast(1)
-            trendDays.forEachIndexed { index, day ->
+            trendLabels.forEachIndexed { index, label ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                     Text(trendCounts[index].toString(), color = Color.White, fontSize = 9.sp)
                     Box(Modifier.fillMaxWidth(0.62f).height((trendCounts[index].toFloat() / maxCount * 58f).coerceAtLeast(4f).dp)
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(Brush.verticalGradient(listOf(GlassPink, GlassOrange))))
-                    Text(JalaliCalendar.fromGregorian(day).takeLast(5), color = Color(0xFFE0E4E8), fontSize = 8.sp)
+                    Text(label, color = Color(0xFFE0E4E8), fontSize = 8.sp)
                 }
             }
         }
