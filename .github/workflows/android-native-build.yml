@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: alfa-dragon-native-${{ github.workflow }}-${{ github.ref }}
+  group: alfa-dragon-native-${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: true
 
 permissions:
