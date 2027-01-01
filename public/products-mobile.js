@@ -2,6 +2,7 @@
   "use strict";
   const root=document.getElementById("module-content");
   if(!root)return;
+  let activeProductTable=null,activeProductRows="";
   const norm=s=>String(s??"").trim();
   const normalizeSearch=value=>String(value??"").normalize("NFKC").toLocaleLowerCase("fa")
     .replace(/[يى]/g,"ی").replace(/[ك]/g,"ک").replace(/[ئ]/g,"ی").replace(/[ؤ]/g,"و")
@@ -12,7 +13,17 @@
   const add=(parent,tag,cls,txt)=>{const el=make(tag,cls,txt);parent.append(el);return el;};
   const rowsFrom=card=>{try{return JSON.parse(card?.dataset?.rows||"[]");}catch(_){return[];}};
   const enhance=()=>{
-    if(root.dataset.tajProductsHub==="ready")return;
+    if(root.dataset.tajProductsHub==="ready"){
+      const liveTable=root.querySelector('.data-table-card[data-table-name="products"]');
+      const liveRows=liveTable?.dataset.rows||"";
+      if(activeProductTable===liveTable&&activeProductRows===liveRows&&liveTable?.isConnected)return;
+      const previousShell=root.querySelector(":scope > .taj-products-shell");
+      const previousBack=previousShell?.querySelector(":scope > .orbit-back");
+      if(previousBack)root.prepend(previousBack);
+      previousShell?.remove();
+      root.querySelectorAll(".taj-products-auxiliary-hidden").forEach(node=>node.classList.remove("taj-products-auxiliary-hidden"));
+      root.dataset.tajProductsHub="";
+    }
     if(root.dataset.workspaceModule!=="taj.products"&&!root.querySelector('[data-module-key="taj.products"]')) {
       // The module content itself is scoped by its active workspace; wait until product sources exist.
     }
@@ -20,10 +31,8 @@
     const priceTable=root.querySelector('.data-table-card[data-table-name="product_price_versions"]');
     const productForm=root.querySelector('.operational-workspace[data-entry-table="products"]');
     const priceForm=root.querySelector('.operational-workspace[data-entry-table="product_price_versions"]');
-    const missionForm=root.querySelector('.operational-workspace[data-entry-table="operational_missions"]');
-    const executionReport=root.querySelector('.operation-event-workspace');
-    const notificationCenter=root.querySelector('.module-notification-center');
     if(!productTable||!productForm)return;
+    activeProductTable=productTable;activeProductRows=productTable.dataset.rows||"";
     root.dataset.tajProductsHub="ready";
     const products=rowsFrom(productTable);
     const prices=rowsFrom(priceTable);
@@ -57,9 +66,7 @@
       ["create","＋","ثبت محصول جدید","ایجاد محصول با پیش‌نمایش و تأیید نهایی"],
       ["edit","✎","ویرایش مشخصات محصول","ویرایش دقیق مشخصات با کنترل فیلدها"],
       ["variants","◇","تنوع‌ساز محصول","پیش‌نمایش نوع عرضه، آسیاب و بسته‌بندی"],
-      ["prices","₮","ثبت نسخه قیمت","ثبت قیمت جدید و حفظ تاریخچه نسخه‌ها"],
-      ["missions","⌖","برنامه‌ریزی مأموریت","ساخت مأموریت، تعیین مهلت و یادآور"],
-      ["execution","↻","گزارش اجرا و پیگیری","ثبت پیشرفت، مانع، نتیجه و اقدام بعدی"]
+      ["prices","₮","ثبت نسخه قیمت","ثبت قیمت جدید و حفظ تاریخچه نسخه‌ها"]
     ];
     const catalog=add(body,"section","taj-products-panel hidden");
     const dossier=add(body,"section","taj-products-panel hidden");
@@ -69,9 +76,7 @@
     const edit=add(body,"section","taj-products-panel hidden");
     const variants=add(body,"section","taj-products-panel hidden");
     const priceVersions=add(body,"section","taj-products-panel hidden");
-    const missionPanel=add(body,"section","taj-products-panel hidden");
-    const executionPanel=add(body,"section","taj-products-panel hidden");
-    panels.push(catalog,dossier,specs,history,create,edit,variants,priceVersions,missionPanel,executionPanel);
+    panels.push(catalog,dossier,specs,history,create,edit,variants,priceVersions);
     const panelTitle=(panel,title,desc)=>{
       const head=add(panel,"div","taj-products-panel-head");
       add(head,"h3","",title);
@@ -156,6 +161,7 @@
         open.addEventListener("click",()=>{selected=p;renderDossier();renderSpecs();renderHistory();show(1);});
         const actions=add(article,"div","taj-products-card-actions");
         const pencil=add(actions,"button","ghost taj-products-icon-button","✎");pencil.type="button";pencil.title="ویرایش مشخصات همین محصول";pencil.setAttribute("aria-label","ویرایش "+(p.name||"محصول"));pencil.addEventListener("click",()=>openEditor(p,false));
+        const disable=add(actions,"button","ghost taj-products-icon-button taj-products-disable","◐");disable.type="button";disable.title="ویرایش وضعیت محصول";disable.setAttribute("aria-label","ویرایش وضعیت "+(p.name||"محصول"));disable.addEventListener("click",()=>openEditor(p,true));
 
       });
     };
@@ -172,10 +178,13 @@
       dossier.replaceChildren();panelTitle(dossier,"پرونده محصول",selected?.sku||"بدون کد");
       if(!selected){add(dossier,"p","taj-products-empty","ابتدا محصولی را از کاتالوگ انتخاب کن.");return;}
       const hero=add(dossier,"div","taj-products-detail-title");
-      hero.dataset.productId=String(selected.id??selected.sku??selected.name??"");
-      const imageValue=selected.image_url||selected.product_image_url||selected.photo_url||selected.image_path||selected.image_uri||selected.image||selected.photo||"";
-      const photo=add(hero,"img","taj-products-detail-photo");photo.alt="تصویر "+(selected.name||"محصول");photo.src=typeof imageValue==="string"&&imageValue.trim()?imageValue:"./assets/products.svg";
-      photo.addEventListener("error",()=>{photo.src="./assets/products.svg";photo.classList.add("is-fallback-photo");},{once:true});
+      const productPhoto=add(hero,"img","taj-products-card-photo taj-products-detail-photo");
+      productPhoto.alt="تصویر "+(selected.name||"محصول");
+      const productImageValue=selected.image_url||selected.product_image_url||selected.photo_url||selected.image_path||selected.image_uri||selected.image||selected.photo||"";
+      productPhoto.src=typeof productImageValue==="string"&&productImageValue.trim()&&!/^javascript:/i.test(productImageValue)?productImageValue:"./assets/products.svg";
+      productPhoto.addEventListener("error",()=>{productPhoto.src="./assets/products.svg";productPhoto.classList.add("is-fallback-photo");},{once:true});
+      hero.dataset.productId=String(selected.id||"");
+      hero.dataset.visualKey="product:"+String(selected.id||selected.sku||selected.name||"");
       const info=add(hero,"div","");add(info,"h3","",selected.name||"محصول");add(info,"p","","شناسه: "+selected.id);
       const grid=add(dossier,"div","taj-products-facts");
       facts(selected).forEach(([k,v])=>{const f=add(grid,"div","taj-products-fact");add(f,"span","",k);add(f,"b","",String(v));});
@@ -232,13 +241,6 @@
     if(priceTable)priceTable.classList.remove("taj-products-source-table");
     if(priceForm){panelTitle(priceVersions,"ثبت نسخه جدید قیمت");priceVersions.append(priceForm);}
     if(priceTable)priceVersions.append(priceTable);
-    panelTitle(missionPanel,"برنامه‌ریزی مأموریت و یادآورها","مهلت، خروجی مورد انتظار و پیگیری");
-    if(missionForm)missionPanel.append(missionForm);
-    if(notificationCenter)missionPanel.append(notificationCenter);
-    if(!missionForm)add(missionPanel,"p","taj-products-safety","فرم مأموریت در این نشست قابل دسترسی نیست؛ هیچ داده‌ای ساخته نمی‌شود.");
-    panelTitle(executionPanel,"ثبت گزارش اجرا و پیگیری","پیشرفت، مانع، نتیجه و اقدام بعدی");
-    if(executionReport)executionPanel.append(executionReport);
-    if(!executionReport)add(executionPanel,"p","taj-products-safety","فرم گزارش اجرا در این نشست قابل دسترسی نیست.");
     if(priceForm?.querySelector("h3"))priceForm.querySelector("h3").textContent="فرم ثبت نسخه جدید قیمت";
     if(priceTable?.querySelector("h3"))priceTable.querySelector("h3").textContent="فهرست نسخه‌های قیمت";
 
@@ -292,6 +294,6 @@
     root.prepend(shell);
   };
   const observer=new MutationObserver(enhance);
-  observer.observe(root,{childList:true,subtree:true});
+  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["data-rows"]});
   enhance();
 })();

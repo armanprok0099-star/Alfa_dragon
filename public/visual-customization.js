@@ -119,11 +119,18 @@
   const getTextStyle = async key => (await dbGet("text:" + key)) || (await dbGet("text:global")) || null;
   const applyTextStyle = (node, settings) => {
     if (!node || !settings) return;
-    node.style.setProperty("--ad-user-font", FONT_STACKS[settings.font] || FONT_STACKS.vazirmatn);
-    node.style.setProperty("--ad-user-font-size", Math.max(11, Math.min(32, Number(settings.size) || 15)) + "px");
-    node.style.setProperty("--ad-user-text-color", settings.color || "#202a31");
-    node.style.setProperty("--ad-user-text-stroke", settings.outline || "transparent");
-    node.style.setProperty("--ad-user-text-stroke-width", Math.max(0, Math.min(3, Number(settings.outlineWidth) || 0)) + "px");
+    const font=FONT_STACKS[settings.font]||FONT_STACKS.vazirmatn;
+    const size=Math.max(11,Math.min(32,Number(settings.size)||15))+"px";
+    const color=settings.color||"#202a31";
+    const outline=settings.outline||"transparent";
+    const outlineWidth=Math.max(0,Math.min(3,Number(settings.outlineWidth)||0))+"px";
+    node.style.setProperty("--ad-user-font",font);
+    node.style.setProperty("--ad-user-font-size",size);
+    node.style.setProperty("--ad-user-text-color",color);
+    node.style.setProperty("--ad-user-text-stroke",outline);
+    node.style.setProperty("--ad-user-text-stroke-width",outlineWidth);
+    node.style.fontFamily=font;node.style.fontSize=size;node.style.color=color;
+    node.style.webkitTextStroke=outlineWidth+" "+outline;
     node.dataset.visualTypographyApplied = "true";
   };
   const applySaved = async (node, keyOverride, kindOverride) => {
@@ -323,10 +330,12 @@
     activeTarget=activeTargets[0]||null;
     activeKey = key; activeKind = kind || "background";
     ensureModal();renderTargetChoices();
-    modal.querySelector(".ad-visual-editor-file").hidden=activeKind==="typography";
-    modal.querySelector(".ad-visual-editor-preview").hidden=activeKind==="typography";
-    modal.querySelector(".ad-visual-editor-controls").hidden=activeKind==="typography";
-    modal.querySelector(".ad-visual-editor-typography").hidden=activeKind!=="typography";
+    const textOnly=activeKind==="typography";
+    [".ad-visual-editor-file",".ad-visual-editor-preview",".ad-visual-editor-controls"].forEach(selector=>{
+      const section=modal.querySelector(selector);if(section)section.hidden=textOnly;
+    });
+    const typographyPanel=modal.querySelector(".ad-visual-editor-typography");
+    if(typographyPanel)typographyPanel.hidden=!textOnly;
     const fileInput = modal.querySelector(".ad-visual-editor-file input[type=file]");
     if (fileInput) fileInput.disabled = true;
     modal.hidden = false;
@@ -371,7 +380,7 @@
         if (!blob) throw new Error("تصویر خروجی ساخته نشد.");
         const appearance = Number(control("appearance").value);
         for(const target of selectedTargets()){
-          const key=stableKey(target)+(activeKind==="background"&&target.matches(".taj-products-card")?":card":"");
+          const key=stableKey(target)+(activeKind==="background"&&target.matches(".taj-products-card,.crm-customer-card")?":card":"");
           await dbPut({ key: "image:" + key, blob, type: blob.type || "image/webp", appearance, appearanceAxis:"enhance-positive-v2", blur: Math.max(0, -appearance), zoom: Number(control("zoom").value), x: Number(control("x").value), y: Number(control("y").value), updatedAt: new Date().toISOString() });
           await applySaved(target,key,activeKind);
         }
@@ -407,7 +416,7 @@
       announce("شخصی‌سازی متن کارت‌های انتخاب‌شده پاک شد.");return;
     }
     for(const target of selectedTargets()){
-      const key=stableKey(target)+(activeKind==="background"&&target.matches(".taj-products-card")?":card":"");
+      const key=stableKey(target)+(activeKind==="background"&&target.matches(".taj-products-card,.crm-customer-card")?":card":"");
       await dbDelete("image:"+key);
       if (activeKind === "profile") {
         const image = target.querySelector?.(".taj-products-card-photo,.taj-products-detail-photo");
@@ -491,7 +500,7 @@
       addControl(card, "background", "افزودن یا ویرایش تصویر پس‌زمینه", "＋");
     }
     applySaved(card, key, "profile");
-    if (kind === "product") applySaved(card, key + ":card", "background");
+    if (kind === "product" || kind === "customer") applySaved(card, key + ":card", "background");
   };
   const addGlobalTypography = () => {
     document.querySelector(".top-actions .ad-global-typography")?.remove();
@@ -507,7 +516,7 @@
       button.addEventListener("click",()=>{
         const nodes=[...host.querySelectorAll(kind==="product"?".taj-products-card":".crm-customer-card")];
         if(!nodes.length){announce("در این بخش کارتی برای انتخاب وجود ندارد.");return;}
-        const key=stableKey(nodes[0])+(action==="background"&&kind==="product"?":card":"");
+        const key=stableKey(nodes[0])+(action==="background"&&(kind==="product"||kind==="customer")?":card":"");
         openEditor(key,nodes,action);
       });
       toolbar.append(button);

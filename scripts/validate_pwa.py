@@ -42,6 +42,8 @@ app = (PUBLIC / "app.js").read_text(encoding="utf-8")
 products_mobile = (PUBLIC / "products-mobile.js").read_text(encoding="utf-8")
 for action_label in ("کاتالوگ محصولات", "پرونده محصول", "مشخصات فنی", "تاریخچه قیمت", "ثبت محصول جدید", "ویرایش مشخصات محصول", "تنوع‌ساز محصول", "ثبت نسخه قیمت"):
     assert action_label in products_mobile, f"TAJ Products action is missing: {action_label}"
+for foreign_workflow in ("operational_missions", "operation-event-workspace", "module-notification-center", "برنامه‌ریزی مأموریت", "گزارش اجرا و پیگیری"):
+    assert foreign_workflow not in products_mobile, f"TAJ Products must not duplicate the separate Missions workflow: {foreign_workflow}"
 assert "workspace-action-grid" in app and "single-surface-v2" in app, "Submodules must expose single-surface action-card navigation"
 assert "function renderGrowthDomainWorkspace" in app and "function renderSmartInsightsWorkspace" in app, "Growth and SMART specialist workspaces are missing"
 assert 'alfa_contracts:{title:"ثبت قرارداد و تعهدات"' in app, "ALFA proposal workflow must expose contract creation"
@@ -63,6 +65,39 @@ assert "await userDb.auth.getUser()" in edge_api, "Edge Function must validate t
 assert 'userDb.rpc("alfa_dragon_commit_crm_visit"' in edge_api, "CRM writes must use the user-scoped client"
 assert 'userDb.rpc("alfa_dragon_server_time")' in edge_api, "CRM report date must use the authenticated database clock"
 assert "visit_date" in app and "crm-profile-link-toggle" in app, "CRM must support authoritative visit dates and optional profile linkage"
+daily_lock_start = app.index('const dailyStatus = await api({')
+daily_lock_end = app.index('});', daily_lock_start)
+daily_lock_query = app[daily_lock_start:daily_lock_end]
+assert 'organization_id:orgId' in daily_lock_query, "Daily CRM finalization lock must be scoped to the active organization"
+assert 'actor_id:userId' not in daily_lock_query, "Daily CRM finalization lock must not be scoped to the current actor"
+assert 'filters:{entity_table:"taj_crm_daily_forms",event_type:"taj_crm_daily_form_finalized",organization_id:orgId}' in daily_lock_query
+crm_identity_start = app.index('let pendingIdentityMatchRow=null')
+crm_identity_end = app.index('section.append(customerActionBar,customerListDialog,customerRegisterDialog,profileChooserDialog,identityMatchDialog)', crm_identity_start)
+crm_identity_flow = app[crm_identity_start:crm_identity_end]
+assert 'آیا منظورتان این کافه است؟' in crm_identity_flow
+assert 'تأیید؛ همین کافه است' in crm_identity_flow
+assert 'عدم تأیید؛ کافه جدید است' in crm_identity_flow
+assert 'pendingIdentityMatchRow.selectExistingCafe(cafe)' in crm_identity_flow
+assert 'pendingIdentityMatchRow.setNew({preserveIdentity:true})' in crm_identity_flow
+assert 'row.identityNeedsDecision=true' in crm_identity_flow
+assert '["نام کافه",cafe.name]' in crm_identity_flow
+assert '["شناسه مشتری",cafe.cafe_code||cafe.id]' in crm_identity_flow
+assert '["نام مدیر",manager?.full_name||"ثبت نشده"]' in crm_identity_flow
+assert '["آدرس",cafe.address||"ثبت نشده"]' in crm_identity_flow
+assert '["شماره‌های تماس",allPhones.length?' in crm_identity_flow
+assert '["لاین مصرفی",cafe.needs_summary||"ثبت نشده"]' in crm_identity_flow
+assert 'const unresolvedIdentity = active.filter(r=>r.identityNeedsDecision||r.knownWithoutProfile||(!r.cafe&&!r.linkProfile.checked))' in app
+assert 'هویت کافه در ردیف‌های' in app
+assert 'const storedNumbers=[...new Set([c.phone,...storedContacts.map(item=>item.phone)].filter(Boolean))]' in app
+assert 'storedNumbers.find(number=>number!==phone.value)' in app
+assert 'for (const f of [address,phone,consumption,supplier,needs,contactName,contactPhone]) f.readOnly = true' in app
+assert 'linkProfile.checked = true' in app
+assert 'cafe_id:r.linkProfile.checked ? (r.cafe?.id || null) : null' in app
+assert 'create_profile:r.linkProfile.checked && !r.cafe && !r.knownWithoutProfile' in app
+assert 'followupDetails:row.followupDetails.value' in app, "CRM follow-up details must be saved in local drafts"
+assert 'row.followupDetails.value=saved.followupDetails||""' in app, "CRM follow-up details must be restored from local drafts"
+assert 'syncFollowupDetailsVisibility' in app, "CRM follow-up details must become visible when a next-visit date is entered"
+assert 'follow_up_at:r.followupDate.value && r.followupRegistered ?' in app, "A mission date must be sent only after the user registers it"
 assert "quick-command-form" in index.read_text(encoding="utf-8")
 for control_id in parser.buttons:
     assert f'$("{control_id}").addEventListener(' in app, f"Static button is missing an event handler: {control_id}"
@@ -96,7 +131,7 @@ app_artwork = set(re.findall(r'''["']\./assets/([^"']+\.svg)["']''', app))
 assert app_artwork.issubset(set(cached_artwork)), "Application references artwork missing from the offline shell"
 
 stylesheet_links = re.findall(r'<link\s+rel="stylesheet"\s+href="([^"]+)"', index.read_text(encoding="utf-8"))
-assert "./luminous-refresh.css?v=20261228-ui-fix-9" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
+assert "./luminous-refresh.css?v=20261228-taj-operations-fix-13" in stylesheet_links and stylesheet_links[-1].startswith("./quality-overrides.css?"), "Quality overrides must load after the luminous visual system"
 
 quality_css = (PUBLIC / "quality-overrides.css").read_text(encoding="utf-8")
 assert quality_css.count("{") == quality_css.count("}"), "Quality override CSS has unbalanced blocks"
@@ -141,16 +176,16 @@ assert "taj-product-coffee-beans.jpg" not in products_mobile + sw, "Legacy downl
 assert '"./assets/products.svg"' in products_mobile, "Product cards must use local SVG fallback artwork"
 
 for asset in (
-    "./styles.css?v=20261228-ui-fix-9",
-    "./products-mobile.css?v=20261228-ui-fix-9",
-    "./visual-system.css?v=20261228-ui-fix-9",
-    "./design-system.css?v=20261228-ui-fix-9",
-    "./professional-layout.css?v=20261228-ui-fix-9",
-    "./luminous-refresh.css?v=20261228-ui-fix-9",
-    "./quality-overrides.css?v=20261228-ui-fix-9",
-    "./visual-customization.js?v=20261228-ui-fix-9",
-    "./app.js?v=20261228-ui-fix-9",
-    "./products-mobile.js?v=20261228-ui-fix-9",
+    "./styles.css?v=20261228-taj-operations-fix-13",
+    "./products-mobile.css?v=20261228-taj-operations-fix-13",
+    "./visual-system.css?v=20261228-taj-operations-fix-13",
+    "./design-system.css?v=20261228-taj-operations-fix-13",
+    "./professional-layout.css?v=20261228-taj-operations-fix-13",
+    "./luminous-refresh.css?v=20261228-taj-operations-fix-13",
+    "./quality-overrides.css?v=20261230-customer-hit-test-1",
+    "./visual-customization.js?v=20261229-visual-2",
+    "./app.js?v=20261229-final-2",
+    "./products-mobile.js?v=20261229-products-1",
 ):
     assert asset in sw, f"Service worker offline shell is missing: {asset}"
 assert 'fetch(request, { cache: "no-store" })' in sw, "Service worker must prefer network updates"
@@ -204,7 +239,7 @@ professional_layout = (PUBLIC / "professional-layout.css").read_text(encoding="u
 assert professional_layout.count("{") == professional_layout.count("}"), "Professional layout CSS has unbalanced blocks"
 for token in ("--ad-ink:", "--ad-cyan:", "--ad-radius-md:", "--ad-shadow-md:", "prefers-reduced-motion"):
     assert token in design_system, f"Unified design system is missing required token or behavior: {token}"
-assert "./design-system.css?v=20261228-ui-fix-9" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
+assert "./design-system.css?v=20261228-taj-operations-fix-13" in index.read_text(encoding="utf-8"), "Design system stylesheet is not loaded by the app shell"
 
 for key in ("taj", "alfa", "growth", "smart", "crm", "history", "newvisit", "products", "sales", "missions", "reports", "accounts", "opportunities", "requirements", "evidence", "suppliers", "quotes", "proposals", "followups", "analytics", "health", "fitness", "routine", "finance", "learning", "habits", "overview", "cross_analysis", "risks", "priorities", "default"):
     asset = PUBLIC / "assets" / f"{key}.svg"
@@ -270,7 +305,7 @@ assert "wasm-unsafe-eval" not in headers and "huggingface.co" not in headers, "M
 
 
 # Ultra-silver visual regression guards: release token, contrast and mobile interaction sizing.
-assert "20261228-ui-fix-9" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+assert "20261228-taj-operations-fix-13" in (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert 'const CACHE = "alfa-dragon-shell-v' in sw and 'alfa-dragon-shell-v93-mobile-back-20261225-12' not in sw, "Service worker cache version check failed"
 assert "prefers-reduced-motion:reduce" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
 assert "min-height:44px" in (PUBLIC / "design-system.css").read_text(encoding="utf-8")
@@ -310,3 +345,11 @@ assert "function navigateBackOneLevel(" in app
 assert '$("back-home").addEventListener("click", () => navigateBackOneLevel());' in app
 assert 'backButton.addEventListener("click", () => navigateBackOneLevel(module.module_key));' in app
 assert 'if(!children.length){openModule(module).catch(error=>showMessage(' in app
+
+
+# Consolidated branch: navigation persistence and cache-busted TAJ target shortcut.
+assert "if(!restoreNavigationState()) renderRoots();" in app, "Last authenticated workspace must restore after dashboard bootstrap"
+assert "function openTajTargetWorkspace()" in app and "dashboard-target-create" in app, "Home target creation shortcut is missing"
+assert "state.accessProfile===\"taj_operator\"" in app, "TAJ operators must not receive manager target controls"
+assert "20261228-taj-operations-fix-13" in index.read_text(encoding="utf-8"), "App shell cache-bust version was not updated"
+assert 'const CACHE = "alfa-dragon-shell-v-final-20261230-1"' in sw, "Service worker cache was not invalidated for the customer interaction and consolidated build"

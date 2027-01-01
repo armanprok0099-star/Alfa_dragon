@@ -1,0 +1,166 @@
+name: ALFA DRAGON native Android build
+
+on:
+  push:
+    branches:
+      - feature/native-four-panel-parity-20261229
+      - integration/pr44-onward-final-settings-20261231
+    paths:
+      - "android/**"
+      - "app/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-native-build.yml"
+      - "scripts/validate_android_native.py"
+      - "supabase/functions/alfa-dragon-api/**"
+      - "supabase/migrations/20261228211830_android_native_device_consent.sql"
+  pull_request:
+    paths:
+      - "android/**"
+      - "app/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-native-build.yml"
+      - "scripts/validate_android_native.py"
+      - "supabase/functions/alfa-dragon-api/**"
+      - "supabase/migrations/20261228211830_android_native_device_consent.sql"
+  workflow_dispatch:
+
+concurrency:
+  group: alfa-dragon-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  native-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-34 platforms;android-35 build-tools;35.0.0 platform-tools emulator"
+      - name: Install Android emulator system image with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="system-images;android-34;google_apis;x86_64"
+          image_dir="$ANDROID_HOME/system-images/android-34/google_apis/x86_64"
+          for attempt in 1 2 3; do
+            if sdkmanager --install "$package"; then
+              exit 0
+            fi
+            rm -rf "$image_dir"
+            sleep $((attempt * 20))
+          done
+          echo "Android 34 Google APIs system image could not be installed after three attempts."
+          exit 1
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+      - name: Validate native Android permissions and consent contracts
+        run: python3 scripts/validate_android_native.py
+
+      - name: Compile native Android app
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Enable KVM for the standard Linux runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+      - name: Build signed private-distribution APK when a signing key is configured
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        run: |
+          set -euo pipefail
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/alfa-dragon-release.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/alfa-dragon-release.jks"
+          gradle :app:assembleRelease
+
+      - name: Verify release APK signature matches the configured release certificate
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/release/app-release.apk"
+          keystore="$RUNNER_TEMP/alfa-dragon-release.jks"
+          test -s "$apk"
+          test -s "$keystore"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$apk"
+          signer_output="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk")"
+          printf '%s\n' "$signer_output"
+          printf '%s\n' "$signer_output" | grep -q "Number of signers: 1"
+          actual="$(printf '%s\n' "$signer_output" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          expected="$(keytool -list -v -keystore "$keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$actual"
+          test -n "$expected"
+          if [ "$actual" != "$expected" ]; then
+            echo "Release APK certificate does not match the configured keystore certificate."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep "package: name='com.alfadragon.app'"
+          echo "Release APK signature matches the configured certificate."
+      - name: Run fresh-install Android emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          emulator-boot-timeout: 900
+          disable-linux-hw-accel: false
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2
+          disable-animations: true
+          script: |
+            bash -c 'set +e; timeout 600s gradle :app:connectedDebugAndroidTest --stacktrace --info; test_status=$?; if [ "$test_status" -eq 0 ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then echo "Installing signed Release APK in the same emulator session"; timeout 30s adb uninstall com.alfadragon.app >/dev/null 2>&1 || true; timeout 60s adb install app/build/outputs/apk/release/app-release.apk; release_status=$?; if [ "$release_status" -eq 0 ]; then timeout 30s adb shell am force-stop com.alfadragon.app; timeout 30s adb shell monkey -p com.alfadragon.app 1; sleep 5; timeout 30s adb shell pidof com.alfadragon.app; release_status=$?; fi; if [ "$release_status" -eq 0 ]; then timeout 30s adb shell dumpsys package com.alfadragon.app | grep -E "versionName=1.0.0|versionCode=1"; release_status=$?; fi; if [ "$release_status" -ne 0 ]; then test_status=$release_status; fi; fi; mkdir -p app/build/android-emulator-diagnostics; timeout 20s adb devices -l > app/build/android-emulator-diagnostics/adb-devices.txt 2>&1 || true; timeout 20s adb shell pm list instrumentation > app/build/android-emulator-diagnostics/instrumentation.txt 2>&1 || true; timeout 45s adb logcat -d -v threadtime -t 3000 > app/build/android-emulator-diagnostics/logcat.txt 2>&1 || true; timeout 20s adb shell dumpsys activity processes > app/build/android-emulator-diagnostics/activity-processes.txt 2>&1 || true; exit "$test_status"'
+      - name: Verify QA APK package and Android signature
+        if: always()
+        run: |
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$apk" ]; then
+            echo "QA APK was not generated; compile step must be inspected."
+            exit 0
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep "package: name='com.alfadragon.app'"
+      - name: Upload Android emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-emulator-diagnostics
+          path: |
+            app/build/android-emulator-diagnostics/
+            app/build/reports/androidTests/connected/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload signed private-distribution APK
+        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: alfa-dragon-android-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload QA APK
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: alfa-dragon-native-android-qa
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
+          retention-days: 7

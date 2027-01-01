@@ -8,7 +8,8 @@ INSERT INTO auth.users (
   created_at, updated_at, raw_app_meta_data, raw_user_meta_data
 ) VALUES
   ('00000000-0000-0000-0000-000000000101','authenticated','authenticated','qa-owner@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
-  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
+  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','qa-taj-operator@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb),
+  ('00000000-0000-0000-0000-000000000103','authenticated','authenticated','qa-member@example.invalid','',now(),now(),now(),'{}'::jsonb,'{}'::jsonb);
 
 INSERT INTO public.organizations (id,name,slug,status)
 VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-qa','active');
@@ -16,7 +17,8 @@ VALUES ('00000000-0000-0000-0000-000000000201','RLS QA Organization','alfa-rls-q
 INSERT INTO public.organization_members (organization_id,user_id,role,status)
 VALUES
   ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','owner','active'),
-  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active');
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102','member','active'),
+  ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000103','member','active');
 
 
 -- Invoice and target fixtures exist only in this rolled-back isolated transaction.
@@ -108,6 +110,25 @@ INSERT INTO public.growth_learning_mission_steps (
    '00000000-0000-0000-0000-000000000102',
    1,'Synthetic TAJ step','Must be hidden from TAJ operator');
 
+
+-- Shared PDF storage must remain module-scoped for TAJ operator accounts.
+ALTER TABLE public.operational_missions DISABLE TRIGGER USER;
+INSERT INTO public.operational_missions (id,title,status,source_module,organization_id,assigned_to)
+VALUES
+ ('00000000-0000-0000-0000-000000000801','QA ALFA mission','planned','alfa','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102'),
+ ('00000000-0000-0000-0000-000000000802','QA TAJ mission','planned','taj','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000102');
+ALTER TABLE public.operational_missions ENABLE TRIGGER USER;
+
+INSERT INTO public.generated_documents (record_type,record_id,file_name,organization_id,created_by,report_payload)
+VALUES
+ ('growth_day','00000000-0000-0000-0000-000000000901','qa-growth-day.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('visit_report','00000000-0000-0000-0000-000000000902','qa-taj-visit.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000903','qa-alfa-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"alfa.accounts"}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000904','qa-taj-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"taj.crm"}'::jsonb),
+ ('section_report','00000000-0000-0000-0000-000000000905','qa-taj-root-section.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{"module":"taj"}'::jsonb),
+ ('operational_mission','00000000-0000-0000-0000-000000000801','qa-alfa-mission.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb),
+ ('operational_mission','00000000-0000-0000-0000-000000000802','qa-taj-mission.pdf','00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','{}'::jsonb);
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
 SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
@@ -118,7 +139,7 @@ SELECT auth.uid() AS qa_auth_uid, auth.jwt() AS qa_auth_jwt,
 DO $owner_check$
 DECLARE mission_count integer; step_count integer; progress_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer;
-  progress jsonb; pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
+  progress jsonb; pdf_request jsonb; sales_pdf_request jsonb; void_result jsonb; invoice_status text; void_reason text;
   invoice_delete_denied boolean:=false; item_delete_denied boolean:=false; deleted_rows integer:=0;
 BEGIN
   SELECT count(*) INTO invoice_count FROM public.invoices WHERE id='00000000-0000-0000-0000-000000000701';
@@ -136,6 +157,14 @@ BEGIN
   pdf_request:=public.request_taj_invoice_pdf('00000000-0000-0000-0000-000000000701');
   IF pdf_request->>'status'<>'pending' OR nullif(pdf_request->>'document_id','') IS NULL THEN
     RAISE EXCEPTION 'Owner invoice PDF request failed: %',pdf_request;
+  END IF;
+  sales_pdf_request:=public.request_taj_sales_report_pdf(
+    '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,NULL,true
+  );
+  IF sales_pdf_request->>'status'<>'pending'
+     OR (sales_pdf_request->>'row_count')::integer<>1
+     OR (sales_pdf_request->>'item_count')::integer<>1 THEN
+    RAISE EXCEPTION 'Owner scoped sales PDF request failed or omitted invoice items: %',sales_pdf_request;
   END IF;
   void_result:=public.alfa_dragon_void_invoice(
     '00000000-0000-0000-0000-000000000701','اصلاح با فاکتور جایگزین',true
@@ -186,12 +215,19 @@ SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000
 
 DO $taj_check$
 DECLARE
+  tehran_today date := (clock_timestamp() at time zone 'Asia/Tehran')::date;
   mission_count integer;
   step_count integer;
   progress_count integer;
   growth_insert_denied boolean := false;
   direct_cafe_write_denied boolean := false;
+  direct_crm_rpc_denied boolean := false;
   rpc_result jsonb;
+  profile_result jsonb;
+  profile_cafe_count integer;
+  profile_contact_count integer;
+  profile_visit_count integer;
+  crm_pdf_request jsonb;
   report_count integer;
   invoice_count integer; invoice_item_count integer; target_count integer; pdf_document_count integer;
   invoice_pdf_denied boolean := false; target_progress_denied boolean := false; target_insert_denied boolean := false;
@@ -203,6 +239,24 @@ BEGIN
   IF invoice_count<>0 OR invoice_item_count<>0 OR target_count<>0 OR pdf_document_count<>0 THEN
     RAISE EXCEPTION 'TAJ operator can access owner invoice data: invoices %, items %, targets %, PDFs %',invoice_count,invoice_item_count,target_count,pdf_document_count;
   END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-growth-day.pdf')<>0 THEN
+    RAISE EXCEPTION 'TAJ operator can read a GROWTH PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-visit.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read a TAJ visit PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-alfa-section.pdf')<>0 THEN
+    RAISE EXCEPTION 'TAJ operator can read an ALFA section PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-section.pdf')<>1
+     OR (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-root-section.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator cannot read a TAJ section/root PDF';
+  END IF;
+  IF (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-alfa-mission.pdf')<>0
+     OR (SELECT count(*) FROM public.generated_documents WHERE file_name='qa-taj-mission.pdf')<>1 THEN
+    RAISE EXCEPTION 'TAJ operator PDF mission scope is incorrect';
+  END IF;
+
   BEGIN
     PERFORM public.get_taj_sales_target_progress(
       '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE+1,CURRENT_DATE
@@ -280,24 +334,57 @@ BEGIN
     RAISE EXCEPTION 'TAJ operator direct cafe write was not denied';
   END IF;
 
-  rpc_result := public.alfa_dragon_commit_crm_visit(
+  BEGIN
+    PERFORM public.alfa_dragon_commit_crm_visit(
+      p_organization_id => '00000000-0000-0000-0000-000000000201',
+      p_operation_id => '00000000-0000-0000-0000-000000000501',
+      p_territory_id => NULL,
+      p_territory => '{"name":"CI synthetic territory"}'::jsonb,
+      p_cafe_id => NULL,
+      p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
+      p_contact_id => NULL,
+      p_contact => NULL,
+      p_update_profile => false,
+      p_visit => '{"visit_type":"new","report_text":"Direct CRM RPC must be blocked","cooperation_status":"negotiation"}'::jsonb,
+      p_followup => NULL,
+      p_events => '[]'::jsonb
+    );
+    RAISE EXCEPTION 'Direct low-level CRM visit RPC bypassed the daily-form boundary';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM='DAILY_FORM_RPC_REQUIRED' THEN
+      direct_crm_rpc_denied := true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT direct_crm_rpc_denied THEN
+    RAISE EXCEPTION 'Direct low-level CRM visit RPC was not blocked';
+  END IF;
+
+  rpc_result := public.taj_crm_daily_form_commit(
     p_organization_id => '00000000-0000-0000-0000-000000000201',
-    p_operation_id => '00000000-0000-0000-0000-000000000501',
+    p_form_id => '00000000-0000-0000-0000-000000000502',
+    p_report_date => tehran_today,
     p_territory_id => NULL,
-    p_territory => '{"name":"CI synthetic territory"}'::jsonb,
-    p_cafe_id => NULL,
-    p_cafe => '{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
-    p_contact_id => NULL,
-    p_contact => '{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
-    p_update_profile => false,
-    p_visit => '{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation"}'::jsonb,
-    p_followup => NULL,
-    p_events => '[]'::jsonb
+    p_territory => '{"name":"CI synthetic territory","north_boundary":"N","south_boundary":"S","east_boundary":"E","west_boundary":"W"}'::jsonb,
+    p_rows => jsonb_build_array(jsonb_build_object(
+      'operation_id','00000000-0000-0000-0000-000000000501',
+      'cafe_id',NULL,
+      'create_profile',false,
+      'cafe','{"name":"CI synthetic cafe","address":"CI test address","city":"Tehran"}'::jsonb,
+      'contact_id',NULL,
+      'contact','{"full_name":"CI synthetic manager","phone":"0000000000","contact_role":"purchasing","is_decision_maker":true}'::jsonb,
+      'visit','{"visit_type":"new","report_text":"CI CRM RPC security test","cooperation_status":"negotiation","conversion_probability":"unknown"}'::jsonb,
+      'followup',NULL,
+      'events','[]'::jsonb
+    )),
+    p_confirm => true
   );
 
   IF COALESCE((rpc_result->>'saved')::boolean,false) IS NOT TRUE
-     OR nullif(rpc_result->>'visit_report_id','') IS NULL THEN
-    RAISE EXCEPTION 'Controlled CRM RPC did not save a visit report: %', rpc_result;
+     OR nullif(rpc_result#>>'{rows,0,visit_report_id}','') IS NULL
+     OR COALESCE((rpc_result->>'row_count')::integer,0) <> 1 THEN
+    RAISE EXCEPTION 'Controlled daily CRM RPC did not save a visit report: %', rpc_result;
   END IF;
 
   IF private.can_write_org('00000000-0000-0000-0000-000000000201') THEN
@@ -309,12 +396,50 @@ BEGIN
 
   SELECT count(*) INTO report_count
   FROM public.visit_reports
-  WHERE id=(rpc_result->>'visit_report_id')::uuid
+  WHERE id=(rpc_result#>>'{rows,0,visit_report_id}')::uuid
     AND organization_id='00000000-0000-0000-0000-000000000201'
     AND status='final';
   IF report_count <> 1 THEN
     RAISE EXCEPTION 'TAJ operator cannot read back the finalized CRM report';
   END IF;
+  PERFORM set_config('qa.crm_report_id',rpc_result#>>'{rows,0,visit_report_id}',true);
+
+  profile_result := public.alfa_dragon_create_customer_profile(
+    p_organization_id => '00000000-0000-0000-0000-000000000201',
+    p_cafe => '{"name":"CI profile-only customer","phone":"09120000011","city":"Tehran","neighborhood":"Yousefabad","needs_summary":"Espresso"}'::jsonb,
+    p_contact => '{"full_name":"CI profile-only manager","role_title":"Manager","phone":"09120000012","contact_role":"purchasing","is_decision_maker":true}'::jsonb
+  );
+  IF COALESCE((profile_result->>'saved')::boolean,false) IS NOT TRUE
+     OR nullif(profile_result->>'cafe_id','') IS NULL
+     OR nullif(profile_result->>'contact_id','') IS NULL THEN
+    RAISE EXCEPTION 'Customer profile RPC did not return the saved profile and contact: %',profile_result;
+  END IF;
+  SELECT count(*) INTO profile_cafe_count FROM public.cafes
+   WHERE id=(profile_result->>'cafe_id')::uuid AND organization_id='00000000-0000-0000-0000-000000000201';
+  SELECT count(*) INTO profile_contact_count FROM public.customer_contacts
+   WHERE id=(profile_result->>'contact_id')::uuid AND cafe_id=(profile_result->>'cafe_id')::uuid;
+  SELECT count(*) INTO profile_visit_count FROM public.visit_reports
+   WHERE cafe_id=(profile_result->>'cafe_id')::uuid;
+  IF profile_cafe_count<>1 OR profile_contact_count<>1 OR profile_visit_count<>0 THEN
+    RAISE EXCEPTION 'Profile-only registration must create one cafe/contact and no visit report: cafes %, contacts %, visits %',
+      profile_cafe_count,profile_contact_count,profile_visit_count;
+  END IF;
+
+  crm_pdf_request:=public.request_taj_crm_report_pdf(
+    '00000000-0000-0000-0000-000000000201',tehran_today,tehran_today,true
+  );
+  IF crm_pdf_request->>'status'<>'pending'
+     OR (crm_pdf_request->>'row_count')::integer<1 THEN
+    RAISE EXCEPTION 'TAJ operator scoped CRM PDF request failed: %',crm_pdf_request;
+  END IF;
+  BEGIN
+    PERFORM public.request_taj_sales_report_pdf(
+      '00000000-0000-0000-0000-000000000201',CURRENT_DATE,CURRENT_DATE,NULL,true
+    );
+    RAISE EXCEPTION 'TAJ operator unexpectedly requested a manager-only sales PDF';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     INSERT INTO public.growth_learning_missions (
@@ -334,6 +459,43 @@ BEGIN
   END;
 END;
 $taj_check$;
+
+-- A regular organization member may read reports but cannot edit a finalized report.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000103',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000103","role":"authenticated","app_metadata":{}}',true);
+DO $member_final_report_edit$
+DECLARE affected integer:=0;
+BEGIN
+  UPDATE public.visit_reports
+  SET report_text='unauthorized member edit'
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  GET DIAGNOSTICS affected=ROW_COUNT;
+  IF affected<>0 THEN
+    RAISE EXCEPTION 'Non-manager organization member updated a finalized CRM report';
+  END IF;
+END;
+$member_final_report_edit$;
+
+-- The organization owner remains able to edit that same finalized report.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000101',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-000000000101","role":"authenticated","app_metadata":{}}',true);
+DO $owner_final_report_edit$
+DECLARE affected integer:=0; saved_text text;
+BEGIN
+  UPDATE public.visit_reports
+  SET report_text='authorized manager edit'
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  GET DIAGNOSTICS affected=ROW_COUNT;
+  IF affected<>1 THEN
+    RAISE EXCEPTION 'Organization owner could not edit the finalized CRM report';
+  END IF;
+  SELECT report_text INTO saved_text FROM public.visit_reports
+  WHERE id=current_setting('qa.crm_report_id')::uuid;
+  IF saved_text<>'authorized manager edit' THEN
+    RAISE EXCEPTION 'Manager edit did not persist on the selected CRM report';
+  END IF;
+END;
+$owner_final_report_edit$;
 
 RESET ROLE;
 ROLLBACK;

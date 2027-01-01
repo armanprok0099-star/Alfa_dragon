@@ -57,9 +57,97 @@ for forbidden in ("DROP TABLE", "TRUNCATE ", "DELETE FROM ", "DROP SCHEMA"):
 # The browser-invoked PDF worker must answer CORS preflight and allow only the production app origin.
 assert '"Access-Control-Allow-Origin": "https://armanprok0099-star.github.io"' in pdf_worker
 assert '"Access-Control-Allow-Methods": "POST, OPTIONS"' in pdf_worker
+assert 'text:"In the name of God"' in pdf_worker or 'text: "In the name of God"' in pdf_worker
+assert "جناب آقای مهندس آرمان علیزاده" in pdf_worker
+assert "شماره سند:" not in pdf_worker and "سامانه مدیریت ارتباط با مشتری و فروش" not in pdf_worker
+assert 'payload.report_date||payload.to_date||payload.from_date||new Date().toISOString().slice(0,10)' in pdf_worker
+assert 'data.invoice_number' in pdf_worker and 'data.customer_name_snapshot' in pdf_worker and 'invoiceCurrency' in pdf_worker
 assert 'if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });' in pdf_worker
 
 print("PASS: TAJ operators are isolated to TAJ reads and confirmation-gated CRM RPC writes.")
+
+# Manager-only historical daily-form edits preserve the immutable date for all ordinary writes.
+manager_daily_migration = (ROOT / "supabase/migrations/20261230130000_taj_crm_manager_historical_daily_forms.sql").read_text(encoding="utf-8")
+daily_form_migration = (ROOT / "supabase/migrations/20261230120000_taj_crm_daily_form_atomic_commit.sql").read_text(encoding="utf-8")
+manager_start = manager_daily_migration.index("create or replace function public.taj_crm_manager_daily_form_commit")
+manager_body_start = manager_daily_migration.index("as $function$", manager_start)
+manager_signature = manager_daily_migration[manager_start:manager_body_start]
+assert "security invoker" in manager_signature.lower()
+assert "private.can_manage_org(p_organization_id)" in manager_daily_migration
+assert "app.taj_crm_historical_daily_form" in manager_daily_migration
+assert "p_report_date < date '2026-03-21' or p_report_date > v_today" in manager_daily_migration
+assert "organization_id,\n  ((payload->>'report_date'))" in daily_form_migration
+assert "hashtextextended(p_organization_id::text || ':' || p_report_date::text,0)" in daily_form_migration
+assert "DAILY_FORM_ALREADY_FINAL" in daily_form_migration
+assert "MANAGER_REQUIRED_FOR_HISTORICAL_DAILY_FORM" in manager_daily_migration
+assert "HISTORICAL_VISIT_DATE_REQUIRED" in manager_daily_migration
+
+# A next-visit date entered in the TAJ daily CRM form must create a real daily mission stop.
+daily_mission_handoff_path = ROOT / "supabase/migrations/20261231121000_taj_crm_daily_form_mission_handoff.sql"
+assert daily_mission_handoff_path.is_file(), "TAJ CRM daily mission handoff migration is missing"
+daily_mission_handoff = daily_mission_handoff_path.read_text(encoding="utf-8")
+for required in (
+    "private.taj_crm_create_daily_mission_for_visit",
+    "security invoker",
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "daily_missions_org_insert",
+    "mission_stops_org_insert",
+    "taj_crm_followup_mission_created",
+    "mission_stop_id",
+    "MISSION_DATE_CANNOT_BE_IN_PAST",
+    "nullif(btrim(p_territory->>'north_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'south_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'east_boundary'),'') is null",
+    "nullif(btrim(p_territory->>'west_boundary'),'') is null",
+):
+    assert required in daily_mission_handoff, f"TAJ CRM mission handoff is missing: {required}"
+helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_create_daily_mission_for_visit")
+helper_body = daily_mission_handoff.index("as $function$", helper_start)
+assert "security invoker" in daily_mission_handoff[helper_start:helper_body].lower()
+assert "security definer" not in daily_mission_handoff[helper_start:helper_body].lower()
+link_helper_start = daily_mission_handoff.index("create or replace function private.taj_crm_link_visit_report_mission")
+link_helper_body = daily_mission_handoff.index("as $function$", link_helper_start)
+link_helper_signature = daily_mission_handoff[link_helper_start:link_helper_body].lower()
+assert "security definer" in link_helper_signature
+for required in (
+    "app.taj_crm_daily_form",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "status='final'",
+    "updated_by=v_actor",
+    "mission_id is null",
+    "mission_stop_id is null",
+):
+    assert required in daily_mission_handoff[link_helper_start:], f"Narrow CRM mission-link helper is missing: {required}"
+assert "revoke all on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "grant execute on function private.taj_crm_link_visit_report_mission" in daily_mission_handoff.lower()
+assert "drop table" not in daily_mission_handoff.lower() and "delete from" not in daily_mission_handoff.lower()
+daily_form_smoke = (ROOT / "tests/sql/taj-daily-form-smoke.sql").read_text(encoding="utf-8")
+assert "TAJ_DAILY_FORM_NEXT_VISIT_DID_NOT_CREATE_MISSION" in daily_form_smoke
+assert "TAJ_DAILY_FORM_FOLLOWUP_MISSION_STOP_NOT_SAVED" in daily_form_smoke
+assert "TAJ_DAILY_FORM_REPORT_MISSION_LINK_NOT_SAVED" in daily_form_smoke
+
+# Native mission planning must use one caller-scoped, confirmation-gated transaction.
+mission_plan_path = ROOT / "supabase/migrations/20261231123000_taj_mission_plan_atomic_commit.sql"
+assert mission_plan_path.is_file(), "Atomic TAJ mission planning migration is missing"
+mission_plan_migration = mission_plan_path.read_text(encoding="utf-8")
+plan_start = mission_plan_migration.index("create or replace function public.taj_mission_plan_commit")
+plan_body = mission_plan_migration.index("as $function$", plan_start)
+plan_signature = mission_plan_migration[plan_start:plan_body].lower()
+assert "security invoker" in plan_signature
+assert "security definer" not in plan_signature
+for required in (
+    "p_confirm is distinct from true",
+    "app.taj_crm_write",
+    "private.can_write_taj_crm_org",
+    "MISSION_STOP_COUNT_INVALID",
+    "MISSION_STOP_IDS_AND_CUSTOMERS_MUST_BE_UNIQUE",
+):
+    assert required in mission_plan_migration, f"Atomic TAJ mission planning is missing: {required}"
+assert "drop table" not in mission_plan_migration.lower() and "delete from" not in mission_plan_migration.lower()
+
 
 
 # Both CRM write RPCs must remain invoker-security functions; the helper alone is definer-security.
@@ -87,7 +175,7 @@ assert "CREATE POLICY generated_documents_org_insert ON public.generated_documen
 assert "record_type = 'section_report'" in migration
 
 
-# Mission handoff, manager push, and completion workflow guardrails.
+# Mission handoff, member-scoped push, and completion workflow guardrails.
 # The final CRM migration must preserve caller-scoped RLS on both write RPCs.
 crm_final_migration = (ROOT / "supabase/migrations/20261227132251_taj_crm_optional_profile_visit_date.sql").read_text(encoding="utf-8")
 for function_name in ("alfa_dragon_commit_crm_visit", "alfa_dragon_finalize_crm_draft"):
@@ -119,8 +207,9 @@ for required in (
 ):
     assert required in mission_migration, f"Mission workflow migration is missing: {required}"
 
-assert "ACTIVE_MANAGER_MEMBERSHIP_REQUIRED" in api
-assert '["owner","admin","manager"].includes(String(membership?.role || ""))' in api, "Active managers must be allowed to register their own push subscription"
+assert "ACTIVE_ORG_MEMBERSHIP_REQUIRED" in api
+assert 'membership?.status !== "active"' in api, "Only active organization members may register a device-scoped push subscription"
+assert '["owner","admin","manager"].includes(String(membership?.role || ""))' not in api, "Push registration must not depend on an unsupported manager membership role"
 assert 'action === "push_public_config"' in api
 assert 'action === "push_register"' in api
 assert "public_key" in api and "private_key" not in api[api.index('if (action === "push_public_config")'):api.index('if (action === "set_owner_password")')]
@@ -176,7 +265,7 @@ assert '[["kg","کیلوگرم"],["g","گرم"],["unit","عدد"],["bag","بست
 
 
 # TAJ customer directory, invoice PDF confirmation, Jalali monthly target, and action queue.
-taj_target_migration_path=ROOT / "supabase/migrations/20261227185000_taj_sales_targets_actions_and_invoice_pdf.sql"
+taj_target_migration_path=ROOT / "supabase/migrations/20261228144629_taj_sales_targets_actions_and_invoice_pdf.sql"
 assert taj_target_migration_path.is_file(), "TAJ target/action/invoice PDF migration is missing"
 taj_target_migration=taj_target_migration_path.read_text(encoding="utf-8")
 for required in (
@@ -211,7 +300,47 @@ assert "get_taj_sales_target_progress" in app
 assert "dashboard-sales-target-card" in app
 assert "renderTajActionsWorkspace" in app and 'module.module_key === "taj.actions"' in app
 assert "crm-customer-search" in app and "crm-customer-invoice-detail" in app
-assert "request_taj_invoice_pdf" in app and "درخواست ساخت PDF را تأیید می‌کنی؟" in app
+assert "taj-sales-invoice-pdf" in app and "generateInvoicePdf(module,invoice,pdfButton,pdfMessage)" in app
+on_demand_pdf_migration_path=ROOT / "supabase/migrations/20261228211836_taj_pdf_on_demand_claim.sql"
+assert on_demand_pdf_migration_path.is_file(), "On-demand PDF claim migration is missing"
+on_demand_pdf_migration=on_demand_pdf_migration_path.read_text(encoding="utf-8")
+assert "processing_token" in on_demand_pdf_migration and "processing_started_at" in on_demand_pdf_migration
+assert "cron.schedule" not in on_demand_pdf_migration.lower()
+assert 'body.action === "process_one"' in pdf_worker
+assert 'is("processing_token", null)' in pdf_worker
+assert 'processing_token: null, processing_started_at: null' in pdf_worker
+assert 'action:"process_one",document_id:documentId' in app
+assert 'openPdfScopeConfirmation("پیش‌نمایش PDF بخش"' in app and 'openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور"' in app
+assert "created_by !== authData.user.id" in pdf_worker and '["owner","admin"]' in pdf_worker
+assert "openPdfScopeConfirmation" in app and "ad-pdf-confirm-dialog" in app
+assert "window.confirm(" not in app[app.find("async function generateInvoicePdf"):app.find("function openPdfScopeConfirmation")]
+assert "ALFA DRAGON  |" not in pdf_worker and "TAJ  |" not in pdf_worker
+assert "TAJ customer card photo upload persists locally across CRM reload" in navigation_tests
+assert "TAJ customer profile opens a prefilled new invoice" in navigation_tests
+assert "on-demand" in pdf_worker.lower()
+assert pdf_worker.count('reportModule === "taj" || String(reportModule).startsWith("taj.")') == 2
+scoped_pdf_migration_path=ROOT / "supabase/migrations/20261228211838_taj_scoped_crm_sales_pdf_rpcs.sql"
+assert scoped_pdf_migration_path.is_file(), "Scoped TAJ CRM/sales PDF RPC migration is missing"
+scoped_pdf_migration=scoped_pdf_migration_path.read_text(encoding="utf-8").lower()
+assert "request_taj_crm_report_pdf" in scoped_pdf_migration and "request_taj_sales_report_pdf" in scoped_pdf_migration
+assert scoped_pdf_migration.count("security invoker") == 2
+assert "p_confirm is distinct from true" in scoped_pdf_migration
+assert "private.is_org_member" in scoped_pdf_migration and "private.can_manage_org" in scoped_pdf_migration
+assert scoped_pdf_migration.count("private.can_export_module_table") == 2
+assert "'from_date'" in scoped_pdf_migration and "'to_date'" in scoped_pdf_migration
+assert "'items',v_items" in scoped_pdf_migration
+assert "cron.schedule" not in scoped_pdf_migration
+assert "reportItems" in pdf_worker and "اقلام فاکتورها" in pdf_worker
+assert "request_taj_crm_report_pdf" in app and "request_taj_sales_report_pdf" in app
+assert "crm-history-pdf-scope-launch" in app and "history-day-pdf" in app
+assert "taj-sales-month-pdf" in app and "taj-sales-day-pdf" in app and "taj-sales-customer-day-pdf" in app and "taj-sales-range-pdf" in app
+
+assert "process_one" in navigation_tests and "__qaPdfProcesses" in navigation_tests
+assert "TAJ CRM global PDF preview selects a Jalali month" in navigation_tests
+assert "TAJ sales range PDF includes only the selected Jalali date interval" in navigation_tests
+assert "request_taj_crm_report_pdf" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
+assert "request_taj_sales_report_pdf" in (ROOT / "tests/sql/rls-smoke.sql").read_text(encoding="utf-8")
+assert "request_taj_invoice_pdf" in app and 'openPdfScopeConfirmation("پیش‌نمایش PDF فاکتور"' in app
 assert "سوابق فاکتور و خروجی PDF فقط برای حساب مدیر سازمان قابل‌دسترسی است." in app
 assert "ابطال کنترل‌شده فاکتور" in app and "alfa_dragon_void_invoice" in app
 invoice_workflow=(ROOT / "supabase/migrations/20261227132322_taj_sales_invoice_atomic_workflow.sql").read_text(encoding="utf-8")
@@ -220,7 +349,37 @@ assert "enqueueTajSalesTargetReminders" in push_worker
 assert "currentTehranJalaliMonth" in push_worker and "dedupe_key" in push_worker
 assert "appearanceAxis" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
 assert "کم‌رنگی و محوشدگی (−)" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
-assert "taj-products-card-action-group" in (ROOT / "public/visual-customization.js").read_text(encoding="utf-8")
+assert "taj-products-card-actions" in (ROOT / "public/products-mobile.js").read_text(encoding="utf-8")
 assert "rect.width*.07" in app and "rect.height*.07" in app, "Touch activation guard must reject accidental edge taps while preserving a generous center target"
+
+
+# Dedicated customer registration must be an authenticated, atomic profile-only RPC.
+customer_profile_migration_path=ROOT / "supabase/migrations/20261228211834_taj_customer_profile_registration_rpc.sql"
+assert customer_profile_migration_path.is_file(), "Dedicated TAJ customer registration migration is missing"
+customer_profile_migration=customer_profile_migration_path.read_text(encoding="utf-8")
+assert "CREATE OR REPLACE FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "SECURITY INVOKER" in customer_profile_migration
+assert "auth.uid()" in customer_profile_migration
+assert "private.can_write_taj_crm_org(v_org)" in customer_profile_migration
+assert "perform set_config('app.taj_crm_write','on',true);" in customer_profile_migration.lower()
+assert "REVOKE ALL ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "GRANT EXECUTE ON FUNCTION public.alfa_dragon_create_customer_profile" in customer_profile_migration
+assert "INSERT INTO public.visit_reports" not in customer_profile_migration, "Profile-only registration must not create a visit report"
+assert "DROP TABLE" not in customer_profile_migration.upper() and "DELETE FROM" not in customer_profile_migration.upper()
+
+pdf_acl_migration_path=ROOT / "supabase/migrations/20261228211936_restrict_pdf_section_report_execute.sql"
+assert pdf_acl_migration_path.is_file(), "PDF RPC privilege hardening migration is missing"
+pdf_acl_migration=pdf_acl_migration_path.read_text(encoding="utf-8")
+assert "REVOKE ALL ON FUNCTION public.request_pdf_section_report" in pdf_acl_migration
+assert "FROM PUBLIC, anon" in pdf_acl_migration
+assert "GRANT EXECUTE ON FUNCTION public.request_pdf_section_report" in pdf_acl_migration
+assert "crm-customer-register-launch" in app and "crm-customer-list-launch" in app
+assert "crm-customer-register-dialog" in app and "crm-customer-list-dialog" in app
+assert "crm-customer-photo-add" in app and "alfa-dragon-visual-customization" in app
+assert "crm-customer-new-invoice" in app and "state.pendingSalesCafeId" in app
+assert "TAJ customer card photo upload persists locally across CRM reload" in navigation_tests
+assert "TAJ customer profile opens a prefilled new invoice" in navigation_tests
+assert 'supabase.rpc("alfa_dragon_create_customer_profile"' in app
+assert "customer registration uses a separate preview-confirm dialog" in navigation_tests
 
 print("PASS: TAJ CRM, customer profiles, invoice history/PDF, Jalali target reminders, and action queue are present.")

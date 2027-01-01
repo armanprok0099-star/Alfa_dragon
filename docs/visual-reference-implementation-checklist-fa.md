@@ -17,7 +17,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - Production must not be changed without explicit final approval.
 
 ## Reference-to-product mapping
-1. Circular futuristic control visual (collage cells 1 and 9): use as restrained identity language for the dashboard/home screen; do not replace the four-module navigation or obscure operational controls.
+1. Circular futuristic control visual (collage cells 1 and 9) may be used only as restrained decorative artwork; it must not define navigation geometry. Root modules and child modules use square/rectangular card grids; central-circle, surrounding-circle and radial/fan navigation are cancelled.
 2. Coffee roastery photograph (cell 2): use only as a contextual TAJ/coffee visual where appropriate. It is not a generic background for unrelated modules.
 3. Dark analytics and prediction panel (cell 3): adapt to SMART and analytical summaries; display only metrics backed by live data.
 4. Contracts and filterable tables (cell 4): adapt to operational registers, contracts, searchable/filterable lists and status chips.
@@ -37,7 +37,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 - Keep accessibility, touch targets and narrow-screen layout usable.
 
 ## Completion gates (web scope)
-- [ ] Audit all 28 enabled workflows and their module metadata; map every workflow to the approved visual patterns without losing fields or actions.
+- [ ] Audit all enabled workflows; the newer repository snapshot has 29 entries (4 roots + 25 children), including `taj.actions`. Reconcile with the live registry before release.
 - [x] Remove external background-image dependencies from the stylesheet and map login, TAJ, ALFA, GROWTH, SMART and neutral workspace surfaces to bundled local SVG artwork with CSS fallbacks. Never use UI screenshots as generic backgrounds.
 - [x] Implement the responsive shared visual system: pearl/ultra-silver surfaces, chrome gradients, legible contrast, consistent cards/forms/tables, responsive touch targets, hover/press/focus states and reduced-motion behavior.
 - [x] Preserve module-specific workspace components and local visual identity for TAJ, ALFA, GROWTH and SMART; source audit confirms module art resolves to bundled assets.
@@ -63,7 +63,7 @@ The supplied 3x3 collage was split into nine ordered panel crops (panel-01 throu
 ## Cross-platform acceptance matrix (2026-12-20)
 
 ### Live registry inventory
-A read-only Supabase query confirmed 28 enabled workflow definitions, grouped as:
+A historical read-only Supabase query confirmed 28 enabled workflow definitions at that time, grouped as: (the newer repository snapshot now has 29 entries, including `taj.actions`; refresh live registry before release).
 - TAJ: 6
 - ALFA: 10
 - GROWTH: 7

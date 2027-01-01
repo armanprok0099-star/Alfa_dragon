@@ -22,6 +22,7 @@ Exactly four root panels are approved:
 - `taj.sales` — فروش و سفارش
 - `taj.missions` — مأموریت و ویزیت روزانه
 - `taj.reports` — گزارش مدیریتی
+- `taj.actions` — اقدامات و پیگیری‌ها
 
 ### ALFA (9)
 - `alfa.accounts` — سازمان‌ها و پیمانکاران
@@ -42,7 +43,7 @@ Exactly four root panels are approved:
 - `growth.learning` — یادگیری و توسعه مهارت
 - `growth.habits` — عادت‌ها و پیگیری پیشرفت
 
-Total: 4 root panels + 20 child modules = 24 navigation entries.
+Total in the newer registry snapshot: 4 root panels + 25 child modules = 29 navigation entries.
 
 ### ANALYSIS (1)
 - `smart` — تحلیل یکپارچه، KPI بین‌ماژولی، ریسک‌ها، فرصت‌ها، اولویت‌بندی و مأموریت بعدی؛ فقط خواندنی و مستند به ردیف‌های منبع.
@@ -64,7 +65,7 @@ Total: 4 root panels + 20 child modules = 24 navigation entries.
 
 The dashboard must not render a data-dependent operational view until a fresh bootstrap read has completed.
 
-1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly four root keys (`taj`, `alfa`, `growth`, `smart`) and the expected 20 child module keys.
+1. Read all enabled rows from `dashboard_modules`, ordered by `sort_order`; validate exactly four root keys (`taj`, `alfa`, `growth`, `smart`) and the expected 25 child module keys.
 2. Read all enabled rows from `dashboard_workflows`; require one workflow for every enabled module, validate `module_key`, `navigation_mode`, `write_policy`, `entry_stage`, `stages`, and `source_tables`.
 3. Resolve the selected root panel and its enabled children from the database registry; do not reconstruct a stale hard-coded navigation list when the live registry is available.
 4. On module entry, read only the module's declared `source_tables` through the authenticated user-scoped client. RLS must remain in force. Never use service-role access to return customer/business rows to the UI.
@@ -90,12 +91,14 @@ The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `wor
 
 ## Visual system
 
-- Mood: cinematic dark executive workspace.
-- Palette: royal blue `#142B55`, charcoal `#17191D`, graphite `#34383F`, matte bronze `#A47C45`, warm ivory `#E8E1D5`.
-- Materials: dark marble, dark wood, brushed matte metal.
-- Lighting: controlled cinematic low-key lighting.
-- Typography: clean, legible Persian.
-- Layout: one consistent shell with panel-specific content.
+- Mood: premium pearl-white executive workspace with restrained cinematic local artwork.
+- Base: white `#FFFFFF`; primary text/icons `#111111`.
+- Accent lines/surfaces: sky-cyan `#65CFF2` to `#B5E8F7` with silver reflection.
+- Premium cards: continuous silver/champagne gradient `#C5CDD5`, `#DED2B9`, `#D8B477`, `#E5D9C2`.
+- Mint success accents: `#55D6A4` to `#9BE8C7`; red only for serious warnings/risk.
+- Materials: controlled ceramic gloss, brushed silver depth and black borders; avoid a dominant navy/dark canvas.
+- Typography: clean, high-contrast Persian RTL.
+- Layout: one consistent shell with panel-specific content; root modules and child modules use square/rectangular card grids. Circular/radial module navigation, a central hub with four surrounding circles, and fanning submodule circles are cancelled and must not be reintroduced.
 
 ### Panel art direction
 
@@ -116,7 +119,7 @@ The current `alfa-dragon-api` v15 has authenticated `modules`, `bootstrap`, `wor
 ## Verified infrastructure state — 2026-12-09
 
 - Supabase project is `ACTIVE_HEALTHY`, PostgreSQL 17.
-- `dashboard_modules`: 24 rows; all 24 are enabled (4 roots + 20 children).
+- Historical infrastructure check dated 2026-12-09: `dashboard_modules` had 24 rows (4 roots + 20 children). The newer 2026-12-24 repository snapshot has 29 enabled entries (4 roots + 25 children); this is a later snapshot, not a fresh live Production query.
 - `dashboard_workflows`: 24 rows; all 24 are enabled and use in-place navigation.
 - Workflow write policies: 18 confirm / 6 read-only.
 - The shared `ui_shell` specification version 1.3.0 is registered on all four root workflows.
@@ -195,7 +198,7 @@ Every module view should contain:
 - No security weakening, unauthenticated business-data access, or service-role exposure is allowed. Business reads and writes require a caller JWT and existing RLS.
 
 ### Completion criteria for the Free path
-- Exactly 4 root panels and 20 child modules are represented.
+- Exactly 4 root panels and 25 child modules are represented in the newer registry snapshot (29 total entries).
 - Every root/module shortcut has a canonical click action.
 - Every module has a defined operation template.
 - The assistant can reconstruct the selected module from the canonical command without requiring typed navigation.

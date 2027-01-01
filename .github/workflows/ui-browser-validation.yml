@@ -2,15 +2,16 @@ name: ALFA DRAGON UI browser validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/taj-crm-qa-complete-20261228-v3, feature/native-four-panel-parity-20261229]
     paths:
       - "public/**"
+      - "app/**"
       - "tests/**"
       - "playwright.config.mjs"
       - "scripts/download_visual_assets.py"
       - ".github/workflows/ui-browser-validation.yml"
   push:
-    branches: [feature/in-place-submodule-workspaces-20261222]
+    branches: [feature/in-place-submodule-workspaces-20261222, feature/native-four-panel-parity-20261229, feature/stage3-crm-archive-pdf-20261231, integration/pr44-onward-final-settings-20261231]
     paths:
       - "public/**"
       - "tests/**"
@@ -30,9 +31,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Test the PR head directly instead of a potentially stale synthetic merge ref.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run TAJ daily PDF fidelity contract tests
+        run: node --test tests/pdf/taj-daily-pdf-contract.test.mjs
       - name: Install Playwright test runner
         run: npm install --no-save @playwright/test
       - name: Set up Python

@@ -666,3 +666,411 @@ body,body *{scrollbar-color:#9bbdc7 #eaf1f4}
  .crm-customer-directory .crm-customer-card-title strong{font-size:13px!important}
  .crm-customer-directory .crm-customer-card-meta span{font-size:10px!important}
 }
+
+/* TAJ customer cards: show all three real activity states; emphasize only the current state. */
+#module-panel .crm-customer-card-footer{justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#module-panel .crm-customer-status-strip{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0}
+#module-panel .crm-customer-status-option{appearance:none;-webkit-appearance:none;font-family:inherit;line-height:1.35;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:23px;padding:3px 7px;border:1px solid currentColor;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;transition:opacity .18s ease,filter .18s ease,box-shadow .18s ease}
+#module-panel .crm-customer-status-option.is-active{color:#087b48;border-color:#1cb875;background:linear-gradient(110deg,#c7ffe1,#6de7ad);text-shadow:0 0 5px rgba(255,255,255,.95)}
+#module-panel .crm-customer-status-option.is-semi{color:#916000;border-color:#e5b72d;background:linear-gradient(110deg,#fff1a8,#f5cf54);text-shadow:0 0 5px rgba(255,255,255,.9)}
+#module-panel .crm-customer-status-option.is-inactive{color:#a32232;border-color:#d94b5a;background:linear-gradient(110deg,#ffc4ca,#ef7180);text-shadow:0 0 5px rgba(255,255,255,.9)}
+#module-panel .crm-customer-status-option.is-muted{opacity:.34;filter:saturate(.45);box-shadow:none}
+#module-panel .crm-customer-status-option.is-selected{opacity:1;filter:saturate(1.25) contrast(1.04);box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 11px currentColor}
+@media(max-width:620px){#module-panel .crm-customer-status-strip{gap:3px}#module-panel .crm-customer-status-option{padding:3px 5px;font-size:8px}}
+
+
+/* Single circular add control at the end of the visible TAJ visit rows */
+.crm-add-row-button{
+  display:grid;
+  place-items:center;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  margin:12px auto 4px;
+  padding:0;
+  border:1px solid #35b8cc;
+  border-radius:50%;
+  background:linear-gradient(135deg,#ffffff 0%,#dff8fa 55%,#e8eef1 100%);
+  color:#123d4a;
+  font-size:25px;
+  line-height:1;
+  font-weight:800;
+  box-shadow:0 3px 12px rgba(35,166,188,.18),inset 0 1px 0 rgba(255,255,255,.95);
+  cursor:pointer;
+}
+.crm-add-row-button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+
+/* TAJ sales workflows open in independent, compact floating dialogs */
+.taj-sales-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.taj-sales-dialog{width:min(920px,calc(100vw - 24px));max-width:920px;max-height:88vh;padding:0;border:1px solid #42bfd0;border-radius:20px;background:#f8fcfd;color:#153746;box-shadow:0 24px 80px rgba(13,54,67,.28)}
+.taj-sales-dialog::backdrop{background:rgba(15,37,48,.48);backdrop-filter:blur(5px)}
+.taj-sales-dialog-shell{display:flex;flex-direction:column;max-height:88vh}
+.taj-sales-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(110deg,#f7ffff,#dff5f7 55%,#f0f4f6);border-bottom:1px solid #b8dfe4}
+.taj-sales-dialog-body{overflow:auto;padding:16px}
+.taj-sales-report-summary{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid #c5e5e9;border-radius:14px;background:#fff;margin:12px 0}
+.taj-sales-report-day{padding:12px;margin:12px 0;border:1px solid #d5e7e9;border-radius:14px;background:#fff}
+.taj-sales-report-invoice{display:grid;gap:6px;padding:10px;margin-top:8px;border:1px solid #e1ecee;border-radius:10px}
+
+
+.taj-sales-month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.taj-sales-history-month,.taj-sales-history-day,.taj-sales-day-customer{min-width:0;border:1px solid #c5e1e5;border-radius:10px;padding:9px 7px;background:linear-gradient(120deg,#f9ffff,#e6f5f7);color:#163d4b;font-weight:700}
+.taj-sales-day-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+.taj-sales-history-day{display:grid;gap:3px;min-height:54px;text-align:center}
+.taj-sales-history-day small{font-size:.72rem;line-height:1.3}
+.taj-sales-history-day.has-orders{border-color:#49b6a1;background:linear-gradient(120deg,#f3fff9,#d9f5eb)}
+.taj-sales-history-day.no-orders{border-color:#d6dfe2;background:#f6f8f9;color:#60747c}
+.taj-sales-day-customers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.taj-sales-customer-invoice{padding:12px;margin:10px 0;border:1px solid #d5e7e9;border-radius:12px;background:#fff}
+.taj-sales-customer-invoice-line{padding:6px 0;border-bottom:1px solid #e8eff0}
+@media(max-width:520px){.taj-sales-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.taj-sales-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.taj-sales-day-customers{grid-template-columns:1fr}}
+
+
+/* Compact 1405 CRM archive calendar with explicit report-state gradients */
+.history-month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.history-day-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.history-day-cell{display:flex;align-items:stretch;gap:3px;min-width:0}
+.history-day-button{flex:1;display:grid;gap:3px;min-width:0;min-height:58px;padding:8px 5px;text-align:right;border:1px solid rgba(15,54,64,.28);border-radius:10px;color:#102f36;text-shadow:0 0 2px #fff,0 0 5px rgba(255,255,255,.9)}
+.history-day-final .history-day-button{background:linear-gradient(270deg,#b8ffe0 0%,#56d8ca 48%,#137d88 100%);box-shadow:0 0 12px rgba(51,220,184,.24)}
+.history-day-draft .history-day-button{background:linear-gradient(270deg,#fff2a8 0%,#8fe7e5 52%,#267d9a 100%);box-shadow:0 0 12px rgba(234,197,68,.22)}
+.history-day-empty .history-day-button{background:linear-gradient(270deg,#ffbaba 0%,#c94b4b 52%,#17191b 100%);color:#17191b;box-shadow:0 0 10px rgba(209,57,57,.2)}
+.history-day-button b{font-size:.84rem;line-height:1.2}
+.history-day-button small{font-size:.68rem;line-height:1.25;overflow-wrap:anywhere}
+.history-day-edit{flex:0 0 32px;align-self:center;min-height:34px;border:1px solid #8fcbd2;border-radius:8px;background:#f8ffff;color:#143f49}
+@media(max-width:520px){.history-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.history-day-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.history-day-edit{flex-basis:28px}}
+
+
+.crm-history-launch{display:block;width:100%;margin:12px 0;padding:13px 16px;border:1px solid #35b8cc;border-radius:14px;background:linear-gradient(110deg,#f7ffff,#dff7f8 55%,#e9f1f3);color:#163d4b;font-weight:800;box-shadow:0 5px 16px rgba(38,164,185,.14)}
+.crm-history-dialog{width:min(980px,calc(100vw - 24px));max-width:980px;max-height:88vh;overflow:auto;padding:14px;border:1px solid #4bbdce;border-radius:20px;background:#f8fcfd;color:#183d48;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+.crm-history-dialog::backdrop{background:rgba(13,36,47,.48);backdrop-filter:blur(5px)}
+.crm-history-dialog .crm-history-heading{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;padding:6px 0;background:#f8fcfd}
+.crm-history-dialog .crm-history-toggle{padding:8px 14px;border:1px solid #b5dfe4;border-radius:10px;background:#fff;color:#16434e}
+
+/* Independent customer registration and directory dialogs. */
+#module-panel .crm-customer-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#module-panel .crm-customer-action-bar>button{min-height:48px;padding:10px 12px;border:1px solid #183542;border-radius:12px;font-size:12px;font-weight:900}
+#module-panel .crm-customer-register-launch{background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b}
+#module-panel .crm-customer-list-launch{background:linear-gradient(110deg,#fff,#edf6f8);color:#183542}
+#module-panel .crm-customer-list-dialog,
+#module-panel .crm-customer-register-dialog{width:min(980px,calc(100vw - 24px));max-width:980px;max-height:88dvh;overflow:auto;margin:auto;padding:14px;border:1px solid #4bbdce;border-radius:20px;background:#f8fcfd;color:#183d48;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+#module-panel .crm-customer-list-dialog::backdrop,
+#module-panel .crm-customer-register-dialog::backdrop{background:rgba(13,36,47,.52);backdrop-filter:blur(6px)}
+#module-panel .crm-customer-list-dialog .crm-customer-directory{margin:0;max-height:none}
+#module-panel .crm-customer-list-dialog .crm-customer-directory-head{position:sticky;top:0;z-index:4;padding:6px 0;background:#f1f8fa}
+#module-panel .crm-customer-list-close{margin-inline-start:auto}
+#module-panel .crm-customer-register-panel{display:grid;gap:12px;width:100%;max-width:760px;margin:0 auto}
+#module-panel .crm-customer-register-panel>h4{margin:0}
+#module-panel .crm-customer-register-subtitle{margin:5px 0 0;padding-top:10px;border-top:1px solid #d5e5e9;color:#1b5264}
+#module-panel .crm-customer-register-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#module-panel .crm-customer-register-form>.form-field{display:grid;gap:5px;min-width:0}
+#module-panel .crm-customer-register-form>.form-field:has(textarea){grid-column:1/-1}
+#module-panel .crm-customer-register-form input,
+#module-panel .crm-customer-register-form textarea,
+#module-panel .crm-customer-register-form select{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
+#module-panel .crm-customer-register-form textarea{min-height:66px;resize:vertical}
+#module-panel .crm-customer-register-form>.crm-customer-register-subtitle,
+#module-panel .crm-customer-register-form>.crm-customer-register-preview,
+#module-panel .crm-customer-register-form>.message,
+#module-panel .crm-customer-register-form>button{grid-column:1/-1}
+#module-panel .crm-customer-register-preview{max-height:240px;overflow:auto;white-space:pre-wrap;padding:10px;border:1px solid #d3e4e9;border-radius:10px;background:#f7fbfc;color:#284b59;font:11px/1.9 Tahoma}
+#module-panel .crm-customer-register-preview.hidden{display:none!important}
+@media(max-width:560px){
+ #module-panel .crm-customer-action-bar{grid-template-columns:1fr}
+ #module-panel .crm-customer-register-form{grid-template-columns:1fr}
+ #module-panel .crm-customer-register-form>.form-field{grid-column:1/-1}
+ #module-panel .crm-customer-list-dialog,#module-panel .crm-customer-register-dialog{width:calc(100vw - 14px);max-height:92dvh;padding:9px;border-radius:15px}
+}
+
+/* Customer card photo upload and direct invoice action. */
+#module-panel .crm-customer-avatar{overflow:visible}
+#module-panel .crm-customer-avatar>span{position:relative;z-index:0}
+#module-panel .crm-customer-avatar img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#module-panel .crm-customer-photo-add{position:absolute;right:0;bottom:0;z-index:3;display:grid;place-items:center;width:19px;height:19px;min-height:19px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#102f3a;color:#fff;font-size:15px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.24)}
+#module-panel .crm-customer-photo-add:disabled{opacity:.55}
+#module-panel .crm-customer-photo-input{display:none!important}
+#module-panel .crm-customer-profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#module-panel .crm-customer-new-invoice{min-height:42px;padding:9px 14px;border:1px solid #245e6d;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
+
+/* Scoped PDF confirmation and date-range selection dialogs. */
+.ad-pdf-confirm-dialog,.crm-history-pdf-scope-dialog{width:min(560px,calc(100vw - 24px));max-width:560px;max-height:88dvh;overflow:auto;margin:auto;padding:12px;border:1px solid #53b8c8;border-radius:18px;background:#f8fcfd;color:#183542;box-shadow:0 24px 80px rgba(11,46,57,.3)}
+.ad-pdf-confirm-dialog::backdrop,.crm-history-pdf-scope-dialog::backdrop{background:rgba(13,36,47,.52);backdrop-filter:blur(6px)}
+.ad-pdf-confirm-shell,.crm-history-pdf-scope-panel{display:grid;gap:12px}
+.ad-pdf-confirm-head,.crm-history-pdf-scope-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ad-pdf-confirm-head h3,.crm-history-pdf-scope-head h4{margin:0;color:#163d4b}
+.ad-pdf-confirm-preview{display:grid;gap:7px;padding:12px;border:1px solid #d0e3e8;border-radius:12px;background:#eff8fa}
+.ad-pdf-confirm-preview p,.ad-pdf-confirm-preview small{margin:0;line-height:1.9}
+.ad-pdf-confirm-details{padding:9px;border-radius:9px;background:#fff;color:#1c5362;font-weight:800;line-height:1.9}
+.ad-pdf-confirm-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.crm-history-pdf-scope-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crm-history-pdf-scope-fields select,.crm-history-pdf-scope-fields input{width:100%;min-height:42px;padding:9px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
+.crm-history-pdf-scope-fields .form-field{display:grid;gap:5px;min-width:0}
+.crm-history-pdf-scope-fields .form-field input{width:100%;min-height:42px;padding:9px;border:1px solid #b8d1d9;border-radius:9px;background:#fff;color:#183542;font:12px Tahoma}
+.crm-history-pdf-scope-fields select:first-child{grid-column:1/-1}
+.crm-history-pdf-scope-preview{padding:10px;border-radius:10px;background:#edf7f9;color:#164b5b;font-weight:800;line-height:1.9}
+#module-panel .history-day-pdf,#module-panel .taj-sales-month-pdf,#module-panel .taj-sales-day-pdf,#module-panel .taj-sales-customer-day-pdf,#module-panel .taj-sales-range-pdf{min-height:42px;margin-top:10px;padding:9px 13px;border:1px solid #2e7180;border-radius:10px;background:linear-gradient(110deg,#d9f3f5,#fff 55%,#c9e8ed);color:#163d4b;font-weight:900}
+@media(max-width:560px){.crm-history-pdf-scope-fields{grid-template-columns:1fr}.crm-history-pdf-scope-fields select:first-child{grid-column:1}}
+
+
+
+/* TAJ CRM durable local drafts and fixed action footer. */
+#module-panel .crm-saved-drafts{display:grid;gap:8px;margin:10px 0;min-width:0}
+#module-panel .crm-saved-drafts>h5{margin:4px 0;color:#173b49}
+#module-panel .crm-saved-draft-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #a9c5ca;border-radius:12px;background:linear-gradient(145deg,#fff,#eff8fa);color:#173b49;min-width:0}
+#module-panel .crm-resume-draft{min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;border:0;background:transparent;color:#126f7a;font-weight:800}
+#module-panel .crm-saved-draft-card small{color:#5d7379;font-size:10px;white-space:nowrap}
+#module-panel .crm-report-dialog-footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px -16px -16px;padding:11px 16px calc(11px + env(safe-area-inset-bottom,0px));border-top:1px solid #afc8cd;background:#f8fcfdf2;box-shadow:0 -8px 24px #16363d1a}
+#module-panel .crm-draft-status{flex:1 0 100%;margin:0;color:#42636b;font-size:11px;line-height:1.6}
+#module-panel .crm-report-dialog-footer button{min-height:42px}
+#module-panel .crm-report-dialog-footer .crm-save-draft-button{border:1px solid #5b9b8c;background:#eef9f4;color:#176b58;font-weight:800}
+#module-panel .crm-report-dialog-footer .crm-export-report-button{border:1px solid #9db8c0;background:#f0f7fa;color:#24505c}
+#module-panel .crm-report-dialog-footer .primary{margin-inline-start:auto}
+#module-panel .crm-report-dialog-footer .data-meta{flex-basis:100%}
+#module-panel .crm-add-row-button[hidden]{display:none!important}
+@media(max-width:600px){
+  #module-panel .crm-report-dialog-footer{display:grid;grid-template-columns:1fr 1fr;margin:10px -9px -9px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  #module-panel .crm-draft-status,#module-panel .crm-report-dialog-footer .data-meta{grid-column:1/-1}
+  #module-panel .crm-report-dialog-footer .primary{margin-inline-start:0}
+  #module-panel .crm-report-dialog-footer button{width:100%;font-size:12px}
+  #module-panel .crm-saved-draft-card{grid-template-columns:1fr}
+  #module-panel .crm-saved-draft-card small{white-space:normal}
+}
+
+/* Per-device PDF save permission controls. */
+.ad-pdf-permission-status{margin:0;padding:7px 10px;border:1px solid #c1d5da;border-radius:10px;background:#f3f9fa;color:#345a63;font-size:11px;line-height:1.6}
+.ad-pdf-actions #ad-pdf-set-folder{border:1px solid #8eafb7;background:#f4fafb;color:#234d59}
+.ad-pdf-actions #ad-pdf-save{min-height:44px}
+@media(max-width:600px){.ad-pdf-actions{display:grid;grid-template-columns:1fr 1fr}.ad-pdf-actions #ad-pdf-set-folder{grid-column:1/-1}.ad-pdf-permission-status{font-size:10px}}
+
+
+/* Persistent, device-local draft access */
+.workspace-draft-access{display:flex;justify-content:flex-start;align-items:center;margin:10px 0 14px;position:relative;z-index:2}
+.workspace-draft-button{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:9px 14px;border:1px solid #8ccbd6;border-radius:14px;background:linear-gradient(110deg,#f5fcfd 0%,#e6f4f6 52%,#fff 100%);color:#163d47;font:inherit;font-size:.88rem;font-weight:700;box-shadow:0 3px 12px rgba(32,112,128,.12);cursor:pointer}
+.workspace-draft-button:focus-visible{outline:3px solid rgba(21,157,184,.35);outline-offset:2px}
+.workspace-draft-button:active{transform:translateY(1px)}
+@media(max-width:600px){.workspace-draft-access{margin:8px 0 12px}.workspace-draft-button{width:100%;justify-content:center;white-space:normal;text-align:center}}
+
+.crm-customer-edit-draft{display:inline-flex;align-items:center;justify-content:center;max-width:100%;margin:4px 0 10px;padding:8px 12px;border:1px solid #8ccbd6;border-radius:12px;background:#f2fafb;color:#16434d;font-weight:700}
+.crm-customer-edit-draft:focus-visible{outline:3px solid rgba(21,157,184,.35);outline-offset:2px}
+
+
+/* The status strip is informational; it must never cover the customer edit control. */
+#module-panel .crm-customer-status-strip{pointer-events:none;flex:1 1 0;max-width:calc(100% - 44px)}
+#module-panel .crm-customer-edit{position:relative;z-index:2;flex:0 0 34px;pointer-events:auto}
+
+
+/* The footer is a visual status row; the edit action remains the only interactive target. */
+#module-panel .crm-customer-card-footer{pointer-events:none!important}
+#module-panel .crm-customer-status-strip{pointer-events:none!important}
+#module-panel .crm-customer-edit{pointer-events:auto!important;position:relative;z-index:9999!important;flex:0 0 34px}
+
+
+/* Keep customer edit independent from the card's informational footer and image layer. */
+#module-panel .crm-customer-card{position:relative!important}
+#module-panel .crm-customer-card{position:relative!important;isolation:isolate!important}
+#module-panel .crm-customer-card-footer{pointer-events:none!important;position:static!important}
+#module-panel .crm-customer-status-strip{pointer-events:none!important;max-width:calc(100% - 44px)}
+#module-content .crm-customer-card .crm-customer-edit{pointer-events:auto!important;position:absolute!important;inset-block-end:8px!important;inset-inline-end:8px!important;z-index:2147483000!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;transform:translateZ(0)!important}
+
+
+/* Customer edit hit-testing: the footer is informational and must not intercept the sibling action. */
+#module-panel .crm-customer-card-footer{pointer-events:none!important}
+#module-panel .crm-customer-status-strip{pointer-events:none!important}
+#module-panel .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
+#module-content .crm-customer-card{pointer-events:none!important}
+#module-content .crm-customer-card > .crm-customer-avatar,
+#module-content .crm-customer-card > .crm-customer-card-main,
+#module-content .crm-customer-card > .crm-customer-edit{pointer-events:auto!important}
+#module-content .crm-customer-card > .crm-customer-card-footer{pointer-events:none!important}
+
+
+/* TAJ customer-card status indicators — enforce visible three-state footer */
+#module-panel .crm-customer-card{display:grid!important;grid-template-columns:58px minmax(0,1fr) 34px!important;align-items:start!important}
+#module-panel .crm-customer-card-footer{grid-column:1/-1!important;display:flex!important;visibility:visible!important;opacity:1!important;min-height:34px!important;width:100%!important;overflow:visible!important;padding:9px 2px 3px!important;margin-top:5px!important;border-top:1px solid #d5e5e9!important}
+#module-panel .crm-customer-status-strip{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important}
+#module-panel .crm-customer-status-option{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;flex:1 1 0!important;min-width:0!important;min-height:27px!important;padding:4px 5px!important;font-size:10px!important;font-weight:900!important;border-radius:9px!important;white-space:nowrap!important}
+#module-panel .crm-customer-status-option.is-active{color:#075b39!important;background:linear-gradient(100deg,#baffd8 0%,#51e69b 100%)!important;border-color:#0a9c5d!important}
+#module-panel .crm-customer-status-option.is-semi{color:#765000!important;background:linear-gradient(100deg,#fff1a1 0%,#f2c83f 100%)!important;border-color:#d6a313!important}
+#module-panel .crm-customer-status-option.is-inactive{color:#7b1828!important;background:linear-gradient(100deg,#ffc0c8 0%,#e75b70 100%)!important;border-color:#bd3048!important}
+#module-panel .crm-customer-status-option.is-muted{opacity:.34!important;filter:saturate(.38)!important;box-shadow:none!important}
+#module-panel .crm-customer-status-option.is-selected{opacity:1!important;filter:saturate(1.35) contrast(1.08)!important;box-shadow:0 0 0 1px #fff,0 0 13px currentColor!important}
+@media(max-width:420px){#module-panel .crm-customer-status-option{font-size:9px!important;padding:4px 3px!important}}
+
+.history-day-add{flex:0 0 32px;align-self:center;min-height:34px;border:1px solid #e34f59;border-radius:8px;background:linear-gradient(145deg,#fff1f1,#ffd0d3);color:#9e1d2b;font-size:1.1rem;font-weight:900;box-shadow:0 0 10px rgba(230,70,83,.25)}
+.history-manager-row{border:1px solid #b8d8df;border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.history-manager-rows{display:grid;gap:8px}
+.history-visit-row{border:1px solid #c7dce1;border-radius:12px;background:linear-gradient(120deg,#fff,#f2fafb);padding:10px;margin:7px 0}
+.history-visit-field{margin:4px 0;line-height:1.55;overflow-wrap:anywhere}
+.history-manager-territory{border:1px solid #a9d8df;border-radius:12px;padding:10px;background:#f4fcfd}
+@media(max-width:520px){.history-day-add{flex-basis:28px}.history-manager-row{padding:8px}}
+
+
+/* CRM customer cards: keep the profile card tappable and the edit control in its own grid cell. */
+#module-content .crm-customer-card{pointer-events:auto!important}
+#module-content .crm-customer-card>.crm-customer-avatar{grid-column:1!important;grid-row:1!important}
+#module-content .crm-customer-card>.crm-customer-card-main{grid-column:2!important;grid-row:1!important;position:relative!important;z-index:1!important}
+#module-content .crm-customer-card>.crm-customer-edit{position:relative!important;inset:auto!important;grid-column:3!important;grid-row:1!important;align-self:start!important;justify-self:end!important;z-index:2147483000!important;pointer-events:auto!important;width:34px!important;height:34px!important;transform:none!important}
+#module-content .crm-customer-card>.crm-customer-card-footer{grid-column:1/-1!important;grid-row:2!important;position:static!important;pointer-events:auto!important}
+#module-content .crm-customer-card .crm-customer-status-strip,
+#module-content .crm-customer-card .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:4!important}
+
+
+/* Keep customer identity controls above visual-customization layers on touch devices. */
+#module-panel .crm-customer-card.ad-visual-editable{position:relative!important;isolation:isolate}
+#module-panel .crm-customer-card.ad-visual-editable::before,
+#module-panel .crm-customer-card.ad-visual-editable::after{pointer-events:none!important}
+#module-panel .crm-customer-card .crm-customer-avatar,
+#module-panel .crm-customer-card .crm-customer-avatar img,
+#module-panel .crm-customer-card .crm-customer-avatar span{pointer-events:none!important}
+#module-panel .crm-customer-card .crm-customer-edit{position:relative!important;z-index:5!important;grid-column:1/-1!important;justify-self:end!important;align-self:center!important;pointer-events:auto!important;touch-action:manipulation}
+#module-panel .crm-customer-card .crm-customer-status-strip,
+#module-panel .crm-customer-card .crm-customer-status-option{position:relative;z-index:4;pointer-events:auto}
+
+#module-panel .crm-customer-card.ad-visual-editable>*{position:relative;z-index:1}
+#module-panel .crm-customer-card.ad-visual-editable>.crm-customer-edit{z-index:8!important}
+
+#module-panel .crm-customer-card .crm-customer-edit:focus-visible,
+#module-panel .crm-customer-card .crm-customer-status-option:focus-visible{outline:2px solid #087f9b!important;outline-offset:2px!important}
+
+
+/* Restore real touch/click handling for all three customer lifecycle controls.
+   Older defensive rules disabled the whole footer and status strip, leaving visible
+   status pills inert. Keep only the decorative photo layer non-interactive. */
+#module-panel .crm-customer-card,
+#module-content .crm-customer-card{pointer-events:auto!important}
+#module-panel .crm-customer-card-footer,
+#module-content .crm-customer-card-footer{pointer-events:auto!important;position:relative!important;z-index:3!important}
+#module-panel .crm-customer-status-strip,
+#module-content .crm-customer-status-strip{pointer-events:auto!important;position:relative!important;z-index:4!important}
+#module-panel .crm-customer-status-option,
+#module-content .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:5!important;touch-action:manipulation}
+#module-panel .crm-customer-card>.crm-customer-edit,
+#module-content .crm-customer-card>.crm-customer-edit{pointer-events:auto!important;position:relative!important;z-index:6!important;touch-action:manipulation}
+
+
+/* Put the edit action in the dedicated third grid column, clear of the avatar hitbox. */
+#module-panel .crm-customer-card>.crm-customer-edit,
+#module-content .crm-customer-card>.crm-customer-edit{
+  grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:start!important;
+  position:relative!important;inset:auto!important;z-index:20!important;transform:none!important;
+  width:34px!important;height:34px!important;min-width:34px!important;pointer-events:auto!important;
+}
+
+
+/* Final hit-testing contract for customer cards: every real control must win over the
+   clickable article surface; decorative image/text layers never consume pointer input. */
+#module-content .crm-customer-card.ad-visual-editable{pointer-events:auto!important;isolation:isolate!important}
+#module-content .crm-customer-card.ad-visual-editable>*{pointer-events:auto!important;position:relative!important;z-index:10!important}
+#module-content .crm-customer-card.ad-visual-editable>.crm-customer-card-footer{pointer-events:auto!important;z-index:30!important}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-strip{pointer-events:auto!important;position:relative!important;z-index:40!important}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-option{pointer-events:auto!important;position:relative!important;z-index:50!important;touch-action:manipulation}
+#module-content .crm-customer-card.ad-visual-editable>.crm-customer-edit{pointer-events:auto!important;position:relative!important;z-index:60!important;touch-action:manipulation}
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar img,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-avatar span{pointer-events:none!important}
+
+
+/* Definitive hit-testing: the article is a click delegate, never the pointer target.
+   Descendant controls remain targetable and bubble to the article for profile opening. */
+#module-panel .crm-customer-card.ad-visual-editable,
+#module-content .crm-customer-card.ad-visual-editable{pointer-events:none!important}
+#module-panel .crm-customer-card.ad-visual-editable *,
+#module-content .crm-customer-card.ad-visual-editable *{pointer-events:auto!important}
+#module-panel .crm-customer-card.ad-visual-editable::before,
+#module-panel .crm-customer-card.ad-visual-editable::after,
+#module-content .crm-customer-card.ad-visual-editable::before,
+#module-content .crm-customer-card.ad-visual-editable::after{pointer-events:none!important}
+#module-panel .crm-customer-card.ad-visual-editable .crm-customer-status-option,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-status-option,
+#module-panel .crm-customer-card.ad-visual-editable .crm-customer-edit,
+#module-content .crm-customer-card.ad-visual-editable .crm-customer-edit{touch-action:manipulation}
+
+/* Stage 3: Jalali archive days are a single RTL vertical column. */
+.crm-history-filterbar{direction:rtl;text-align:right}
+.history-day-grid{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  direction:rtl;
+}
+.history-day-cell{
+  display:flex;
+  flex-direction:row;
+  direction:rtl;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  text-align:right;
+}
+.history-day-button{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  padding:10px 14px;
+  direction:rtl;
+  text-align:right;
+  text-shadow:none;
+  color:#142d25;
+  border:1px solid rgba(20,50,35,.28);
+  border-radius:10px;
+}
+.history-day-button b,.history-day-button small{
+  display:block;
+  width:100%;
+  direction:rtl;
+  text-align:right;
+}
+.history-day-final .history-day-button{
+  background:#32bd70;
+  color:#092d19;
+  border-color:#16884a;
+  box-shadow:0 2px 8px rgba(28,145,78,.16);
+}
+.history-day-draft .history-day-button{
+  background:#ffd84d;
+  color:#382b00;
+  border-color:#d6a900;
+  box-shadow:0 2px 8px rgba(190,145,0,.14);
+}
+.history-day-empty .history-day-button{
+  background:#e05252;
+  color:#fff;
+  border-color:#b82e36;
+  box-shadow:0 2px 8px rgba(180,35,45,.14);
+}
+.history-day-edit,.history-day-add{
+  flex:0 0 38px;
+  align-self:stretch;
+  min-height:54px;
+}
+@media(max-width:520px){
+  .history-day-grid{grid-template-columns:none}
+  .history-day-cell{width:100%}
+  .history-day-button{min-height:54px}
+}
+
+/* TAJ PDF action keys: silver surface with pink PDF lettering. */
+.crm-history-pdf-scope-launch,
+.history-day-pdf{
+  min-width:64px;
+  padding:10px 18px;
+  border:1px solid #aeb8c2;
+  border-radius:10px;
+  background:linear-gradient(180deg,#ffffff 0%,#dfe4e9 52%,#c7cdd4 100%);
+  color:#d63384;
+  font-weight:900;
+  letter-spacing:.04em;
+  box-shadow:0 3px 9px rgba(58,68,78,.16),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.crm-history-pdf-scope-launch:hover,
+.history-day-pdf:hover{background:linear-gradient(180deg,#fff 0%,#e8dfe7 100%);color:#c21870}
