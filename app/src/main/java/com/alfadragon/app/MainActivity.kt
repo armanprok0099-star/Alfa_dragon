@@ -1824,6 +1824,8 @@ private fun CrmNativeScreen(
     onOpenRelated: (String) -> Unit,
     visualPhotoRefresh: Int,
     visualPhotoMessage: String,
+    layoutEditMode: Boolean,
+    layoutRevision: Int,
     onPickImage: (String, String) -> Unit,
     canCreateInvoice: Boolean,
     canManage: Boolean,
@@ -2043,7 +2045,7 @@ private fun CrmNativeScreen(
                             selectedProfile = cafe
                             store.setLastNativeDialog(userId, "taj.crm", "customer_profile")
                             store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
-                        }) {
+                        }.then(nativeLayoutModifier(context, "customer-${cafe.optString("id")}", layoutRevision, layoutEditMode))) {
                             Box(Modifier.fillMaxWidth()) {
                                 NativeDeviceBackgroundImage(userId, "customer", cafe.optString("id"), visualPhotoRefresh, alpha = 0.22f, modifier = Modifier.matchParentSize())
                                 Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2774,10 +2776,13 @@ private fun ProductsNativeScreen(
     workflow: JSONObject?,
     visualPhotoRefresh: Int,
     visualPhotoMessage: String,
+    layoutEditMode: Boolean,
+    layoutRevision: Int,
     onPickImage: (String, String) -> Unit,
     onOpenRelated: (String) -> Unit,
     onRefresh: () -> Unit
 ) {
+    val context = LocalContext.current
     var createProduct by remember(userId) { mutableStateOf(false) }
     var priceProduct by remember(userId) { mutableStateOf<JSONObject?>(null) }
     var deactivateProduct by remember { mutableStateOf<JSONObject?>(null) }
@@ -2810,7 +2815,7 @@ private fun ProductsNativeScreen(
             items(visibleProducts) { product ->
                 val id = product.optString("id")
                 val productPrices = (0 until prices.length()).mapNotNull { prices.optJSONObject(it) }.filter { it.optString("product_id") == id }
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().then(nativeLayoutModifier(context, "product-$id", layoutRevision, layoutEditMode))) {
                     Box(Modifier.fillMaxWidth()) {
                     NativeDeviceBackgroundImage(userId, "product", id, visualPhotoRefresh, alpha = 0.22f, modifier = Modifier.matchParentSize())
                     Column(Modifier.padding(14.dp)) {
