@@ -543,17 +543,25 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     var session by remember { mutableStateOf(store.readSession()) }
     var visualPhotoKind by remember { mutableStateOf("") }
     var visualPhotoTargetId by remember { mutableStateOf("") }
+    var visualPhotoSlot by remember { mutableStateOf("profile") }
+    var showVisualPhotoChoice by remember { mutableStateOf(false) }
     var visualPhotoRefresh by remember { mutableStateOf(0) }
     var visualPhotoMessage by remember { mutableStateOf("") }
     val visualPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val userId = session?.userId.orEmpty()
         if (uri != null && userId.isNotBlank() && visualPhotoKind.isNotBlank() && visualPhotoTargetId.isNotBlank()) {
-            runCatching { saveNativeProfileImage(context, userId, visualPhotoKind, visualPhotoTargetId, uri) }
+            runCatching { saveNativeProfileImage(context, userId, visualPhotoKind, visualPhotoTargetId, uri, visualPhotoSlot) }
                 .onSuccess { visualPhotoRefresh++; visualPhotoMessage = "تصویر این بخش فقط روی همین دستگاه ذخیره شد." }
                 .onFailure { visualPhotoMessage = it.message ?: "ذخیره تصویر ناموفق بود." }
         }
         visualPhotoKind = ""
         visualPhotoTargetId = ""
+        visualPhotoSlot = "profile"
+    }
+    val requestNativeImage: (String, String) -> Unit = { kind, targetId ->
+        visualPhotoKind = kind
+        visualPhotoTargetId = targetId
+        showVisualPhotoChoice = true
     }
     var email by remember { mutableStateOf(store.lastAuthEmail()) }
     var savedAccountEmail by remember { mutableStateOf(store.lastAuthEmail()) }
@@ -1005,26 +1013,30 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             }
             Spacer(Modifier.height(10.dp))
         }
-        if (currentModule.startsWith("taj")) {
-            NativeTajGoldAction("شخصی‌سازی ظاهر TAJ • " + if (tajVisualMark == "dragon") "🐉" else if (tajVisualMark == "monogram") "AD" else "♢", onClick = { showTajVisualSettings = true })
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text("ALFA DRAGON", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(session?.email.orEmpty(), style = MaterialTheme.typography.bodySmall)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                NativeTajGoldAction("تنظیم رمز", onClick = {
-                    passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
-                    showPasswordSetup = true
-                })
-                NativeTajGoldAction("خروج", onClick = {
+            if (currentModule != "home") NativeDeviceProfileImage(session?.userId.orEmpty(), "screen", currentModule, visualPhotoRefresh)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NativeBlackSilverAction("افزودن تصویر", onClick = { requestNativeImage("screen", currentModule) }, modifier = Modifier.weight(1f))
+                NativeBlackSilverAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
                     modules = emptyList()
                     data = emptyMap()
-                })
+                }, modifier = Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                NativeBlackSilverAction("شخصی‌سازی ظاهری", onClick = { showTajVisualSettings = true }, modifier = Modifier.weight(1f))
+                NativeBlackSilverAction("تنظیم رمز", onClick = {
+                    passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
+                    showPasswordSetup = true
+                }, modifier = Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -1086,10 +1098,14 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
             Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
+        NativeDeviceBackgroundImage(session?.userId.orEmpty(), "screen", currentModule, visualPhotoRefresh, alpha = 0.14f)
         if (currentModule == "home") {
             NativeHomePortalScreen(
                 modules = modules,
                 accessProfile = accessProfile,
+                userId = session?.userId.orEmpty(),
+                visualPhotoRefresh = visualPhotoRefresh,
+                onPickImage = requestNativeImage,
                 onSelectRoot = { key ->
                 currentModule = key
                 store.setLastModule(session?.userId.orEmpty(), key)
@@ -1102,11 +1118,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 userId = session?.userId.orEmpty(),
                 visualPhotoRefresh = visualPhotoRefresh,
                 visualPhotoMessage = visualPhotoMessage,
-                onPickImage = { kind, targetId ->
-                    visualPhotoKind = kind
-                    visualPhotoTargetId = targetId
-                    visualPhotoPicker.launch("image/*")
-                },
+                onPickImage = requestNativeImage,
                 onBack = {
                     currentModule = "home"
                     store.setLastModule(session?.userId.orEmpty(), "home")
@@ -1129,6 +1141,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     userId = session?.userId.orEmpty(),
                     api = api,
                     workflow = workflows["taj.crm"],
+                    visualPhotoRefresh = visualPhotoRefresh,
+                    visualPhotoMessage = visualPhotoMessage,
+                    onPickImage = requestNativeImage,
                     onOpenRelated = { target ->
                         if (modules.any { it.key == target }) {
                             currentModule = target
@@ -1176,6 +1191,9 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                     store = store,
                     api = api,
                     workflow = workflows["taj.products"],
+                    visualPhotoRefresh = visualPhotoRefresh,
+                    visualPhotoMessage = visualPhotoMessage,
+                    onPickImage = requestNativeImage,
                     onOpenRelated = { target ->
                         if (modules.any { it.key == target }) {
                             currentModule = target
@@ -1327,6 +1345,28 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
     }
 
 
+    }
+    if (showVisualPhotoChoice) {
+        AlertDialog(
+            onDismissRequest = { showVisualPhotoChoice = false },
+            title = { NativeDialogTitle("نوع تصویر برای این کارت") { showVisualPhotoChoice = false } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    NativeImageChoiceRow("اعمال تصویر پروفایل") {
+                        visualPhotoSlot = "profile"
+                        showVisualPhotoChoice = false
+                        visualPhotoPicker.launch("image/*")
+                    }
+                    NativeImageChoiceRow("اعمال تصویر پس‌زمینه") {
+                        visualPhotoSlot = "background"
+                        showVisualPhotoChoice = false
+                        visualPhotoPicker.launch("image/*")
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showVisualPhotoChoice = false }) { Text("انصراف") } },
+            dismissButton = {}
+        )
     }
     if (showTajVisualSettings) {
         AlertDialog(
