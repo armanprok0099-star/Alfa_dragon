@@ -1470,7 +1470,7 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         showLayoutEditor = false
                         showTajVisualSettings = true
                     }, modifier = Modifier.fillMaxWidth())
-                    Text("برای جابه‌جایی مستقیم، «فعال‌سازی حالت کشیدن» را بزن و سپس کارت یا دکمه را با لمس و کشیدن حرکت بده. محدودهٔ حرکت برای جلوگیری از خارج‌شدن اجزا از صفحه محدود است.", style = MaterialTheme.typography.bodySmall)
+                    Text("پس از فعال‌سازی حالت ویرایش، بدنهٔ هر کارت یا دکمه را بکش تا جابه‌جا شود؛ دستگیرهٔ نقره‌ای گوشهٔ پایین‌راست را بکش تا طول و عرض آن تغییر کند. محدودهٔ حرکت برای جلوگیری از خارج‌شدن اجزا از صفحه محدود است.", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = { Button(onClick = { saveLayoutTarget(); showLayoutEditor = false }) { Text("ذخیره اندازه و جایگاه") } },
