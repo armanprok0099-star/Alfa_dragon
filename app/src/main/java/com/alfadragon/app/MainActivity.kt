@@ -976,13 +976,13 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                         enabled = !busy && newPassword.length >= 12 && newPassword == confirmNewPassword,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (busy) "در حال ثبت…" else "ثبت رمز اختصاصی") }
-                    TextButton(onClick = { showPasswordSetup = false }) { Text("بعداً انجام می‌دهم") }
+                    NativeTajGoldAction("بعداً انجام می‌دهم", onClick = { showPasswordSetup = false })
                 }
             }
             Spacer(Modifier.height(10.dp))
         }
         if (currentModule.startsWith("taj")) {
-            TextButton(onClick = { showTajVisualSettings = true }) { Text("شخصی‌سازی ظاهر TAJ • " + if (tajVisualMark == "dragon") "🐉" else if (tajVisualMark == "monogram") "AD" else "♢") }
+            NativeTajGoldAction("شخصی‌سازی ظاهر TAJ • " + if (tajVisualMark == "dragon") "🐉" else if (tajVisualMark == "monogram") "AD" else "♢", onClick = { showTajVisualSettings = true })
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -990,17 +990,17 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
                 Text(session?.email.orEmpty(), style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = {
+                NativeTajGoldAction("تنظیم رمز", onClick = {
                     passwordSetupMessage = "رمز اختصاصی حداقل ۱۲ نویسه داشته باشد."
                     showPasswordSetup = true
-                }) { Text("تنظیم رمز") }
-                TextButton(onClick = {
+                })
+                NativeTajGoldAction("خروج", onClick = {
                     store.clearSession()
                     BackgroundSyncWorker.cancel(context)
                     session = null
                     modules = emptyList()
                     data = emptyMap()
-                }) { Text("خروج") }
+                })
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -1294,12 +1294,12 @@ private fun AlfaDragonApp(api: ApiClient, store: SecureSessionStore, notificatio
         }
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = {
+        NativeTajGoldAction("تنظیم همگام‌سازی این دستگاه", onClick = {
             backgroundRestricted = DeviceBackgroundState.isBackgroundRestricted(context)
             batteryOptimizationExempt = DeviceBackgroundState.isIgnoringBatteryOptimizations(context)
             notificationGranted = notificationPermissionGranted(context)
             setupDialog = true
-        }) { Text("تنظیم همگام‌سازی این دستگاه") }
+        })
     }
 
 
@@ -1469,7 +1469,7 @@ private fun LoginScreen(
 
 
 @Composable
-private fun NativeTajGoldAction(
+internal fun NativeTajGoldAction(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -1866,7 +1866,7 @@ private fun CrmNativeScreen(
                                     store.setLastNativeDialog(userId, "taj.crm", "customer_edit")
                                     store.setLastNativeDialogPayload(userId, "taj.crm", cafe.optString("id"))
                                 }
-                                TextButton(onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("＋ تصویر") }
+                                NativeTajGoldAction("＋ تصویر", onClick = { photoTargetId = cafe.optString("id"); photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }
@@ -2619,7 +2619,7 @@ private fun ProductsNativeScreen(
                                 Text(product.optString("sku", "بدون کد") + " • " + product.optString("category", "بدون دسته‌بندی"), style = MaterialTheme.typography.bodySmall)
                                 Text(if (product.optBoolean("is_active", true)) "فعال" else "غیرفعال", style = MaterialTheme.typography.labelSmall)
                             }
-                            TextButton(onClick = { photoTargetId = id; photoPicker.launch("image/*") }) { Text("＋ تصویر") }
+                            NativeTajGoldAction("＋ تصویر", onClick = { photoTargetId = id; photoPicker.launch("image/*") })
                         }
                         if (productPrices.isNotEmpty()) {
                             val current = productPrices.firstOrNull { it.optBoolean("is_current", false) }
